@@ -1,0 +1,370 @@
+// Ana süreç runtime testi: gerçek main.js, sahte Electron ortamında çalıştırılır.
+// K3 (kayıt tarafı), K7, F1, F2, D1 — kayıt / okuma / silme / cfi korunması.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const SRC = path.join(__dirname, '..', 'src', 'main', 'main.js');
+const code = fs.readFileSync(SRC, 'utf8');
+
+// Tüm yazılar izole bir dizine gider; kullanıcının gerçek library.toml'ı dokunulmaz.
+const sandboxDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-main-test-'));
+const appRoot = path.join(sandboxDir, 'app');
+const mainDir = path.join(appRoot, 'src', 'main');
+fs.mkdirSync(mainDir, { recursive: true });
+const userDataDir = path.join(sandboxDir, 'userData');
+const dataDir = path.join(userDataDir, 'user');
+const metadataFile = path.join(dataDir, 'library.toml');
+
+// Eski sürümün uygulama klasöründeki verisi: açılışta kullanıcı dizinine taşınmalı.
+const legacyDir = path.join(appRoot, 'data', 'user');
+fs.mkdirSync(legacyDir, { recursive: true });
+fs.writeFileSync(path.join(legacyDir, 'library.toml'),
+    '[[books]]\nid = "legacy-1"\ntitle = "Eski Kitap"\nformat = "pdf"\nlast_cfi = "/legacy/cfi"\n');
+
+const handlers = new Map();
+const appEvents = new Map();
+const registeredSchemes = [];
+const permissionHandlers = [];
+const ipcMain = {
+    handle: (channel, fn) => handlers.set(channel, fn),
+    on: () => {},
+};
+const app = {
+    getAppPath: () => appRoot,
+    getPath: (name) => (name === 'userData' ? userDataDir : sandboxDir),
+    getVersion: () => '4.0.0',
+    getLocale: () => 'tr',
+    setPath: () => {},
+    setAsDefaultProtocolClient: () => {},
+    requestSingleInstanceLock: () => true,
+    quit: () => {},
+    focus: () => {},
+    // Hazır olma anını test kontrol eder; handler'lar yükleme anında kaydedilir.
+    whenReady: () => new Promise(r => { resolveReady = r; }),
+    on: (name, fn) => appEvents.set(name, fn),
+};
+let resolveReady;
+class BrowserWindow {
+    constructor() {
+        this.webContents = {
+            on: () => {}, send: () => {}, setWindowOpenHandler: () => {},
+            print: () => {}, isLoading: () => false,
+        };
+    }
+    static getFocusedWindow() { return null; }
+    static getAllWindows() { return []; }
+    once() {}
+    on() {}
+    loadURL() {}
+    show() {}
+    isDestroyed() { return false; }
+    isMinimized() { return false; }
+    restore() {}
+    focus() {}
+    setFullScreen() {}
+    isFullScreen() { return false; }
+}
+let dialogResponse = { canceled: true, filePaths: [] };
+const electron = {
+    app,
+    BrowserWindow,
+    Menu: { buildFromTemplate: (t) => t, setApplicationMenu: () => {} },
+    dialog: {
+        showOpenDialog: async () => dialogResponse,
+        showSaveDialog: async () => dialogResponse,
+    },
+    ipcMain,
+    shell: { openExternal: () => {} },
+    clipboard: { writeText: () => {} },
+    protocol: {
+        registerSchemesAsPrivileged: (schemes) => registeredSchemes.push(...schemes),
+        handle: () => {},
+    },
+    net: { fetch: () => {} },
+    session: {
+        defaultSession: {
+            setPermissionRequestHandler: (fn) => permissionHandlers.push(fn),
+            setPermissionCheckHandler: (fn) => permissionHandlers.push(fn),
+        },
+    },
+};
+
+const env = { ...process.env };
+delete env.APPIMAGE; // userData tabanlı izole yolu kullan
+const ctx = {
+    require: (name) => {
+        if (name === 'electron') return electron;
+        if (name === '../shared/text.js') return require('../src/shared/text.js');
+        if (name === './toml.js') return require('../src/main/toml.js');
+        if (name === './recovery.js') return require('../src/main/recovery.js');
+        if (name === './annotated-pdf.js') return require('../src/main/annotated-pdf.js');
+        if (name === 'url') return require('url');
+        if (name === 'path') return path;
+        if (name === 'fs') return fs;
+        if (name === 'os') return os;
+        throw new Error('Beklenmeyen require: ' + name);
+    },
+    __dirname: mainDir,
+    process: {
+        env,
+        platform: 'linux',
+        defaultApp: false,
+        argv: [],
+        execPath: '/usr/bin/electron',
+    },
+    console: { log: () => {}, warn: () => {}, error: () => {} },
+    Buffer,
+    URL,
+    Response: class {},
+};
+vm.createContext(ctx);
+vm.runInContext(code, ctx, { filename: SRC });
+
+const call = (channel, ...args) => handlers.get(channel)({}, ...args);
+
+(async () => {
+    assert.ok(handlers.has('save-book-metadata'), 'save-book-metadata handler kayıtlı değil');
+    assert.ok(handlers.has('load-book-metadata'), 'load-book-metadata handler kayıtlı değil');
+    assert.ok(handlers.has('delete-book-metadata'), 'delete-book-metadata handler kayıtlı değil');
+    const scheme = registeredSchemes.find(s => s.scheme === 'app');
+    assert.ok(scheme?.privileges?.secure, 'K3: app:// güvenli şema olarak kaydedilmedi');
+    console.log('ok  K3: app:// güvenli şema kaydı ve IPC handler kayıtları');
+
+    // 0) Eski uygulama klasöründeki veri kullanıcı dizinine taşındı
+    assert.ok(fs.existsSync(metadataFile), 'eski veri userData altına taşınmadı');
+    const migrated = await call('load-book-metadata', 'legacy-1');
+    assert.strictEqual(migrated.book.title, 'Eski Kitap', 'migration sırasında veri kayboldu');
+    assert.strictEqual(migrated.book.last_cfi, '/legacy/cfi');
+    console.log('ok  veri dizini: eski library.toml userData altına taşındı');
+
+    // 1) Kayıt: kaçış karakterleri K7 ile güvenli yazılır
+    const title = 'Kitap "A" \\ test';
+    const saved = await call('save-book-metadata', {
+        id: 'b1', title, author: 'Yazar', format: 'pdf',
+        total_pages: 10, last_page: 3, added_at: '2026-01-01', last_read_at: '',
+    });
+    assert.strictEqual(saved.success, true);
+    assert.ok(fs.existsSync(metadataFile), 'library.toml oluşmadı');
+    console.log('ok  save-book-metadata: kayıt yazıldı');
+
+    // 2) Okuma: kaçışlar çözülür, alanlar korunur
+    const first = await call('load-book-metadata', 'b1');
+    assert.strictEqual(first.book.title, title, 'K7: TOML kaçışı geri çözülmedi');
+    assert.strictEqual(first.book.total_pages, 10);
+    console.log('ok  load-book-metadata: kaçışlar çözülüyor');
+
+    // 3) F1: cfi kısmi güncellemede yazılır, diğer alanlar korunur
+    const cfi = '/body/chapter[1]!/4/2[1]:0';
+    await call('save-book-metadata', { id: 'b1', last_cfi: cfi, last_page: 5 });
+    const updated = await call('load-book-metadata', 'b1');
+    assert.strictEqual(updated.book.last_cfi, cfi, 'F1: cfi korunmadı');
+    assert.strictEqual(updated.book.title, title, 'cfi güncellemesi diğer alanları sildi');
+    assert.strictEqual(updated.book.total_pages, 10);
+    assert.ok(fs.existsSync(metadataFile + '.bak'), 'atomik yazım yedeği oluşmadı');
+    console.log('ok  F1: cfi yazıldı ve diğer alanlar korundu; .bak oluştu');
+
+    // 4) F2: tüm kayıtlar listelenir
+    const all = await call('load-all-book-metadata');
+    assert.strictEqual(all.books.length, 2);
+    assert.strictEqual(all.books.find(b => b.id === 'b1').last_cfi, cfi);
+    console.log('ok  load-all-book-metadata: kayıt listelendi');
+
+    // 5) D1: silme TOML kaydını kaldırır
+    const removed = await call('delete-book-metadata', 'b1');
+    assert.strictEqual(removed.success, true);
+    const gone = await call('load-book-metadata', 'b1');
+    assert.strictEqual(gone.book, null, 'silinen kayıt hâlâ okunuyor');
+    console.log('ok  delete-book-metadata: kayıt silindi');
+
+    // 6) Bozuk TOML üzerine yazılmaz (kitaplık kaybını önler)
+    const intact = fs.readFileSync(metadataFile, 'utf8');
+    const broken = 'bu bozuk bir tomldur\n[[books]\n';
+    fs.writeFileSync(metadataFile, broken);
+    const refused = await call('save-book-metadata', { id: 'bad', title: 'Bozuk' });
+    assert.strictEqual(refused.success, false, 'bozuk dosyaya yazıldı');
+    assert.strictEqual(fs.readFileSync(metadataFile, 'utf8'), broken, 'bozuk dosya üzerine yazıldı');
+    const refusedDelete = await call('delete-book-metadata', 'legacy-1');
+    assert.strictEqual(refusedDelete.success, false, 'bozuk dosyada silme yapıldı');
+    fs.writeFileSync(metadataFile, intact);
+    console.log('ok  bozuk library.toml: yazma ve silme reddedildi');
+
+    // 6) K3 okuma tarafı: allow-list dışı dosya reddedilir, ikinci örnekte izin verilir
+    const bookPath = path.join(sandboxDir, 'book.pdf');
+    fs.writeFileSync(bookPath, Buffer.from('PDF-TEST'));
+    await assert.rejects(() => call('read-file', bookPath), /izin verilmiyor/);
+    const secondInstance = appEvents.get('second-instance');
+    assert.ok(secondInstance, 'second-instance dinleyicisi kayıtlı değil');
+    secondInstance({}, [bookPath]);
+    const read = await call('read-file', bookPath);
+    assert.strictEqual(Buffer.from(read.data, 'base64').toString(), 'PDF-TEST');
+    console.log('ok  K3: read-file allow-list ve Y2 dosya izni akışı');
+
+    // 7) HR-02: Türkçe büyük İ, arama günlüğünde MISMATCH sayılmamalı
+    const logResult = await call('log-search-results', {
+        query: 'istanbul',
+        timestamp: new Date().toISOString(),
+        totalResults: 1,
+        pdfFile: 'turkish.pdf',
+        results: [{ text: 'İSTANBUL', page: 1 }],
+    });
+    assert.strictEqual(logResult.success, true);
+    assert.strictEqual(logResult.validationIssues.length, 0, 'Türkçe büyük harf MISMATCH üretti');
+    const logDir = path.join(userDataDir, 'user', 'search', 'turkish.pdf');
+    const logFile = path.join(logDir, fs.readdirSync(logDir).find(f => f.startsWith('search-')));
+    const toml = fs.readFileSync(logFile, 'utf8');
+    assert.ok(toml.includes('total_results = 1'), 'geçerli sonuç günlüğe yazılmadı');
+    assert.ok(toml.includes('filtered_invalid = 0'), 'sonuç geçersiz sayıldı');
+    assert.ok(toml.includes('text = "İSTANBUL"'), 'sonuç metni günlükte yok');
+    assert.ok(!toml.includes('MISMATCH'), 'Türkçe büyük harf MISMATCH üretti');
+    console.log('ok  HR-02: İ→i günlükte doğrulandı, sonuç geçerli sayıldı');
+
+    // 7a) Günlük kapatılabiliyor
+    const disabled = await call('set-search-log-settings', { enabled: false });
+    assert.strictEqual(disabled.success, true);
+    const skipped = await call('log-search-results', {
+        query: 'gizli', timestamp: new Date().toISOString(), totalResults: 1,
+        pdfFile: 'disabled.pdf', results: [{ text: 'gizli', page: 1 }],
+    });
+    assert.strictEqual(skipped.skipped, true, 'kapalıyken günlük yazıldı');
+    assert.ok(!fs.existsSync(path.join(userDataDir, 'user', 'search', 'disabled.pdf')));
+    await call('set-search-log-settings', { enabled: true });
+    console.log('ok  arama günlüğü kapatma seçeneği');
+
+    // 7b) Eksik totalResults NaN üretmemeli
+    const nanResult = await call('log-search-results', {
+        query: 'merhaba', timestamp: new Date().toISOString(),
+        pdfFile: 'nan.pdf', results: [{ text: 'merhaba', page: 1 }],
+    });
+    assert.strictEqual(nanResult.success, true);
+    const nanDir = path.join(userDataDir, 'user', 'search', 'nan.pdf');
+    const nanToml = fs.readFileSync(path.join(nanDir, fs.readdirSync(nanDir)[0]), 'utf8');
+    assert.ok(!nanToml.includes('NaN'), 'günlüğe NaN yazıldı');
+    assert.ok(nanToml.includes('original_results = 1'));
+    console.log('ok  eksik totalResults güvenli varsayılan');
+
+    // 7c) Kitap başına saklama sınırı (100)
+    for (let i = 0; i < 105; i++) {
+        fs.writeFileSync(path.join(logDir, `search-2000-01-01T00-00-${String(i).padStart(3, '0')}Z.toml`), '# eski\n');
+    }
+    await call('log-search-results', {
+        query: 'sinir', timestamp: new Date().toISOString(), totalResults: 0,
+        pdfFile: 'turkish.pdf', results: [],
+    });
+    assert.ok(fs.readdirSync(logDir).filter(f => f.startsWith('search-')).length <= 100,
+        'eski günlükler temizlenmedi');
+    console.log('ok  saklama sınırı: en fazla 100 günlük');
+
+    // 7d) Günlükleri temizleme
+    const cleared = await call('clear-search-logs');
+    assert.strictEqual(cleared.success, true);
+    assert.ok(!fs.existsSync(path.join(userDataDir, 'user', 'search')), 'günlükler silinmedi');
+    console.log('ok  arama günlükleri temizlendi');
+
+    // 7e) Yedek dosyası kaydetme ve açma (gerçek dialog mock'u)
+    const backupPath = path.join(sandboxDir, 'yedek.json');
+    const backupJson = JSON.stringify({ format: 'bookreader-backup', version: 1, books: [] });
+    dialogResponse = { canceled: false, filePath: backupPath };
+    const savedBackup = await call('backup-save', { content: backupJson, defaultName: 'yedek.json' });
+    assert.strictEqual(savedBackup.success, true);
+    assert.strictEqual(fs.readFileSync(backupPath, 'utf8'), backupJson);
+    dialogResponse = { canceled: false, filePaths: [backupPath] };
+    const openedBackup = await call('backup-open');
+    assert.strictEqual(openedBackup.success, true);
+    const backupRead = await call('read-file', backupPath);
+    assert.strictEqual(Buffer.from(backupRead.data, 'base64').toString(), backupJson);
+    dialogResponse = { canceled: true, filePaths: [] };
+    console.log('ok  yedek: kaydetme, açma ve okuma izni');
+
+    // 7f) Güncelleme kanalı yapılandırılmadığında güvenli şekilde kapalı
+    const updateCheck = await call('check-for-updates');
+    assert.strictEqual(updateCheck.configured, false);
+    assert.strictEqual(updateCheck.available, false);
+    assert.ok(updateCheck.reason.includes('yapılandırılmadı'));
+    console.log('ok  güncelleme: kanal yoksa devre dışı');
+
+    // 7g) Arama sonucu dışa aktarma dosyaya yazılıyor
+    const exportPath = path.join(sandboxDir, 'arama.md');
+    dialogResponse = { canceled: false, filePath: exportPath };
+    const exported = await call('export-search-results', {
+        content: '# Arama Sonuçları\n', defaultName: 'arama.md',
+    });
+    assert.strictEqual(exported.success, true);
+    assert.strictEqual(fs.readFileSync(exportPath, 'utf8'), '# Arama Sonuçları\n');
+    dialogResponse = { canceled: true, filePaths: [] };
+    console.log('ok  arama sonucu dışa aktarma: dosya yazıldı');
+
+    // 7h) Vurgulanmış PDF dışa aktarma: kaynak + dikdörtgenler + özet
+    const { PDFDocument } = require('pdf-lib');
+    const sampleDoc = await PDFDocument.create();
+    sampleDoc.addPage([300, 400]);
+    const sampleBytes = await sampleDoc.save();
+    const annotatedPath = path.join(sandboxDir, 'vurgulu.pdf');
+    dialogResponse = { canceled: false, filePath: annotatedPath };
+    const annotated = await call('export-annotated-pdf', {
+        data: sampleBytes,
+        fileName: 'kitap.pdf',
+        annotations: [{ page: 1, rects: [{ x: 20, y: 200, width: 80, height: 12 }] }],
+        summary: [{ page: 1, text: 'deneme', note: 'not' }],
+    });
+    assert.strictEqual(annotated.success, true);
+    assert.ok(fs.existsSync(annotatedPath));
+    const annotatedDoc = await PDFDocument.load(fs.readFileSync(annotatedPath));
+    assert.strictEqual(annotatedDoc.getPageCount(), 2, 'özet sayfası yazılmadı');
+    dialogResponse = { canceled: true, filePaths: [] };
+    console.log('ok  vurgulanmış PDF: dikdörtgen + özet sayfası yazıldı');
+
+    // 8) İzin istekleri: yalnızca pano izinleri, diğerleri reddedilir
+    resolveReady();
+    await new Promise(r => setImmediate(r));
+    assert.strictEqual(permissionHandlers.length, 2, 'izin işleyicileri kaydedilmedi');
+    let granted = null;
+    permissionHandlers[0]({}, 'camera', (v) => { granted = v; });
+    assert.strictEqual(granted, false, 'kamera izni reddedilmedi');
+    permissionHandlers[0]({}, 'clipboard-read', (v) => { granted = v; });
+    assert.strictEqual(granted, true, 'pano izni verilmedi');
+    console.log('ok  izin işleyicisi: kamera reddedildi, pano izin verildi');
+
+    // 9) Kurtarma: eksik library.toml açılışta .bak dosyasından geri yüklenir
+    const backupFile = metadataFile + '.bak';
+    assert.ok(fs.existsSync(backupFile), 'yedek dosya yok');
+    const backupContent = fs.readFileSync(backupFile, 'utf8');
+    fs.unlinkSync(metadataFile);
+    require('../src/main/recovery.js').recoverLibraryToml({
+        fs, path,
+        getUserDataDir: () => path.join(userDataDir, 'user'),
+        parseBooksToml: require('../src/main/toml.js').parseBooksToml,
+        validateBooksToml: require('../src/main/toml.js').validateBooksToml,
+        logger: { log: () => {}, warn: () => {} },
+    });
+    assert.ok(fs.existsSync(metadataFile), 'yedekten kurtarma çalışmadı');
+    assert.strictEqual(fs.readFileSync(metadataFile, 'utf8'), backupContent);
+    console.log('ok  kurtarma: eksik library.toml .bak dosyasından geri yüklendi');
+
+    // 9b) Bozuk içerik (key= var ama değer geçersiz) de kurtarmayı tetiklemeli
+    fs.writeFileSync(metadataFile, 'bozuk = satir\n');
+    const recovered = require('../src/main/recovery.js').recoverLibraryToml({
+        fs, path,
+        getUserDataDir: () => path.join(userDataDir, 'user'),
+        parseBooksToml: require('../src/main/toml.js').parseBooksToml,
+        validateBooksToml: require('../src/main/toml.js').validateBooksToml,
+        logger: { log: () => {}, warn: () => {} },
+    });
+    assert.strictEqual(recovered, true, 'bozuk dosya kurtarılmadı');
+    assert.strictEqual(fs.readFileSync(metadataFile, 'utf8'), backupContent);
+    assert.ok(fs.readdirSync(path.join(userDataDir, 'user')).some(f => f.startsWith('library.toml.corrupt-')),
+        'bozuk dosya yedeklenmedi');
+    console.log('ok  kurtarma: bozuk library.toml algılandı, .bak geri yüklendi');
+
+    // 9c) Tek kitap metaverisi okuması da bozuk TOML'u reddeder
+    fs.writeFileSync(metadataFile, 'bozuk = satir\n');
+    const singleRead = await call('load-book-metadata', 'legacy-1');
+    assert.strictEqual(singleRead.success, false, 'bozuk TOML sessizce boş sonuç döndürdü');
+    fs.writeFileSync(metadataFile, backupContent);
+    console.log('ok  load-book-metadata: bozuk TOML hata olarak döndürüldü');
+
+    fs.rmSync(sandboxDir, { recursive: true, force: true });
+    console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');
+})().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

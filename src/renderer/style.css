@@ -1,0 +1,1496 @@
+/*
+ * ePubViewer Modern Styles
+ * Supports: Chrome 90+, Firefox 88+, Safari 14+, Edge 90+
+ */
+
+:root {
+    /* Theme Variables */
+    --color-bg: #ffffff;
+    --color-fg: #000000;
+    --color-accent: #1565c0;
+    --color-link: #1e83d2;
+    --color-error: #d32f2f;
+    --color-border: #ddd;
+    --color-shadow: rgba(0, 0, 0, 0.15);
+    --color-hover: rgba(0, 0, 0, 0.05);
+    --color-active: rgba(0, 0, 0, 0.1);
+
+    /* Sizing */
+    --bar-height: 44px;
+    --bar-height-mobile: 36px;
+    --sidebar-width: min(90%, 300px);
+    --border-radius: 4px;
+    --border-radius-lg: 10px;
+
+    /* Transitions */
+    --transition-fast: 150ms ease;
+    --transition-medium: 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+
+    /* Z-index layers */
+    --z-base: 1;
+    --z-sidebar: 1000;
+    --z-sidebar-panel: 1001;
+    --z-dict: 500;
+    --z-error: 2000;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+.app {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    position: fixed;
+    inset: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-size: 14px;
+    background: var(--color-bg);
+    color: var(--color-fg);
+}
+
+.app button {
+    display: inline-block;
+    font-size: inherit;
+    color: inherit;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    outline: 0;
+    text-align: inherit;
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+    font-weight: inherit;
+    text-decoration: none;
+    vertical-align: middle;
+}
+
+.app button:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.app button:hover {
+    background: var(--color-hover);
+}
+
+.app button:active {
+    background: var(--color-active);
+}
+
+.app .bar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--bar-height);
+    line-height: var(--bar-height);
+    padding: 0 10px;
+}
+
+.app .bar > div {
+    flex: 0 0 auto;
+}
+
+.app .bar .left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow: visible;
+}
+
+.app .bar .right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.app .bar .title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0px;
+    flex: 1;
+    text-align: center;
+}
+
+.app .book {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: stretch;
+    min-height: 0;
+}
+
+.app .book > div {
+    flex: 1;
+    height: 100%;
+    width: 100%;
+    min-height: 0;
+}
+
+.app .book .empty-wrapper {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.app .book .empty-wrapper .empty {
+    display: block;
+    flex: 0 0 auto;
+    text-align: center;
+    padding-top: 60px;
+}
+
+.app .book .empty-wrapper .empty .app-name {
+    display: block;
+    font-size: 40px;
+    font-weight: 300;
+    margin-bottom: 20px;
+}
+
+.app .book .empty-wrapper .empty .big-button {
+    display: inline-block;
+    width: 150px;
+    max-width: 100%;
+    font-size: 20px;
+    border-radius: var(--border-radius-lg);
+    padding: 10px;
+    text-align: center;
+    margin: 20px;
+    background: var(--color-hover);
+    border: 1px solid var(--color-border);
+    color: inherit;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+
+.app .book .empty-wrapper .empty .big-button:hover {
+    background: var(--color-active);
+}
+
+.app .book .empty-wrapper .empty .big-button:active {
+    border-color: var(--color-active);
+}
+
+
+.app .book .empty-wrapper .empty .message {
+    display: block;
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.app .dictionary-wrapper {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    right: 16px;
+    height: 200px;
+    max-height: 50%;
+    min-height: 150px;
+    z-index: var(--z-dict);
+}
+
+.app .dictionary-wrapper .dictionary {
+    flex: 0 0 auto;
+}
+
+.app .dictionary {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    box-shadow: 0 0 4px 0 var(--color-shadow);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    width: 100%;
+    max-width: 450px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.app .dictionary .definition {
+    display: block;
+    padding: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.app .dictionary .definition:last-child {
+    border-bottom: none;
+}
+
+.app .dictionary .definition .word {
+    font-weight: bold;
+    font-size: 16px;
+    margin-bottom: 4px;
+}
+
+.app .dictionary .definition .info {
+    display: block;
+    margin-bottom: 8px;
+    font-style: italic;
+}
+
+.app .dictionary .definition .meanings {
+    display: block;
+}
+
+.app .dictionary .definition .meaning {
+    display: block;
+    margin-bottom: 8px;
+    text-indent: 10px;
+}
+
+.app .dictionary .definition .meaning:first-line {
+    margin-left: -10px;
+}
+
+.app .dictionary .definition .meaning .text {
+    display: block;
+    margin-bottom: 2px;
+}
+
+.app .dictionary .definition .meaning .example {
+    display: block;
+    font-style: italic;
+}
+
+.app .dictionary .definition .note {
+    display: block;
+    font-style: italic;
+}
+
+.app .dictionary .definition .credit {
+    display: block;
+    margin-top: 4px;
+    font-style: italic;
+    font-size: 12px;
+}
+
+.app .sidebar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--sidebar-width);
+    background: var(--color-bg);
+    color: var(--color-fg);
+    z-index: var(--z-sidebar-panel);
+    box-shadow: 0 0 8px 0 rgba(0, 0, 0, 0.2);
+}
+
+.app .sidebar-wrapper {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.54);
+    z-index: var(--z-sidebar);
+    cursor: pointer;
+    transition: background-color var(--transition-medium);
+}
+
+.app .sidebar-wrapper .sidebar {
+    cursor: default;
+    transition: transform var(--transition-medium), box-shadow var(--transition-medium);
+}
+
+.app .sidebar-wrapper.out {
+    background: rgba(0, 0, 0, 0);
+    pointer-events: none;
+}
+
+.app .sidebar-wrapper.out .sidebar {
+    transform: translateX(100%);
+    box-shadow: none;
+}
+
+.app .sidebar .tab-list {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-bg);
+    box-shadow: 0 0 4px 0 var(--color-shadow);
+}
+
+.app .sidebar .tab-list .item,
+.app .sidebar .tab-list .item:link,
+.app .sidebar .tab-list .item:visited {
+    flex: 1;
+    display: block;
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+    line-height: 50px;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast), border var(--transition-fast);
+}
+
+.app .sidebar .tab-list .item:hover {
+    background: var(--color-hover);
+}
+
+.app .sidebar .tab-list .item:active {
+    background: var(--color-active);
+}
+
+.app .sidebar .tab-list .item.active {
+    color: var(--color-accent);
+    border-bottom-color: var(--color-accent);
+}
+
+.app .sidebar .tab-list .item .icon {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.app .sidebar .tab-container {
+    flex: 1;
+    display: block;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: #f5f5f4;
+}
+
+.app .sidebar .toc-list {
+    display: block;
+}
+
+.app .sidebar .toc-list .item,
+.app .sidebar .toc-list .item:link,
+.app .sidebar .toc-list .item:visited {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    outline: 0;
+    line-height: 32px;
+    padding: 0 8px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+
+.app .sidebar .toc-list .item:hover {
+    background: var(--color-hover);
+}
+
+.app .sidebar .toc-list .item.active {
+    color: var(--color-accent);
+    background: var(--color-hover);
+}
+
+.app .sidebar .search-bar {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: flex-start;
+    background: var(--color-bg);
+    margin: 8px;
+    border-radius: var(--border-radius);
+    box-shadow: 0 0 8px 0 var(--color-shadow);
+    border: 1px solid var(--color-border);
+}
+
+.app .sidebar .search-bar .search-box {
+    flex: 1;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    font-size: inherit;
+    min-width: 50px;
+    padding: 4px;
+    border-top-left-radius: inherit;
+    border-bottom-left-radius: inherit;
+    outline: none;
+}
+
+.app .sidebar .search-bar .search-box:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+}
+
+.app .sidebar .search-bar .search-button {
+    flex: 0 0 auto;
+    padding: 4px;
+    border-top-right-radius: inherit;
+    border-bottom-right-radius: inherit;
+    border-left: 1px solid var(--color-border);
+    width: 32px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.app .sidebar .search-bar .search-button:hover {
+    background: var(--color-hover);
+}
+
+.app .sidebar .search-bar .search-button .icon {
+    vertical-align: middle;
+}
+
+.app .sidebar .search-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(128, 128, 128, .25);
+}
+
+.app .sidebar .search-nav[hidden] {
+    display: none;
+}
+
+.app .sidebar .search-nav-btn {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    color: inherit;
+}
+
+.app .sidebar .search-nav-btn:hover {
+    background: var(--color-hover);
+}
+
+.app .sidebar .search-counter {
+    font-size: 12px;
+    opacity: .8;
+    margin-right: auto;
+}
+
+/* CSP 'unsafe-inline' kaldırıldığı için eski style özniteliklerinin CSS karşılıkları */
+.app .sidebar .theme.chip[data-value="#fff;#000"] { background: #fff; color: #000; }
+.app .sidebar .theme.chip[data-value="#000;#fff"] { background: #000; color: #fff; }
+.app .sidebar .theme.chip[data-value="#333;#eee"] { background: #333; color: #eee; }
+.app .sidebar .theme.chip[data-value="#f5deb3;#000"] { background: #f5deb3; color: #000; }
+.app .sidebar .theme.chip[data-value="#111;#f5deb3"] { background: #111; color: #f5deb3; }
+.app .sidebar .theme.chip[data-value="#111b21;#e8e8e8"] { background: #111b21; color: #e8e8e8; }
+
+.app .sidebar .font.chip.font-arial { font-family: 'Arial', Arimo, 'Liberation Sans', sans-serif; }
+.app .sidebar .font.chip.font-lato { font-family: 'Lato', sans-serif; }
+.app .sidebar .font.chip.font-georgia { font-family: 'Georgia', 'Liberation Serif', serif; }
+.app .sidebar .font.chip.font-times { font-family: 'Times New Roman', Tinos, 'Liberation Serif', Times, serif; }
+.app .sidebar .font.chip.font-arbutus { font-family: 'Arbutus Slab', serif; }
+
+.app .sidebar .font-size.chip[data-value="8pt"] { font-size: 8pt; }
+.app .sidebar .font-size.chip[data-value="9pt"] { font-size: 9pt; }
+.app .sidebar .font-size.chip[data-value="10pt"] { font-size: 10pt; }
+.app .sidebar .font-size.chip[data-value="11pt"] { font-size: 11pt; }
+.app .sidebar .font-size.chip[data-value="12pt"] { font-size: 12pt; }
+.app .sidebar .font-size.chip[data-value="14pt"] { font-size: 14pt; }
+.app .sidebar .font-size.chip[data-value="16pt"] { font-size: 16pt; }
+.app .sidebar .font-size.chip[data-value="18pt"] { font-size: 18pt; }
+
+#epub-container, #pdf-container { width: 100%; height: 100%; display: none; }
+#pdf-container { overflow-y: auto; }
+
+.app .sidebar .search-results {
+    display: block;
+}
+
+.app .sidebar .search-results .pdf-toolbar__result-item {
+    padding: 10px 12px;
+}
+
+.app .sidebar .search-results .pdf-toolbar__result-item.active {
+    border-left: 3px solid #1976d2;
+}
+
+/* EPUB arama vurguları (epub.js annotation sınıfı) */
+.epub-search-highlight {
+    background-color: #ffeb3b;
+    color: #000;
+    border-radius: 2px;
+}
+
+/* Vurgu notu rozeti ve sidebar not listesi */
+.app .user-highlight {
+    position: relative;
+}
+
+.highlight-note-badge {
+    position: absolute;
+    top: -0.75em;
+    right: -0.85em;
+    font-size: 0.62em;
+    line-height: 1;
+    min-width: 1.1em;
+    text-align: center;
+    padding: 1px 2px;
+    border-radius: 6px;
+    background: #1565c0;
+    color: #fff;
+    font-weight: 700;
+    pointer-events: none;
+}
+
+.app .sidebar .notes-editor {
+    display: flex;
+    gap: 6px;
+    padding: 8px;
+    border-bottom: 1px solid rgba(128, 128, 128, .25);
+}
+
+.app .sidebar .note-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid rgba(128, 128, 128, .4);
+    border-radius: 4px;
+}
+
+.app .sidebar .notes-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(128, 128, 128, .25);
+}
+
+.app .sidebar .notes-status {
+    font-size: 12px;
+    opacity: .8;
+}
+
+.app .sidebar .highlight-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(128, 128, 128, .25);
+}
+
+.app .sidebar .highlight-options-label {
+    font-size: 12px;
+    opacity: .8;
+}
+
+.app .sidebar .highlight-colors {
+    display: flex;
+    gap: 6px;
+}
+
+.app .sidebar .color-chip {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.app .sidebar .color-chip[data-color="yellow"] { background: #ffeb3b; }
+.app .sidebar .color-chip[data-color="green"] { background: #b9f6ca; }
+.app .sidebar .color-chip[data-color="blue"] { background: #b3e5fc; }
+.app .sidebar .color-chip[data-color="pink"] { background: #f8bbd0; }
+
+.app .sidebar .color-chip.active {
+    border-color: #1565c0;
+}
+
+.app .sidebar .highlight-label-input {
+    flex: 1;
+    min-width: 100px;
+    padding: 5px 8px;
+    border: 1px solid rgba(128, 128, 128, .4);
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+.app .sidebar .notes-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px 12px;
+    border-bottom: 1px solid rgba(128, 128, 128, .25);
+}
+
+.app .sidebar .filter-chip {
+    padding: 3px 8px;
+    border: 1px solid rgba(128, 128, 128, .4);
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.app .sidebar .filter-chip.active {
+    background: #1565c0;
+    border-color: #1565c0;
+    color: #fff;
+}
+
+.app .sidebar .note-label {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 1px 5px;
+    border-radius: 8px;
+    background: rgba(21, 101, 192, .15);
+    color: #1565c0;
+    font-size: 11px;
+}
+
+.app .sidebar .notes-list .note-item {
+    display: block;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(128, 128, 128, .15);
+}
+
+.app .sidebar .notes-list .note-item:hover,
+.app .sidebar .notes-list .note-item.active {
+    background: var(--color-hover);
+}
+
+.app .sidebar .notes-list .note-num {
+    display: inline-block;
+    min-width: 1.4em;
+    color: #1565c0;
+    font-weight: 700;
+}
+
+.app .sidebar .notes-list .note-text {
+    display: block;
+    font-size: 12px;
+    opacity: .8;
+}
+
+.app .sidebar .notes-list .note-body {
+    display: block;
+    font-size: 13px;
+}
+
+.app .sidebar .search-results .item,
+.app .sidebar .search-results .item:link,
+.app .sidebar .search-results .item:visited {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    outline: 0;
+    line-height: 1.2;
+    background: #fff;
+    margin: 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    box-shadow: 0px 0px 8px 0px rgba(0, 0, 0, .15);
+}
+
+.app .sidebar .search-results .item:hover {
+    background: var(--color-hover);
+}
+
+.app .sidebar .search-results .item .text {
+    display: block;
+    padding: 4px;
+}
+
+.app .sidebar .search-results .item .pbar {
+    background: #ddd;
+}
+
+.app .sidebar .search-results .item .pbar .pbar-inner {
+    height: 1px;
+    background: rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.3);
+}
+
+.app .sidebar .info {
+    display: block;
+}
+
+.app .sidebar .info .cover-wrapper {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: flex-start;
+    justify-content: flex-start;
+    margin: 24px auto;
+    width: 80%;
+    border-radius: 4px;
+    box-shadow: 0px 0px 8px 0px rgba(0, 0, 0, .15);
+}
+
+.app .sidebar .info .cover-wrapper .cover {
+    flex: 0 0 auto;
+    -webkit-flex: 0 0 auto;
+    display: block;
+    width: 100%;
+    border-radius: inherit;
+}
+
+.app .sidebar .info .title {
+    display: block;
+    text-align: center;
+    font-size: 18px;
+    margin-top: 8px;
+    font-weight: bold;
+}
+
+.app .sidebar .info .series-info {
+    display: block;
+    text-align: center;
+    font-size: 16px;
+    margin-top: 4px;
+}
+
+.app .sidebar .info .author {
+    display: block;
+    text-align: center;
+    font-size: 14px;
+    margin-top: 4px;
+}
+
+.app .sidebar .info .description {
+    display: block;
+    text-align: justify;
+    margin: 12px auto;
+    padding-top: 12px;
+    border-top: 1px solid #ccc;
+    max-width: 80%;
+    width: 100%;
+    line-height: 1.6;
+}
+
+.app .sidebar .info .info-details {
+    display: grid;
+    grid-template-columns: minmax(90px, 38%) 1fr;
+    gap: 4px 10px;
+    margin: 0;
+    padding: 8px 12px 16px;
+    border-top: 1px solid #ccc;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.app .sidebar .info .info-details dt {
+    margin: 0;
+    opacity: .75;
+}
+
+.app .sidebar .info .info-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.app .sidebar .setting {
+    display: block;
+    padding: 8px 12px;
+    border-bottom: 1px solid #ccc;
+}
+
+.app .sidebar .setting .setting-label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.app .sidebar .settings .setting-content {
+    display: block;
+}
+
+.app .sidebar .settings .chips {
+    display: block;
+}
+
+.app .sidebar .settings .chips .chip {
+    display: inline-block;
+    vertical-align: middle;
+    border-radius: 32px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    text-align: center;
+    margin: 4px;
+    padding: 4px 8px;
+}
+
+.app .sidebar .settings .chips .chip:hover,
+.app .sidebar .settings .chips .chip.active {
+    border-color: rgba(0, 0, 0, 0.35);
+    background: var(--color-hover);
+    box-shadow: 0 0 4px 0 var(--color-shadow);
+}
+
+.app .sidebar,
+.app .sidebar-wrapper,
+.app .top-bar,
+.app .bottom-bar {
+    user-select: none;
+}
+
+.app .error {
+    display: block;
+    background: var(--color-bg);
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-error);
+    padding: 28px 32px;
+}
+
+/* Ensure error div is properly hidden */
+.app .error.hidden {
+    display: none !important;
+}
+
+.app .error .error-title {
+    display: block;
+    margin-bottom: 16px;
+    color: var(--color-error);
+    font-weight: 500;
+    font-size: 32px;
+    line-height: 1;
+}
+
+.app .error .error-description,
+.app .error .error-info {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+.app .error .error-dump {
+    display: block;
+    background: rgba(0, 0, 0, 0.1);
+    margin-top: 16px;
+    padding: 8px;
+    border-radius: 5px;
+    font-family: monospace;
+    word-wrap: break-word;
+    word-break: break-all;
+    font-size: 12px;
+}
+
+@media (max-width: 950px) {
+    .app .bar {
+        height: var(--bar-height-mobile);
+        line-height: var(--bar-height-mobile);
+        padding: 0 4px;
+    }
+}
+
+@media (max-width: 450px) {
+    .app .bar .title {
+        display: none;
+    }
+}
+
+.app .hidden {
+    display: none !important;
+}
+
+/* Klavye kullanıcıları için içeriğe atlama bağlantısı */
+.skip-link {
+    position: fixed;
+    left: -9999px;
+    top: 8px;
+    z-index: 100;
+    padding: 6px 12px;
+    border: 1px solid #1565c0;
+    border-radius: 4px;
+    background: #fff;
+    color: #1565c0;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.skip-link:focus {
+    left: 8px;
+    outline: 2px solid #1565c0;
+    outline-offset: 2px;
+}
+
+/* Sesli okuma kontrolleri */
+.tts-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tts-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid rgba(128, 128, 128, .4);
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.tts-btn[aria-pressed="true"] {
+    background: #1565c0;
+    color: #fff;
+}
+
+.tts-btn:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.tts-status {
+    min-width: 90px;
+    font-size: 12px;
+    opacity: .8;
+}
+
+/* Modern button styles for settings */
+.link-button {
+    background: none;
+    border: none;
+    color: var(--color-link);
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+    text-decoration: underline;
+}
+
+.link-button:hover {
+    color: var(--color-accent);
+}
+
+.link-button.danger {
+    color: var(--color-error);
+}
+
+.link-button.danger:hover {
+    color: #b71c1c;
+}
+
+/* ============================================
+   LIBRARY VIEW STYLES
+   ============================================ */
+
+.library-view {
+    position: fixed;
+    inset: 0;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    overflow-y: auto;
+    z-index: var(--z-base);
+    display: flex;
+    flex-direction: column;
+}
+
+.library-view.hidden {
+    display: none !important;
+}
+
+.library-header {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--color-border);
+    position: sticky;
+    top: 0;
+    background: var(--color-bg);
+    z-index: 100;
+}
+
+.library-title {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--color-fg);
+}
+
+.library-add-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--color-accent) !important;
+    color: #fff !important;
+    border-radius: var(--border-radius-lg);
+    font-weight: 500;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.library-add-btn:hover {
+    background: #0d47a1 !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(21, 101, 192, 0.3);
+}
+
+.library-add-btn:active {
+    transform: translateY(0);
+}
+
+.library-backup-status {
+    font-size: 12px;
+    opacity: .8;
+}
+
+/* Klavye ile gezinmede odak görünürlüğü */
+.app .sidebar .tab-list .item:focus-visible,
+.app .sidebar .search-nav-btn:focus-visible,
+.app .sidebar .search-button:focus-visible,
+.pdf-toolbar__btn:focus-visible,
+.library-add-btn:focus-visible,
+.link-button:focus-visible {
+    outline: 2px solid #1976d2;
+    outline-offset: 2px;
+}
+
+.library-grid {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 24px;
+    padding: 24px;
+    align-content: start;
+}
+
+@media (min-width: 1200px) {
+    .library-grid {
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .library-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 16px;
+        padding: 16px;
+    }
+
+    .library-header {
+        padding: 12px 16px;
+    }
+
+    .library-title {
+        font-size: 20px;
+    }
+}
+
+.book-card {
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: transform var(--transition-fast);
+    position: relative;
+}
+
+.book-card:hover {
+    transform: translateY(-4px);
+}
+
+.book-cover {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    background: var(--color-hover);
+    box-shadow: 0 2px 8px var(--color-shadow);
+}
+
+.book-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.book-cover-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #e0e0e0 0%, #f5f5f5 100%);
+}
+
+.book-cover-placeholder i {
+    font-size: 48px;
+    color: #9e9e9e;
+}
+
+.book-format-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 4px 8px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: var(--border-radius);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.book-delete {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(211, 47, 47, 0.9) !important;
+    color: #fff !important;
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+}
+
+.book-card:hover .book-delete {
+    opacity: 1;
+}
+
+.book-delete:hover {
+    background: #b71c1c !important;
+}
+
+.book-info {
+    padding: 12px 4px 4px;
+}
+
+.book-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    max-height: 2.6em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    color: var(--color-fg);
+    margin-bottom: 4px;
+}
+
+.book-author {
+    font-size: 12px;
+    color: #666;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.book-meta {
+    font-size: 11px;
+    color: #999;
+    margin-top: 4px;
+}
+
+.book-needs-file {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 6px;
+    border-radius: 8px;
+    background: rgba(198, 40, 40, .12);
+    color: #c62828;
+    font-size: 11px;
+}
+
+.library-empty {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px;
+    text-align: center;
+    color: #999;
+}
+
+.library-empty i {
+    font-size: 64px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+}
+
+.library-empty p {
+    font-size: 16px;
+    max-width: 300px;
+}
+
+/* ============================================
+   READER VIEW STYLES
+   ============================================ */
+
+.reader-view {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0;
+    background: var(--color-bg);
+    z-index: var(--z-base);
+    min-height: 0;
+}
+
+.reader-view.hidden {
+    display: none !important;
+}
+
+.back-to-library {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-right: 8px;
+}
+
+.back-to-library i {
+    font-size: 24px;
+}
+
+/* Mode-based container visibility */
+.app.mode-pdf #epub-container {
+    display: none !important;
+}
+
+.app.mode-pdf #pdf-container {
+    display: block !important;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.app.mode-epub #pdf-container {
+    display: none !important;
+}
+
+.app.mode-epub #epub-container {
+    display: block !important;
+    height: 100%;
+}
+
+/* Kenar menüsü düğmesi - hem EPUB hem PDF modunda görünür */
+.app .bar .sidebar-button,
+.app.mode-pdf .sidebar-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* PDF modunda EPUB'e özel ayarlar sekmesini gizle */
+body.sidebar-pdf-mode .tab-list .item[data-tab="settings"],
+body.sidebar-pdf-mode .tab[data-tab="settings"] {
+    display: none !important;
+}
+
+/* PDF Viewer Canvas */
+.pdf-container {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: auto;
+    padding: 20px;
+    background: #333;
+    z-index: 100;
+    position: relative;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+}
+
+.pdf-pages-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px;
+    width: 100%;
+    max-width: 100%;
+}
+
+.pdf-page-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    position: relative;
+    margin-bottom: 30px;
+}
+
+.pdf-page {
+    max-width: none;
+    width: auto;
+    height: auto;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    background: white;
+    display: block;
+}
+
+/* Text layer for PDF - allows text selection (PDF.js TextLayer) */
+.textLayer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    pointer-events: auto;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+/* Only direct spans are PDF text items - nested spans (highlights) inherit normally */
+.textLayer > span {
+    position: absolute;
+    color: transparent;
+    pointer-events: auto;
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: text;
+    font-size: calc(var(--font-height, 10px) * var(--total-scale-factor, 1));
+    transform: scaleX(var(--scale-x, 1)) rotate(var(--rotate, 0deg));
+    transform-origin: 0 0;
+    line-height: 1;
+    white-space: pre;
+}
+
+/* Kullanıcı vurguları - renk sınıfları CSP uyumlu biçimde CSS'te tanımlıdır */
+.textLayer span.user-highlight {
+    position: static !important;
+    display: inline !important;
+    cursor: pointer;
+    user-select: text;
+    -webkit-user-select: text;
+    white-space: pre !important;
+    font-size: inherit !important;
+    transform: none !important;
+    line-height: inherit !important;
+}
+
+.textLayer span.user-highlight.color-yellow {
+    background-color: #ffeb3b !important;
+    color: #000 !important;
+}
+
+.textLayer span.user-highlight.color-green {
+    background-color: #b9f6ca !important;
+    color: #000 !important;
+}
+
+.textLayer span.user-highlight.color-blue {
+    background-color: #b3e5fc !important;
+    color: #000 !important;
+}
+
+.textLayer span.user-highlight.color-pink {
+    background-color: #f8bbd0 !important;
+    color: #000 !important;
+}
+
+/* Search result highlights - same treatment */
+.textLayer span.search-highlight {
+    position: static !important;
+    display: inline !important;
+    white-space: pre !important;
+    font-size: inherit !important;
+    transform: none !important;
+}
+
+/* Gezinilen sonuç kısa süreli olarak vurgulanır (satır içi stil yerine sınıf) */
+.textLayer span.search-highlight.is-active {
+    background-color: #ff6600 !important;
+    transition: background-color 0.3s;
+}
+
+/* Make selection visible */
+.textLayer ::selection {
+    background: rgba(0, 100, 255, 0.5) !important;
+    color: black !important;
+}
+
+.pdf-loading {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: #666;
+}
+
+/* F5: kart üzerinde okuma ilerlemesi */
+.book-progress { height: 3px; margin: 6px 0 4px; background: rgba(128, 128, 128, 0.25); border-radius: 2px; overflow: hidden; }
+.book-progress-bar { height: 100%; background: #3b82f6; }
+
+/* PDF gece modu: sayfa görüntüsünü ters çevir */
+.pdf-container.pdf-night-mode .pdf-page { filter: invert(1) hue-rotate(180deg); }
+
+/* Fare ile sayfa sürükleme (pan) */
+.pdf-container.pdf-pan-mode { cursor: grab; user-select: none; }
+.pdf-container.pdf-pan-mode .pdf-page,
+.pdf-container.pdf-pan-mode .textLayer span { cursor: grab !important; }
+.pdf-container.pdf-panning,
+.pdf-container.pdf-panning .pdf-page,
+.pdf-container.pdf-panning .textLayer span { cursor: grabbing !important; user-select: none !important; }
+
+/* PDF annotation katmanı - linkler ve form alanları */
+.annotationLayer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+.annotationLayer section,
+.annotationLayer a,
+.annotationLayer button,
+.annotationLayer input {
+    pointer-events: auto;
+}
+
+/* R8: PDF araç çubuğu ayrı satır; yalnızca toolbar görünürken yer kaplar */
+.app .bar.pdf-bar { height: auto; line-height: normal; padding: 4px 8px; justify-content: center; }
+.app .bar.pdf-bar:has(#pdf-toolbar[hidden]) { display: none; }
+
+/* F6: sürükle-bırak vurgusu */
+#library-view.drop-active { outline: 2px dashed #3b82f6; outline-offset: -8px; }
+
+/* Kütüphane arama ve sıralama */
+.library-controls { display: flex; align-items: center; gap: 8px; }
+.library-search, .library-sort {
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border, #555);
+    border-radius: 4px;
+    background: var(--color-bg, #fff);
+    color: var(--color-fg, #000);
+    font-size: 13px;
+}
+.library-search { min-width: 180px; }
+
+/* Son açılanlar */
+.recent-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 20px; font-size: 12px; }
+.recent-label { opacity: 0.7; margin-right: 4px; }
+.recent-btn {
+    padding: 4px 10px;
+    border: 1px solid var(--color-border, #555);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--color-fg, inherit);
+    cursor: pointer;
+    font-size: 12px;
+}
+.recent-btn:hover { background: var(--color-border, rgba(128,128,128,0.2)); }

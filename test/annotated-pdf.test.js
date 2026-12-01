@@ -1,0 +1,84 @@
+const assert = require('assert');
+const test = require('node:test');
+const zlib = require('zlib');
+const { PDFDocument, StandardFonts } = require('pdf-lib');
+const { createAnnotatedPdf, transliterate } = require('../src/main/annotated-pdf.js');
+
+function decodedContent(doc, pageIndex) {
+    const streams = doc.getPage(pageIndex).node.Contents().asArray();
+    return streams
+        .map(ref => {
+            const stream = doc.context.lookup(ref);
+            const raw = Buffer.from(stream.getContents());
+            try {
+                return zlib.inflateSync(raw).toString('latin1');
+            } catch (error) {
+                return raw.toString('latin1');
+            }
+        })
+        .join('\n');
+}
+
+test('Türkçe özet metni Helvetica için sadeleştirilir', () => {
+    assert.strictEqual(transliterate('İşğüçö — "tırnak"'), 'Isguco - "tirnak"');
+    assert.strictEqual(transliterate('  çok\nsatır  '), 'cok satir');
+});
+
+test('Vurgu dikdörtgenleri ve özet sayfası PDF’e eklenir', async () => {
+    const source = await PDFDocument.create();
+    const font = await source.embedFont(StandardFonts.Helvetica);
+    const first = source.addPage([400, 600]);
+    first.drawText('birinci sayfa', { x: 40, y: 500, size: 14, font });
+    const second = source.addPage([400, 600]);
+    second.drawText('ikinci sayfa', { x: 40, y: 500, size: 14, font });
+    const sourceBytes = await source.save();
+
+    const output = await createAnnotatedPdf(sourceBytes, {
+        title: 'Kitap İş',
+        annotations: [
+            { page: 1, rects: [{ x: 40, y: 495, width: 80, height: 14, color: 'green' }] },
+            { page: 2, rects: [{ x: 40, y: 495, width: 80, height: 14 }] },
+            { page: 99, rects: [{ x: 0, y: 0, width: 10, height: 10 }] },
+        ],
+        summary: [
+            { page: 1, number: 1, text: 'birinci sayfa', note: 'ilk not', label: 'kanıt' },
+            { page: 2, number: 0, text: 'ikinci sayfa', note: '' },
+        ],
+    });
+
+    assert.ok(Buffer.isBuffer(output));
+    assert.ok(output.length > sourceBytes.length, 'çıktı kaynaktan büyük olmalı');
+
+    const loaded = await PDFDocument.load(output);
+    assert.strictEqual(loaded.getPageCount(), 3, 'özet sayfası eklenmedi');
+    assert.strictEqual(loaded.getSubject(), '2 vurgu');
+    assert.strictEqual(loaded.getCreator(), 'BookReader');
+    assert.match(loaded.getTitle(), /vurgulanmis/);
+
+    // İçerik akışında seçilen renkte dikdörtgen gerçekten çizilmiş olmalı.
+    const firstPageContent = decodedContent(loaded, 0);
+    assert.match(firstPageContent, /0\.73 0\.96 0\.79 rg/);
+    assert.match(firstPageContent, /80 14/);
+    assert.match(decodedContent(loaded, 1), /1 0\.92 0\.23 rg/);
+    // Helvetica metni PDF içinde hex olarak yazılır: "[kanit]"
+    assert.match(decodedContent(loaded, 2), /5B6B616E69745D/);
+});
+
+test('Şifreli olmayan ama geçersiz PDF reddedilir', async () => {
+    await assert.rejects(() => createAnnotatedPdf(Buffer.from('PDF değil')), /PDF/);
+});
+
+test('Özet metni uzun olsa da sayfa taşması yönetilir', async () => {
+    const source = await PDFDocument.create();
+    source.addPage([300, 400]);
+    const sourceBytes = await source.save();
+    const summary = Array.from({ length: 120 }, (_, i) => ({
+        page: 1,
+        number: i + 1,
+        text: `uzun vurgu metni ${i + 1} ${'kelime '.repeat(20)}`,
+        note: 'not '.repeat(20),
+    }));
+    const output = await createAnnotatedPdf(sourceBytes, { title: 'Uzun', summary });
+    const loaded = await PDFDocument.load(output);
+    assert.ok(loaded.getPageCount() > 2, 'özet birden fazla sayfaya yayılmadı');
+});

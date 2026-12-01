@@ -1,0 +1,171 @@
+require('fake-indexeddb/auto');
+const vm = require('vm');
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+function createV1Db() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open('BookLibrary', 1);
+    r.onupgradeneeded = () => {
+      const st = r.result.createObjectStore('books', { keyPath: 'id', autoIncrement: true });
+      st.createIndex('title', 'title', { unique: false });
+      st.createIndex('addedAt', 'addedAt', { unique: false });
+    };
+    r.onsuccess = () => {
+      const db = r.result;
+      const tx = db.transaction('books', 'readwrite');
+      const st = tx.objectStore('books');
+      st.add({ title: 'A', addedAt: 1, format: 'pdf', totalPages: 10, data: new Uint8Array([1, 2, 3, 4]).buffer });
+      st.add({ title: 'B', addedAt: 2, format: 'epub', totalPages: 0, data: new Uint8Array([9, 9]).buffer });
+      tx.oncomplete = () => { db.close(); resolve(); };
+    };
+    r.onerror = () => reject(r.error);
+  });
+}
+
+function rawStores() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open('BookLibrary', 3);
+    r.onsuccess = () => {
+      const db = r.result;
+      const out = {};
+      const tx = db.transaction(['books', 'bookFiles', 'ocrText'], 'readonly');
+      const b = tx.objectStore('books').getAll();
+      const f = tx.objectStore('bookFiles').getAll();
+      const o = tx.objectStore('ocrText').getAll();
+      tx.oncomplete = () => { out.books = b.result; out.files = f.result; out.ocr = o.result; db.close(); resolve(out); };
+    };
+    r.onerror = () => reject(r.error);
+  });
+}
+
+(async () => {
+  await createV1Db();
+
+  const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'library.js'), 'utf8');
+  const ctx = {
+    indexedDB, IDBKeyRange, structuredClone, console, Uint8Array, ArrayBuffer, Promise, Date, Math, JSON, Object, Array, String, Error, Symbol,
+    window: { electronAPI: undefined },
+    document: { querySelector: () => null, addEventListener() {} },
+    alert() {},
+  };
+  vm.createContext(ctx);
+  vm.runInContext(code + '\n;this.BookLibrary = BookLibrary;', ctx);
+  const lib = new ctx.BookLibrary('#library-view', () => {});
+
+  await lib.init();
+  console.log('init (v1 -> v3 migration) OK');
+
+  // 1) Migration: meta'da data yok, veri bookFiles'da
+  let raw = await rawStores();
+  assert.ok(raw.books.every(b => b.data === undefined), 'migration sonrası books içinde data kalmış');
+  assert.deepStrictEqual(raw.files.map(f => f.id).sort(), [1, 2], 'bookFiles kayıtları eksik');
+  assert.strictEqual(raw.files.find(f => f.id === 1).data.byteLength, 4);
+  assert.ok(Array.isArray(raw.ocr), 'ocrText store oluşmadı');
+  console.log('ok  migration: veri books -> bookFiles taşındı, ocrText store eklendi');
+
+  // 2) Liste sorgusu veriyi yüklemiyor
+  const all = await lib.getAllBooks();
+  assert.strictEqual(all.length, 2);
+  assert.ok(all.every(b => b.data === undefined), 'getAllBooks veri döndürüyor');
+  console.log('ok  getAllBooks veri yüklemiyor');
+
+  // 3) getBook veriyi birleştirip döndürüyor
+  const b1 = await lib.getBook(1);
+  assert.strictEqual(b1.data.byteLength, 4);
+  assert.strictEqual(b1.title, 'A');
+  console.log('ok  getBook meta + veriyi birleştiriyor');
+
+  // 4) Yeni kitap eklemesi (tek transaction)
+  const newId = await lib.addBook({ title: 'C', addedAt: 3, format: 'pdf', totalPages: 5, data: new Uint8Array([7, 7, 7]).buffer });
+  const c = await lib.getBook(newId);
+  assert.strictEqual(c.data.byteLength, 3);
+  console.log('ok  addBook: meta ve veri birlikte yazıldı (id=' + newId + ')');
+
+  // 5) Konum güncellemesi veriyi silmemeli
+  await lib.updateBookPosition(newId, { page: 3 });
+  const c2 = await lib.getBook(newId);
+  assert.strictEqual(c2.data.byteLength, 3, 'updateBookPosition veriyi kaybettirdi');
+  assert.strictEqual(c2.lastPosition.page, 3);
+  console.log('ok  updateBookPosition konumu yazdı, veri korundu');
+
+  // 6) OCR önbelleği yazılıp okunabiliyor
+  await lib.setOcrText(newId, 1, { text: 'Kûfe', words: [], width: 100, height: 200 });
+  assert.strictEqual((await lib.getOcrText(newId, 1)).text, 'Kûfe');
+  console.log('ok  OCR önbelleği: setOcrText / getOcrText');
+
+  // 7) Silme: üç store'dan da kalkmalı (OCR kayıtları dahil)
+  await lib.deleteBook(newId);
+  assert.strictEqual(await lib.getBook(newId), undefined);
+  raw = await rawStores();
+  assert.ok(!raw.files.some(f => f.id === newId), 'silinen verinin bookFiles kaydı kaldı');
+  assert.strictEqual(raw.ocr.length, 0, 'OCR kaydı kaldı');
+  console.log('ok  deleteBook meta, veri ve OCR kayıtlarını birlikte sildi');
+
+  // 8) Yedekten gelen kitap 'books' store'una yazılır ve listede görünür
+  const sharedBackup = require('../src/shared/backup.js');
+  const restoredMeta = sharedBackup.toLibraryMeta({
+    id: 'restore-1', title: 'Yedek Kitap', author: 'Yazar', format: 'pdf',
+    total_pages: 8, last_page: 4, added_at: '2026-01-01T00:00:00.000Z', last_read_at: '',
+  });
+  const restoreResult = await lib.restoreBookMeta(restoredMeta);
+  assert.strictEqual(restoreResult.id, 'restore-1');
+  assert.strictEqual(restoreResult.needsFile, true, 'dosyasız kitap işaretlenmedi');
+  assert.ok((await lib.getAllBooks()).some(b => b.id === 'restore-1' && b.title === 'Yedek Kitap'),
+    'geri yüklenen kitap kitaplık listesinde yok');
+  assert.strictEqual(await lib.getBook('restore-1').then(b => b.data), undefined);
+  console.log('ok  restoreBookMeta: yedek kitabı listeye ekledi, eksik dosyayı işaretledi');
+
+  // 9) Dosya yeniden bağlandığında kitap açılabilir hale gelir
+  const fileBytes = new Uint8Array([1, 2, 3, 4]).buffer;
+  await lib.attachBookFile('restore-1', fileBytes);
+  const attached = await lib.getBook('restore-1');
+  assert.strictEqual(attached.data.byteLength, 4, 'dosya bağlanmadı');
+  assert.ok(!attached.needsFile, 'needsFile bayrağı kaldırılmadı');
+  raw = await rawStores();
+  assert.ok(raw.books.some(b => b.id === 'restore-1' && !b.needsFile));
+  console.log('ok  attachBookFile: dosya bağlandı, eksik dosya bayrağı kaldırıldı');
+
+  // 10) Rollback: meta anlık görüntüsü eski kaydı geri getirir, yeni kaydı siler
+  const snapshot = await lib.getBookMetaSnapshot(['restore-1']);
+  assert.ok(snapshot['restore-1'], 'mevcut kayıt saklanmadı');
+  await lib.restoreBookMeta({ ...restoredMeta, title: 'Bozulmus Kayit' });
+  assert.strictEqual((await lib.getBook('restore-1')).title, 'Bozulmus Kayit');
+  await lib.restoreBookMetaSnapshot(snapshot, ['restore-1', 'rollback-yeni']);
+  assert.strictEqual((await lib.getBook('restore-1')).title, 'Yedek Kitap', 'eski kayıt geri gelmedi');
+  assert.strictEqual(await lib.getBook('rollback-yeni'), undefined, 'yeni kayıt silinmedi');
+  console.log('ok  rollback: meta kaydı eski haline döndü, yeni kayıt silindi');
+
+  // 11) OCR anahtarları rollback için silinebiliyor
+  await lib.setOcrText('restore-1', 7, { text: 'gecici', words: [], width: 1, height: 1 });
+  assert.strictEqual((await lib.getOcrText('restore-1', 7)).text, 'gecici');
+  await lib.setOcrText('restore-10', 7, { text: 'korunacak', words: [], width: 1, height: 1 });
+  const ocrSnapshot = await lib.getOcrTextEntries(['restore-1:7', 'restore-10:7', 'yok:1']);
+  assert.deepStrictEqual(Object.keys(ocrSnapshot).sort(), ['restore-10:7', 'restore-1:7']);
+  await lib.deleteOcrKeys(['restore-1:7']);
+  assert.strictEqual(await lib.getOcrText('restore-1', 7), undefined);
+  assert.strictEqual((await lib.getOcrTextEntries(['restore-10:7']))['restore-10:7'].text, 'korunacak');
+  console.log('ok  rollback: yeni OCR anahtarı silindi');
+
+  // 12) TOML silme başarısızsa yerel veriye dokunulmaz
+  ctx.window.electronAPI = {
+    deleteBookMetadata: async () => ({ success: false, error: 'bozuk TOML' }),
+  };
+  await assert.rejects(() => lib.deleteBook(1), /TOML kaydı silinemedi/);
+  assert.ok(await lib.getBook(1), 'TOML başarısızken yerel kitap silindi');
+  ctx.window.electronAPI = undefined;
+  console.log('ok  deleteBook: TOML başarısızsa IndexedDB korundu');
+
+  // 13) Dil ekiyle yazılan OCR kayıtları da siliniyor
+  await lib.setOcrText('restore-1@eng', 1, { text: 'ingilizce', words: [], width: 1, height: 1 });
+  assert.strictEqual((await lib.getOcrText('restore-1@eng', 1)).text, 'ingilizce');
+  await lib.deleteBook('restore-1');
+  assert.strictEqual(await lib.getBook('restore-1'), undefined);
+  assert.strictEqual(await lib.getOcrText('restore-1@eng', 1), undefined, 'dil ekli OCR kaydı kaldı');
+  assert.strictEqual((await lib.getOcrTextEntries(['restore-10:7']))['restore-10:7']?.text,
+    'korunacak', 'benzer kimlikli kitabın OCR kaydı silindi');
+  console.log('ok  deleteBook: dil ekli OCR kayıtları silindi, benzer kimlik korundu');
+
+  console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
+})().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Bundle sürümünü doğrula
+        run: |
+          test -f libs/pdf.worker.mjs
+          grep -q '5\.7\.284' libs/pdf.mjs
+          test -f libs/ocr/lang/tur.traineddata.gz
+          test -f libs/ocr/lang/eng.traineddata.gz
+      - name: Lint
+        run: npm run lint
+      - name: Test + kapsam eşiği
+        run: npm run coverage:check
+      - name: Build AppImage
+        run: npm run dist -- --linux
+      - name: Install xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: AppImage duman testi
+        run: node test/smoke-appimage.js dist/ePubViewer-4.0.0.AppImage
+      - name: Büyük PDF benchmark (220 sayfa)
+        run: npm run benchmark
+      - name: Uzun oturum bellek profili
+        run: npm run memory:profile
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppImage
+          path: |
+            dist/*.AppImage
+            dist/benchmark.json
+            dist/memory.json
+
+  build-windows-macos:
+    name: ${{ matrix.name }} (unsigned)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows NSIS
+            os: windows-latest
+            flag: --win
+            pattern: dist/*.exe
+          - name: macOS DMG
+            os: macos-latest
+            flag: --mac
+            pattern: dist/*.dmg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: İmzasız derleme
+        run: npm run dist -- ${{ matrix.flag }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Çıktıyı doğrula
+        shell: bash
+        run: |
+          set -e
+          ls -la dist
+          found=$(compgen -G "${{ matrix.pattern }}" || true)
+          test -n "$found"
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.pattern }}

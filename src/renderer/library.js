@@ -1,0 +1,902 @@
+// Library Module - IndexedDB + Book Library UI
+// Handles book storage, retrieval, cover extraction, and library view
+
+const DB_NAME = 'BookLibrary';
+const DB_VERSION = 3;
+const STORE_NAME = 'books';
+const FILE_STORE = 'bookFiles'; // Y16: kitap verisi (ArrayBuffer) ayrı store'da
+const OCR_STORE = 'ocrText';    // OCR: anahtar "bookId:page", değer {words,text,width,height}
+
+// Kart şablonunda kullanılan HTML kaçışı (K2)
+function libEscapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+class BookLibrary {
+    #db = null;
+    #containerEl = null;
+    #onBookOpen = null;
+
+    constructor(containerSelector, onBookOpen) {
+        this.#containerEl = document.querySelector(containerSelector);
+        this.#onBookOpen = onBookOpen;
+    }
+
+    async init() {
+        await this.#openDB();
+        this.#setupLibraryUI();
+        await this.renderLibrary();
+    }
+
+    #openDB() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+                this.#db = request.result;
+                resolve();
+            };
+
+            request.onupgradeneeded = (event) => {
+                const db = event.target.result;
+                const tx = event.target.transaction;
+                let store;
+                if (!db.objectStoreNames.contains(STORE_NAME)) {
+                    store = db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+                    store.createIndex('title', 'title', { unique: false });
+                    store.createIndex('addedAt', 'addedAt', { unique: false });
+                } else {
+                    store = tx.objectStore(STORE_NAME);
+                }
+                if (!db.objectStoreNames.contains(FILE_STORE)) {
+                    db.createObjectStore(FILE_STORE, { keyPath: 'id' });
+                }
+                if (!db.objectStoreNames.contains(OCR_STORE)) {
+                    db.createObjectStore(OCR_STORE);
+                }
+                // Y16: v1'de veri meta kaydın içindeydi; her kaydın verisi ayrı store'a taşınır
+                if (event.oldVersion > 0 && event.oldVersion < 2) {
+                    const files = tx.objectStore(FILE_STORE);
+                    store.openCursor().onsuccess = (e) => {
+                        const cursor = e.target.result;
+                        if (!cursor) return;
+                        const record = cursor.value;
+                        if (record.data !== undefined) {
+                            files.put({ id: record.id, data: record.data });
+                            const meta = { ...record };
+                            delete meta.data;
+                            cursor.update(meta);
+                        }
+                        cursor.continue();
+                    };
+                }
+            };
+        });
+    }
+
+    #setupLibraryUI() {
+        if (!this.#containerEl) return;
+
+        this.#containerEl.innerHTML = `
+            <div class="library-header">
+                <h1 class="library-title">Kitaplık</h1>
+                <div class="library-controls">
+                    <input type="search" id="library-search" class="library-search" placeholder="Kitap ara..." autocomplete="off">
+                    <select id="library-sort" class="library-sort" title="Sıralama">
+                        <option value="added">Eklenme tarihi</option>
+                        <option value="recent">Son okunan</option>
+                        <option value="title">Başlık (A-Z)</option>
+                    </select>
+                    <button class="library-add-btn" id="library-add-btn">
+                        <i class="material-icons-outlined">add</i>
+                        <span>Kitap Ekle</span>
+                    </button>
+                    <button class="library-add-btn" id="backup-export-btn">Yedek Al</button>
+                    <button class="library-add-btn" id="backup-import-btn">Yedeği Yükle</button>
+                    <input type="file" id="backup-file-input" accept="application/json,.json" hidden>
+                    <span id="backup-status" class="library-backup-status"></span>
+                </div>
+            </div>
+            <div class="library-grid" id="library-grid"></div>
+            <div class="library-empty" id="library-empty">
+                <i class="material-icons-outlined">menu_book</i>
+                <p>Kitaplık boş. Kitap eklemek için yukarıdaki butona tıklayın.</p>
+            </div>
+        `;
+
+        const addBtn = this.#containerEl.querySelector('#library-add-btn');
+        addBtn?.addEventListener('click', () => this.#handleAddBook());
+
+        // Kütüphane arama ve sıralama
+        this.#containerEl.querySelector('#library-search')?.addEventListener('input', () => this.renderLibrary());
+        this.#containerEl.querySelector('#library-sort')?.addEventListener('change', () => this.renderLibrary());
+
+        // F6: sürükle-bırak ile kitap ekleme (EPUB ve PDF)
+        const root = this.#containerEl;
+        const isBookFile = (f) => /\.(epub|pdf)$/i.test(f.name);
+
+        root.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            root.classList.add('drop-active');
+        });
+        root.addEventListener('dragleave', (e) => {
+            if (!root.contains(e.relatedTarget)) root.classList.remove('drop-active');
+        });
+        root.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            root.classList.remove('drop-active');
+            const files = Array.from(e.dataTransfer?.files || []).filter(isBookFile);
+            if (files.length === 0) return;
+            for (const file of files) {
+                try {
+                    await this.#processAndSaveBook(file);
+                } catch (err) {
+                    console.error('Error processing dropped book:', file.name, err);
+                    alert(`"${file.name}" işlenirken hata oluştu: ${err.message}`);
+                }
+            }
+            await this.renderLibrary();
+        });
+
+        // Kütüphane dışına bırakılan dosyalar pencereyi dosyaya yönlendirmesin
+        document.addEventListener('dragover', (e) => e.preventDefault());
+        document.addEventListener('drop', (e) => {
+            if (!root.contains(e.target)) e.preventDefault();
+        });
+    }
+
+    async #handleAddBook() {
+        // Use Electron file dialog if available
+        if (window.electronAPI?.openBookDialog) {
+            try {
+                const filePaths = await window.electronAPI.openBookDialog();
+                if (!filePaths || filePaths.length === 0) return;
+
+                for (const filePath of filePaths) {
+                    try {
+                        const buffer = await window.electronAPI.readFile(filePath);
+                        const fileName = filePath.split(/[\\/]/).pop();
+                        await this.#processAndSaveBookFromBuffer(buffer, fileName);
+                    } catch (err) {
+                        console.error('Error processing book:', filePath, err);
+                        alert(`"${filePath}" işlenirken hata oluştu: ${err.message}`);
+                    }
+                }
+                await this.renderLibrary();
+            } catch (err) {
+                console.error('Dialog error:', err);
+            }
+            return;
+        }
+
+        // Fallback to HTML file input for web
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.epub,.pdf,application/epub+zip,application/pdf';
+        input.multiple = true;
+
+        input.onchange = async () => {
+            const files = Array.from(input.files);
+            if (files.length === 0) return;
+
+            for (const file of files) {
+                try {
+                    await this.#processAndSaveBook(file);
+                } catch (err) {
+                    console.error('Error processing book:', file.name, err);
+                    alert(`"${file.name}" işlenirken hata oluştu: ${err.message}`);
+                }
+            }
+            await this.renderLibrary();
+        };
+
+        input.click();
+    }
+
+    async #processAndSaveBook(file) {
+        const buffer = await file.arrayBuffer();
+        return this.#processAndSaveBookFromBuffer(buffer, file.name);
+    }
+
+    async #processAndSaveBookFromBuffer(buffer, fileName) {
+        // CRITICAL: Clone buffer immediately for IndexedDB storage
+        // EPUB.js and PDF.js may detach the original buffer during metadata extraction
+        const dataForStorage = buffer.slice(0);
+
+        const header = new Uint8Array(buffer.slice(0, 8));
+        const magicBytes = Array.from(header.slice(0, 4)).map(b => b.toString(16).padStart(2, '0')).join('');
+
+        let format, metadata, coverBlob;
+
+        // Detect format by magic bytes
+        if (magicBytes.startsWith('504b')) {
+            format = 'epub';
+            const result = await this.#extractEpubMetadata(buffer);
+            metadata = result.metadata;
+            coverBlob = result.coverBlob;
+        } else if (magicBytes.startsWith('25504446')) {
+            format = 'pdf';
+            const result = await this.#extractPdfMetadata(buffer);
+            metadata = result.metadata;
+            coverBlob = result.coverBlob;
+        } else {
+            throw new Error('Desteklenmeyen dosya formatı. Sadece EPUB ve PDF dosyaları kabul edilir.');
+        }
+
+        const book = {
+            title: metadata.title || fileName.replace(/\.[^/.]+$/, ''),
+            author: metadata.author || 'Bilinmeyen Yazar',
+            format: format,
+            coverBlob: coverBlob,
+            data: dataForStorage,
+            fileSize: dataForStorage.byteLength,
+            addedAt: Date.now(),
+            lastReadAt: null,
+            lastPosition: null,
+            totalPages: metadata.totalPages || 0
+        };
+
+        const bookId = await this.#saveBook(book);
+        book.id = bookId;
+        
+        // Save metadata to TOML
+        await this.#saveMetadataToToml(book);
+    }
+
+    async #saveMetadataToToml(book) {
+        try {
+            if (window.electronAPI?.saveBookMetadata) {
+                const tomlData = {
+                    id: String(book.id),
+                    title: book.title,
+                    author: book.author,
+                    format: book.format,
+                    total_pages: book.totalPages || 0,
+                    last_page: book.lastPosition?.page || 1,
+                    last_cfi: book.lastPosition?.cfi || '',
+                    added_at: new Date(book.addedAt).toISOString(),
+                    last_read_at: book.lastReadAt ? new Date(book.lastReadAt).toISOString() : ''
+                };
+                
+                const result = await window.electronAPI.saveBookMetadata(tomlData);
+                if (result.success) {
+                    console.log('[Library] Metadata saved to TOML:', result.filePath);
+                } else {
+                    console.error('[Library] Failed to save metadata:', result.error);
+                }
+            }
+        } catch (error) {
+            console.error('[Library] Error saving metadata to TOML:', error);
+        }
+    }
+
+    async #extractEpubMetadata(buffer) {
+        return new Promise((resolve, reject) => {
+            try {
+                const book = ePub(buffer, { encoding: 'binary' });
+                let metadata = {};
+                let coverBlob = null;
+
+                Promise.all([
+                    book.loaded.metadata.then(meta => {
+                        metadata = {
+                            title: meta.title,
+                            author: meta.creator
+                        };
+                    }).catch(() => {}),
+                    book.loaded.cover.then(url => {
+                        if (url) {
+                            // Fetch cover as blob
+                            return fetch(url)
+                                .then(r => r.blob())
+                                .then(blob => { coverBlob = blob; })
+                                .catch(() => {});
+                        }
+                    }).catch(() => {})
+                ]).then(() => {
+                    book.destroy?.() || (book.archive = null);
+                    resolve({ metadata, coverBlob });
+                }).catch(reject);
+            } catch (err) {
+                reject(err);
+            }
+        });
+    }
+
+    async #extractPdfMetadata(buffer) {
+        // Use correct path - go up from src/renderer/ to app root, then to libs/
+        const workerUrl = new URL('../../libs/pdf.worker.mjs', window.location.href).href;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+        console.log('[Library] PDF worker path:', workerUrl);
+
+        const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+
+        const metadata = await pdf.getMetadata().catch(() => ({}));
+        const info = metadata.info || {};
+        
+        // Get total pages from PDF
+        const totalPages = pdf.numPages || 0;
+        console.log('[Library] PDF total pages:', totalPages);
+
+        // Render first page as cover
+        let coverBlob = null;
+        try {
+            const page = await pdf.getPage(1);
+            const viewport = page.getViewport({ scale: 0.5 });
+            const canvas = document.createElement('canvas');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            const ctx = canvas.getContext('2d');
+
+            await page.render({ canvasContext: ctx, viewport }).promise;
+
+            coverBlob = await new Promise((resolve) => {
+                canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.8);
+            });
+
+            page.cleanup();
+        } catch (e) {
+            console.warn('Could not render PDF cover:', e);
+        }
+
+        pdf.destroy();
+
+        return {
+            metadata: {
+                title: info.Title,
+                author: info.Author,
+                totalPages: totalPages
+            },
+            coverBlob
+        };
+    }
+
+    #saveBook(book) {
+        return new Promise((resolve, reject) => {
+            // Ensure buffer is a fresh copy for IndexedDB
+            if (book.data instanceof ArrayBuffer) {
+                if (typeof structuredClone === 'function') {
+                    try {
+                        book.data = structuredClone(book.data);
+                    } catch (e) {
+                        book.data = new Uint8Array(book.data).slice().buffer;
+                    }
+                } else {
+                    book.data = new Uint8Array(book.data).slice().buffer;
+                }
+            }
+
+            // Y16: meta kaydı 'books', veri 'bookFiles' store'una tek transaction'da yazılır
+            const { data, ...meta } = book;
+            const transaction = this.#db.transaction([STORE_NAME, FILE_STORE], 'readwrite');
+            const store = transaction.objectStore(STORE_NAME);
+            const files = transaction.objectStore(FILE_STORE);
+            const request = store.add(meta);
+            let newId;
+            request.onsuccess = () => {
+                newId = request.result;
+                if (data !== undefined) files.put({ id: newId, data });
+            };
+            transaction.oncomplete = () => resolve(newId);
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+        });
+    }
+
+    async addBook(book) {
+        // Ensure buffer is a fresh copy for IndexedDB storage
+        if (book.data instanceof ArrayBuffer) {
+            if (typeof structuredClone === 'function') {
+                try {
+                    book.data = structuredClone(book.data);
+                } catch (e) {
+                    book.data = new Uint8Array(book.data).slice().buffer;
+                }
+            } else {
+                book.data = new Uint8Array(book.data).slice().buffer;
+            }
+        }
+
+        const bookId = await this.#saveBook(book);
+        book.id = bookId;
+
+        // Save metadata to TOML
+        await this.#saveMetadataToToml(book);
+
+        return bookId;
+    }
+
+    // Yedekten gelen kitabı 'books' store'una yazar; mevcut dosya varsa korur.
+    async restoreBookMeta(meta) {
+        const id = this.#normalizeId(meta?.id);
+        if (!id && id !== 0) throw new Error('Kitap kimliği gerekli');
+        const file = await this.#getBookFile(id);
+        const record = {
+            ...meta,
+            id,
+            addedAt: Number(meta.addedAt) || Date.now(),
+            lastReadAt: meta.lastReadAt || null,
+            needsFile: !file?.data,
+        };
+        await new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([STORE_NAME], 'readwrite');
+            transaction.objectStore(STORE_NAME).put(record);
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+        });
+        return { id, needsFile: record.needsFile };
+    }
+
+    // Geri yükleme öncesi mevcut meta kayıtlarını saklar (rollback için).
+    async getBookMetaSnapshot(ids) {
+        const snapshot = {};
+        for (const id of ids || []) {
+            const record = await this.#getBookMeta(id);
+            if (record) snapshot[String(id)] = record;
+        }
+        return snapshot;
+    }
+
+    // Hata durumunda meta kayıtlarını eski haline getirir; yoksa siler.
+    async restoreBookMetaSnapshot(snapshot, ids) {
+        await new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([STORE_NAME], 'readwrite');
+            const store = transaction.objectStore(STORE_NAME);
+            (ids || Object.keys(snapshot || {})).forEach(id => {
+                const key = this.#normalizeId(id);
+                const record = snapshot[String(id)];
+                if (record) store.put(record);
+                else store.delete(key);
+            });
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+        });
+    }
+
+    // Yedekte bulunmayan kitap dosyasını kullanıcının seçtiği dosyayla bağlar.
+    async attachBookFile(id, data) {
+        const key = this.#normalizeId(id);
+        if (!data) throw new Error('Kitap dosyası boş');
+        await new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([FILE_STORE], 'readwrite');
+            transaction.objectStore(FILE_STORE).put({ id: key, data });
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+        });
+        const meta = await this.#getBookMeta(key);
+        if (meta) {
+            delete meta.needsFile;
+            await new Promise((resolve, reject) => {
+                const transaction = this.#db.transaction([STORE_NAME], 'readwrite');
+                transaction.objectStore(STORE_NAME).put(meta);
+                transaction.oncomplete = () => resolve();
+                transaction.onerror = () => reject(transaction.error);
+                transaction.onabort = () => reject(transaction.error);
+            });
+        }
+        return key;
+    }
+
+    async getAllBooks() {
+        return new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([STORE_NAME], 'readonly');
+            const store = transaction.objectStore(STORE_NAME);
+            const index = store.index('addedAt');
+            const request = index.getAll();
+
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    // TOML'dan gelen kimlikler metindir; sayısal kimlikler IndexedDB'de sayı olarak tutulur.
+    #normalizeId(id) {
+        const raw = String(id ?? '');
+        return /^\d+$/.test(raw) ? Number(raw) : raw;
+    }
+
+    #getBookMeta(id) {
+        return new Promise((resolve, reject) => {
+            const store = this.#db.transaction([STORE_NAME], 'readonly').objectStore(STORE_NAME);
+            const request = store.get(this.#normalizeId(id));
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    #getBookFile(id) {
+        return new Promise((resolve, reject) => {
+            const store = this.#db.transaction([FILE_STORE], 'readonly').objectStore(FILE_STORE);
+            const request = store.get(this.#normalizeId(id));
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    // Kitap verisi ayrı store'dan okunur; liste sorguları veriyi yüklemez (Y16)
+    async getBook(id) {
+        const meta = await this.#getBookMeta(id);
+        if (!meta) return undefined;
+        const file = await new Promise((resolve, reject) => {
+            const store = this.#db.transaction([FILE_STORE], 'readonly').objectStore(FILE_STORE);
+            const request = store.get(this.#normalizeId(id));
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+        return { ...meta, data: file?.data };
+    }
+
+    async updateBookPosition(id, position) {
+        const meta = await this.#getBookMeta(id);
+        if (!meta) return;
+
+        // F1: kısmi güncellemelerde mevcut cfi/page korunur
+        meta.lastPosition = { ...(meta.lastPosition || {}), ...(position || {}) };
+        meta.lastReadAt = Date.now();
+
+        // Yalnızca meta kaydı yazılır; kitap verisi (bookFiles) dokunulmaz (Y16)
+        await new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([STORE_NAME], 'readwrite');
+            const request = transaction.objectStore(STORE_NAME).put(meta);
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+
+        // Also update TOML metadata
+        await this.#saveMetadataToToml(meta);
+    }
+
+    async loadBookPositionFromToml(bookId) {
+        try {
+            if (window.electronAPI?.loadBookMetadata) {
+                const result = await window.electronAPI.loadBookMetadata(String(bookId));
+                if (!result?.success) {
+                    console.warn('[Library] TOML konumu okunamadı:', result?.error || 'bilinmeyen hata');
+                    return null;
+                }
+                if (result.book) {
+                    console.log('[Library] Loaded position from TOML:', result.book.last_page);
+                    return { page: result.book.last_page || 1, cfi: result.book.last_cfi || '' };
+                }
+            }
+        } catch (error) {
+            console.error('[Library] Error loading position from TOML:', error);
+        }
+        return null;
+    }
+
+    // OCR önbelleği (kitap kimliği + sayfa)
+    async getOcrText(bookId, page) {
+        return new Promise((resolve, reject) => {
+            const request = this.#db.transaction([OCR_STORE], 'readonly')
+                .objectStore(OCR_STORE).get(`${bookId}:${page}`);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    async getOcrTextEntries(keys) {
+        const uniqueKeys = [...new Set(keys || [])];
+        if (!uniqueKeys.length) return {};
+        return new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([OCR_STORE], 'readonly');
+            const store = transaction.objectStore(OCR_STORE);
+            const entries = {};
+            let pending = uniqueKeys.length;
+            uniqueKeys.forEach(key => {
+                const request = store.get(key);
+                request.onsuccess = () => {
+                    if (request.result !== undefined) entries[String(key)] = request.result;
+                    if (--pending === 0) resolve(entries);
+                };
+                request.onerror = () => reject(request.error);
+            });
+            transaction.onerror = () => reject(transaction.error);
+        });
+    }
+
+    // Yedekleme için tüm OCR kayıtları ("bookId:page" -> sonuç)
+    async getAllOcrText() {
+        return new Promise((resolve, reject) => {
+            const keysRequest = this.#db.transaction([OCR_STORE], 'readonly').objectStore(OCR_STORE).getAllKeys();
+            keysRequest.onsuccess = () => {
+                const keys = keysRequest.result || [];
+                const store = this.#db.transaction([OCR_STORE], 'readonly').objectStore(OCR_STORE);
+                const out = {};
+                let pending = keys.length;
+                if (!pending) { resolve(out); return; }
+                keys.forEach(key => {
+                    const request = store.get(key);
+                    request.onsuccess = () => {
+                        out[String(key)] = request.result;
+                        if (--pending === 0) resolve(out);
+                    };
+                    request.onerror = () => reject(request.error);
+                });
+            };
+            keysRequest.onerror = () => reject(keysRequest.error);
+        });
+    }
+
+    async restoreOcrText(entries) {
+        return new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([OCR_STORE], 'readwrite');
+            const store = transaction.objectStore(OCR_STORE);
+            Object.entries(entries || {}).forEach(([key, value]) => store.put(value, key));
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+        });
+    }
+
+    // Rollback sırasında yeni eklenen OCR anahtarlarını siler.
+    async deleteOcrKeys(keys) {
+        if (!keys?.length) return;
+        await new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([OCR_STORE], 'readwrite');
+            const store = transaction.objectStore(OCR_STORE);
+            keys.forEach(key => store.delete(key));
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+        });
+    }
+
+    async setOcrText(bookId, page, result) {
+        return new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([OCR_STORE], 'readwrite');
+            transaction.objectStore(OCR_STORE).put(result, `${bookId}:${page}`);
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+        });
+    }
+
+    #toTomlPayload(meta) {
+        return {
+            id: String(meta.id),
+            title: String(meta.title || ''),
+            author: String(meta.author || ''),
+            format: String(meta.format || ''),
+            total_pages: Number(meta.totalPages) || 0,
+            last_page: Number(meta.lastPosition?.page) || 1,
+            last_cfi: String(meta.lastPosition?.cfi || ''),
+            added_at: meta.addedAt ? new Date(meta.addedAt).toISOString() : '',
+            last_read_at: meta.lastReadAt ? new Date(meta.lastReadAt).toISOString() : '',
+        };
+    }
+
+    async #getOcrEntriesFor(id) {
+        const all = await this.getAllOcrText();
+        const prefix = String(id);
+        // Anahtarlar "id:sayfa" veya "id@lang:sayfa" biçiminde; "restore-1",
+        // "restore-10:7" ile eşleşmemeli.
+        return Object.fromEntries(Object.entries(all || {})
+            .filter(([key]) => String(key).startsWith(`${prefix}:`) || String(key).startsWith(`${prefix}@`)));
+    }
+
+    async deleteBook(id) {
+        const key = this.#normalizeId(id);
+
+        // TOML silmeyi önce dene: bozuksa/yazılamıyorsa yerel veriye dokunma.
+        let tomlDeleted = false;
+        if (window.electronAPI?.deleteBookMetadata) {
+            const result = await window.electronAPI.deleteBookMetadata(String(key));
+            if (!result?.success) {
+                throw new Error(`TOML kaydı silinemedi: ${result?.error || 'bilinmeyen hata'}`);
+            }
+            tomlDeleted = true;
+        }
+
+        // Yerel silme başarısız olursa TOML kaydını geri yazabilmek için anlık görüntü.
+        const meta = await this.#getBookMeta(key);
+        const file = await this.#getBookFile(key);
+        const ocr = await this.#getOcrEntriesFor(key);
+        try {
+            await new Promise((resolve, reject) => {
+                const transaction = this.#db.transaction([STORE_NAME, FILE_STORE, OCR_STORE], 'readwrite');
+                transaction.objectStore(STORE_NAME).delete(key);
+                transaction.objectStore(FILE_STORE).delete(key);
+                // Dil ekiyle yazılan OCR anahtarları ("id@lang:page") da silinmeli.
+                Object.keys(ocr).forEach((entryKey) => transaction.objectStore(OCR_STORE).delete(entryKey));
+                transaction.oncomplete = () => resolve();
+                transaction.onerror = () => reject(transaction.error);
+                transaction.onabort = () => reject(transaction.error);
+            });
+        } catch (err) {
+            if (tomlDeleted && meta && window.electronAPI?.saveBookMetadata) {
+                try {
+                    await window.electronAPI.saveBookMetadata(this.#toTomlPayload(meta));
+                } catch (_) {}
+            }
+            throw err;
+        }
+        return { success: true };
+    }
+
+    async renderLibrary() {
+        const grid = this.#containerEl?.querySelector('#library-grid');
+        const empty = this.#containerEl?.querySelector('#library-empty');
+        if (!grid) return;
+
+        // Y16: önceki kart kapak URL'lerini serbest bırak
+        grid.querySelectorAll('img[src^="blob:"]').forEach(img => URL.revokeObjectURL(img.src));
+
+        const allBooks = await this.getAllBooks();
+        let books = allBooks;
+
+        // Son açılanlar şeridi
+        let recentStrip = this.#containerEl.querySelector('#recent-strip');
+        if (!recentStrip) {
+            recentStrip = document.createElement('div');
+            recentStrip.id = 'recent-strip';
+            recentStrip.className = 'recent-strip';
+            this.#containerEl.insertBefore(recentStrip, grid);
+        }
+        try {
+            const recentIds = JSON.parse(localStorage.getItem('recent-books') || '[]');
+            const recentBooks = recentIds.map(id => allBooks.find(b => b.id === id)).filter(Boolean);
+            recentStrip.innerHTML = recentBooks.length
+                ? `<span class="recent-label">Son açılanlar:</span> ` +
+                  recentBooks.map(b => `<button class="recent-btn" data-id="${b.id}">${libEscapeHtml(b.title)}</button>`).join('')
+                : '';
+            recentStrip.querySelectorAll('.recent-btn').forEach(btn => {
+                btn.addEventListener('click', () => this.#openBook(parseInt(btn.dataset.id)));
+            });
+        } catch (e) {
+            recentStrip.innerHTML = '';
+        }
+
+        // Arama filtresi
+        const query = (this.#containerEl.querySelector('#library-search')?.value || '').trim().toLocaleLowerCase('tr-TR');
+        if (query) {
+            books = books.filter(b =>
+                String(b.title || '').toLocaleLowerCase('tr-TR').includes(query) ||
+                String(b.author || '').toLocaleLowerCase('tr-TR').includes(query));
+        }
+
+        // Sıralama
+        const sort = this.#containerEl.querySelector('#library-sort')?.value || 'added';
+        if (sort === 'title') {
+            books.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'tr'));
+        } else if (sort === 'recent') {
+            books.sort((a, b) => (b.lastReadAt || b.addedAt || 0) - (a.lastReadAt || a.addedAt || 0));
+        } else {
+            books.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+        }
+
+        if (books.length === 0) {
+            grid.innerHTML = '';
+            if (empty) {
+                empty.classList.remove('hidden');
+                empty.querySelector('p').textContent = query
+                    ? 'Aramaya uygun kitap bulunamadı.'
+                    : 'Kitaplık boş. Kitap eklemek için yukarıdaki butona tıklayın.';
+            }
+            return;
+        }
+
+        empty?.classList.add('hidden');
+        const cards = await Promise.all(books.map(book => this.#createBookCard(book)));
+        grid.innerHTML = cards.join('');
+
+        // Add click handlers
+        grid.querySelectorAll('.book-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const id = parseInt(card.dataset.id);
+                this.#openBook(id);
+            });
+        });
+
+        // Add delete handlers
+        grid.querySelectorAll('.book-delete').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const id = parseInt(btn.dataset.id);
+                if (confirm('Bu kitabı silmek istediğinize emin misiniz?')) {
+                    try {
+                        const result = await this.deleteBook(id);
+                        if (result?.success === false) {
+                            throw new Error(result.error || 'Silme başarısız');
+                        }
+                    } catch (err) {
+                        alert(`Kitap silinemedi: ${err?.message || err}`);
+                    }
+                    await this.renderLibrary();
+                }
+            });
+        });
+    }
+
+    // Blob'u data URL'a çevir (app:// şemasında blob: çözümlenemiyor)
+    async #blobToDataUrl(blob) {
+        if (!blob) return '';
+        try {
+            const buffer = await blob.arrayBuffer();
+            const bytes = new Uint8Array(buffer);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+            return `data:${blob.type || 'image/jpeg'};base64,${btoa(binary)}`;
+        } catch (e) {
+            return '';
+        }
+    }
+
+    async #createBookCard(book) {
+        const coverUrl = await this.#blobToDataUrl(book.coverBlob);
+
+        const formatIcon = book.format === 'epub' ? 'menu_book' : 'picture_as_pdf';
+        const lastRead = book.lastReadAt
+            ? new Date(book.lastReadAt).toLocaleDateString('tr-TR')
+            : 'Hiç okunmadı';
+
+        // F5: PDF okuma ilerlemesi
+        const progressPct = book.totalPages > 0 && book.lastPosition?.page
+            ? Math.min(100, Math.round((book.lastPosition.page / book.totalPages) * 100))
+            : 0;
+        const progressHtml = book.format === 'pdf'
+            ? `<div class="book-progress" title="%${progressPct}"><div class="book-progress-bar" style="width:${progressPct}%"></div></div>`
+            : '';
+
+        return `
+            <div class="book-card" data-id="${book.id}">
+                <div class="book-cover">
+                    ${coverUrl
+                        ? `<img src="${coverUrl}" alt="${libEscapeHtml(book.title)}" loading="lazy">`
+                        : `<div class="book-cover-placeholder"><i class="material-icons-outlined">${formatIcon}</i></div>`
+                    }
+                    <div class="book-format-badge">${book.format.toUpperCase()}</div>
+                    <button class="book-delete" data-id="${book.id}" title="Sil">
+                        <i class="material-icons-outlined">delete</i>
+                    </button>
+                </div>
+                <div class="book-info">
+                    <div class="book-title" title="${libEscapeHtml(book.title)}">${libEscapeHtml(book.title)}</div>
+                    <div class="book-author" title="${libEscapeHtml(book.author)}">${libEscapeHtml(book.author)}</div>
+                    ${progressHtml}
+                    ${book.needsFile ? '<div class="book-needs-file" title="Kitap dosyası yedeğe dahil değil">Dosya eksik</div>' : ''}
+                    <div class="book-meta">${lastRead}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    async #openBook(id) {
+        const book = await this.getBook(id);
+        if (!book) return;
+
+        // Yedek kitap dosyasını içermez: kullanıcıdan dosyayı yeniden seçmesini iste.
+        if (book.needsFile || !book.data) {
+            if (!confirm('Bu kitabın dosyası yedekte yok. Dosyayı seçip yeniden bağlamak ister misiniz?')) return;
+            try {
+                const paths = await window.electronAPI?.openBookDialog?.();
+                if (!paths?.length) return;
+                const buffer = await window.electronAPI.readFile(paths[0]);
+                await this.attachBookFile(book.id, buffer);
+                await this.renderLibrary();
+                const restored = await this.getBook(book.id);
+                if (restored) this.#onBookOpen?.(restored);
+            } catch (err) {
+                alert(`Kitap dosyası bağlanamadı: ${err?.message || err}`);
+            }
+            return;
+        }
+
+        if (this.#onBookOpen) {
+            this.#onBookOpen(book);
+        }
+    }
+
+    show() {
+        this.#containerEl?.classList.remove('hidden');
+    }
+
+    hide() {
+        this.#containerEl?.classList.add('hidden');
+    }
+}
+

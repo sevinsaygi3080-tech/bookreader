@@ -1,0 +1,55 @@
+const assert = require('assert');
+const { FORMAT, VERSION, createBackup, normalizeBackup, toLibraryMeta, prepareImport } = require('../src/shared/backup.js');
+
+const backup = createBackup({
+    books: [{ id: 'b1', title: 'Kitap' }],
+    highlights: { b1: [{ page: 1, text: 'test' }] },
+    ocrTexts: { 'b1:1': { text: 'OCR', words: [] } },
+});
+assert.equal(backup.format, FORMAT);
+assert.equal(backup.version, VERSION);
+assert.ok(backup.exportedAt);
+
+const parsed = normalizeBackup(JSON.parse(JSON.stringify(backup)));
+assert.equal(parsed.books.length, 1);
+assert.equal(parsed.highlights.b1[0].text, 'test');
+assert.equal(parsed.ocrTexts['b1:1'].text, 'OCR');
+
+assert.throws(() => normalizeBackup(null), /Geçersiz yedek/);
+assert.throws(() => normalizeBackup({ format: 'baska', version: 1, books: [] }), /BookReader yedeği değil/);
+assert.throws(() => normalizeBackup({ format: FORMAT, version: 99, books: [] }), /Desteklenmeyen yedek sürümü/);
+assert.throws(() => normalizeBackup({ format: FORMAT, version: VERSION }), /kitap listesi yok/);
+
+const missing = normalizeBackup({ format: FORMAT, version: VERSION, books: [], highlights: null, ocrTexts: 'bozuk' });
+assert.deepStrictEqual(missing.highlights, {});
+assert.deepStrictEqual(missing.ocrTexts, {});
+
+const meta = toLibraryMeta({
+    id: 'b1', title: 'Kitap', author: 'Yazar', format: 'epub',
+    total_pages: 12, last_page: 3, last_cfi: '/body/chapter[1]',
+    added_at: '2026-01-02T03:04:05.000Z', last_read_at: '',
+});
+assert.strictEqual(meta.id, 'b1');
+assert.strictEqual(meta.format, 'epub');
+assert.strictEqual(meta.totalPages, 12);
+assert.deepStrictEqual(meta.lastPosition, { cfi: '/body/chapter[1]', page: 3 });
+assert.ok(meta.addedAt > 0);
+assert.strictEqual(meta.lastReadAt, null);
+assert.strictEqual(meta.needsFile, true);
+
+const pdfMeta = toLibraryMeta({ id: '2', format: 'pdf', last_page: 5, added_at: 'gecersiz' });
+assert.deepStrictEqual(pdfMeta.lastPosition, { page: 5 });
+assert.ok(pdfMeta.addedAt > 0);
+assert.throws(() => toLibraryMeta({}), /kitap kimliği/);
+
+const plan = prepareImport(JSON.parse(JSON.stringify(backup)));
+assert.deepStrictEqual(plan.ids, ['b1']);
+assert.equal(plan.metas[0].id, 'b1');
+assert.equal(plan.toml[0].id, 'b1');
+assert.equal(plan.toml[0].total_pages, 0);
+assert.throws(() => prepareImport({ format: FORMAT, version: VERSION, books: [{ id: 'x' }, { id: 'x' }] }),
+    /yinelenen kitap kimliği/);
+assert.throws(() => prepareImport({ format: FORMAT, version: VERSION, books: [{ id: '' }] }),
+    /kimliği olmayan/);
+
+console.log('ok  yedek biçimi: doğrulama, kitaplık kaydı ve içe aktarma planı');

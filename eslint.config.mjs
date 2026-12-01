@@ -1,0 +1,72 @@
+import js from '@eslint/js';
+import globals from 'globals';
+
+const browserGlobals = {
+    ...globals.browser,
+    BookOcr: 'readonly',
+    BookOcrOverlay: 'readonly',
+    BookOcrCorrection: 'readonly',
+    SharedText: 'readonly',
+    SharedNavigation: 'readonly',
+    SharedBackup: 'readonly',
+    SharedTabs: 'readonly',
+    SharedPagination: 'readonly',
+    SharedSearchMatches: 'readonly',
+    SharedNotes: 'readonly',
+    SharedSearchExport: 'readonly',
+    SharedPdfAnnotations: 'readonly',
+    SharedHighlightColors: 'readonly',
+    SharedHighlightRestore: 'readonly',
+    SharedBookInfo: 'readonly',
+    SharedEpubA11y: 'readonly',
+    SharedTts: 'readonly',
+    SharedOcrLanguages: 'readonly',
+    SharedSearchPages: 'readonly',
+    SharedSearchScroll: 'readonly',
+    SearchHighlight: 'readonly',
+    Tesseract: 'readonly',
+    ePub: 'readonly',
+    pdfjsLib: 'readonly',
+    sanitizeHtml: 'readonly',
+    JSZip: 'readonly',
+    IDBKeyRange: 'readonly',
+};
+
+export default [
+    {
+        ignores: ['dist/**', 'dist-v4/**', 'node_modules/**', 'libs/**', 'assets/**', 'test/**', 'docs/**'],
+    },
+    js.configs.recommended,
+    {
+        files: ['src/**/*.js'],
+        languageOptions: {
+            ecmaVersion: 2022,
+            sourceType: 'script',
+            globals: { ...browserGlobals, ...globals.node },
+        },
+        rules: {
+            // Mevcut kod tabanında kullanılmayan yardımcılar/parametreler korunuyor
+            'no-unused-vars': 'off',
+            'no-empty': 'off',
+            'no-useless-escape': 'off',
+            'no-control-regex': 'off',
+            'no-prototype-builtins': 'off',
+            'no-unused-private-class-members': 'off',
+            'preserve-caught-error': 'off',
+        },
+    },
+    {
+        files: ['src/renderer/pdfjs-init.js'],
+        languageOptions: { sourceType: 'module' },
+    },
+    {
+        // script.js, ayrı dosyalarda tanımlanan sınıfları global olarak kullanır
+        files: ['src/renderer/script.js'],
+        languageOptions: {
+            globals: { BookLibrary: 'readonly', PDFToolbar: 'readonly' },
+        },
+        rules: {
+            'no-redeclare': 'off', // Storage yerel yardımcısı tarayıcı globaliyle aynı adı taşıyor
+        },
+    },
+];

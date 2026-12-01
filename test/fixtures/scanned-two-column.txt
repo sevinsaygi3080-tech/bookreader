@@ -1,0 +1,8 @@
+Birinci sutun basligi
+Bu sutunda kisa paragraflar vardir.
+Tarama sonucu metin katmani icermez.
+OCR yalnizca secili sayfada calisir.
+Ikinci sutun basligi
+Sag sutunda baska ornek metin bulunur.
+Kitap arama bu metin uzerinde yapilir.
+Sonuclar sidebar listesinde gosterilir.

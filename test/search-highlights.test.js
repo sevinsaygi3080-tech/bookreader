@@ -1,0 +1,135 @@
+// PDF aramasında aynı kelimenin tekrarları ve sonuç gezinmesi.
+// Saf modüller doğrudan içe aktarılır; kaynak metin çıkarımı yok.
+const assert = require('assert');
+const test = require('node:test');
+const { JSDOM } = require('jsdom');
+const { highlightOccurrence } = require('../src/renderer/search-highlight.js');
+const { scrollToSearchResult } = require('../src/shared/search-scroll.js');
+
+function makeHighlightFn(dom) {
+    return (layer, text, occurrence) =>
+        highlightOccurrence(layer, text, occurrence, {
+            document: dom.window.document,
+            NodeFilter: dom.window.NodeFilter,
+        });
+}
+
+function setup(html) {
+    const dom = new JSDOM(`<!doctype html><body><div class="textLayer">${html}</div></body>`);
+    return { dom, doc: dom.window.document, layer: dom.window.document.querySelector('.textLayer') };
+}
+
+test('aynı span içindeki tekrarlar ayrı ayrı vurgulanır, metin bozulmaz', () => {
+    const { dom, layer } = setup('<span>test first test second</span>');
+    const highlight = makeHighlightFn(dom);
+    const before = layer.textContent;
+
+    assert.strictEqual(highlight(layer, 'test', 0), 1);
+    assert.strictEqual(highlight(layer, 'test', 1), 1);
+
+    const highlights = [...layer.querySelectorAll('.search-highlight')];
+    assert.strictEqual(highlights.length, 2, 'iki tekrar için iki vurgu olmalı');
+    assert.deepStrictEqual(
+        highlights.map((h) => h.textContent),
+        ['test', 'test']
+    );
+    assert.strictEqual(layer.textContent, before, 'vurgulama metni çoğaltmamalı veya silmemeli');
+    assert.ok(highlights[0].nextSibling.textContent.startsWith(' first '), 'ilk vurgu ilk tekrarda olmalı');
+    assert.ok(highlights[1].previousSibling.textContent.includes('first'), 'ikinci vurgu ikinci tekrarda olmalı');
+});
+
+test('farklı span içindeki tekrarlar kendi span konumlarında vurgulanır', () => {
+    const { dom, layer, doc } = setup('<span>bir</span><span>x</span><span>bir</span><span>y</span>');
+    const highlight = makeHighlightFn(dom);
+    const before = layer.textContent;
+
+    assert.strictEqual(highlight(layer, 'bir', 0), 1);
+    assert.strictEqual(highlight(layer, 'bir', 1), 1);
+
+    const spans = [...doc.querySelectorAll('.textLayer > span')];
+    assert.ok(spans[0]?.querySelector('.search-highlight'), "ilk vurgu ilk span'da olmalı");
+    assert.ok(spans[2]?.querySelector('.search-highlight'), "ikinci vurgu üçüncü span'da olmalı");
+    assert.strictEqual(layer.textContent, before);
+});
+
+test('olmayan tekrar istenirse vurgu eklenmez', () => {
+    const { dom, layer } = setup('<span>test first test second</span>');
+    const highlight = makeHighlightFn(dom);
+
+    assert.strictEqual(highlight(layer, 'test', 0), 1);
+    assert.strictEqual(highlight(layer, 'test', 1), 1);
+    assert.strictEqual(highlight(layer, 'test', 2), 0);
+    assert.strictEqual(layer.querySelectorAll('.search-highlight').length, 2);
+});
+
+test('Türkçe büyük/küçük harf farkı olan tekrarlar vurgulanır', () => {
+    const { dom, layer } = setup('<span>İSTANBUL ve istanbul</span>');
+    const highlight = makeHighlightFn(dom);
+    const before = layer.textContent;
+
+    assert.strictEqual(highlight(layer, 'istanbul', 0), 1);
+    assert.strictEqual(highlight(layer, 'istanbul', 1), 1);
+
+    const texts = [...layer.querySelectorAll('.search-highlight')].map((h) => h.textContent);
+    assert.deepStrictEqual(texts, ['İSTANBUL', 'istanbul']);
+    assert.strictEqual(layer.textContent, before);
+});
+
+test('sonuç gezinmesi istenen tekrarın vurgusuna kaydırır', () => {
+    const dom = new JSDOM(
+        '<!doctype html><body><div id="pdf"><div class="pdf-page-container" data-page="1"><div class="textLayer">' +
+            '<span><span class="search-highlight">test</span> first ' +
+            '<span class="search-highlight">test</span> second</span>' +
+            '</div></div></div></body>'
+    );
+    const doc = dom.window.document;
+    const scrolled = [];
+    dom.window.Element.prototype.scrollIntoView = function () {
+        scrolled.push(this);
+    };
+
+    const scheduled = [];
+    const goToPageCalls = [];
+    scrollToSearchResult(
+        {
+            container: doc,
+            goToPage: (page) => goToPageCalls.push(page),
+            schedule: (fn, ms) => scheduled.push({ fn, ms }),
+        },
+        1,
+        'test',
+        1
+    );
+
+    assert.deepStrictEqual(goToPageCalls, [1]);
+    assert.strictEqual(scheduled.length, 1, 'kaydırma zamanlanmalı');
+    assert.strictEqual(scheduled[0].ms, 300);
+
+    scheduled[0].fn();
+    assert.strictEqual(scheduled.length, 2, 'efekt temizleme zamanlanmalı');
+    assert.strictEqual(scheduled[1].ms, 300);
+    const highlights = doc.querySelectorAll('.search-highlight');
+    assert.strictEqual(scrolled.length, 1, 'tam olarak bir vurguya kaydırılmalı');
+    assert.strictEqual(scrolled[0], highlights[1], 'ikinci sonuç ikinci tekrara kaydırmalı');
+    assert.ok(highlights[1].classList.contains('is-active'), 'kısa vurgu sınıfı eklenmedi');
+
+    scheduled[1].fn();
+    assert.ok(!highlights[1].classList.contains('is-active'), 'kısa vurgu sınıfı kaldırılmadı');
+});
+
+test('sayfa bulunamazsa kaydırma yapılmaz', () => {
+    const dom = new JSDOM('<!doctype html><body></body>');
+    const scheduled = [];
+    scrollToSearchResult(
+        {
+            container: dom.window.document,
+            goToPage: () => {},
+            schedule: (fn, ms) => scheduled.push({ fn, ms }),
+        },
+        9,
+        'test',
+        0
+    );
+    assert.strictEqual(scheduled.length, 1, 'efekt temizleme zamanlanmamalı');
+    scheduled[0].fn();
+});

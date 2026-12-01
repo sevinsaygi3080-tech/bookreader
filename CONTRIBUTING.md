@@ -1,0 +1,64 @@
+# Katkı kılavuzu
+
+## Geliştirme ortamı
+
+```bash
+npm install
+npm start     # Electron ile çalıştır
+npm test      # 158 test
+npm run coverage # c8 kapsam raporu
+npm run lint  # ESLint
+npm run format # Prettier (kaynak, testler ve belgeler)
+
+CI sırası: `npm ci → bundle sürüm guard'ı → lint → test + kapsam eşiği → AppImage build → duman testi → benchmark → bellek profili`.
+Ayrı bir Windows/macOS işi her platformda imzasız NSIS/DMG derlemesi alır ve çıktıyı artifact
+olarak yükler; imzalama gizli anahtarları sağlandığında `CSC_LINK` / `CSC_KEY_PASSWORD` ile
+etkinleştirilir.
+Duman testi `xvfb-run` + CDP ile paketlenmiş uygulamayı açar, `app://` OCR varlıklarını,
+örnek PDF'in ilk sayfasını, sidebar aramasını, vurguların PDF koordinatlarına çevrilmesini ve
+küçük bir EPUB ile iframe/odak erişilebilirliğini, sahte `speechSynthesis` ile TTS akışını ve
+OCR dil seçimini, görüntü tabanlı üç taranmış PDF'in gerçek OCR doğruluğunu (%85 eşiği) ve
+EPUB bölümündeki gömülü CSS + `style=` özniteliğinin uygulandığını, preload API'sinin
+yüklendiğini, yedek içe aktarmanın kitabı listeye eklediğini ve bozuk yedeğin yazmadan
+reddedildiğini doğrular; CSP ihlali olup
+olmadığını kontrol eder. `npm run benchmark` 220 sayfalık bir PDF'te arama süresini ölçüp `dist/benchmark.json`
+olarak CI artifact'ına yazar (30 sn üzeri uyarı verir, eşiği geçmezse build'i düşürmez).
+`npm run memory:profile` 80 sayfalık PDF'te gezinme/arama ve tekrarlı kitap açışları sonrası
+CDP `Performance`/`HeapProfiler` verisiyle `dist/memory.json` üretir; belirgin büyümede uyarır,
+build'i düşürmez.
+npm run dist  # AppImage
+```
+
+Node.js 22+ önerilir. Electron binary'si kurulmazsa `npm install electron@45.5.0`.
+
+## Kod standartları
+
+- Girinti: 4 boşluk (mevcut `pdf-toolbar.js` 2 boşluk kullanır; yeni kod 4 boşluk yazılır).
+- Private alanlar için `#` kullanın (`#state`, `#init`, `#renderPdfOutline`).
+- Kullanıcı metnini asla doğrudan `innerHTML`'e vermeyin; `textContent`,
+  `libEscapeHtml` veya `sanitizeEpubHtml` kullanın.
+- Türkçe duyarlı küçük harf için `trLower()` kullanın.
+- Yeni yorumlara iç iş kimlikleri (`K1`, `Y14`, ...) yazmayın; bunlar commit mesajında yer alsın.
+- Konsol çıktısı yerine `Logger` kullanın; üretimde log seviyesi kapatılabilir olmalı.
+- Yeni IPC kanalı ekliyorsanız `preload.js` allow-list'ini ve `ARCHITECTURE.md` tablosunu güncelleyin.
+
+## Test
+
+- `test/unit.test.js`, `test/toml.test.js`, `test/features.test.js`: statik/birim kontroller.
+- `test/fixtures/search-oracle.json` + `test/search-oracle.test.js`: sabit arama senaryoları
+  ve beklenen sonuçlar; modül davranışı değişirse oracle sapmayı yakalar.
+- Saf mantık ve DOM yerleştirme yardımcıları `src/shared/*` modüllerinde tutulur; testler
+  kaynak metinden metod çıkarmaz (`new Function` / `indexOf` tabanlı çıkarım kalmadı).
+- `test/test_library.js`: `fake-indexeddb` ile IndexedDB migration ve CRUD.
+- `test/test_highlights.js`: `jsdom` ile vurgu geri yükleme algoritması.
+- `test/test_main.js`: sahte Electron ile ana süreç IPC/TOML akışı.
+
+Yeni bir hata düzeltmesi için en az bir test ekleyin. `npm test` geçmeden PR açmayın.
+
+## PR kontrol listesi
+
+- [ ] `npm test` geçiyor
+- [ ] `npm run dist` başarılı
+- [ ] Kullanıcıya görünen metinler tutarlı (BookReader markası)
+- [ ] Yeni veri alanları `ARCHITECTURE.md`'ye işlendi
+- [ ] Lisans gerektiren yeni bağımlılık varsa `NOTICE.md` güncellendi

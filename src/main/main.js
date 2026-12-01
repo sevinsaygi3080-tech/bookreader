@@ -1,0 +1,942 @@
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, clipboard, protocol, net, session } = require('electron');
+const { pathToFileURL } = require('url');
+const { trLower } = require('../shared/text.js');
+const { escapeTomlString, unescapeTomlString, parseBooksToml, validateBooksToml } = require('./toml.js');
+const { recoverLibraryToml } = require('./recovery.js');
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+
+// D6: geçersiz/etkisiz dil ayarları kaldırıldı; Electron yerel locale'i kullanır
+
+// K3: uygulama dosyaları file:// yerine app:// şemasıyla yüklenir
+const APP_ROOT = app.getAppPath();
+const RENDERER_URL = 'app://bundle/src/renderer/index.html';
+protocol.registerSchemesAsPrivileged([
+    { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
+]);
+
+// Keep a global reference of the window object
+let mainWindow;
+
+// K3: yalnızca kullanıcının seçtiği/açılış argümanı olan dosyalar okunabilir
+const allowedReadPaths = new Set();
+function grantReadAccess(paths) {
+    (paths || []).forEach(p => allowedReadPaths.add(path.resolve(String(p))));
+}
+
+// Kullanıcı verisi uygulama klasörüne değil, işletim sisteminin kullanıcı dizinine yazılır.
+// Böylece AppImage / Program Files gibi salt okunur kurulumlarda da kayıt çalışır.
+const LEGACY_DATA_DIR = path.join(__dirname, '..', '..', 'data', 'user');
+function getUserDataDir() {
+    return path.join(app.getPath('userData'), 'user');
+}
+function migrateLegacyUserData() {
+    try {
+        if (!fs.existsSync(LEGACY_DATA_DIR)) return;
+        const target = getUserDataDir();
+        fs.mkdirSync(target, { recursive: true });
+        const copy = (src, dst) => {
+            if (!fs.existsSync(src)) return;
+            if (fs.statSync(src).isDirectory()) {
+                fs.mkdirSync(dst, { recursive: true });
+                for (const name of fs.readdirSync(src)) copy(path.join(src, name), path.join(dst, name));
+            } else if (!fs.existsSync(dst)) {
+                fs.copyFileSync(src, dst);
+            }
+        };
+        copy(LEGACY_DATA_DIR, target);
+    } catch (e) {
+        console.warn('[Main] Eski veri taşınamadı:', e.message);
+    }
+}
+migrateLegacyUserData();
+
+// library.toml için atomik yazım: geçici dosyaya yaz, yedek al, sonra rename.
+// Böylece yazma sırasında çökme kitaplığı yarım bırakmaz.
+function atomicWriteToml(filePath, content) {
+    const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
+    fs.writeFileSync(tmp, content, 'utf8');
+    try {
+        if (fs.existsSync(filePath)) fs.copyFileSync(filePath, `${filePath}.bak`);
+    } catch (e) {
+        console.warn('[Main] library.toml yedeği alınamadı:', e.message);
+    }
+    try {
+        fs.renameSync(tmp, filePath);
+    } catch (e) {
+        // Hedef açıksa (Windows) rename başarısız olabilir; kopyalama yedeği
+        try {
+            fs.copyFileSync(tmp, filePath);
+            fs.unlinkSync(tmp);
+        } catch (e2) {
+            try { fs.unlinkSync(tmp); } catch (_) {}
+            throw e2;
+        }
+    }
+}
+
+function safeReadBooksToml(filePath) {
+    if (!fs.existsSync(filePath)) return { books: [], content: '' };
+    const content = fs.readFileSync(filePath, 'utf8');
+    // parseBooksToml bozuk satırları atlar; üstüne yazmadan önce sıkı doğrula
+    // (yarım/korrupt dosya tüm kitaplığı sessizce silmesin).
+    validateBooksToml(content);
+    const books = parseBooksToml(content);
+    if (!Array.isArray(books)) throw new Error('Beklenmeyen TOML yapısı');
+    return { books, content };
+}
+
+recoverLibraryToml({ fs, path, getUserDataDir, validateBooksToml });
+
+// Arama günlükleri: kullanıcı kapabilir, temizleyebilir; kitap başına en fazla
+// MAX_SEARCH_LOGS dosyası tutulur (gizlilik + disk büyümesi).
+const MAX_SEARCH_LOGS = 100;
+const SEARCH_LOG_SETTINGS = path.join(getUserDataDir(), 'search-log-settings.json');
+
+function readSearchLogSettings() {
+    try {
+        if (fs.existsSync(SEARCH_LOG_SETTINGS)) {
+            const parsed = JSON.parse(fs.readFileSync(SEARCH_LOG_SETTINGS, 'utf8'));
+            return { enabled: parsed.enabled !== false };
+        }
+    } catch (e) {
+        console.warn('[Main] Arama günlüğü ayarları okunamadı:', e.message);
+    }
+    return { enabled: true };
+}
+
+function writeSearchLogSettings(settings) {
+    fs.mkdirSync(path.dirname(SEARCH_LOG_SETTINGS), { recursive: true });
+    fs.writeFileSync(SEARCH_LOG_SETTINGS, JSON.stringify({ enabled: settings.enabled !== false }), 'utf8');
+}
+
+function pruneSearchLogs(dir) {
+    try {
+        const files = fs.readdirSync(dir)
+            .filter(f => f.startsWith('search-') && f.endsWith('.toml'))
+            .sort();
+        for (const old of files.slice(0, Math.max(0, files.length - MAX_SEARCH_LOGS))) {
+            fs.unlinkSync(path.join(dir, old));
+        }
+    } catch (e) {
+        console.warn('[Main] Eski arama günlükleri temizlenemedi:', e.message);
+    }
+}
+
+// K4: yalnızca http/https bağlantılarını sistemde aç
+function openExternalSafe(url) {
+    try {
+        const parsed = new URL(url);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            shell.openExternal(parsed.toString());
+        } else {
+            console.warn('[Main] Harici açma reddedildi:', parsed.protocol);
+        }
+    } catch (e) {
+        console.warn('[Main] Geçersiz URL reddedildi');
+    }
+}
+
+function createWindow() {
+    // Create the browser window
+    mainWindow = new BrowserWindow({
+        width: 1200,
+        height: 800,
+        minWidth: 800,
+        minHeight: 600,
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            enableRemoteModule: false,
+            preload: path.join(__dirname, '../preload/preload.js'),
+            defaultEncoding: 'UTF-8',
+            spellcheck: false,
+            offscreen: false,
+            webSecurity: true, // app:// şeması workforce yükler, güvenlik açık kalabilir
+            sandbox: true
+        },
+        icon: path.join(__dirname, '../../assets/icon.png'),
+        show: false, // Don't show until ready-to-show
+        titleBarStyle: 'default'
+    });
+
+    // Load the index.html (app:// şemasıyla)
+    mainWindow.loadURL(RENDERER_URL);
+
+    // Y2: pencere yüklenince bekleyen açılış dosyalarını gönder
+    mainWindow.webContents.on('did-finish-load', () => flushPendingOpenFiles());
+
+    // Show window when ready to prevent visual flash
+    mainWindow.once('ready-to-show', () => {
+        mainWindow.show();
+        
+        // Focus window on show
+        if (process.platform === 'darwin') {
+            app.focus();
+        }
+    });
+
+    // Handle window closed
+    mainWindow.on('closed', () => {
+        mainWindow = null;
+    });
+
+    // K4: dış bağlantılar yalnızca http/https ile açılır
+    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+        openExternalSafe(url);
+        return { action: 'deny' };
+    });
+
+    // Create menu
+    createMenu();
+}
+
+function createMenu() {
+    const template = [
+        {
+            label: 'Dosya',
+            submenu: [
+                {
+                    label: 'Kitap Aç...',
+                    accelerator: 'CmdOrCtrl+O',
+                    click: () => {
+                        openBookDialog();
+                    }
+                },
+                { type: 'separator' },
+                {
+                    label: 'Çıkış',
+                    accelerator: process.platform === 'darwin' ? 'Cmd+Q' : 'Ctrl+Q',
+                    click: () => {
+                        app.quit();
+                    }
+                }
+            ]
+        },
+        {
+            label: 'Düzen',
+            submenu: [
+                {
+                    label: 'Kes',
+                    role: 'cut',
+                    accelerator: 'CmdOrCtrl+X'
+                },
+                {
+                    label: 'Kopyala',
+                    role: 'copy',
+                    accelerator: 'CmdOrCtrl+C'
+                },
+                {
+                    label: 'Yapıştır',
+                    role: 'paste',
+                    accelerator: 'CmdOrCtrl+V'
+                },
+                {
+                    label: 'Tümünü Seç',
+                    role: 'selectAll',
+                    accelerator: 'CmdOrCtrl+A'
+                }
+            ]
+        },
+        {
+            label: 'Görünüm',
+            submenu: [
+                {
+                    label: 'Tam Ekran',
+                    accelerator: 'F11',
+                    click: () => {
+                        if (mainWindow) {
+                            mainWindow.setFullScreen(!mainWindow.isFullScreen());
+                        }
+                    }
+                },
+                {
+                    label: 'Geliştirici Araçları',
+                    accelerator: 'F12',
+                    click: () => {
+                        if (mainWindow) {
+                            mainWindow.webContents.toggleDevTools();
+                        }
+                    }
+                },
+                { type: 'separator' },
+                {
+                    label: 'Yeniden Boyutlandır',
+                    submenu: [
+                        {
+                            label: '800x600',
+                            click: () => {
+                                if (mainWindow) {
+                                    mainWindow.setSize(800, 600);
+                                }
+                            }
+                        },
+                        {
+                            label: '1024x768',
+                            click: () => {
+                                if (mainWindow) {
+                                    mainWindow.setSize(1024, 768);
+                                }
+                            }
+                        },
+                        {
+                            label: '1200x800',
+                            click: () => {
+                                if (mainWindow) {
+                                    mainWindow.setSize(1200, 800);
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            label: 'Yardım',
+            submenu: [
+                {
+                    label: 'Hakkında',
+                    click: () => {
+                        dialog.showMessageBox(mainWindow, {
+                            type: 'info',
+                            title: 'BookReader Hakkında',
+                            message: `BookReader v${app.getVersion()}`,
+                            detail: 'Modern EPUB & PDF Okuyucu\n\nDesteklenen formatlar:\n• EPUB 2.0, 3.0, 3.3\n• PDF',
+                            buttons: ['Tamam']
+                        });
+                    }
+                }
+            ]
+        }
+    ];
+
+    const menu = Menu.buildFromTemplate(template);
+    Menu.setApplicationMenu(menu);
+}
+
+function openBookDialog() {
+    if (!mainWindow) return;
+
+    dialog.showOpenDialog(mainWindow, {
+        title: 'Kitap Dosyası Seç',
+        defaultPath: app.getPath('documents'),
+        filters: [
+            { name: 'Kitap Dosyaları', extensions: ['epub', 'pdf'] },
+            { name: 'EPUB Dosyaları', extensions: ['epub'] },
+            { name: 'PDF Dosyaları', extensions: ['pdf'] },
+            { name: 'Tüm Dosyalar', extensions: ['*'] }
+        ],
+        properties: ['openFile', 'multiSelections']
+    }).then(result => {
+        if (!result.canceled && result.filePaths.length > 0) {
+            grantReadAccess(result.filePaths);
+            const filePath = result.filePaths[0];
+            
+            // Send file path to renderer process
+            mainWindow.webContents.send('open-book', filePath);
+        }
+    }).catch(err => {
+        console.error('File dialog error:', err);
+    });
+}
+
+// IPC handlers
+ipcMain.handle('open-book-dialog', async () => {
+    return new Promise((resolve, reject) => {
+        if (!mainWindow) {
+            reject(new Error('No main window'));
+            return;
+        }
+
+        dialog.showOpenDialog(mainWindow, {
+            title: 'Kitap Dosyası Seç',
+            defaultPath: app.getPath('documents'),
+            filters: [
+                { name: 'Kitap Dosyaları', extensions: ['epub', 'pdf'] },
+                { name: 'EPUB Dosyaları', extensions: ['epub'] },
+                { name: 'PDF Dosyaları', extensions: ['pdf'] },
+                { name: 'Tüm Dosyalar', extensions: ['*'] }
+            ],
+            properties: ['openFile', 'multiSelections']
+        }).then(result => {
+            if (!result.canceled && result.filePaths.length > 0) {
+                grantReadAccess(result.filePaths);
+                resolve(result.filePaths);
+            } else {
+                resolve(null);
+            }
+        }).catch(reject);
+    });
+});
+
+ipcMain.handle('read-file', async (event, filePath) => {
+    try {
+        const resolvedPath = path.resolve(String(filePath));
+        if (!allowedReadPaths.has(resolvedPath)) {
+            throw new Error('Bu dosyanın okunmasına izin verilmiyor');
+        }
+        const buffer = fs.readFileSync(resolvedPath);
+        // Convert to Base64 for safe IPC transfer
+        // This avoids "detached ArrayBuffer" issues with Electron's structured clone
+        return {
+            data: buffer.toString('base64'),
+            size: buffer.length
+        };
+    } catch (error) {
+        throw new Error(`Dosya okunamadı: ${error.message}`);
+    }
+});
+
+ipcMain.handle('get-app-version', () => {
+    return app.getVersion();
+});
+
+ipcMain.handle('copy-text', async (event, text) => {
+    try {
+        clipboard.writeText(text);
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+// PDF içi harici linkler için güvenli açma
+ipcMain.handle('open-external-safe', (event, url) => {
+    openExternalSafe(url);
+    return { success: true };
+});
+
+// F3: tam ekran geçişi
+ipcMain.handle('toggle-fullscreen', () => {
+    const win = BrowserWindow.getFocusedWindow() || mainWindow;
+    if (!win) return false;
+    win.setFullScreen(!win.isFullScreen());
+    return win.isFullScreen();
+});
+
+// Y3: PDF yazdırmayı ana süreçte yap (renderer'da window.open engelleniyor)
+ipcMain.handle('print-pdf', async () => {
+    try {
+        if (!mainWindow || mainWindow.isDestroyed()) {
+            return { success: false, error: 'Pencere mevcut değil' };
+        }
+        mainWindow.webContents.print({ printBackground: true });
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+// App event handlers
+app.whenReady().then(() => {
+    // İzin istekleri varsayılan davranışa bırakılmaz; yalnızca pano izinleri kullanılır.
+    const defaultSession = session.defaultSession;
+    if (defaultSession?.setPermissionRequestHandler) {
+        defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+            callback(permission === 'clipboard-read' || permission === 'clipboard-write');
+        });
+    }
+    if (defaultSession?.setPermissionCheckHandler) {
+        defaultSession.setPermissionCheckHandler((webContents, permission) => {
+            return permission === 'clipboard-read' || permission === 'clipboard-write';
+        });
+    }
+
+    // K3: app:// şeması - yalnızca uygulama dizini sunulur
+    protocol.handle('app', (request) => {
+        const { pathname } = new URL(request.url);
+        const relPath = decodeURIComponent(pathname).replace(/^\/+/, '');
+        const absPath = path.resolve(APP_ROOT, relPath);
+        if (absPath !== APP_ROOT && !absPath.startsWith(APP_ROOT + path.sep)) {
+            return new Response('Forbidden', { status: 403 });
+        }
+        return net.fetch(pathToFileURL(absPath).toString());
+    });
+
+    // Set system locale for proper character handling
+    app.setPath('userData', app.getPath('userData'));
+    
+    console.log('App locale:', app.getLocale());
+    console.log('System locale:', os.locale ? os.locale() : 'N/A');
+    console.log('Environment LANG:', process.env.LANG);
+    
+    createWindow();
+
+    app.on('activate', () => {
+        // On macOS it's common to re-create a window in the app when the
+        // dock icon is clicked and there are no other windows open.
+        if (BrowserWindow.getAllWindows().length === 0) {
+            createWindow();
+        }
+    });
+});
+
+app.on('window-all-closed', () => {
+    // On macOS it's common for applications and their menu bar
+    // to stay active until the user quits explicitly with Cmd + Q
+    if (process.platform !== 'darwin') {
+        app.quit();
+    }
+});
+
+// K4: yeni pencere ve gezinme denetimi
+app.on('web-contents-created', (event, contents) => {
+    contents.setWindowOpenHandler(({ url }) => {
+        openExternalSafe(url);
+        return { action: 'deny' };
+    });
+    contents.on('will-navigate', (navEvent, url) => {
+        if (!url.startsWith('file://')) {
+            navEvent.preventDefault();
+            openExternalSafe(url);
+        }
+    });
+});
+
+// Handle protocol for opening book files directly
+if (process.defaultApp) {
+    if (process.argv.length >= 2) {
+        app.setAsDefaultProtocolClient('epubviewer', process.execPath, [process.argv[1]]);
+    }
+} else {
+    app.setAsDefaultProtocolClient('epubviewer');
+}
+
+// Y2: pencere hazır değilse açılış dosyaları kuyrukta bekler
+const pendingOpenFiles = [];
+const isBookPath = (p) => ['.epub', '.pdf'].includes(path.extname(String(p)).toLowerCase());
+
+function flushPendingOpenFiles() {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    while (pendingOpenFiles.length > 0) {
+        mainWindow.webContents.send('open-book', pendingOpenFiles.shift());
+    }
+}
+
+// Handle book file when app is launched with file argument
+const handleOpenFile = (filePath) => {
+    if (!isBookPath(filePath)) return;
+    grantReadAccess([filePath]);
+    pendingOpenFiles.push(filePath);
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isLoading()) {
+        flushPendingOpenFiles();
+    }
+};
+
+// Y2: tek örnek; ikinci açılışta dosya mevcut pencerede açılır
+if (!app.requestSingleInstanceLock()) {
+    app.quit();
+} else {
+    app.on('second-instance', (event, argv) => {
+        if (mainWindow) {
+            if (mainWindow.isMinimized()) mainWindow.restore();
+            mainWindow.focus();
+        }
+        argv.forEach(arg => handleOpenFile(arg));
+    });
+}
+
+// Handle file open on macOS
+app.on('open-file', (event, filePath) => {
+    event.preventDefault();
+    grantReadAccess([filePath]);
+    handleOpenFile(filePath);
+});
+
+// Handle command line arguments
+process.argv.forEach((arg) => {
+    const ext = path.extname(arg).toLowerCase();
+    if ((ext === '.epub' || ext === '.pdf') && fs.existsSync(arg)) {
+        grantReadAccess([arg]);
+        handleOpenFile(arg);
+    }
+});
+
+// Validate search results consistency
+function validateSearchResults(query, results) {
+    const issues = [];
+    const queryLower = trLower(query);
+    
+    results.forEach((result, index) => {
+        // Check 1: Does the text actually contain the query?
+        if (!trLower(result.text).includes(queryLower)) {
+            issues.push({
+                index: index + 1,
+                type: 'MISMATCH',
+                message: `Sonuç ${index + 1}: Metin aranan kelimeyi içermiyor`,
+                query: query,
+                found: result.text
+            });
+        }
+        
+        // Check 2: Is page number valid?
+        if (!result.page || result.page < 1) {
+            issues.push({
+                index: index + 1,
+                type: 'INVALID_PAGE',
+                message: `Sonuç ${index + 1}: Geçersiz sayfa numarası (${result.page})`,
+                page: result.page
+            });
+        }
+        
+        // Check 3: Is text empty or too short?
+        if (!result.text || result.text.trim().length === 0) {
+            issues.push({
+                index: index + 1,
+                type: 'EMPTY_TEXT',
+                message: `Sonuç ${index + 1}: Metin boş`
+            });
+        }
+    });
+    
+    return issues;
+}
+
+// Handle search results logging to TOML
+ipcMain.handle('log-search-results', async (event, data) => {
+    try {
+        if (!readSearchLogSettings().enabled) {
+            return { success: true, skipped: true };
+        }
+        // Arama günlükleri kullanıcı dizininde tutulur
+        const logBaseDir = path.join(getUserDataDir(), 'search');
+        if (!fs.existsSync(logBaseDir)) {
+            fs.mkdirSync(logBaseDir, { recursive: true });
+            console.log(`[Main] Created directory: ${logBaseDir}`);
+        }
+        
+        // Create PDF-specific folder (sanitize filename for safe folder name)
+        const pdfName = data.pdfFile || 'unknown';
+        const safePdfName = pdfName.replace(/[^a-zA-Z0-9\u00C0-\u017F\-_.]/g, '_').substring(0, 50);
+        const pdfLogDir = path.join(logBaseDir, safePdfName);
+        if (!fs.existsSync(pdfLogDir)) {
+            fs.mkdirSync(pdfLogDir, { recursive: true });
+            console.log(`[Main] Created PDF search directory: ${pdfLogDir}`);
+        }
+        
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+        const logFile = path.join(pdfLogDir, `search-${timestamp}.toml`);
+        
+        // Validate search results
+        const validationIssues = validateSearchResults(data.query, data.results || []);
+        
+        // Build TOML content
+        let tomlContent = `# BookReader Search Results Log\n`;
+        tomlContent += `# Generated: ${new Date().toISOString()}\n\n`;
+        
+        // Filter valid results first to get accurate count
+        const validResults = (data.results || []).filter(result => 
+            result.text && trLower(result.text).includes(trLower(data.query))
+        );
+        // Eksik/geçersiz totalResults NaN yazmasın
+        const totalResults = Number.isFinite(Number(data.totalResults))
+            ? Math.max(0, Math.trunc(Number(data.totalResults)))
+            : validResults.length;
+        
+        tomlContent += `[search]\n`;
+        tomlContent += `query = "${escapeTomlString(data.query)}"\n`;
+        tomlContent += `timestamp = "${escapeTomlString(data.timestamp)}"\n`;
+        tomlContent += `total_results = ${validResults.length}\n`;
+        tomlContent += `pdf_file = "${escapeTomlString(data.pdfFile || 'unknown')}"\n`;
+        tomlContent += `original_results = ${totalResults}\n`;
+        tomlContent += `filtered_invalid = ${Math.max(0, totalResults - validResults.length)}\n\n`;
+        
+        // Add validation issues if any
+        if (validationIssues.length > 0) {
+            tomlContent += `[[search.validation]]\n`;
+            validationIssues.forEach(issue => {
+                tomlContent += `[[search.validation.issues]]\n`;
+                tomlContent += `index = ${issue.index}\n`;
+                tomlContent += `type = "${issue.type}"\n`;
+                tomlContent += `message = "${escapeTomlString(issue.message)}"\n\n`;
+            });
+        }
+        
+        // Add valid results only
+        if (validResults.length > 0) {
+            validResults.forEach((result, index) => {
+                tomlContent += `[[search.results]]\n`;
+                tomlContent += `index = ${index + 1}\n`;
+                tomlContent += `page = ${result.page}\n`;
+                // Kırpmayı kaçıştan ÖNCE yap: kaçış dizisinin ortası kesilmesin
+                const safeText = escapeTomlString(String(result.text).substring(0, 150));
+                tomlContent += `text = "${safeText}"\n\n`;
+            });
+        } else {
+            tomlContent += `# No valid results found\n`;
+            tomlContent += `# Original total_results was ${totalResults} but all were invalid\n\n`;
+        }
+        
+        fs.writeFileSync(logFile, tomlContent, 'utf8');
+        pruneSearchLogs(pdfLogDir);
+        console.log(`[Main] Search results logged to: ${logFile}`);
+        if (validationIssues.length > 0) {
+            console.warn(`[Main] Validation issues found: ${validationIssues.length}`);
+        }
+        return { success: true, filePath: logFile, validationIssues };
+    } catch (error) {
+        console.error('[Main] Failed to log search results:', error);
+        return { success: false, error: error.message };
+    }
+});
+
+ipcMain.handle('get-search-log-settings', async () => readSearchLogSettings());
+
+ipcMain.handle('set-search-log-settings', async (event, settings) => {
+    try {
+        writeSearchLogSettings({ enabled: settings?.enabled !== false });
+        return { success: true, enabled: settings?.enabled !== false };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+ipcMain.handle('clear-search-logs', async () => {
+    try {
+        const dir = path.join(getUserDataDir(), 'search');
+        if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+// Yedek dosyası seçimi: yazma ana süreçte, okuma allow-list üzerinden renderer'da
+ipcMain.handle('backup-save', async (event, { content, defaultName } = {}) => {
+    try {
+        const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+            title: 'Yedek dosyasını kaydet',
+            defaultPath: defaultName || 'bookreader-backup.json',
+            filters: [{ name: 'JSON', extensions: ['json'] }],
+        });
+        if (canceled || !filePath) return { success: false, canceled: true };
+        fs.writeFileSync(filePath, String(content || ''), 'utf8');
+        return { success: true, filePath };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+ipcMain.handle('backup-open', async () => {
+    try {
+        const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+            title: 'Yedek dosyasını seç',
+            properties: ['openFile'],
+            filters: [{ name: 'JSON', extensions: ['json'] }],
+        });
+        if (canceled || !filePaths || filePaths.length === 0) return { success: false, canceled: true };
+        grantReadAccess(filePaths);
+        return { success: true, filePath: filePaths[0] };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+// Arama sonuçlarını kullanıcı seçtiği yere yazar (MD/CSV)
+ipcMain.handle('export-search-results', async (event, { content, defaultName } = {}) => {
+    try {
+        const isCsv = String(defaultName || '').toLowerCase().endsWith('.csv');
+        const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+            title: 'Arama sonuçlarını kaydet',
+            defaultPath: defaultName || 'arama-sonuclari.md',
+            filters: [{ name: isCsv ? 'CSV' : 'Markdown', extensions: [isCsv ? 'csv' : 'md'] }],
+        });
+        if (canceled || !filePath) return { success: false, canceled: true };
+        fs.writeFileSync(filePath, String(content || ''), 'utf8');
+        return { success: true, filePath };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+// Vurguları PDF'e göm: kaynak PDF + sayfa koordinatları renderer'dan gelir,
+// çizim ve kaydetme ana süreçte yapılır (pdf-lib yalnızca burada yüklenir).
+ipcMain.handle('export-annotated-pdf', async (event, { data, fileName, annotations, summary } = {}) => {
+    try {
+        if (!data) return { success: false, error: 'PDF verisi yok' };
+        const { createAnnotatedPdf } = require('./annotated-pdf.js');
+        const bytes = await createAnnotatedPdf(Buffer.from(data), {
+            title: fileName,
+            annotations,
+            summary,
+        });
+        const base = String(fileName || 'belge')
+            .replace(/\.[^/.]+$/, '')
+            .replace(/[\\/:*?"<>|]/g, '-')
+            .trim()
+            .slice(0, 80) || 'belge';
+        const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+            title: 'Vurgulanmış PDF kaydet',
+            defaultPath: `${base} - vurgulu.pdf`,
+            filters: [{ name: 'PDF', extensions: ['pdf'] }],
+        });
+        if (canceled || !filePath) return { success: false, canceled: true };
+        fs.writeFileSync(filePath, bytes);
+        return { success: true, filePath };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+// Otomatik güncelleme: yalnızca UPDATE_FEED_URL tanımlıysa etkin.
+// İmzalama için electron-builder CSC_LINK / CSC_KEY_PASSWORD (Win) ve
+// CSC_LINK + CSC_IDENTITY_AUTO_DISCOVERY (macOS) ortam değişkenlerini kullanır.
+ipcMain.handle('check-for-updates', async () => {
+    const url = process.env.UPDATE_FEED_URL;
+    if (!url) return { available: false, configured: false, reason: 'Güncelleme kanalı yapılandırılmadı' };
+    try {
+        const { autoUpdater } = require('electron-updater');
+        autoUpdater.setFeedURL({ provider: 'generic', url });
+        const result = await autoUpdater.checkForUpdates();
+        return {
+            available: !!result?.updateInfo?.version,
+            configured: true,
+            version: result?.updateInfo?.version || null,
+        };
+    } catch (error) {
+        return { available: false, configured: true, error: error.message };
+    }
+});
+
+ipcMain.handle('install-update', async () => {
+    try {
+        const { autoUpdater } = require('electron-updater');
+        autoUpdater.quitAndInstall();
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+// Handle book metadata saving to TOML
+ipcMain.handle('save-book-metadata', async (event, bookData) => {
+    try {
+        // Kullanıcı metaverisi kullanıcı dizininde tutulur
+        const metadataDir = getUserDataDir();
+        if (!fs.existsSync(metadataDir)) {
+            fs.mkdirSync(metadataDir, { recursive: true });
+        }
+        
+        const metadataFile = path.join(metadataDir, 'library.toml');
+        
+        // Bozuk dosya varsa üzerine yazmayı reddet: tüm kitaplık kaybını önle
+        let existingData;
+        try {
+            existingData = safeReadBooksToml(metadataFile);
+        } catch (e) {
+            console.error('[Main] library.toml okunamadı, üzerine yazılmıyor:', e.message);
+            return { success: false, error: `library.toml bozuk, mevcut veri korundu: ${e.message}` };
+        }
+        
+        // Update or add book entry
+        const existingIndex = existingData.books.findIndex(b => b.id === bookData.id);
+        if (existingIndex >= 0) {
+            existingData.books[existingIndex] = { ...existingData.books[existingIndex], ...bookData };
+        } else {
+            existingData.books.push(bookData);
+        }
+        
+        // Build TOML content
+        let tomlContent = `# BookReader Library Metadata\n`;
+        tomlContent += `# Generated: ${new Date().toISOString()}\n`;
+        tomlContent += `# Total books: ${existingData.books.length}\n\n`;
+        
+        existingData.books.forEach(book => {
+            tomlContent += `[[books]]\n`;
+            tomlContent += `id = "${escapeTomlString(book.id)}"\n`;
+            tomlContent += `title = "${escapeTomlString(book.title)}"\n`;
+            tomlContent += `author = "${escapeTomlString(book.author || 'Bilinmeyen')}"\n`;
+            tomlContent += `format = "${escapeTomlString(book.format || 'unknown')}"\n`;
+            tomlContent += `total_pages = ${book.total_pages || 0}\n`;
+            tomlContent += `last_page = ${book.last_page || 1}\n`;
+            tomlContent += `last_cfi = "${escapeTomlString(book.last_cfi || '')}"\n`;
+            tomlContent += `added_at = "${book.added_at || new Date().toISOString()}"\n`;
+            tomlContent += `last_read_at = "${book.last_read_at || ''}"\n\n`;
+        });
+        
+        atomicWriteToml(metadataFile, tomlContent);
+        console.log(`[Main] Book metadata saved to: ${metadataFile}`);
+        return { success: true, filePath: metadataFile };
+    } catch (error) {
+        console.error('[Main] Failed to save book metadata:', error);
+        return { success: false, error: error.message };
+    }
+});
+
+// Handle loading book metadata from TOML
+ipcMain.handle('load-book-metadata', async (event, bookId) => {
+    try {
+        const metadataFile = path.join(getUserDataDir(), 'library.toml');
+        
+        if (!fs.existsSync(metadataFile)) {
+            return { success: true, book: null, message: 'No metadata file found' };
+        }
+        
+        const content = fs.readFileSync(metadataFile, 'utf8');
+        validateBooksToml(content);
+
+        const found = parseBooksToml(content).find(b => b.id === String(bookId));
+        if (found) {
+            return { success: true, book: found };
+        }
+
+        return { success: true, book: null, message: 'Book not found in metadata' };
+    } catch (error) {
+        console.error('[Main] Failed to load book metadata:', error);
+        return { success: false, error: error.message };
+    }
+});
+
+// D1: silinen kitabı TOML'dan da kaldır
+ipcMain.handle('delete-book-metadata', async (event, bookId) => {
+    try {
+        const metadataFile = path.join(getUserDataDir(), 'library.toml');
+        if (!fs.existsSync(metadataFile)) return { success: true };
+        let books;
+        try {
+            books = safeReadBooksToml(metadataFile).books;
+        } catch (e) {
+            console.error('[Main] library.toml okunamadı, silme iptal edildi:', e.message);
+            return { success: false, error: `library.toml bozuk: ${e.message}` };
+        }
+        const remaining = books.filter(b => String(b.id) !== String(bookId));
+        let out = '# BookReader Library Metadata\n';
+        remaining.forEach(book => {
+            out += '[[books]]\n';
+            out += `id = "${escapeTomlString(book.id)}"\n`;
+            out += `title = "${escapeTomlString(book.title)}"\n`;
+            out += `author = "${escapeTomlString(book.author || 'Bilinmeyen')}"\n`;
+            out += `format = "${escapeTomlString(book.format || 'unknown')}"\n`;
+            out += `total_pages = ${book.total_pages || 0}\n`;
+            out += `last_page = ${book.last_page || 1}\n`;
+            out += `last_cfi = "${escapeTomlString(book.last_cfi || '')}"\n`;
+            out += `added_at = "${book.added_at || new Date().toISOString()}"\n`;
+            out += `last_read_at = "${book.last_read_at || ''}"\n\n`;
+        });
+        atomicWriteToml(metadataFile, out);
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+// Handle loading all book metadata from TOML
+ipcMain.handle('load-all-book-metadata', async () => {
+    try {
+        const metadataFile = path.join(getUserDataDir(), 'library.toml');
+        
+        if (!fs.existsSync(metadataFile)) {
+            return { success: true, books: [] };
+        }
+        
+        const content = fs.readFileSync(metadataFile, 'utf8');
+        validateBooksToml(content);
+        const books = parseBooksToml(content);
+
+        return { success: true, books };
+    } catch (error) {
+        console.error('[Main] Failed to load all book metadata:', error);
+        return { success: false, error: error.message };
+    }
+});

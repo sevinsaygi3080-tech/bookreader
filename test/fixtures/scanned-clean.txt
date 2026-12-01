@@ -1,0 +1,4 @@
+Bu belge taranmis bir PDF ornegidir.
+Tesseract Turkce metni tanimak icin kullanilir.
+Kufe ve Akil gibi ozel adlar denetlenir.
+Arama sonuclari sayfa metninden uretilir.

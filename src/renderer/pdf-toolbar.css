@@ -1,0 +1,256 @@
+/**
+ * PDF Toolbar Styles - Direct Buttons (No Dropdown)
+ * 
+ * @author BookReader Team
+ * @version 2.0.0
+ */
+
+.pdf-toolbar__select {
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid var(--pdf-toolbar-border);
+  border-radius: 4px;
+  background: var(--pdf-toolbar-input-bg);
+  color: var(--pdf-toolbar-button-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* CSS Custom Properties */
+:root {
+  --pdf-toolbar-bg: #f5f5f5;
+  --pdf-toolbar-border: #e0e0e0;
+  --pdf-toolbar-button-hover: #e0e0e0;
+  --pdf-toolbar-button-active: #1976d2;
+  --pdf-toolbar-button-text: #333333;
+  --pdf-toolbar-button-bg: #fff;
+  --pdf-toolbar-input-bg: #fff;
+  --pdf-toolbar-counter-text: #666;
+  --pdf-toolbar-accent: #1976d2;
+  --pdf-toolbar-icon-size: 20px;
+}
+
+/* Main Toolbar Container */
+.pdf-toolbar {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  background: var(--pdf-toolbar-bg);
+  border-radius: 6px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.pdf-toolbar[hidden] {
+  display: none !important;
+}
+
+/* hidden attribute'u her zaman gizler (counter / ok butonları) */
+.pdf-toolbar [hidden] {
+  display: none !important;
+}
+
+/* Toolbar Row */
+.pdf-toolbar__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Toolbar Buttons */
+.pdf-toolbar__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--pdf-toolbar-button-bg);
+  border: 1px solid var(--pdf-toolbar-border);
+  border-radius: 4px;
+  color: var(--pdf-toolbar-button-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pdf-toolbar__btn:hover {
+  background: var(--pdf-toolbar-button-hover);
+  border-color: #bbb;
+}
+
+.pdf-toolbar__btn:active {
+  background: var(--pdf-toolbar-button-active);
+  border-color: var(--pdf-toolbar-accent);
+  color: #fff;
+}
+
+.pdf-toolbar__btn .material-icons-outlined {
+  font-size: var(--pdf-toolbar-icon-size);
+  color: currentColor;
+}
+
+/* Toolbar Divider */
+.pdf-toolbar__divider {
+  display: inline-block;
+  width: 1px;
+  height: 24px;
+  background: var(--pdf-toolbar-border);
+  margin: 0 4px;
+}
+
+/* Search Input */
+.pdf-toolbar__input {
+  width: 120px;
+  height: 28px;
+  padding: 0 8px;
+  background: var(--pdf-toolbar-input-bg);
+  border: 1px solid var(--pdf-toolbar-border);
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--pdf-toolbar-button-text);
+  outline: none;
+}
+
+.pdf-toolbar__input:focus {
+  border-color: var(--pdf-toolbar-accent);
+}
+
+/* Zoom Level Text */
+.pdf-toolbar__zoom-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pdf-toolbar-accent);
+  min-width: 40px;
+  text-align: center;
+}
+
+/* Search Result Counter */
+.pdf-toolbar__counter {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--pdf-toolbar-counter-text);
+  min-width: 50px;
+  text-align: center;
+}
+
+/* Disabled Button State */
+.pdf-toolbar__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pdf-toolbar__btn:disabled:hover {
+  background: var(--pdf-toolbar-button-bg);
+  border-color: var(--pdf-toolbar-border);
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pdf-toolbar-bg: #2d2d2d;
+    --pdf-toolbar-border: #404040;
+    --pdf-toolbar-button-hover: #3d3d3d;
+    --pdf-toolbar-button-active: #1565c0;
+    --pdf-toolbar-button-text: #e0e0e0;
+    --pdf-toolbar-button-bg: #2d2d2d;
+    --pdf-toolbar-input-bg: #1e1e1e;
+    --pdf-toolbar-counter-text: #b0b0b0;
+    --pdf-toolbar-accent: #64b5f6;
+  }
+}
+
+/* Search Results Panel */
+.pdf-toolbar__results-panel {
+  position: fixed;
+  top: 60px;
+  left: 10px;
+  width: 350px;
+  max-height: 400px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+}
+
+.pdf-toolbar__results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+  font-weight: 600;
+  font-size: 14px;
+  color: #333;
+}
+
+.pdf-toolbar__close-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pdf-toolbar__close-btn:hover {
+  background: #f0f0f0;
+}
+
+.pdf-toolbar__results-list {
+  overflow-y: auto;
+  max-height: 350px;
+  padding: 8px 0;
+}
+
+.pdf-toolbar__result-item {
+  padding: 10px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f0f0;
+  transition: background-color 0.15s ease;
+}
+
+.pdf-toolbar__result-item:hover {
+  background-color: #f5f5f5;
+}
+
+.pdf-toolbar__result-item.active {
+  background-color: #e3f2fd;
+  border-left: 3px solid #1976d2;
+}
+
+.pdf-toolbar__result-page {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1976d2;
+  margin-bottom: 4px;
+}
+
+.pdf-toolbar__result-text {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #333;
+  word-break: break-word;
+}
+
+.pdf-toolbar__result-context {
+  color: #666;
+}
+
+.pdf-toolbar__result-match {
+  background-color: #ffeb3b;
+  padding: 1px 2px;
+  font-weight: 600;
+  color: #000;
+}
+
+.pdf-toolbar__no-results {
+  padding: 20px;
+  text-align: center;
+  color: #666;
+  font-size: 14px;
+}

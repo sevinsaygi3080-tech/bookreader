@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <!-- Uygulama betikleri harici dosyalarda ve script-src sıkı. EPUB iframe'ini yerleştiren
+         epub.js satır içi stil öznitelikleri ve boş <style> öğeleri kullandığı için
+         style-src-elem/attr 'unsafe-inline' içerir. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' app: data: blob:; script-src 'self' app: 'wasm-unsafe-eval'; style-src 'self' app:; style-src-elem 'self' app: 'unsafe-inline'; style-src-attr 'unsafe-inline'; font-src 'self' app: data:; img-src 'self' app: data: blob:; connect-src 'self' app: data: blob:; worker-src 'self' app: blob:; object-src 'none'; base-uri 'self' app: blob:; form-action 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
+    <title>BookReader - EPUB & PDF</title>
+    <link rel="stylesheet" href="../../libs/normalize.min.css">
+    <link rel="stylesheet" href="fonts.css">
+    <link rel="stylesheet" href="style.css">
+    <!-- Modern PDF Toolbar Styles -->
+    <link rel="stylesheet" href="pdf-toolbar.css">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="description" content="BookReader, çevrimdışı çalışan modern bir EPUB ve PDF okuyucusudur.">
+</head>
+
+<body>
+    <div class="app">
+        <!-- Library View -->
+        <div class="library-view" id="library-view"></div>
+
+        <!-- Reader View -->
+        <div class="reader-view hidden" id="reader-view">
+        <div class="dictionary-wrapper hidden">
+            <div class="dictionary"></div>
+        </div>
+        <div class="sidebar-wrapper out">
+            <div class="sidebar">
+                <div class="tab-list" role="tablist" aria-label="Kenar menüsü sekmeleri">
+                    <a data-tab="toc" class="item active" role="tab" aria-selected="true" aria-controls="panel-toc" id="tab-toc" tabindex="0" aria-label="İçindekiler">
+                        <i class="icon material-icons-outlined">list</i>
+                    </a>
+                    <a data-tab="search" class="item" role="tab" aria-selected="false" aria-controls="panel-search" id="tab-search" tabindex="-1" aria-label="Arama">
+                        <i class="icon material-icons-outlined">search</i>
+                    </a>
+                    <a data-tab="notes" class="item" role="tab" aria-selected="false" aria-controls="panel-notes" id="tab-notes" tabindex="-1" aria-label="Notlar">
+                        <i class="icon material-icons-outlined">note</i>
+                    </a>
+                    <a data-tab="info" class="item" role="tab" aria-selected="false" aria-controls="panel-info" id="tab-info" tabindex="-1" aria-label="Bilgi">
+                        <i class="icon material-icons-outlined">info</i>
+                    </a>
+                    <a data-tab="settings" class="item" role="tab" aria-selected="false" aria-controls="panel-settings" id="tab-settings" tabindex="-1" aria-label="Ayarlar">
+                        <i class="icon material-icons-outlined">settings</i>
+                    </a>
+                </div>
+                <div class="tab-container">
+                    <div class="tab" data-tab="toc" role="tabpanel" id="panel-toc" aria-labelledby="tab-toc">
+                        <div class="toc-list"></div>
+                    </div>
+                    <div class="tab search hidden" data-tab="search" role="tabpanel" id="panel-search" aria-labelledby="tab-search" aria-hidden="true" hidden>
+                        <div class="search-bar">
+                            <input type="text" autocomplete="off" placeholder="Search book..." class="search-box" accept-charset="UTF-8" lang="tr" spellcheck="false" autocorrect="off" autocapitalize="off">
+                            <button class="search-button" aria-label="Ara">
+                                <i class="icon material-icons-outlined">search</i>
+                            </button>
+                        </div>
+                        <div class="search-nav" hidden>
+                            <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="prev" title="Önceki sonuç">
+                                <i class="icon material-icons-outlined">keyboard_arrow_up</i>
+                            </button>
+                            <span class="search-counter">0/0</span>
+                            <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="cancel" title="Aramayı iptal et" hidden>
+                                <i class="icon material-icons-outlined">close</i>
+                            </button>
+                            <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="next" title="Sonraki sonuç">
+                                <i class="icon material-icons-outlined">keyboard_arrow_down</i>
+                            </button>
+                            <button type="button" class="search-nav-btn" aria-label="MD dışa aktar" data-search-nav="export-md" title="Sonuçları Markdown olarak dışa aktar">
+                                <i class="icon material-icons-outlined">description</i>
+                            </button>
+                            <button type="button" class="search-nav-btn" aria-label="CSV dışa aktar" data-search-nav="export-csv" title="Sonuçları CSV olarak dışa aktar">
+                                <i class="icon material-icons-outlined">grid_on</i>
+                            </button>
+                            <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="clear" title="Aramayı temizle">
+                                <i class="icon material-icons-outlined">close</i>
+                            </button>
+                        </div>
+                        <div class="search-results"></div>
+                    </div>
+                    <div class="tab notes hidden" data-tab="notes" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" aria-hidden="true" hidden>
+                        <div class="notes-editor">
+                            <input type="text" id="note-input" class="note-input" placeholder="Seçili vurguya not yaz..." aria-label="Vurgu notu" autocomplete="off">
+                            <button type="button" class="link-button" id="note-save-btn">Kaydet</button>
+                        </div>
+                        <div class="highlight-options">
+                            <span class="highlight-options-label">Vurgu rengi</span>
+                            <div class="highlight-colors" role="radiogroup" aria-label="Vurgu rengi">
+                                <button type="button" class="color-chip active" role="radio" aria-checked="true" data-color="yellow" aria-label="Sarı" title="Sarı"></button>
+                                <button type="button" class="color-chip" role="radio" aria-checked="false" data-color="green" aria-label="Yeşil" title="Yeşil"></button>
+                                <button type="button" class="color-chip" role="radio" aria-checked="false" data-color="blue" aria-label="Mavi" title="Mavi"></button>
+                                <button type="button" class="color-chip" role="radio" aria-checked="false" data-color="pink" aria-label="Pembe" title="Pembe"></button>
+                            </div>
+                            <input type="text" id="highlight-label-input" class="highlight-label-input" placeholder="Etiket (ör. kanıt)" aria-label="Vurgu etiketi" autocomplete="off" maxlength="60">
+                        </div>
+                        <div class="notes-filter" role="group" aria-label="Vurguları renge göre filtrele">
+                            <button type="button" class="filter-chip active" data-filter="all" aria-pressed="true">Tümü</button>
+                            <button type="button" class="filter-chip" data-filter="yellow" aria-pressed="false">Sarı</button>
+                            <button type="button" class="filter-chip" data-filter="green" aria-pressed="false">Yeşil</button>
+                            <button type="button" class="filter-chip" data-filter="blue" aria-pressed="false">Mavi</button>
+                            <button type="button" class="filter-chip" data-filter="pink" aria-pressed="false">Pembe</button>
+                        </div>
+                        <div class="notes-actions">
+                            <button type="button" class="link-button" id="export-annotated-pdf-btn">Vurguları PDF'e göm</button>
+                            <span class="notes-status" role="status" aria-live="polite"></span>
+                        </div>
+                        <div class="notes-list"></div>
+                    </div>
+                    <div class="tab info hidden" data-tab="info" role="tabpanel" id="panel-info" aria-labelledby="tab-info" aria-hidden="true" hidden>
+                        <div class="cover-wrapper">
+                            <img src="" alt="" class="cover">
+                        </div>
+                        <div class="title"></div>
+                        <div class="series-info">
+                            <span class="series-name"></span>
+                            <span class="divider"> - </span>
+                            <span class="series-index"></span>
+                        </div>
+                        <div class="author"></div>
+                        <div class="description"></div>
+                        <dl class="info-details" aria-label="PDF bilgileri"></dl>
+                    </div>
+                    <div class="tab settings hidden" data-tab="settings" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" aria-hidden="true" hidden>
+                        <div class="setting">
+                            <div class="setting-label">Themes</div>
+                            <div class="setting-content theme chips" data-chips="theme">
+                                <div class="theme chip" data-default="true" data-value="#fff;#000">A</div>
+                                <div class="theme chip" data-value="#000;#fff">A</div>
+                                <div class="theme chip" data-value="#333;#eee">A</div>
+                                <div class="theme chip" data-value="#f5deb3;#000">A</div>
+                                <div class="theme chip" data-value="#111;#f5deb3">A</div>
+                                <div class="theme chip" data-value="#111b21;#e8e8e8">A</div>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">Font</div>
+                            <div class="setting-content font chips" data-chips="font">
+                                <div class="font chip font-arial" data-value="'Arial', Arimo, Liberation Sans, sans-serif">Arial</div>
+                                <div class="font chip font-lato" data-value="'Lato', sans-serif">Lato</div>
+                                <div class="font chip font-georgia" data-value="'Georgia', Liberation Serif, serif">Georgia</div>
+                                <div class="font chip font-times" data-value="'Times New Roman', Tinos, Liberation Serif, Times, serif"
+                                    data-default="true">Times New Roman</div>
+                                <div class="font chip font-arbutus" data-value="'Arbutus Slab', serif">Arbutus Slab</div>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">Font Size</div>
+                            <div class="setting-content font-size chips" data-chips="font-size">
+                                <div class="size chip" data-value="8pt">8</div>
+                                <div class="size chip" data-value="9pt">9</div>
+                                <div class="size chip" data-value="10pt">10</div>
+                                <div class="size chip" data-default="true" data-value="11pt">11</div>
+                                <div class="size chip" data-value="12pt">12</div>
+                                <div class="size chip" data-value="14pt">14</div>
+                                <div class="size chip" data-value="16pt">16</div>
+                                <div class="size chip" data-value="18pt">18</div>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">Line Spacing</div>
+                            <div class="setting-content line-spacing chips" data-chips="line-spacing">
+                                <div class="size chip" data-value="1">1</div>
+                                <div class="size chip" data-value="1.2">1.2</div>
+                                <div class="size chip" data-value="1.4">1.4</div>
+                                <div class="size chip" data-default="true" data-value="1.6">1.6</div>
+                                <div class="size chip" data-value="1.8">1.8</div>
+                                <div class="size chip" data-value="2">2</div>
+                                <div class="size chip" data-value="2.3">2.3</div>
+                                <div class="size chip" data-value="2.6">2.6</div>
+                                <div class="size chip" data-value="3">3</div>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">Margin</div>
+                            <div class="setting-content margin chips" data-chips="margin">
+                                <div class="size chip" data-value="0">0</div>
+                                <div class="size chip" data-value="1px">1px</div>
+                                <div class="size chip" data-value="2px">2px</div>
+                                <div class="size chip" data-value="3px">3px</div>
+                                <div class="size chip" data-value="4px">4px</div>
+                                <div class="size chip" data-default="true" data-value="5px">5px</div>
+                                <div class="size chip" data-value="7px">7px</div>
+                                <div class="size chip" data-value="9px">9px</div>
+                                <div class="size chip" data-value="12px">12px</div>
+                                <div class="size chip" data-value="15px">15px</div>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">Progress Display</div>
+                            <div class="setting-content progress chips" data-chips="progress">
+                                <div class="chip" data-value="location" data-default="true">Konum</div>
+                                <div class="chip" data-value="percentage">Yüzde</div>
+                                <div class="chip" data-value="chapter">Bölüm</div>
+                                <div class="chip" data-value="bar">Çubuk</div>
+                                <div class="chip" data-value="none">Yok</div>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">Fullscreen</div>
+                            <div class="setting-content">
+                                <button type="button" class="link-button" id="btn-fullscreen">Tam Ekran</button>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">Arama Günlüğü</div>
+                            <div class="setting-content">
+                                <label><input type="checkbox" id="search-log-enabled" checked> Aramaları yerel dosyaya kaydet</label>
+                                <br /><button type="button" class="link-button danger" id="clear-search-logs">Günlükleri temizle</button>
+                                <br /><small>Yalnızca bu cihazda saklanır; kitap başına son 100 arama tutulur.</small>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">Güncellemeler</div>
+                            <div class="setting-content">
+                                <button type="button" class="link-button" id="check-updates-btn">Güncellemeyi kontrol et</button>
+                                <button type="button" class="link-button" id="install-update-btn" hidden>Güncellemeyi yükle</button>
+                                <br /><small id="update-status">Güncelleme kanalı yapılandırılmadı.</small>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">Reset</div>
+                            <div class="setting-content">
+                                <button type="button" class="link-button danger" id="btn-reset">Tüm Ayarları Sıfırla</button>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">Hakkında</div>
+                            <div class="setting-content">
+                                <strong id="app-version">BookReader</strong>
+                                <br />Modern EPUB &amp; PDF Okuyucu
+                                <br /><br />
+                                <small>Üçüncü taraf bileşenler: <a href="https://www.apache.org/licenses/LICENSE-2.0" data-external>PDF.js (Apache-2.0)</a>, <a href="https://opensource.org/licenses/BSD-2-Clause" data-external>epub.js (BSD-2)</a>, <a href="https://opensource.org/licenses/MIT" data-external>sanitize-html, JSZip, normalize.css (MIT)</a>, <a href="https://scripts.sil.org/OFL" data-external>Lato / Arbutus Slab (OFL)</a>, <a href="https://www.apache.org/licenses/LICENSE-2.0" data-external>Material Icons (Apache-2.0)</a>, <a href="https://www.apache.org/licenses/LICENSE-2.0" data-external>Tesseract.js / Türkçe dil verisi (Apache-2.0)</a>.</small>
+                                <br /><small>Tam lisans metinleri paketlenen NOTICE.md ve assets/fonts/licenses/ içinde.</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="error hidden">
+            <div class="error-title"></div>
+            <div class="error-description"></div>
+            <div class="error-info"></div>
+            <div class="error-dump"></div>
+        </div>
+        <div class="bar reader-bar">
+            <div class="left">
+                <button class="back-to-library" id="back-to-library" title="Kitaplığa Dön">
+                    <i class="icon material-icons-outlined">arrow_back</i>
+                </button>
+                <button class="open hidden" id="reader-open-btn">
+                    <i class="icon material-icons-outlined">open_in_browser</i>
+                </button>
+            </div>
+            <div class="title">
+                <span class="book-title"></span>
+            </div>
+            <div class="right">
+                <button class="sidebar-button" id="sidebar-toggle-btn" title="Menü">
+                    <i class="icon material-icons-outlined">menu</i>
+                </button>
+            </div>
+        </div>
+        <div class="book" id="book-container">
+            <!-- EPUB Viewer Container -->
+            <div id="epub-container" role="region" aria-label="EPUB kitap içeriği"></div>
+            <!-- PDF Viewer Container -->
+            <div id="pdf-container" tabindex="0" role="region" aria-label="PDF sayfaları"></div>
+            <div class="empty-wrapper" id="reader-empty">
+                <div class="empty">
+                    <div class="app-name">BookReader</div>
+                    <div class="message">
+                        <p>Kitaplıktan bir kitap seçin veya yeni kitap ekleyin.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- R8: PDF araç çubuğu ayrı satırda; dar pencerede taşmaz -->
+        <div class="bar pdf-bar">
+            <div id="pdf-toolbar" hidden></div>
+        </div>
+        <div class="bar reader-nav-bar">
+            <div class="left">
+                <button type="button" class="skip-link" id="skip-to-content">İçeriğe geç</button>
+                <button class="prev hidden" id="reader-prev" aria-label="Önceki sayfa">
+                    <i class="icon material-icons-outlined">chevron_left</i>
+                </button>
+            </div>
+            <div class="loc" id="reader-loc" aria-live="polite" aria-atomic="true"></div>
+            <div class="tts-controls" role="group" aria-label="Sesli okuma">
+                <button type="button" class="tts-btn" id="tts-play" aria-label="Sesli okumayı başlat veya duraklat" aria-pressed="false">
+                    <i class="icon material-icons-outlined">play_arrow</i>
+                </button>
+                <button type="button" class="tts-btn" id="tts-stop" aria-label="Sesli okumayı durdur">
+                    <i class="icon material-icons-outlined">stop</i>
+                </button>
+                <span class="tts-status" role="status" aria-live="polite"></span>
+            </div>
+            <div class="right">
+                <button class="next hidden" id="reader-next" aria-label="Sonraki sayfa">
+                    <i class="icon material-icons-outlined">chevron_right</i>
+                </button>
+            </div>
+        </div>
+        </div><!-- /reader-view -->
+    </div><!-- /app -->
+
+    <!-- Application Dependencies -->
+
+    <!-- Service Worker Registration (harici modül) -->
+    <script type="module" src="service-worker.js"></script>
+
+    <script src="../../libs/sanitize-html.min.js"></script>
+    <script src="../../libs/jszip.min.js"></script>
+    <script src="../../libs/epub.js"></script>
+    <script src="../../libs/epub33-parser.js"></script>
+
+    <!-- ReadableStream Polyfill for PDF.js v5.7.284 -->
+    <script src="stream-polyfill.js"></script>
+
+    <!-- PDF.js Library v5.7.284 Legacy -->
+    <script type="module" src="pdfjs-init.js"></script>
+
+    <!-- Ortak yardımcılar (trLower tek kaynak) -->
+    <script src="../shared/text.js"></script>
+    <script src="../shared/pdf-annotations.js"></script>
+    <script src="search-highlight.js"></script>
+    <script src="../shared/navigation.js"></script>
+    <script src="../shared/backup.js"></script>
+    <script src="../shared/tabs.js"></script>
+    <script src="../shared/pagination.js"></script>
+    <script src="../shared/search-matches.js"></script>
+    <script src="../shared/search-pages.js"></script>
+    <script src="../shared/search-scroll.js"></script>
+    <script src="../shared/notes.js"></script>
+    <script src="../shared/highlight-colors.js"></script>
+    <script src="../shared/highlight-restore.js"></script>
+    <script src="../shared/book-info.js"></script>
+    <script src="../shared/epub-a11y.js"></script>
+    <script src="../shared/tts.js"></script>
+    <script src="../shared/search-export.js"></script>
+
+    <!-- OCR (Taranmış PDF) — motor yalnızca kullanıcı isterse başlar -->
+    <script src="../shared/ocr-languages.js"></script>
+    <script src="../../libs/ocr/tesseract.min.js"></script>
+    <script src="ocr/ocr-manager.js"></script>
+    <script src="ocr/ocr-overlay.js"></script>
+    <script src="ocr/ocr-correct.js"></script>
+
+    <!-- Library Module -->
+    <script src="library.js"></script>
+    
+    <!-- Modern PDF Toolbar Component -->
+    <script src="pdf-toolbar.js"></script>
+
+    <!-- Main Application -->
+    <script src="script.js"></script>
+
+</body>
+
+</html>

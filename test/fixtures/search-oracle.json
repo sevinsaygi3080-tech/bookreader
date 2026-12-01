@@ -1,0 +1,54 @@
+{
+    "version": 1,
+    "description": "PDF arama döngüsü ve eşleşme mantığı için sabit senaryolar/beklenen sonuçlar.",
+    "pages": [
+        "İstanbul İSTANBUL istanbul Kûfe Akîl",
+        "test first test second test third",
+        "kütüphane kitap KÜTÜPHANE",
+        "alpha betagamma delta"
+    ],
+    "scenarios": [
+        {
+            "id": "turkish-case-insensitive",
+            "query": "istanbul",
+            "expected": { "pages": [1], "matchCounts": [3] }
+        },
+        {
+            "id": "repeated-word-on-one-page",
+            "query": "test",
+            "expected": { "pages": [2], "matchCounts": [3] }
+        },
+        {
+            "id": "turkish-special-characters",
+            "query": "kûfe",
+            "expected": { "pages": [1], "matchCounts": [1] }
+        },
+        {
+            "id": "whole-word-rejects-substring",
+            "query": "beta",
+            "options": { "wholeWord": true },
+            "expected": { "pages": [], "matchCounts": [] }
+        },
+        {
+            "id": "whole-word-accepts-boundary",
+            "query": "delta",
+            "options": { "wholeWord": true },
+            "expected": { "pages": [4], "matchCounts": [1] }
+        },
+        {
+            "id": "across-pages",
+            "query": "kitap",
+            "expected": { "pages": [3], "matchCounts": [1] }
+        },
+        {
+            "id": "no-match",
+            "query": "yok-boyle-bir-kelime",
+            "expected": { "pages": [], "matchCounts": [] }
+        },
+        {
+            "id": "empty-query",
+            "query": "   ",
+            "expected": { "pages": [], "matchCounts": [] }
+        }
+    ]
+}

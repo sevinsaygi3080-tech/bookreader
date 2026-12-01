@@ -1,0 +1,119 @@
+# Kullanım kılavuzu
+
+## Kitap açma
+
+- Kitaplıktaki bir kitaba tıklayın, veya
+- Kitabı pencereye sürükleyip bırakın, veya
+- Komut satırında `BookReader kitap.pdf` / `kitap.epub` çalıştırın (Türkçe karakterli yollar desteklenir), veya
+- Dosya ilişkilendirmesiyle (`.epub`, `.pdf`) açın.
+
+İkinci örnek açılışta dosya mevcut pencerede açılır (tek örnek kilidi).
+
+## Kısayollar
+
+### PDF okuyucu
+
+| Tuş | İşlev |
+| --- | --- |
+| `←`, `PageUp` | Önceki sayfa |
+| `→`, `Space`, `PageDown` | Sonraki sayfa |
+| `Home` / `End` | İlk / son sayfa |
+| `+`, `=` | Yakınlaştır |
+| `-`, `_` | Uzaklaştır |
+| `0` | Yakınlaştırmayı sıfırla |
+| `w`, `W` | Genişliğe sığdır |
+| `r` | Sağa döndür |
+| `R` (Shift+R) | Sola döndür |
+| `Enter` | Arama sonucunu uygula |
+| `↑`, `↓` | Önceki / sonraki arama sonucu |
+| `Esc` | Arama panelini kapat |
+| `Ctrl/Cmd + P` | Yazdırma |
+| `Ctrl/Cmd + H` | Tam ekran |
+
+### Arama ve kopyalama
+
+- Arama **yalnızca sağ kenar menüsündeki "ara" sekmesinde** yapılır (PDF ve EPUB için aynı).
+  Araç çubuğunda arama kutusu veya sonuç paneli yoktur.
+- Sonuçlar aynı sekmede listelenir; `↑/↓` düğmeleriyle sonuçlar arasında gezinebilir,
+  `X` düğmesiyle aramayı temizleyebilirsiniz. Büyük PDF'lerde sayaç `x/y sayfa` olarak
+  ilerler ve arama sürerken `X` düğmesi aramayı iptal eder. Bir sonuca tıklamak ilgili
+  sayfaya götürür. `MD` / `CSV` düğmeleriyle sonuçları dosyaya dışa aktarabilirsiniz.
+  EPUB'ta da aynı sayaç, vurgular ve gezinme çalışır; `X` arama vurgularını temizler.
+- Ayarlar sekmesinde **"Aramaları yerel dosyaya kaydet"** kutusunu kaldırabilir,
+  **"Günlükleri temizle"** ile yerel arama kayıtlarını silebilirsiniz. Kitap başına en son
+  100 arama saklanır (bkz. [Gizlilik](../PRIVACY.md)).
+- Seçili metni kopyalamak için `Ctrl/Cmd + C`.
+- Input alanlarındayken ok tuşları sayfa gezinmesi için kullanılmaz.
+
+## Kenar menüsü
+
+PDF ve EPUB için ortak düğme açar. **İçindekiler, Arama, Bilgi ve Ayarlar ayrı sekmelerdir**;
+bir sekmeli tıkladığınızda diğerleri gizlenir. Açılışta İçindekiler sekmesi açıktır.
+PDF modunda Ayarlar sekmesi gizlidir (EPUB'e özeldir). PDF içindekileri PDF outline'tan
+doldurulur; bir girdiye tıklamak ilgili sayfaya gider. **Bilgi** sekmesinde dosya adı,
+sayfa sayısı, başlık, yazar, konu, anahtar kelimeler, oluşturan/üretici ve oluşturma/değiştirme
+tarihleri gösterilir; PDF'de tanımlı olmayan alanlar `—` olarak görünür. Klavye ile gezinirken
+**İçeriğe geç** düğmesi EPUB içeriğine (PDF'de sayfa alanına) odaklanır; içerikten `Escape`
+ile geri dönebilirsiniz. Konum göstergesi ekran okuyuculara değişiklikleri bildirir.
+Gezinme çubuğundaki **oynat** düğmesi seçili metni, seçim yoksa açık sayfanın metnini sesli
+okur; **durdur** düğmesi okumayı sonlandırır. Taranmış sayfalarda OCR ile tanınan metin
+okunur. Türkçe ses sistemde yüklüyse tercih edilir.
+
+## Vurgu notları
+
+Bir metni vurguladığınızda **Notlar** sekmesi otomatik açılır. Buradan vurgu rengini
+(sarı, yeşil, mavi, pembe) ve isteğe bağlı bir etiket seçebilir, notunuzu yazıp Kaydet'e
+basabilirsiniz; ifadenin sağ üstünde sıra numarası görünür. Notlu bir vurguya tıkladığınızda
+not düzenleyici açılır; notsuz vurguya tıklamak ise silme onayı ister. Üstteki renk
+düğmeleriyle not listesini renge göre filtreleyebilirsiniz. Notlar ve etiketler vurgu
+kayıtlarıyla birlikte saklanır, yedekte ve dışa aktarmada yer alır. **Vurguları PDF'e göm**
+düğmesi vurguları seçilen renkte kaynak sayfalara çizer, sonuna numaralı not özeti ekler ve
+yeni bir PDF kaydeder. Taranmış sayfalarda metin PDF katmanında yoksa yalnızca özet sayfası
+oluşur.
+
+## Yedekleme
+
+Kitaplık ekranındaki **Yedek Al** düğmesi kitap metaverisi, vurgular ve OCR metinlerini
+sürümlü bir JSON dosyasına yazar. **Yedeği Yükle** ile bu dosyayı geri yükleyebilirsiniz;
+mevcut kitap kayıtları güncellenir, vurgular ve OCR metinleri geri getirilir. **Kitap
+dosyaları (PDF/EPUB) yedeğe dahil değildir:** geri yüklenen kitaplar kitaplıkta “Dosya eksik”
+olarak görünür; karta tıklayıp dosyayı yeniden seçtiğinizde kayıt açılabilir hale gelir. İçe aktarma öncesinde
+yedek doğrulanır; yazma sırasında bir hata olursa önceki kitaplık durumu geri yüklenir ve
+kısmi kayıt bırakılmaz.
+
+## Taranmış PDF'ler (OCR)
+
+Bir sayfa metin katmanı içermiyorsa, o sayfaya geldiğinizde OCR otomatik başlar. Yalnızca
+seçili sayfa işlenir; kitabın tamamı taranmaz. Aynı sayfayı yeniden tanıtmak için ara
+çubuğundaki **"Bu sayfayı OCR ile tanı"** düğmesini kullanın. Sonuç önbelleğe alınır,
+sayfa yeniden açıldığında otomatik uygulanır ve aramaya dahil edilir. İlerleme araç
+çubuğunda gösterilir; kitaplığa dönerek işlemi iptal edebilirsiniz. Araç çubuğundaki **TR/EN**
+seçicisi OCR dilini değiştirir; her dilin sonuçları ayrı önbellekte tutulur ve dil değişince
+sayfayı yeniden tanımanız gerekir.
+
+`Kûfe`, `Akîl` gibi özel adlarda kaybolan `û/î` harfleri varsayılan sözlükle geri getirilir.
+Kendi terimlerinizi eklemek için Konsol'dan `ePubViewer.addOcrWords(['Kûfe', 'Akîl'])`
+çağrısını kullanabilirsiniz.
+
+**Not:** Düşük çözünürlük, eğiklik ve iki sütunlu düzen tanıma doğruluğunu düşürür.
+
+## Vurgular
+
+Bir metin parçasını seçip vurgulayabilirsiniz. Vurgu birden fazla satıra yayılabilir;
+kitap yeniden açıldığında aynı yerde görünür. Vurguya tıklamak silme onayı ister.
+
+## Ayarlar
+
+Tema, yazı tipi (Lato, Arbutus Slab, sistem fontları), boyut ve satır aralığı ayarlanabilir.
+"Tüm Ayarları Sıfırla" yalnızca okuma ayarlarını siler; kitap konumları ve vurgular korunur.
+
+## SSS
+
+**Verilerim nerede?** Cihazınızda: `<userData>/user` ve IndexedDB. Bkz. [Gizlilik](../PRIVACY.md).
+
+**Çevrimdışı çalışır mı?** Evet. Fontlar ve kütüphaneler pakete dahil; açılışta ağ isteği yok.
+
+**Kitabı sildim, konumu kaldı mı?** Hayır; silme hem IndexedDB'deki kaydı/veriyi hem de
+TOML kaydını kaldırır.
+
+**EPUB'da kaldığım yerden devam ediyor mu?** Evet; CFI hem IndexedDB hem TOML'da saklanır.
