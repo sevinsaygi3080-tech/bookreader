@@ -5,21 +5,27 @@
 ```bash
 npm install
 npm start     # Electron ile çalıştır
-npm test      # 158 test
+npm test      # 166 test
 npm run coverage # c8 kapsam raporu
 npm run lint  # ESLint
 npm run format # Prettier (kaynak, testler ve belgeler)
 
-CI sırası: `npm ci → bundle sürüm guard'ı → lint → test + kapsam eşiği → AppImage build → duman testi → benchmark → bellek profili`.
+CI sırası: `npm ci → bundle sürüm guard'ı → lint → test + kapsam eşiği → AppImage build → duman testi → benchmark → bellek profili → OTA kanalı doğrulaması`.
+Tüm build komutları `--publish never` kullanır; CI token olmadan yayın denemesi yapılmaz. macOS
+DMG için `assets/icon.png` 512×512 olmalı (küçük simge electron-builder tarafından reddedilir).
 Ayrı bir Windows/macOS işi her platformda imzasız NSIS/DMG derlemesi alır ve çıktıyı artifact
 olarak yükler; imzalama gizli anahtarları sağlandığında `CSC_LINK` / `CSC_KEY_PASSWORD` ile
 etkinleştirilir.
 Duman testi `xvfb-run` + CDP ile paketlenmiş uygulamayı açar, `app://` OCR varlıklarını,
-örnek PDF'in ilk sayfasını, sidebar aramasını, vurguların PDF koordinatlarına çevrilmesini ve
+yüksek DPR'de 2x canvas render'ını, zoom sonrası vurgu gruplarını, örnek PDF'in ilk sayfasını,
+sidebar aramasını, vurguların PDF koordinatlarına çevrilmesini ve
 küçük bir EPUB ile iframe/odak erişilebilirliğini, sahte `speechSynthesis` ile TTS akışını ve
 OCR dil seçimini, görüntü tabanlı üç taranmış PDF'in gerçek OCR doğruluğunu (%85 eşiği) ve
-EPUB bölümündeki gömülü CSS + `style=` özniteliğinin uygulandığını, preload API'sinin
-yüklendiğini, yedek içe aktarmanın kitabı listeye eklediğini ve bozuk yedeğin yazmadan
+EPUB bölümündeki gömülü CSS + `style=` özniteliğinin ve font ayarlarının belgeye uygulandığını,
+preload API'sinin
+yüklendiğini, EPUB CFI konumunun kaydedilip geri yüklendiğini, tam yedeğin dosyayı SHA-256 ile
+bağladığını, şifreli yedeğin parola ile açıldığını, yedek içe aktarmanın kitabı listeye eklediğini ve
+bozuk yedeğin yazmadan
 reddedildiğini doğrular; CSP ihlali olup
 olmadığını kontrol eder. `npm run benchmark` 220 sayfalık bir PDF'te arama süresini ölçüp `dist/benchmark.json`
 olarak CI artifact'ına yazar (30 sn üzeri uyarı verir, eşiği geçmezse build'i düşürmez).

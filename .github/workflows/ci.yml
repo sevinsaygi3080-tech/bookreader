@@ -26,7 +26,7 @@ jobs:
       - name: Test + kapsam eşiği
         run: npm run coverage:check
       - name: Build AppImage
-        run: npm run dist -- --linux
+        run: npm run dist -- --linux --publish never
       - name: Install xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
       - name: AppImage duman testi
@@ -35,6 +35,8 @@ jobs:
         run: npm run benchmark
       - name: Uzun oturum bellek profili
         run: npm run memory:profile
+      - name: OTA kanalı doğrulaması
+        run: npm run update:check
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -68,7 +70,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: İmzasız derleme
-        run: npm run dist -- ${{ matrix.flag }}
+        run: npm run dist -- ${{ matrix.flag }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Çıktıyı doğrula

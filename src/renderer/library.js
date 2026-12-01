@@ -93,6 +93,11 @@ class BookLibrary {
                         <span>Kitap Ekle</span>
                     </button>
                     <button class="library-add-btn" id="backup-export-btn">Yedek Al</button>
+                    <button class="library-add-btn" id="backup-full-btn" title="Kitap dosyalarını da içeren yedek">Tam Yedek Al</button>
+                    <label class="backup-encrypt-label">
+                        <input type="checkbox" id="backup-encrypt-check"> Parola ile şifrele
+                    </label>
+                    <input type="password" id="backup-password" class="backup-password" placeholder="Parola" aria-label="Yedek parolası" autocomplete="off" hidden>
                     <button class="library-add-btn" id="backup-import-btn">Yedeği Yükle</button>
                     <input type="file" id="backup-file-input" accept="application/json,.json" hidden>
                     <span id="backup-status" class="library-backup-status"></span>
@@ -450,6 +455,17 @@ class BookLibrary {
                 if (record) store.put(record);
                 else store.delete(key);
             });
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+        });
+    }
+
+    // Rollback için kitap dosyası kaydını siler.
+    async deleteBookFile(id) {
+        await new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([FILE_STORE], 'readwrite');
+            transaction.objectStore(FILE_STORE).delete(this.#normalizeId(id));
             transaction.oncomplete = () => resolve();
             transaction.onerror = () => reject(transaction.error);
             transaction.onabort = () => reject(transaction.error);

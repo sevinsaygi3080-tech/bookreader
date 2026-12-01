@@ -77,7 +77,12 @@ Kitaplık ekranındaki **Yedek Al** düğmesi kitap metaverisi, vurgular ve OCR 
 sürümlü bir JSON dosyasına yazar. **Yedeği Yükle** ile bu dosyayı geri yükleyebilirsiniz;
 mevcut kitap kayıtları güncellenir, vurgular ve OCR metinleri geri getirilir. **Kitap
 dosyaları (PDF/EPUB) yedeğe dahil değildir:** geri yüklenen kitaplar kitaplıkta “Dosya eksik”
-olarak görünür; karta tıklayıp dosyayı yeniden seçtiğinizde kayıt açılabilir hale gelir. İçe aktarma öncesinde
+olarak görünür; karta tıklayıp dosyayı yeniden seçtiğinizde kayıt açılabilir hale gelir. **Tam
+Yedek Al** düğmesi PDF/EPUB dosyalarını da yedeğe ekler; her dosyanın SHA-256 özeti geri
+yüklemede doğrulanır ve bozuk dosya işlemi durdurur. Toplam dosya boyutu **100 MB**'ı aşarsa tam
+yedek oluşturulmaz; büyük kitapları ayrı ayrı yedekleyin veya normal yedeği kullanın. **Parola ile şifrele** kutusunu işaretleyip
+parola yazarsanız yedek PBKDF2 + AES-GCM ile şifrelenir; içe aktarmak için aynı parola gerekir.
+Parolanızı unutursanız yedek açılamaz, bu yüzden güvenli bir yerde saklayın. İçe aktarma öncesinde
 yedek doğrulanır; yazma sırasında bir hata olursa önceki kitaplık durumu geri yüklenir ve
 kısmi kayıt bırakılmaz.
 
@@ -105,6 +110,7 @@ kitap yeniden açıldığında aynı yerde görünür. Vurguya tıklamak silme o
 ## Ayarlar
 
 Tema, yazı tipi (Lato, Arbutus Slab, sistem fontları), boyut ve satır aralığı ayarlanabilir.
+Seçim kitabın kendi CSS'ini de ezer; yani paragraf/span stilleri olan kitaplarda da uygulanır.
 "Tüm Ayarları Sıfırla" yalnızca okuma ayarlarını siler; kitap konumları ve vurgular korunur.
 
 ## SSS

@@ -135,6 +135,15 @@ durumunda yerel veriyi koruyor ve dil ekli OCR kayıtlarını da kaldırıyor. T
 okuması da bozuk TOML'u artık hata olarak döndürüyor. Yedek rollback'i yalnızca değişecek OCR
 anahtarlarını saklayacak şekilde sadeleştirildi; aynı önekli kitap kimliklerinin (`restore-1` /
 `restore-10`) OCR kayıtlarının yanlışlıkla silinmesi hem rollback hem silme akışında düzeltildi.
-Kullanılmayan `window.BookLibrary` global köprüsü kaldırıldı. `npm test` 158 testi çalıştırıyor (gerçek
+Kullanılmayan `window.BookLibrary` global köprüsü kaldırıldı. CI build'leri `--publish never` kullanıyor (token olmadan yayın girişimi yok); macOS simgesi
+512×512'ye yükseltildi. Duman testine okuma akışı kontrolleri eklendi: 2x DPR canvas render, zoom sonrası vurgu grubu
+kalıcılığı ve EPUB CFI konum kaydı/geri yükleme. Tam yedek eklendi: kitap dosyaları base64 + SHA-256 ile yedeğe gömülüyor, geri yüklemede bütünlük
+doğrulanıyor. İsteğe bağlı parola koruması PBKDF2-SHA256 + AES-GCM ile şifreli yedek üretiyor;
+yanlış parola ve bozuk veri reddediliyor. OTA iskeleti yerel feed ile uçtan uca doğrulanıyor (`npm run update:check`): `UPDATE_FEED_URL`
+tanımlıysa `check-for-updates` yeni sürümü döndürüyor. Yayın/imzalama runbook'u eklendi (`docs/RELEASE.md`): Windows/macOS imzalama, notarizasyon,
+`UPDATE_FEED_URL` feed yapısı ve `npm run update:check` ile doğrulama. Tam yedekte toplam dosya
+boyutu 100 MB ile sınırlandı; büyük dosya performans testi (20/40 MB base64 round-trip) eklendi.
+EPUB font/tema ayarlarının kitap CSS'ini ezmemesi düzeltildi: tema artık `body, body *` ile
+uygulanıyor; duman testi Lato ve 11pt'nin paragrafa geçtiğini doğruluyor. `npm test` 166 testi çalıştırıyor (gerçek
 Tesseract ile uçtan uca tanıma ve düzeltme dahil).
 - AppImage derlemesi `dist-v4` altına alınıyor; lisans bildirimleri (NOTICE, LICENSE) pakete dahil.

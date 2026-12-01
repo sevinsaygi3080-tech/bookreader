@@ -21,11 +21,15 @@ arayüz markası **BookReader**'dır.
   önceki/sonraki ve temizleme kontrolleri de oradadır.
 - Okuma konumu EPUB'da CFI, PDF'de sayfa olarak saklanır; kitap yeniden açıldığında kaldığın yerden devam eder.
 - Kitap verisi IndexedDB'de meta kayıttan ayrı tutulur; liste sorguları ikili veriyi yüklemez.
-  Yedek dosyaları kitap ikilisini içermez; geri yüklenen kayıtlar “Dosya eksik” olarak işaretlenir
-  ve dosya yeniden seçilerek bağlanabilir.
+  **Tam Yedek Al** kitap dosyalarını da (base64 + SHA-256) içerir; geri yüklemede dosya bütünlüğü
+  doğrulanır. Bellek kullanımını sınırlamak için toplam dosya boyutu **100 MB** ile sınırlıdır;
+  daha büyük kitaplıklarda kitaplar ayrı ayrı yedeklenmelidir. **Parola ile şifrele** seçiliyken yedek PBKDF2 + AES-GCM ile şifrelenir ve yalnızca
+  doğru parola ile açılabilir. Normal **Yedek Al** yalnızca metaveri/vurgu/OCR taşır; geri
+  yüklenen kayıtlar “Dosya eksik” olarak işaretlenir ve dosya yeniden seçilerek bağlanabilir.
 - Yerel fontlar (Lato, Arbutus Slab, Material Icons Outlined): çalışma zamanında üçüncü taraf ağ isteği yok.
 - Sürükle-bırak, komut satırı argümanı ve dosya ilişkilendirme ile kitap açma.
-- Koyu tema, yazı tipi/boyut ayarları, tam ekran, yazdırma.
+- Koyu tema, yazı tipi/boyut ayarları, tam ekran, yazdırma. EPUB font/tema ayarları kitabın
+  kendi CSS'ini de ezer (`body, body *`), duman testiyle doğrulanır.
 - Taranmış PDF'ler için sayfa bazlı OCR: IndexedDB v3 `ocrText` önbelleği, sayfa tespiti,
   görünmez metin katmanı ve OCR metniyle arama. Araç çubuğundaki "Bu sayfayı OCR ile tanı"
   seçilen taranmış sayfa otomatik olarak (yalnızca o sayfa) tanınır; araç çubuğu düğmesi
@@ -44,12 +48,13 @@ Node.js 22+ ve npm gerekir.
 ```bash
 npm install
 npm start          # geliştirme (Electron)
-npm test           # tüm testler (158 test)
+npm test           # tüm testler (166 test)
 npm run coverage   # kapsam raporu (text + HTML)
 npm run lint       # ESLint
 node test/smoke-appimage.js dist/ePubViewer-4.0.0.AppImage  # paketlenmiş AppImage duman testi
 npm run benchmark      # 220 sayfalık PDF arama süresi -> dist/benchmark.json
 npm run memory:profile # uzun oturum bellek profili -> dist/memory.json
+npm run update:check  # yerel feed ile OTA kanalı doğrulaması
 npm run dist       # AppImage -> dist/ePubViewer-4.0.0.AppImage
 ```
 
@@ -82,7 +87,9 @@ Linux'ta `<userData>` genellikle `~/.config/epubviewer-desktop`'tir. Eski sürü
 
 ## Yayın ve güncellemeler
 
-Derleme hedefleri: Linux AppImage (varsayılan), Windows NSIS ve macOS DMG. Windows/macOS
+Derleme hedefleri: Linux AppImage (varsayılan), Windows NSIS ve macOS DMG. CI build'leri
+`--publish never` ile çalışır; macOS için 512×512 simge kullanılır. İmzalama ve OTA yapılandırması
+için bkz. [Yayın kılavuzu](docs/RELEASE.md). Windows/macOS
 imzalama için electron-builder'ın `CSC_LINK` / `CSC_KEY_PASSWORD` ortam değişkenleri
 kullanılır; anahtarlar depoda tutulmaz.
 
@@ -92,8 +99,10 @@ düğmesi etkinleşir ve `electron-updater` generic provider ile çalışır.
 
 ## Bilinen sınırlamalar
 
-- Tarayıcı tarafı etkileşimleri otomatik test edilmez; Electron içinde elle kontrol gerekir
-  (yüksek DPR keskinliği, 190+ sayfalık PDF performansı, zoom sonrası vurgular, EPUB konum geri yükleme).
+- Yüksek DPR (2x canvas), zoom sonrası vurgu kalıcılığı ve EPUB CFI konum geri yükleme
+  paketlenmiş AppImage duman testinde otomatik doğrulanıyor; 190+ sayfalık PDF performansı
+  `npm run benchmark` ile ölçülüyor. Yalnızca gerçek cihazlardaki görsel/elden gelen kontroller
+  (ör. farklı yazı tipleri ve işletim sistemi temaları) elle yapılır.
 - CSP'de betikler için `'unsafe-inline'` yok; WASM için `'wasm-unsafe-eval'` gereklidir.
   EPUB iframe'ini yerleştiren epub.js satır içi stil öznitelikleri ve boş `<style>` öğeleri
   kullandığı için `style-src-elem`/`style-src-attr` ve EPUB base için `base-uri app: blob:`

@@ -193,6 +193,10 @@ test('Yerel fontlar, lisans bildirimleri ve CSP ağ kısıtı', () => {
     assert.ok(PKG.scripts['memory:profile']);
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'memory-profile-appimage.js')));
     assert.ok(CI.includes('memory:profile'));
+    assert.ok(PKG.scripts['update:check']);
+    assert.ok(fs.existsSync(path.join(ROOT, 'test', 'update-channel-appimage.js')));
+    assert.ok(fs.existsSync(path.join(ROOT, 'docs', 'RELEASE.md')));
+    assert.ok(CI.includes('update:check'));
     assert.ok(CI.includes('windows-latest'));
     assert.ok(CI.includes('macos-latest'));
     assert.ok(CI.includes('CSC_IDENTITY_AUTO_DISCOVERY'));
@@ -490,6 +494,12 @@ test('Sesli okuma (TTS) kontrolleri', () => {
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'tts.test.js')));
 });
 
+test('EPUB font ayarları kitap CSS’ini ezer', () => {
+    assert.ok(SCRIPT.includes('body, body * { font-family:'));
+    assert.ok(SCRIPT.includes('body, body * { font-size:'));
+    assert.ok(SCRIPT.includes('body, body * { line-height:'));
+});
+
 test('EPUB ekran okuyucu erişilebilirliği', () => {
     assert.ok(HTML.includes('../shared/epub-a11y.js'));
     assert.ok(HTML.includes('id="skip-to-content"'));
@@ -605,6 +615,19 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(SCRIPT.includes('kitap dosyası yedekte yok'));
     assert.ok(LIBRARY.includes('async restoreBookMeta(meta)'));
     assert.ok(LIBRARY.includes('async attachBookFile(id, data)'));
+    assert.ok(LIBRARY.includes('id="backup-full-btn"'));
+    assert.ok(LIBRARY.includes('id="backup-encrypt-check"'));
+    assert.ok(LIBRARY.includes('id="backup-password"'));
+    assert.ok(SCRIPT.includes('SharedBackupCrypto.encryptObject'));
+    assert.ok(SCRIPT.includes('SharedBackupCrypto.decryptEnvelope'));
+    assert.ok(HTML.includes('../shared/backup-crypto.js'));
+    assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'backup-crypto.js')));
+    assert.ok(SCRIPT.includes('async #sha256(buffer)'));
+    assert.ok(SCRIPT.includes('arrayBufferToBase64(buffer)'));
+    assert.ok(SCRIPT.includes('SHA-256 uyuşmadı'));
+    assert.ok(SCRIPT.includes('SharedBackup.validateBackupSize(totalBytes)'));
+    assert.ok(fs.existsSync(path.join(ROOT, 'test', 'backup-large.test.js')));
+    assert.ok(SCRIPT.includes('await lib.attachBookFile(id, buffer)'));
     assert.ok(HTML.includes('../shared/backup.js'));
 });
 
@@ -850,4 +873,16 @@ test('appimage build yapılandırması geçerli', () => {
     assert.ok(PKG.build.appId);
     assert.equal(PKG.build.productName, 'ePubViewer');
     assert.deepEqual(PKG.build.linux.target, ['AppImage']);
+});
+
+test('CI publish girişimi kapalı ve macOS simgesi yeterli', () => {
+    // Linux tek komut, Windows/macOS matrix tek komut (iki platform).
+    assert.ok((CI.match(/--publish never/g) || []).length >= 2, 'her build publish etmemeli');
+    assert.ok(CI.includes('windows-latest') && CI.includes('macos-latest'));
+    assert.ok(!CI.includes('GH_TOKEN') && !CI.includes('GITHUB_TOKEN'));
+    const icon = fs.readFileSync(path.join(ROOT, 'assets', 'icon.png'));
+    assert.equal(icon.toString('ascii', 1, 4), 'PNG');
+    const width = icon.readUInt32BE(16);
+    const height = icon.readUInt32BE(20);
+    assert.ok(width >= 512 && height >= 512, `macOS simgesi çok küçük: ${width}x${height}`);
 });

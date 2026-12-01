@@ -167,5 +167,13 @@ function rawStores() {
     'korunacak', 'benzer kimlikli kitabın OCR kaydı silindi');
   console.log('ok  deleteBook: dil ekli OCR kayıtları silindi, benzer kimlik korundu');
 
+  // 14) Tam yedek rollback için dosya kaydı silinebiliyor
+  await lib.restoreBookMeta(sharedBackup.toLibraryMeta({ id: 'b-file', title: 'Dosya', format: 'pdf' }));
+  await lib.attachBookFile('b-file', new Uint8Array([1, 2]).buffer);
+  assert.strictEqual((await lib.getBook('b-file'))?.data?.byteLength, 2);
+  await lib.deleteBookFile('b-file');
+  assert.strictEqual((await lib.getBook('b-file'))?.data, undefined);
+  console.log('ok  rollback: kitap dosyası kaydı geri alınabilir');
+
   console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

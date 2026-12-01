@@ -44,14 +44,19 @@ function makeEpub() {
     + '<dc:title>Erisilebilirlik Testi</dc:title><dc:language>tr-TR</dc:language>'
     + '</metadata><manifest>'
     + '<item id="nav" href="chapter1.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
-    + '</manifest><spine><itemref idref="nav"/></spine></package>');
+    + '<item id="c2" href="chapter2.xhtml" media-type="application/xhtml+xml"/>'
+    + '</manifest><spine><itemref idref="nav"/><itemref idref="c2"/></spine></package>');
   fs.writeFileSync(path.join(dir, 'OEBPS/chapter1.xhtml'),
     '<?xml version="1.0" encoding="utf-8"?>'
     + '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="tr"><head><title>Bolum</title>'
     // Gerçek kitaplarda bulunan gömülü CSS ve stil özniteliği: CSP'nin stil
     // 'unsafe-inline' izninin neden korunduğunu bu fixture doğrular.
-    + '<style>p { color: rgb(1, 2, 3); }</style></head>'
+    + '<style>p { color: rgb(1, 2, 3); font-family: Georgia; font-size: 20px; }</style></head>'
     + '<body><h1>Erisilebilirlik</h1><p style="font-weight: bold">Ornek metin.</p></body></html>');
+  fs.writeFileSync(path.join(dir, 'OEBPS/chapter2.xhtml'),
+    '<?xml version="1.0" encoding="utf-8"?>'
+    + '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="tr"><head><title>Ikinci Bolum</title></head>'
+    + '<body><h1>Ikinci Bolum</h1><p>Konum geri yukleme testi.</p></body></html>');
   const out = path.join(HOME, 'a11y.epub');
   execFileSync('zip', ['-q', '-X', '-0', out, 'mimetype'], { cwd: dir });
   execFileSync('zip', ['-q', '-X', '-r', out, 'META-INF', 'OEBPS'], { cwd: dir });
@@ -137,6 +142,12 @@ async function waitForTarget() {
     assert(JSON.parse(globals).Tesseract === 'object', 'Tesseract yüklenmedi');
     console.log('ok  renderer global nesneleri');
 
+    // Yüksek DPR: canvas arka planda 2x çözünürlükte render edilmeli.
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 1200, height: 800, deviceScaleFactor: 2, mobile: false,
+    });
+    await sleep(200);
+
     const aria = await evaluate(
       "JSON.stringify({tablist:!!document.querySelector('[role=tablist]'),"
       + "selected:[...document.querySelectorAll('[role=tab][aria-selected=true]')].length,"
@@ -202,7 +213,22 @@ async function waitForTarget() {
       await sleep(250);
     }
     assert(rendered, 'PDF ilk sayfası render edilmedi');
-    console.log('ok  örnek PDF açıldı ve ilk sayfa render edildi');
+    const dpiState = await evaluate(`(() => {
+      const canvas = document.querySelector('#pdf-container .pdf-page-container canvas');
+      const cssWidth = canvas ? parseFloat(canvas.style.width || canvas.getBoundingClientRect().width) : 0;
+      return JSON.stringify({
+        dpr: window.devicePixelRatio,
+        backing: canvas?.width || 0,
+        css: Math.floor(cssWidth),
+      });
+    })()`, false);
+    const dpi = JSON.parse(dpiState);
+    assert(dpi.dpr === 2 && dpi.backing >= dpi.css * 1.8,
+      `yüksek DPR render doğru değil: ${dpiState}`);
+    console.log('ok  yüksek DPR: canvas 2x çözünürlükte render edildi');
+    await send('Emulation.clearDeviceMetricsOverride');
+    await evaluate("window.bookReaderApp.getPdfViewer().resetZoom()", false);
+    await sleep(400);
 
     const infoState = await evaluate(`(async () => {
       document.querySelector('.tab-list .item[data-tab="info"]')?.click();
@@ -289,6 +315,30 @@ async function waitForTarget() {
     assert(ann.label === 'kanit' && ann.summaryColor === 'green', `etiket/renk özeti yok: ${annotationState}`);
     assert(ann.status === 'PDF kaydedildi', `durum hatalı: ${annotationState}`);
     console.log('ok  vurgular PDF koordinatlarına çevrildi');
+
+    // Zoom sonrası sayfa yeniden çizilir ve kullanıcı vurguları korunur.
+    const zoomState = await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const width = () => document.querySelector('#pdf-container canvas')?.getBoundingClientRect().width || 0;
+      const before = width();
+      const groups = () => new Set([...document.querySelectorAll('.user-highlight')]
+        .map(h => h.dataset.group)).size;
+      const groupsBefore = groups();
+      viewer.zoomIn();
+      viewer.zoomIn();
+      await new Promise(r => setTimeout(r, 1000));
+      const after = width();
+      const groupsAfter = groups();
+      viewer.resetZoom();
+      await new Promise(r => setTimeout(r, 1000));
+      return JSON.stringify({ before, after, restored: width(), groupsBefore, groupsAfter });
+    })()`, true);
+    const zoom = JSON.parse(zoomState);
+    assert(zoom.after > zoom.before * 1.1, `zoom sayfayı büyütmedi: ${zoomState}`);
+    assert(Math.abs(zoom.restored - zoom.before) < 2, `zoom geri alınamadı: ${zoomState}`);
+    assert(zoom.groupsAfter >= 1 && zoom.groupsAfter === zoom.groupsBefore,
+      `zoom sonrası vurgu grubu kayboldu: ${zoomState}`);
+    console.log('ok  zoom: yeniden render ve vurgu kalıcılığı');
 
     const ttsState = await evaluate(`(async () => {
       const spoken = [];
@@ -450,6 +500,77 @@ async function waitForTarget() {
     assert(badBackup.status.includes('yinelenen') && !badBackup.hasDup,
       `bozuk yedek kısmi yazdı: ${badBackupState}`);
     console.log('ok  bozuk yedek: yazmaya başlamadan reddedildi');
+
+    // Tam yedek: kitap dosyası + SHA-256 doğrulamasıyla geri yükleniyor.
+    const fullBackupState = await evaluate(`(async () => {
+      const bytes = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55, 10]);
+      const digest = await crypto.subtle.digest('SHA-256', bytes.buffer);
+      const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+      const backup = SharedBackup.createBackup({
+        books: [{
+          id: 'full-1', title: 'Tam Yedek', author: 'Test', format: 'pdf',
+          total_pages: 1, last_page: 1, last_cfi: '',
+          added_at: new Date().toISOString(), last_read_at: '',
+        }],
+        files: { 'full-1': SharedBase64.arrayBufferToBase64(bytes.buffer) },
+        fileHashes: { 'full-1': hash },
+      });
+      const input = document.getElementById('backup-file-input');
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File([JSON.stringify(backup)], 'full.json', { type: 'application/json' }));
+      const rawText = JSON.stringify(backup);
+      input.files = dataTransfer.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      for (let i = 0; i < 80; i++) {
+        const book = await window.bookReaderApp.getLibrary().getBook('full-1');
+        const text = document.getElementById('backup-status')?.textContent || '';
+        if (book?.data && text.includes('1 dosya dahil')) break;
+        await new Promise(r => setTimeout(r, 100));
+      }
+      const book = await window.bookReaderApp.getLibrary().getBook('full-1');
+      return JSON.stringify({
+        bytes: book?.data?.byteLength || 0,
+        needsFile: !!book?.needsFile,
+        status: document.getElementById('backup-status')?.textContent || '',
+        rawPreview: rawText.slice(0, 120),
+      });
+    })()`, true);
+    const fullBackup = JSON.parse(fullBackupState);
+    assert(fullBackup.bytes === 9 && !fullBackup.needsFile && fullBackup.status.includes('1 dosya dahil'),
+      `tam yedek geri yüklenemedi: ${fullBackupState}`);
+    console.log('ok  tam yedek: dosya SHA-256 ile doğrulandı ve bağlandı');
+
+    // Şifreli yedek: doğru parola ile açılıp kitap geri yüklenir.
+    const encryptedState = await evaluate(`(async () => {
+      const backup = SharedBackup.createBackup({
+        books: [{
+          id: 'enc-1', title: 'Sifreli Kitap', author: 'Test', format: 'pdf',
+          total_pages: 1, last_page: 1, last_cfi: '',
+          added_at: new Date().toISOString(), last_read_at: '',
+        }],
+      });
+      const envelope = await SharedBackupCrypto.encryptObject(backup, 'test-parola');
+      const password = document.getElementById('backup-password');
+      if (password) password.value = 'test-parola';
+      const input = document.getElementById('backup-file-input');
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File([JSON.stringify(envelope)], 'encrypted.json', { type: 'application/json' }));
+      input.files = dataTransfer.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      for (let i = 0; i < 60; i++) {
+        const books = await window.bookReaderApp.getLibrary().getAllBooks();
+        if (books.some(b => b.id === 'enc-1')) break;
+        await new Promise(r => setTimeout(r, 100));
+      }
+      const books = await window.bookReaderApp.getLibrary().getAllBooks();
+      return JSON.stringify({
+        restored: books.some(b => b.id === 'enc-1'),
+        status: document.getElementById('backup-status')?.textContent || '',
+      });
+    })()`, true);
+    const encrypted = JSON.parse(encryptedState);
+    assert(encrypted.restored, `şifreli yedek açılamadı: ${encryptedState}`);
+    console.log('ok  şifreli yedek: parola ile açılıp geri yüklendi');
     const epubOpened = await evaluate(`(async () => {
       try {
         const bin = atob('${epubBase64}');
@@ -477,6 +598,7 @@ async function waitForTarget() {
     }
     assert(iframeReady, 'EPUB iframe’i oluşmadı');
 
+
     const a11yState = await evaluate(`(async () => {
       let iframe = document.querySelector('#epub-container iframe');
       for (let i = 0; i < 20 && iframe; i++) {
@@ -486,6 +608,8 @@ async function waitForTarget() {
         iframe = document.querySelector('#epub-container iframe');
       }
       const focusedIframe = document.activeElement === iframe;
+      document.querySelector('.font.chip[data-value*=\"Lato\"]')?.click();
+      await new Promise(r => setTimeout(r, 250));
       iframe?.contentDocument?.body?.dispatchEvent(
         new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
       await new Promise(r => setTimeout(r, 150));
@@ -501,6 +625,14 @@ async function waitForTarget() {
         paragraphWeight: (() => {
           const p = iframe.contentDocument?.querySelector('p');
           return p ? iframe.contentWindow.getComputedStyle(p).fontWeight : '';
+        })(),
+        fontFamily: (() => {
+          const p = iframe.contentDocument?.querySelector('p');
+          return p ? iframe.contentWindow.getComputedStyle(p).fontFamily : '';
+        })(),
+        fontSize: (() => {
+          const p = iframe.contentDocument?.querySelector('p');
+          return p ? iframe.contentWindow.getComputedStyle(p).fontSize : '';
         })(),
         focusedIframe,
         afterEscape: document.activeElement?.id || '',
@@ -520,7 +652,35 @@ async function waitForTarget() {
     assert(a11y.paragraphColor === 'rgb(1, 2, 3)' && a11y.paragraphWeight === '700',
       `EPUB gömülü CSS / stil özniteliği uygulanmadı: ${a11yState}`);
     console.log('ok  EPUB erişilebilirliği: iframe ad/dil, odak ve ARIA');
+    assert(a11y.fontFamily.includes('Lato'), `font ayarı belgeye geçmedi: ${a11yState}`);
+    assert(a11y.fontSize === '14.6667px', `font boyutu ayarı belgeye geçmedi: ${a11yState}`);
     console.log('ok  EPUB gömülü CSS ve stil özniteliği CSP ile çalışıyor');
+    console.log('ok  EPUB font ayarları belgeye uygulandı');
+    // EPUB konum geri yükleme: CFI kaydedilir, başa dönülür ve geri yüklenir.
+    const epubRestore = await evaluate(`(async () => {
+      const rendition = typeof EpubViewer !== 'undefined' ? EpubViewer.instance?.getRendition?.() : null;
+      if (!rendition) return JSON.stringify({ error: 'rendition yok' });
+      const first = rendition.currentLocation()?.start?.cfi || '';
+      await rendition.next();
+      await new Promise(r => setTimeout(r, 500));
+      const second = rendition.currentLocation()?.start?.cfi || '';
+      if (!second || second === first) return JSON.stringify({ first, second, error: 'ileri konum yok' });
+      const books = await window.bookReaderApp.getLibrary().getAllBooks();
+      const book = books.find(b => b.format === 'epub');
+      if (!book) return JSON.stringify({ error: 'kitap kaydı yok' });
+      await window.bookReaderApp.getLibrary().updateBookPosition(book.id, { cfi: second });
+      const saved = await window.bookReaderApp.getLibrary().loadBookPositionFromToml(book.id);
+      await rendition.display(first);
+      await new Promise(r => setTimeout(r, 400));
+      await rendition.display(saved?.cfi || first);
+      await new Promise(r => setTimeout(r, 500));
+      const after = rendition.currentLocation()?.start?.cfi || '';
+      return JSON.stringify({ first, second, saved: saved?.cfi || '', after });
+    })()`, true);
+    const restore = JSON.parse(epubRestore);
+    assert(restore.second && restore.saved === restore.second && restore.after === restore.second,
+      `EPUB konumu geri yüklenmedi: ${epubRestore}`);
+    console.log('ok  EPUB konum geri yükleme: CFI kaydedildi ve görüntülendi');
 
 
     assert(cspErrors.length === 0, `CSP ihlali: ${cspErrors.join(' | ')}`);

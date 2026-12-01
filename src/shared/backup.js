@@ -6,9 +6,21 @@
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function () {
     const FORMAT = 'bookreader-backup';
     const VERSION = 1;
+    // base64 JSON tam yedeklerin bellek kullanımını sınırlamak için üst sınır.
+    const MAX_FULL_BACKUP_BYTES = 100 * 1024 * 1024;
 
-    function createBackup({ books = [], highlights = {}, ocrTexts = {} } = {}) {
-        return {
+    function validateBackupSize(totalBytes) {
+        const size = Number(totalBytes) || 0;
+        if (size > MAX_FULL_BACKUP_BYTES) {
+            const mb = Math.round(size / 1048576);
+            const limit = Math.round(MAX_FULL_BACKUP_BYTES / 1048576);
+            throw new Error(`Tam yedek çok büyük (${mb} MB). En fazla ${limit} MB; kitapları ayrı ayrı yedekleyin veya normal yedek kullanın.`);
+        }
+        return true;
+    }
+
+    function createBackup({ books = [], highlights = {}, ocrTexts = {}, files = {}, fileHashes = {} } = {}) {
+        const backup = {
             format: FORMAT,
             version: VERSION,
             exportedAt: new Date().toISOString(),
@@ -16,6 +28,12 @@
             highlights: highlights && typeof highlights === 'object' ? highlights : {},
             ocrTexts: ocrTexts && typeof ocrTexts === 'object' ? ocrTexts : {},
         };
+        // Tam yedek: kitap dosyaları ve SHA-256 özetleri opsiyonel alanlar olarak eklenir.
+        if (files && typeof files === 'object' && Object.keys(files).length) backup.files = files;
+        if (fileHashes && typeof fileHashes === 'object' && Object.keys(fileHashes).length) {
+            backup.fileHashes = fileHashes;
+        }
+        return backup;
     }
 
     function parseDate(value) {
@@ -84,8 +102,10 @@
             books: data.books.filter(b => b && b.id !== undefined),
             highlights: (data.highlights && typeof data.highlights === 'object') ? data.highlights : {},
             ocrTexts: (data.ocrTexts && typeof data.ocrTexts === 'object') ? data.ocrTexts : {},
+            files: (data.files && typeof data.files === 'object') ? data.files : {},
+            fileHashes: (data.fileHashes && typeof data.fileHashes === 'object') ? data.fileHashes : {},
         };
     }
 
-    return { FORMAT, VERSION, createBackup, normalizeBackup, toLibraryMeta, toTomlBook, prepareImport };
+    return { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, normalizeBackup, toLibraryMeta, toTomlBook, prepareImport };
 });

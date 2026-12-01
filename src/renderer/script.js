@@ -517,7 +517,13 @@ class EpubViewer {
                 if (style) style.remove();
                 style = doc.createElement("style");
                 style.id = "epubviewer-theme";
-                style.textContent = `body { background: ${theme.bg} !important; color: ${theme.fg} !important; ${theme.ff ? `font-family: ${theme.ff} !important;` : ''} ${theme.fs ? `font-size: ${theme.fs} !important;` : ''} line-height: ${theme.lh} !important; }`;
+                // Kitabın kendi p/span CSS'i varsa body'ye uygulanan ayar geçersiz kalır;
+                // metin öğelerinin tamamına uygula (kullanıcı font seçimi kitap CSS'ini ezer).
+                const rules = [`body { background: ${theme.bg} !important; color: ${theme.fg} !important; }`];
+                if (theme.ff) rules.push(`body, body * { font-family: ${theme.ff} !important; }`);
+                if (theme.fs) rules.push(`body, body * { font-size: ${theme.fs} !important; }`);
+                if (theme.lh) rules.push(`body, body * { line-height: ${theme.lh} !important; }`);
+                style.textContent = rules.join('\n');
                 doc.head?.appendChild(style);
             } catch (e) {}
         });
@@ -3057,6 +3063,11 @@ class BookReaderApp {
 
     #bindBackupButtons() {
         document.getElementById('backup-export-btn')?.addEventListener('click', () => this.#exportBackup());
+        document.getElementById('backup-full-btn')?.addEventListener('click', () => this.#exportBackup(true));
+        document.getElementById('backup-encrypt-check')?.addEventListener('change', (e) => {
+            const input = document.getElementById('backup-password');
+            if (input) input.hidden = !e.target.checked;
+        });
         document.getElementById('backup-import-btn')?.addEventListener('click', () => {
             document.getElementById('backup-file-input')?.click();
         });
@@ -3065,7 +3076,13 @@ class BookReaderApp {
         });
     }
 
-    async #exportBackup() {
+    async #sha256(buffer) {
+        if (!globalThis.crypto?.subtle) throw new Error('SHA-256 desteklenmiyor');
+        const digest = await globalThis.crypto.subtle.digest('SHA-256', buffer);
+        return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    async #exportBackup(full = false) {
         const status = document.getElementById('backup-status');
         if (!window.electronAPI?.backupSave || !SharedBackup) return;
         try {
@@ -3086,13 +3103,51 @@ class BookReaderApp {
                 catch (e) { highlights[book.id] = []; }
             });
             const ocrTexts = await this.#library?.getAllOcrText?.() || {};
-            const backup = SharedBackup.createBackup({ books, highlights, ocrTexts });
+            const files = {};
+            const fileHashes = {};
+            let missingFiles = 0;
+            if (full) {
+                const buffers = {};
+                let totalBytes = 0;
+                for (const book of books) {
+                    const stored = await this.#library?.getBook?.(book.id);
+                    if (!stored?.data) {
+                        missingFiles += 1;
+                        continue;
+                    }
+                    const buffer = stored.data instanceof ArrayBuffer
+                        ? stored.data
+                        : new Uint8Array(stored.data).slice().buffer;
+                    buffers[book.id] = buffer;
+                    totalBytes += buffer.byteLength;
+                }
+                SharedBackup.validateBackupSize(totalBytes);
+                for (const [id, buffer] of Object.entries(buffers)) {
+                    files[id] = SharedBase64.arrayBufferToBase64(buffer);
+                    fileHashes[id] = await this.#sha256(buffer);
+                }
+            }
+            const backup = SharedBackup.createBackup({ books, highlights, ocrTexts, files, fileHashes });
+            const encrypt = !!document.getElementById('backup-encrypt-check')?.checked;
+            const password = encrypt ? (document.getElementById('backup-password')?.value || '') : '';
+            if (encrypt && !password.trim()) {
+                if (status) status.textContent = 'Şifreleme için parola gerekli';
+                return;
+            }
+            const payload = encrypt
+                ? JSON.stringify(await SharedBackupCrypto.encryptObject(backup, password), null, 2)
+                : JSON.stringify(backup, null, 2);
+            const suffix = full ? '-tam' : '';
             const result = await window.electronAPI.backupSave(
-                JSON.stringify(backup, null, 2),
-                `bookreader-backup-${new Date().toISOString().slice(0, 10)}.json`);
+                payload,
+                `bookreader${encrypt ? '-sifreli' : ''}-backup${suffix}-${new Date().toISOString().slice(0, 10)}.json`);
             if (status) status.textContent = result.canceled ? 'İptal edildi' :
                 (result.success
-                    ? `${books.length} kitap yedeklendi (kitap dosyaları dahil değil)`
+                    ? `${books.length} kitap yedeklendi` + (encrypt ? ' (parola ile şifreli)' : '') +
+                      (full
+                          ? ` (${Object.keys(files).length} dosya dahil` +
+                            (missingFiles ? `, ${missingFiles} dosya eksik` : '') + ')'
+                          : ' (kitap dosyaları dahil değil)')
                     : `Hata: ${result.error || 'bilinmiyor'}`);
         } catch (err) {
             if (status) status.textContent = `Yedek alınamadı: ${err?.message || err}`;
@@ -3104,9 +3159,34 @@ class BookReaderApp {
         const status = document.getElementById('backup-status');
         try {
             // Yazmaya başlamadan önce tüm yedeği doğrula: kısmi geri yükleme olmasın.
-            const plan = SharedBackup.prepareImport(JSON.parse(await file.text()));
+            const raw = JSON.parse(await file.text());
+            const backupData = raw?.format === SharedBackupCrypto.ENCRYPTED_FORMAT
+                ? await SharedBackupCrypto.decryptEnvelope(
+                    raw,
+                    document.getElementById('backup-password')?.value || '',
+                )
+                : raw;
+            const plan = SharedBackup.prepareImport(backupData);
+            const hasFiles = Object.keys(plan.files).length > 0;
+            // Dosyaları yazmaya başlamadan çöz ve doğrula; bozuk/eksik dosya tüm içe aktarmayı durdurur.
+            const fileBuffers = {};
+            let totalBytes = 0;
+            for (const [id, encoded] of Object.entries(plan.files)) {
+                if (!plan.ids.includes(String(id))) throw new Error(`Yedekteki dosya kimliği geçersiz: ${id}`);
+                const buffer = SharedBase64.base64ToArrayBuffer(encoded);
+                totalBytes += buffer.byteLength;
+                const expected = plan.fileHashes[id];
+                if (expected && await this.#sha256(buffer) !== expected) {
+                    throw new Error(`Kitap dosyası bozuk (${id}): SHA-256 uyuşmadı`);
+                }
+                fileBuffers[id] = buffer;
+            }
+            SharedBackup.validateBackupSize(totalBytes);
             if (!confirm(`${plan.books.length} kitap geri yüklenecek. Mevcut kayıtlar güncellenecek. ` +
-                'Kitap dosyaları yedeğe dahil değildir; dosyaları yeniden seçmeniz gerekebilir. Devam edilsin mi?')) return;
+                (hasFiles
+                    ? `${Object.keys(fileBuffers).length} kitap dosyası da geri yüklenecek.`
+                    : 'Kitap dosyaları yedeğe dahil değildir; dosyaları yeniden seçmeniz gerekebilir.')
+                + ' Devam edilsin mi?')) return;
             const api = window.electronAPI || {};
             if (!api.saveBookMetadata || !api.loadAllBookMetadata || !api.deleteBookMetadata) {
                 throw new Error('Yedek için gerekli IPC API kullanılamıyor');
@@ -3124,6 +3204,11 @@ class BookReaderApp {
             const highlightSnapshot = new Map(plan.ids.map(id => [String(id), Storage.get(`pdf-highlights-${id}`, null)]));
             const ocrKeys = Object.keys(plan.ocrTexts);
             const ocrSnapshot = await lib.getOcrTextEntries(ocrKeys);
+            const fileSnapshot = {};
+            for (const id of plan.ids) {
+                const stored = await lib.getBook(id);
+                if (stored?.data) fileSnapshot[id] = SharedBase64.arrayBufferToBase64(stored.data);
+            }
 
             const rollback = async () => {
                 const errors = [];
@@ -3152,6 +3237,15 @@ class BookReaderApp {
                     await lib.deleteOcrKeys(ocrKeys);
                     await lib.restoreOcrText(ocrSnapshot);
                 } catch (err) { errors.push('OCR'); }
+                try {
+                    for (const id of plan.ids) {
+                        if (fileSnapshot[id]) {
+                            await lib.attachBookFile(id, SharedBase64.base64ToArrayBuffer(fileSnapshot[id]));
+                        } else {
+                            await lib.deleteBookFile(id);
+                        }
+                    }
+                } catch (err) { errors.push('dosyalar'); }
                 try { await lib.renderLibrary(); } catch (err) {}
                 return errors;
             };
@@ -3175,8 +3269,15 @@ class BookReaderApp {
                     Storage.set(`pdf-highlights-${id}`, JSON.stringify(Array.isArray(list) ? list : []));
                 });
                 await lib.restoreOcrText(plan.ocrTexts);
+                let filesRestored = 0;
+                for (const [id, buffer] of Object.entries(fileBuffers)) {
+                    await lib.attachBookFile(id, buffer);
+                    filesRestored += 1;
+                }
+                missingFiles = Math.max(0, missingFiles - filesRestored);
                 await lib.renderLibrary();
                 if (status) status.textContent = `${plan.books.length} kitap geri yüklendi` +
+                    (filesRestored ? ` (${filesRestored} dosya dahil)` : '') +
                     (missingFiles ? ` — ${missingFiles} kitap dosyası yedekte yok; açmak için dosyayı yeniden ekleyin` : '');
             } catch (err) {
                 const rollbackErrors = await rollback();

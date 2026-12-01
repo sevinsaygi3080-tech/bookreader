@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { FORMAT, VERSION, createBackup, normalizeBackup, toLibraryMeta, prepareImport } = require('../src/shared/backup.js');
+const { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, normalizeBackup, toLibraryMeta, prepareImport } = require('../src/shared/backup.js');
 
 const backup = createBackup({
     books: [{ id: 'b1', title: 'Kitap' }],
@@ -23,6 +23,21 @@ assert.throws(() => normalizeBackup({ format: FORMAT, version: VERSION }), /kita
 const missing = normalizeBackup({ format: FORMAT, version: VERSION, books: [], highlights: null, ocrTexts: 'bozuk' });
 assert.deepStrictEqual(missing.highlights, {});
 assert.deepStrictEqual(missing.ocrTexts, {});
+assert.deepStrictEqual(missing.files, {});
+assert.deepStrictEqual(missing.fileHashes, {});
+
+const full = createBackup({
+    books: [{ id: 'b1', title: 'Kitap' }],
+    files: { b1: 'YWJj' },
+    fileHashes: { b1: 'abc-hash' },
+});
+const fullParsed = normalizeBackup(JSON.parse(JSON.stringify(full)));
+assert.strictEqual(fullParsed.files.b1, 'YWJj');
+assert.strictEqual(fullParsed.fileHashes.b1, 'abc-hash');
+assert.strictEqual(prepareImport(JSON.parse(JSON.stringify(full))).files.b1, 'YWJj');
+
+assert.strictEqual(validateBackupSize(1024), true);
+assert.throws(() => validateBackupSize(MAX_FULL_BACKUP_BYTES + 1), /çok büyük/);
 
 const meta = toLibraryMeta({
     id: 'b1', title: 'Kitap', author: 'Yazar', format: 'epub',

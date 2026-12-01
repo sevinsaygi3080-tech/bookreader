@@ -1,0 +1,97 @@
+# Yayın ve imzalama kılavuzu
+
+Bu belge BookReader'ın Windows/macOS imzalama ve otomatik güncelleme (OTA) kanalını
+yapılandırmayı anlatır. Kod iskeleti hazırdır; gerçek sertifika ve feed üretim kararıdır.
+
+## 1. İmzasız derleme (doğrulama amaçlı)
+
+```bash
+npm ci
+npm run dist -- --linux --publish never   # AppImage
+npm run dist -- --win --publish never     # Windows NSIS
+npm run dist -- --mac --publish never     # macOS DMG
+```
+
+CI da aynı komutları kullanır. `--publish never` olmadan electron-builder GitHub token'ı
+olmadan yayın denemesi yapabilir. macOS için `assets/icon.png` **512×512** olmalıdır.
+
+Doğrulama:
+
+```bash
+node test/smoke-appimage.js dist/ePubViewer-4.0.0.AppImage
+npm run benchmark
+npm run memory:profile
+npm run update:check
+```
+
+## 2. Windows kod imzalama
+
+Electron Builder `CSC_LINK` ve `CSC_KEY_PASSWORD` kullanır:
+
+```bash
+export CSC_LINK=/güvenli/yol/sertifika.pfx
+export CSC_KEY_PASSWORD='sertifika-parolası'
+npm run dist -- --win --publish never
+```
+
+`CSC_LINK` dosya yolu yerine base64 içerik de olabilir. Sertifika ve parola **depoya yazılmamalı**;
+CI'da GitHub Secrets kullanın (`CSC_LINK`, `CSC_KEY_PASSWORD`).
+
+## 3. macOS imzalama ve notarizasyon
+
+Apple Developer ID sertifikası gerekir:
+
+```bash
+export CSC_LINK=/güvenli/yol/DeveloperIDApplication.p12
+export CSC_IDENTITY_AUTO_DISCOVERY=true
+# Notarizasyon için (isteğe bağlı ama dağıtım için önerilir):
+export APPLE_ID='apple-id@example.com'
+export APPLE_APP_SPECIFIC_PASSWORD='uygulamaya-özel-parola'
+export APPLE_TEAM_ID='TEAMID'
+npm run dist -- --mac --publish never
+```
+
+macOS Gatekeeper için yalnızca imza yetmez; DMG'nin notarize edilmesi gerekir. Notarizasyon
+yapılmadığında kullanıcılar "geliştirici doğrulanamadı" uyarısı görür.
+
+## 4. Otomatik güncelleme beslemesi
+
+`UPDATE_FEED_URL` tanımlı değilse güncelleme devre dışıdır (güvenli varsayılan). Generic provider
+şu yapıyı bekler:
+
+```bash
+export UPDATE_FEED_URL=https://example.com/updates/
+```
+
+Bu dizin altında platform bazlı dosyalar bulunur:
+
+- `latest-linux.yml` (Linux)
+- `latest-mac.yml` (macOS)
+- `latest.yml` (Windows)
+
+Örnek `latest-linux.yml`:
+
+```yaml
+version: 4.1.0
+files:
+  - url: ePubViewer-4.1.0.AppImage
+    sha512: <base64 sha512>
+    size: 123456789
+    blockMapSize: 456
+    blockMapSha512: <base64 sha512>
+releaseDate: '2026-12-01T00:00:00.000Z'
+```
+
+electron-builder bu dosyaları yayınlama sırasında üretir; CI'da `--publish never` kullanıldığı için
+oluşmaz. Gerçek yayın için ayrı bir yayın işi (`--publish onTagOrDraft` veya `--publish always`)
+ve `GH_TOKEN` gerekir. Token yalnızca GitHub Secrets'ta tutulmalıdır.
+
+Doğrulama: `npm run update:check` yerel bir feed ile `check-for-updates` yolunu test eder;
+`UPDATE_FEED_URL` tanımlıysa yeni sürüm bilgisi döner.
+
+## 5. Güvenlik notları
+
+- Sertifika ve parolaları depoya, issue'lara veya log'lara yazmayın.
+- İmzasız paketler yalnızca test içindir; kullanıcıya imzalı paket sunun.
+- OTA feed'i HTTPS üzerinden sunun; bu belgedeki yerel HTTP feed yalnızca test amaçlıdır.
+- macOS notarizasyonu ve Windows SmartScreen için imza zinciri doğrulaması yapın.

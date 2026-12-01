@@ -113,7 +113,7 @@ test('validateSearchResults detects empty text', () => {
 });
 
 // ---------- base64ToArrayBuffer ----------
-const { base64ToArrayBuffer: b64Fn } = require('../src/shared/base64.js');
+const { base64ToArrayBuffer: b64Fn, arrayBufferToBase64 } = require('../src/shared/base64.js');
 
 test('base64ToArrayBuffer decodes correctly', () => {
     const buf = b64Fn(Buffer.from('hello').toString('base64'));
@@ -123,6 +123,12 @@ test('base64ToArrayBuffer decodes correctly', () => {
 test('base64ToArrayBuffer handles empty string', () => {
     const buf = b64Fn('');
     assert.equal(buf.byteLength, 0);
+});
+
+test('arrayBufferToBase64 round-trips large buffers', () => {
+    const bytes = new Uint8Array(70000).map((_, i) => i % 251);
+    const encoded = arrayBufferToBase64(bytes.buffer);
+    assert.deepEqual(new Uint8Array(b64Fn(encoded)), bytes);
 });
 
 // ---------- source structure ----------

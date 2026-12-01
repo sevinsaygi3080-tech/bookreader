@@ -23,6 +23,8 @@ const browserGlobals = {
     SharedOcrLanguages: 'readonly',
     SharedSearchPages: 'readonly',
     SharedSearchScroll: 'readonly',
+    SharedBase64: 'readonly',
+    SharedBackupCrypto: 'readonly',
     SearchHighlight: 'readonly',
     Tesseract: 'readonly',
     ePub: 'readonly',

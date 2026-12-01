@@ -1048,6 +1048,21 @@
     opacity: .8;
 }
 
+.backup-encrypt-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+}
+
+.backup-password {
+    width: 110px;
+    padding: 5px 8px;
+    border: 1px solid rgba(128, 128, 128, .4);
+    border-radius: 4px;
+    font-size: 12px;
+}
+
 /* Klavye ile gezinmede odak görünürlüğü */
 .app .sidebar .tab-list .item:focus-visible,
 .app .sidebar .search-nav-btn:focus-visible,
