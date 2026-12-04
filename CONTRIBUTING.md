@@ -5,13 +5,15 @@
 ```bash
 npm install
 npm start     # Electron ile çalıştır
-npm test      # 166 test
+npm test      # 232 test
 npm run coverage # c8 kapsam raporu
 npm run lint  # ESLint
 npm run format # Prettier (kaynak, testler ve belgeler)
 
-CI sırası: `npm ci → bundle sürüm guard'ı → lint → test + kapsam eşiği → AppImage build → duman testi → benchmark → bellek profili → OTA kanalı doğrulaması`.
-Tüm build komutları `--publish never` kullanır; CI token olmadan yayın denemesi yapılmaz. macOS
+CI sırası: `npm ci → bundle sürüm guard'ı → lint → test + kapsam eşiği → AppImage build → duman testi → benchmark → bellek profili → soğuk başlangıç profili → OTA kanalı doğrulaması`.
+Tüm build komutları `--publish never` kullanır; CI token olmadan yayın denemesi yapılmaz.
+`npm run verify:assets` vendored varlıkları `assets/integrity.sha256` ile doğrular; vendor
+güncellemesinden sonra manifesti yeniden üretin. macOS
 DMG için `assets/icon.png` 512×512 olmalı (küçük simge electron-builder tarafından reddedilir).
 Ayrı bir Windows/macOS işi her platformda imzasız NSIS/DMG derlemesi alır ve çıktıyı artifact
 olarak yükler; imzalama gizli anahtarları sağlandığında `CSC_LINK` / `CSC_KEY_PASSWORD` ile
@@ -31,7 +33,9 @@ olmadığını kontrol eder. `npm run benchmark` 220 sayfalık bir PDF'te arama 
 olarak CI artifact'ına yazar (30 sn üzeri uyarı verir, eşiği geçmezse build'i düşürmez).
 `npm run memory:profile` 80 sayfalık PDF'te gezinme/arama ve tekrarlı kitap açışları sonrası
 CDP `Performance`/`HeapProfiler` verisiyle `dist/memory.json` üretir; belirgin büyümede uyarır,
-build'i düşürmez.
+build'i düşürmez. `npm run startup:profile` izole bir ortamda AppImage'i başlatıp hazır olma ve ilk
+PDF render süresini ölçer, `dist/startup.json` olarak yazar (sistem yükü rapora eklenir;
+30 sn üzeri uyarı verir).
 npm run dist  # AppImage
 ```
 

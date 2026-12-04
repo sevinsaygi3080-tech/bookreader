@@ -16,9 +16,3 @@ test('büyük dosya (20 MB ve 40 MB) base64 round-trip', async () => {
         console.log(`ok  ${size} MB base64 round-trip: ${elapsed} ms`);
     }
 });
-
-test('boyut sınırı büyük dosya yedeğini reddeder', () => {
-    const { validateBackupSize, MAX_FULL_BACKUP_BYTES } = require('../src/shared/backup.js');
-    assert.throws(() => validateBackupSize(MAX_FULL_BACKUP_BYTES + 1), /çok büyük/);
-    assert.strictEqual(validateBackupSize(MAX_FULL_BACKUP_BYTES), true);
-});

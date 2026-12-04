@@ -63,6 +63,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     backupSave: (content, defaultName) => ipcRenderer.invoke('backup-save', { content, defaultName }),
     backupOpen: () => ipcRenderer.invoke('backup-open'),
     exportSearchResults: (content, defaultName) => ipcRenderer.invoke('export-search-results', { content, defaultName }),
+    exportHighlightsFile: (content, defaultName) => ipcRenderer.invoke('export-highlights', { content, defaultName }),
+    getWindowState: () => ipcRenderer.invoke('get-window-state'),
+    printPageToPdf: (opts = {}) => ipcRenderer.invoke('print-page-to-pdf', opts),
     exportAnnotatedPdf: (data, options = {}) => ipcRenderer.invoke('export-annotated-pdf', {
         data,
         fileName: options.fileName,

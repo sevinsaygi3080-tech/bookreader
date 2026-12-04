@@ -175,5 +175,13 @@ function rawStores() {
   assert.strictEqual((await lib.getBook('b-file'))?.data, undefined);
   console.log('ok  rollback: kitap dosyası kaydı geri alınabilir');
 
+  // 15) Başlık/yazar düzenleme meta ve veriyi korur
+  await lib.updateBookMetadata(1, { title: 'Yeni A', author: 'Yazar A' });
+  const edited = await lib.getBook(1);
+  assert.strictEqual(edited.title, 'Yeni A');
+  assert.strictEqual(edited.author, 'Yazar A');
+  assert.strictEqual(edited.data.byteLength, 4, 'düzenleme kitap verisini sildi');
+  console.log('ok  updateBookMetadata: başlık/yazar güncellendi, veri korundu');
+
   console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

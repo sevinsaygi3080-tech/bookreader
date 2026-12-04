@@ -4,6 +4,7 @@ const { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup
 const backup = createBackup({
     books: [{ id: 'b1', title: 'Kitap' }],
     highlights: { b1: [{ page: 1, text: 'test' }] },
+    epubHighlights: { b1: [{ cfi: 'epubcfi(/6/2!/1)', text: 'epub vurgu' }] },
     ocrTexts: { 'b1:1': { text: 'OCR', words: [] } },
 });
 assert.equal(backup.format, FORMAT);
@@ -13,6 +14,7 @@ assert.ok(backup.exportedAt);
 const parsed = normalizeBackup(JSON.parse(JSON.stringify(backup)));
 assert.equal(parsed.books.length, 1);
 assert.equal(parsed.highlights.b1[0].text, 'test');
+assert.equal(parsed.epubHighlights.b1[0].cfi, 'epubcfi(/6/2!/1)');
 assert.equal(parsed.ocrTexts['b1:1'].text, 'OCR');
 
 assert.throws(() => normalizeBackup(null), /Geçersiz yedek/);
@@ -22,6 +24,7 @@ assert.throws(() => normalizeBackup({ format: FORMAT, version: VERSION }), /kita
 
 const missing = normalizeBackup({ format: FORMAT, version: VERSION, books: [], highlights: null, ocrTexts: 'bozuk' });
 assert.deepStrictEqual(missing.highlights, {});
+assert.deepStrictEqual(missing.epubHighlights, {});
 assert.deepStrictEqual(missing.ocrTexts, {});
 assert.deepStrictEqual(missing.files, {});
 assert.deepStrictEqual(missing.fileHashes, {});
@@ -35,6 +38,9 @@ const fullParsed = normalizeBackup(JSON.parse(JSON.stringify(full)));
 assert.strictEqual(fullParsed.files.b1, 'YWJj');
 assert.strictEqual(fullParsed.fileHashes.b1, 'abc-hash');
 assert.strictEqual(prepareImport(JSON.parse(JSON.stringify(full))).files.b1, 'YWJj');
+const hashed = prepareImport({ format: FORMAT, version: VERSION, books: [{ id: 'b1', file_hash: 'abc123' }] });
+assert.strictEqual(hashed.toml[0].file_hash, 'abc123');
+assert.strictEqual(hashed.metas[0].fileHash, 'abc123');
 
 assert.strictEqual(validateBackupSize(1024), true);
 assert.throws(() => validateBackupSize(MAX_FULL_BACKUP_BYTES + 1), /çok büyük/);
@@ -61,6 +67,7 @@ const plan = prepareImport(JSON.parse(JSON.stringify(backup)));
 assert.deepStrictEqual(plan.ids, ['b1']);
 assert.equal(plan.metas[0].id, 'b1');
 assert.equal(plan.toml[0].id, 'b1');
+assert.equal(plan.toml[0].file_hash, '');
 assert.equal(plan.toml[0].total_pages, 0);
 assert.throws(() => prepareImport({ format: FORMAT, version: VERSION, books: [{ id: 'x' }, { id: 'x' }] }),
     /yinelenen kitap kimliği/);

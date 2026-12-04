@@ -36,7 +36,7 @@ test('Vurgu dikdörtgenleri ve özet sayfası PDF’e eklenir', async () => {
     const output = await createAnnotatedPdf(sourceBytes, {
         title: 'Kitap İş',
         annotations: [
-            { page: 1, rects: [{ x: 40, y: 495, width: 80, height: 14, color: 'green' }] },
+            { page: 1, rects: [{ x: 40, y: 495, width: 80, height: 14, color: 'green', rotate: 90 }] },
             { page: 2, rects: [{ x: 40, y: 495, width: 80, height: 14 }] },
             { page: 99, rects: [{ x: 0, y: 0, width: 10, height: 10 }] },
         ],
@@ -58,6 +58,7 @@ test('Vurgu dikdörtgenleri ve özet sayfası PDF’e eklenir', async () => {
     // İçerik akışında seçilen renkte dikdörtgen gerçekten çizilmiş olmalı.
     const firstPageContent = decodedContent(loaded, 0);
     assert.match(firstPageContent, /0\.73 0\.96 0\.79 rg/);
+    assert.match(firstPageContent, / 1 -1 /, 'döndürülmüş vurgu matrisi yazılmadı');
     assert.match(firstPageContent, /80 14/);
     assert.match(decodedContent(loaded, 1), /1 0\.92 0\.23 rg/);
     // Helvetica metni PDF içinde hex olarak yazılır: "[kanit]"

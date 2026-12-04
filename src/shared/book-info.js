@@ -22,7 +22,7 @@
         return date + time;
     }
 
-    function pdfRows({ book = {}, info = {} } = {}) {
+    function pdfRows({ book = {}, info = {}, readingTime = '' } = {}) {
         const totalPages = Number(book.totalPages);
         return [
             { label: 'Dosya', value: display(book.title) },
@@ -41,8 +41,23 @@
             { label: 'Değiştirme tarihi', value: formatPdfDate(info.ModDate) },
             { label: 'PDF sürümü', value: display(info.PDFFormatVersion) },
             { label: 'Dil', value: display(info.Language) },
+            { label: 'Tahmini okuma süresi', value: readingTime ? String(readingTime) : EMPTY },
         ];
     }
 
-    return { EMPTY, display, formatPdfDate, pdfRows };
+    // EPUB "Bilgi" sekmesi alanları: epub.js metadata'sını görüntülenebilir satırlara çevirir.
+    function epubRows({ book = {}, metadata = {}, readingTime = '' } = {}) {
+        return [
+            { label: 'Dosya', value: display(book.title) },
+            { label: 'Biçim', value: 'EPUB' },
+            { label: 'Başlık', value: display(metadata.title || book.title) },
+            { label: 'Yazar', value: display(metadata.creator || book.author) },
+            { label: 'Yayıncı', value: display(metadata.publisher) },
+            { label: 'Dil', value: display(metadata.language) },
+            { label: 'Konu', value: display(metadata.subject) },
+            { label: 'Tahmini okuma süresi', value: readingTime ? String(readingTime) : EMPTY },
+        ];
+    }
+
+    return { EMPTY, display, formatPdfDate, pdfRows, epubRows };
 });

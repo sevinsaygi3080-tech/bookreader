@@ -23,6 +23,8 @@ jobs:
           grep -q '5\.7\.284' libs/pdf.mjs
           test -f libs/ocr/lang/tur.traineddata.gz
           test -f libs/ocr/lang/eng.traineddata.gz
+      - name: Varlık bütünlüğü (SHA-256)
+        run: npm run verify:assets
       - name: Lint
         run: npm run lint
       - name: Test + kapsam eşiği
@@ -37,8 +39,12 @@ jobs:
         run: npm run benchmark
       - name: Uzun oturum bellek profili
         run: npm run memory:profile
+      - name: Soğuk başlangıç profili (hazır olma + ilk render)
+        run: npm run startup:profile
       - name: OTA kanalı doğrulaması
         run: npm run update:check
+      - name: Gerçek TTS davranışı
+        run: npm run tts:check
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -47,6 +53,7 @@ jobs:
             dist/*.AppImage
             dist/benchmark.json
             dist/memory.json
+            dist/startup.json
 
   build-windows-macos:
     name: ${{ matrix.name }} (unsigned)

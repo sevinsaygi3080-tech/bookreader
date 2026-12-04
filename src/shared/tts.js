@@ -58,5 +58,21 @@
         );
     }
 
-    return { sanitizeText, speechChunks, pickVoice };
+    const RATES = [0.75, 1, 1.25, 1.5];
+
+    function normalizeRate(value) {
+        const rate = Number(value);
+        return RATES.includes(rate) ? rate : 1;
+    }
+
+    function shouldContinue({ continuous = false, format = '', page = 1, totalPages = 0 } = {}) {
+        return !!continuous && format === 'pdf' && Number(page) < Number(totalPages);
+    }
+
+    // Sayfa metin katmanındaki bitişik satırlarla da eşleşebilecek kısa ibare.
+    function firstPhrase(text, maxWords = 6) {
+        return sanitizeText(text).split(' ').filter(Boolean).slice(0, maxWords).join(' ');
+    }
+
+    return { sanitizeText, speechChunks, pickVoice, normalizeRate, shouldContinue, firstPhrase, RATES };
 });

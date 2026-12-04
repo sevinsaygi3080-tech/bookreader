@@ -3,11 +3,18 @@
 ## Kitap açma
 
 - Kitaplıktaki bir kitaba tıklayın, veya
+- `Ctrl/Cmd + O` ile dosya seçme diyaloğu, veya
 - Kitabı pencereye sürükleyip bırakın, veya
 - Komut satırında `BookReader kitap.pdf` / `kitap.epub` çalıştırın (Türkçe karakterli yollar desteklenir), veya
 - Dosya ilişkilendirmesiyle (`.epub`, `.pdf`) açın.
 
 İkinci örnek açılışta dosya mevcut pencerede açılır (tek örnek kilidi).
+
+Kitap kartının sol üst köşesindeki **onay kutusu** ile birden fazla kitabı seçip üst bardaki
+**Seçilenleri Sil** düğmesiyle toplu silebilirsiniz (onay ister). Tek karttaki çöp düğmesi
+yalnızca o kitabı siler. Üst bardaki kontrollerle başlık/yazara göre arama (`#etiket` ile
+etiket), sıralama (eklenme tarihi / son okunan / başlık) ve **biçim filtresi** (Tümü/PDF/EPUB)
+yapılır.
 
 ## Kısayollar
 
@@ -18,10 +25,13 @@
 | `←`, `PageUp` | Önceki sayfa |
 | `→`, `Space`, `PageDown` | Sonraki sayfa |
 | `Home` / `End` | İlk / son sayfa |
+
+Araç çubuğundaki sayfa numarası alanına bir numara yazıp `Enter` ile o sayfaya atlayabilirsiniz.
 | `+`, `=` | Yakınlaştır |
 | `-`, `_` | Uzaklaştır |
 | `0` | Yakınlaştırmayı sıfırla |
 | `w`, `W` | Genişliğe sığdır |
+| `f`, `F` | Sayfaya sığdır (tüm sayfa görünür) |
 | `r` | Sağa döndür |
 | `R` (Shift+R) | Sola döndür |
 | `Enter` | Arama sonucunu uygula |
@@ -30,34 +40,66 @@
 | `Ctrl/Cmd + P` | Yazdırma |
 | `Ctrl/Cmd + H` | Tam ekran |
 
+Yakınlaştırma düzeyi **kitap bazında saklanır**: aynı kitabı yeniden açtığınızda kaldığınız
+yakınlaştırma ile açılır.
+
 ### Arama ve kopyalama
 
 - Arama **yalnızca sağ kenar menüsündeki "ara" sekmesinde** yapılır (PDF ve EPUB için aynı).
-  Araç çubuğunda arama kutusu veya sonuç paneli yoktur.
+  Araç çubuğunda arama kutusu veya sonuç paneli yoktur. `Ctrl/Cmd + F` arama sekmesini açar
+  ve kutuya odaklanır.
 - Sonuçlar aynı sekmede listelenir; `↑/↓` düğmeleriyle sonuçlar arasında gezinebilir,
   `X` düğmesiyle aramayı temizleyebilirsiniz. Büyük PDF'lerde sayaç `x/y sayfa` olarak
   ilerler ve arama sürerken `X` düğmesi aramayı iptal eder. Bir sonuca tıklamak ilgili
   sayfaya götürür. `MD` / `CSV` düğmeleriyle sonuçları dosyaya dışa aktarabilirsiniz.
+  **Tam kelime** kutusu yalnızca kelime sınırındaki eşleşmeleri gösterir (ör. `tes` sonuç
+  vermez, `test` sonuç verir).
   EPUB'ta da aynı sayaç, vurgular ve gezinme çalışır; `X` arama vurgularını temizler.
+  Arama kutusu, o kitap için yapılan son sorguları (en fazla 10, en yenisi üstte) açılır liste
+  olarak önerir.
 - Ayarlar sekmesinde **"Aramaları yerel dosyaya kaydet"** kutusunu kaldırabilir,
   **"Günlükleri temizle"** ile yerel arama kayıtlarını silebilirsiniz. Kitap başına en son
   100 arama saklanır (bkz. [Gizlilik](../PRIVACY.md)).
 - Seçili metni kopyalamak için `Ctrl/Cmd + C`.
 - Input alanlarındayken ok tuşları sayfa gezinmesi için kullanılmaz.
 
+## Okuma ilerlemesi
+
+Okuyucunun en üstünde ince bir **ilerleme çubuğu** vardır; ekran okuyucular için
+`role="progressbar"` ile yüzdeniz duyurulur (ör. "%50 okundu", kitap bitince
+"Kitap tamamlandı"). PDF'de sayfa / toplam sayfa, EPUB'da bölüm yüzdesi
+(`location.start.percentage`) üzerinden hesaplanır. Kitaplık kartlarında da aynı
+yüzde ince çubuk olarak görünür.
+
 ## Kenar menüsü
 
 PDF ve EPUB için ortak düğme açar. **İçindekiler, Arama, Bilgi ve Ayarlar ayrı sekmelerdir**;
 bir sekmeli tıkladığınızda diğerleri gizlenir. Açılışta İçindekiler sekmesi açıktır.
 PDF modunda Ayarlar sekmesi gizlidir (EPUB'e özeldir). PDF içindekileri PDF outline'tan
-doldurulur; bir girdiye tıklamak ilgili sayfaya gider. **Bilgi** sekmesinde dosya adı,
+doldurulur; bir girdiye tıklamak ilgili sayfaya gider. İçindekiler listesinin üstündeki
+**filtre kutusu** ile girdi başlıklarına göre anlık daraltılabilir (Türkçe karakter duyarsız);
+liste yeniden yüklendiğinde filtre korunur. Filtre, EPUB içindekiler kadar PDF outline
+girdelerine de uygulanır. **Bilgi** sekmesinde dosya adı,
 sayfa sayısı, başlık, yazar, konu, anahtar kelimeler, oluşturan/üretici ve oluşturma/değiştirme
-tarihleri gösterilir; PDF'de tanımlı olmayan alanlar `—` olarak görünür. Klavye ile gezinirken
+tarihleri gösterilir; PDF'de tanımlı olmayan alanlar `—` olarak görünür. EPUB Bilgi sekmesinde
+başlık, yazar, yayıncı, dil, konu ve **tahmini okuma süresi** gösterilir; EPUB'te bu süre tüm
+bölüm (spine) metninin kelime sayısından hesaplanır (200 kelime/dk varsayımıyla, kitap bazında
+`epub-words-<id>` önbelleğine alınır). PDF'de sayfa metinlerinden hesaplanan **tahmini okuma
+süresi** de gösterilir (kelime sayısı kitap bazında önbelleğe alınır). Klavye ile gezinirken
 **İçeriğe geç** düğmesi EPUB içeriğine (PDF'de sayfa alanına) odaklanır; içerikten `Escape`
-ile geri dönebilirsiniz. Konum göstergesi ekran okuyuculara değişiklikleri bildirir.
+ile geri dönebilirsiniz. Konum göstergesi ekran okuyuculara değişiklikleri bildirir. Bilgi
+sekmesinin en altında, hem PDF hem EPUB'ta geçerli **kısayollar listesi** yer alır
+(`X` ile arama vurguları temizlenir, `Ctrl/Cmd+H` tam ekran, `Ctrl/Cmd+F` arama, `Ctrl/Cmd+O`
+kitap ekleme).
+PDF'de önceki/sonraki sayfa düğmeleri, sayfa numarası ve sesli okuma kontrolleri araç
+çubuğunda zoom'un solundadır; zoom yüzdesi sağda kalır. EPUB'da bunlar alt gezinme çubuğundadır.
 Gezinme çubuğundaki **oynat** düğmesi seçili metni, seçim yoksa açık sayfanın metnini sesli
-okur; **durdur** düğmesi okumayı sonlandırır. Taranmış sayfalarda OCR ile tanınan metin
-okunur. Türkçe ses sistemde yüklüyse tercih edilir.
+okur; **durdur** düğmesi okumayı sonlandırır. Hız seçici ile 0.75x, 1x, 1.25x veya 1.5x
+okuma hızı seçilebilir; seçim saklanır. Okunan ilk ibare sayfa üzerinde sarı vurgulanır.
+**Sürekli** kutusu açıksa sayfa bitince okuma
+sonraki sayfaya geçer. Taranmış sayfalarda OCR ile tanınan metin
+okunur. Türkçe ses sistemde yüklüyse tercih edilir; hiç konuşma sesi yoksa oynat düğmesi
+“Sistemde konuşma sesi yok” mesajını gösterir.
 
 ## Vurgu notları
 
@@ -73,8 +115,8 @@ oluşur.
 
 ## Yedekleme
 
-Kitaplık ekranındaki **Yedek Al** düğmesi kitap metaverisi, vurgular ve OCR metinlerini
-sürümlü bir JSON dosyasına yazar. **Yedeği Yükle** ile bu dosyayı geri yükleyebilirsiniz;
+Kitaplık ekranındaki **Yedek Al** düğmesi kitap metaverisi, PDF ve EPUB vurguları (CFI) ve
+OCR metinlerini sürümlü bir JSON dosyasına yazar. **Yedeği Yükle** ile bu dosyayı geri yükleyebilirsiniz;
 mevcut kitap kayıtları güncellenir, vurgular ve OCR metinleri geri getirilir. **Kitap
 dosyaları (PDF/EPUB) yedeğe dahil değildir:** geri yüklenen kitaplar kitaplıkta “Dosya eksik”
 olarak görünür; karta tıklayıp dosyayı yeniden seçtiğinizde kayıt açılabilir hale gelir. **Tam
@@ -106,12 +148,27 @@ Kendi terimlerinizi eklemek için Konsol'dan `ePubViewer.addOcrWords(['Kûfe', '
 
 Bir metin parçasını seçip vurgulayabilirsiniz. Vurgu birden fazla satıra yayılabilir;
 kitap yeniden açıldığında aynı yerde görünür. Vurguya tıklamak silme onayı ister.
+EPUB'da da aynı şekilde seçim vurgulanır; EPUB vurguları CFI olarak (`epub-highlights-<kitap>`)
+saklanır, bölüm yeniden gösterildiğinde otomatik uygulanır ve vurguya tıklamak silme onayı ister.
+EPUB vurguları yedeklere de dahil edilir. EPUB kitaplarında **Notlar** sekmesi bu vurguları
+listeler; listedeki **Not ekle / Notu düzenle** düğmesi vurguya bir not yazmanızı sağlar
+(not, vurgunun altında ve dışa aktarımlarda görünür), **Sil** düğmesi (veya içerikte vurguya
+tıklamak) onayla siler.
+
+Notlar sekmesindeki **MD / CSV / JSON** düğmeleri o anki kitabın tüm vurgularını (sayfa,
+metin, renk, etiket, not) dosya olarak kaydeder; **Vurguları PDF'e göm** aynı vurguları
+kaynak PDF'e çizerek kaydeder.
+
+Kitap kartındaki **Düzenle** ile başlık, yazar ve etiketleri değiştirebilirsiniz. Etiketleri
+virgülle ayırın; kitaplık aramasında `#etiket` yazarak o etikete sahip kitapları filtreleyin.
 
 ## Ayarlar
 
 Tema, yazı tipi (Lato, Arbutus Slab, sistem fontları), boyut ve satır aralığı ayarlanabilir.
 Seçim kitabın kendi CSS'ini de ezer; yani paragraf/span stilleri olan kitaplarda da uygulanır.
 "Tüm Ayarları Sıfırla" yalnızca okuma ayarlarını siler; kitap konumları ve vurgular korunur.
+**Tam Ekran** pencereyi tam ekran yapar (`Ctrl/Cmd + H`), **Görünümü PDF olarak kaydet** ise
+o anki görünümü (PDF sayfası veya EPUB bölümü) PDF dosyasına kaydeder.
 
 ## SSS
 

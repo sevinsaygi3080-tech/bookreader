@@ -15,8 +15,9 @@ arayüz markası **BookReader**'dır.
 - EPUB içerik iframe'i ad/dil/yön bilgisi taşır; klavye ile “İçeriğe geç” düğmesi içeriğe
   odaklanır, `Escape` odağı geri alır. Konum göstergesi `aria-live` bölgesidir.
 - Sesli okuma: seçili metin yoksa aktif sayfanın metni Web Speech API ile okunur; taranmış
-  sayfalarda OCR önbelleğindeki metin kullanılır. Oynat/duraklat ve durdur kontrolleri
-  mevcuttur (sistemde Türkçe ses yüklü olmasına bağlıdır).
+  sayfalarda OCR önbelleğindeki metin kullanılır. Oynat/duraklat, durdur ve hız seçici vardır.
+  Gerçek ses sistemdeki konuşma seslerine bağlıdır; ses yoksa açıkça “Sistemde konuşma sesi
+  yok” mesajı gösterilir (`npm run tts:check` ile doğrulanır).
 - Arama yalnızca **sağ kenar menüsündeki** Arama sekmesinde yapılır; sonuçlar orada listelenir,
   önceki/sonraki ve temizleme kontrolleri de oradadır.
 - Okuma konumu EPUB'da CFI, PDF'de sayfa olarak saklanır; kitap yeniden açıldığında kaldığın yerden devam eder.
@@ -27,7 +28,8 @@ arayüz markası **BookReader**'dır.
   doğru parola ile açılabilir. Normal **Yedek Al** yalnızca metaveri/vurgu/OCR taşır; geri
   yüklenen kayıtlar “Dosya eksik” olarak işaretlenir ve dosya yeniden seçilerek bağlanabilir.
 - Yerel fontlar (Lato, Arbutus Slab, Material Icons Outlined): çalışma zamanında üçüncü taraf ağ isteği yok.
-- Sürükle-bırak, komut satırı argümanı ve dosya ilişkilendirme ile kitap açma.
+- Sürükle-bırak, komut satırı argümanı ve dosya ilişkilendirme ile kitap açma. Aynı dosya
+  hash'iyle (SHA-256) yinelenen kitap algılanır ve yeni kayıt yerine mevcut kayıt açılır.
 - Koyu tema, yazı tipi/boyut ayarları, tam ekran, yazdırma. EPUB font/tema ayarları kitabın
   kendi CSS'ini de ezer (`body, body *`), duman testiyle doğrulanır.
 - Taranmış PDF'ler için sayfa bazlı OCR: IndexedDB v3 `ocrText` önbelleği, sayfa tespiti,
@@ -48,13 +50,15 @@ Node.js 22+ ve npm gerekir.
 ```bash
 npm install
 npm start          # geliştirme (Electron)
-npm test           # tüm testler (166 test)
+npm test           # tüm testler (232 test)
 npm run coverage   # kapsam raporu (text + HTML)
 npm run lint       # ESLint
 node test/smoke-appimage.js dist/ePubViewer-4.0.0.AppImage  # paketlenmiş AppImage duman testi
 npm run benchmark      # 220 sayfalık PDF arama süresi -> dist/benchmark.json
 npm run memory:profile # uzun oturum bellek profili -> dist/memory.json
+npm run startup:profile # soğuk başlangıç (hazır olma + ilk render) -> dist/startup.json
 npm run update:check  # yerel feed ile OTA kanalı doğrulaması
+npm run verify:assets # vendored varlıkların SHA-256 bütünlüğü
 npm run dist       # AppImage -> dist/ePubViewer-4.0.0.AppImage
 ```
 

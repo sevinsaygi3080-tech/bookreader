@@ -197,6 +197,14 @@ test('Yerel fontlar, lisans bildirimleri ve CSP ağ kısıtı', () => {
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'update-channel-appimage.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'docs', 'RELEASE.md')));
     assert.ok(CI.includes('update:check'));
+    assert.ok(PKG.scripts['verify:assets']);
+    assert.ok(CI.includes('verify:assets'));
+    assert.ok(PKG.scripts['tts:check']);
+    assert.ok(CI.includes('tts:check'));
+    assert.ok(SCRIPT.includes('Sistemde konuşma sesi yok'));
+    assert.ok(SCRIPT.includes('voiceschanged'));
+    assert.ok(SCRIPT.includes('this.#ttsPending'));
+    assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'integrity.sha256')));
     assert.ok(CI.includes('windows-latest'));
     assert.ok(CI.includes('macos-latest'));
     assert.ok(CI.includes('CSC_IDENTITY_AUTO_DISCOVERY'));
@@ -483,9 +491,17 @@ test('Çok dilli OCR dili seçimi', () => {
 
 test('Sesli okuma (TTS) kontrolleri', () => {
     assert.ok(HTML.includes('../shared/tts.js'));
-    assert.ok(HTML.includes('id="tts-play"'));
-    assert.ok(HTML.includes('id="tts-stop"'));
-    assert.ok(HTML.includes('class="tts-status"'));
+    assert.ok(TOOLBAR.includes('id="tts-play"'));
+    assert.ok(TOOLBAR.includes('id="tts-stop"'));
+    assert.ok(TOOLBAR.includes('class="tts-status"'));
+    assert.ok(TOOLBAR.includes('id="tts-rate-select"'));
+    assert.ok(TOOLBAR.includes('id="tts-continuous"'));
+    assert.ok(SCRIPT.includes('SharedTts.shouldContinue'));
+    assert.ok(SCRIPT.includes('#continueTtsIfNeeded'));
+    assert.ok(SCRIPT.includes('utterance.rate = this.#ttsRate'));
+    assert.ok(SCRIPT.includes('utterance.onstart'));
+    assert.ok(SCRIPT.includes('highlightSpokenText(text)'));
+    assert.ok(SCRIPT.includes('SharedTts.firstPhrase(text)'));
     assert.ok(SCRIPT.includes('SharedTts.speechChunks'));
     assert.ok(SCRIPT.includes('SharedTts.pickVoice'));
     assert.ok(SCRIPT.includes('getCurrentPageText()'));
@@ -502,8 +518,8 @@ test('EPUB font ayarları kitap CSS’ini ezer', () => {
 
 test('EPUB ekran okuyucu erişilebilirliği', () => {
     assert.ok(HTML.includes('../shared/epub-a11y.js'));
-    assert.ok(HTML.includes('id="skip-to-content"'));
-    assert.ok(HTML.includes('aria-live="polite"'));
+    assert.ok(TOOLBAR.includes('id="skip-to-content"'));
+    assert.ok(TOOLBAR.includes('aria-live="polite"'));
     assert.ok(HTML.includes('aria-label="EPUB kitap içeriği"'));
     assert.ok(STYLE.includes('.skip-link:focus'));
     assert.ok(SCRIPT.includes('SharedEpubA11y.iframeAttributes'));
@@ -518,6 +534,15 @@ test('PDF Bilgi sekmesi alanları', () => {
     assert.ok(HTML.includes('class="info-details"'));
     assert.ok(STYLE.includes('.info .info-details'));
     assert.ok(SCRIPT.includes('SharedBookInfo.pdfRows'));
+    assert.ok(SCRIPT.includes('SharedBookInfo.epubRows'));
+    assert.ok(SCRIPT.includes('#populateEpubInfoDetails'));
+    assert.ok(SCRIPT.includes('#countEpubWords'));
+    assert.ok(SCRIPT.includes('epub-words-'));
+    assert.ok(SCRIPT.includes('async countWords()'));
+    // epub.js Section.load documentElement (<html>) döndürür — metin oradan alınmalı.
+    assert.ok(SCRIPT.includes('el?.textContent'));
+    // Sayım öncesi spine hazır beklenmeli (book.ready), aksi halde spine boş sayılır.
+    assert.ok(SCRIPT.includes('await book.ready'));
     assert.ok(SCRIPT.includes('#populatePdfInfoDetails'));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'book-info.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'book-info.test.js')));
@@ -537,6 +562,13 @@ test('Vurgu rengi, etiket ve renk filtresi', () => {
     assert.ok(SCRIPT.includes('color: rect.color'));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'highlight-colors.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'highlight-colors.test.js')));
+});
+
+test('Döndürülmüş metinlerde vurgu açısı korunur', () => {
+    const annotations = read('src/shared/pdf-annotations.js');
+    const annotatedPdf = read('src/main/annotated-pdf.js');
+    assert.ok(annotations.includes('Math.atan2(transform[1], transform[0])'));
+    assert.ok(annotatedPdf.includes('drawOptions.rotate = degrees'));
 });
 
 test('Vurguları PDF’e gömerek dışa aktarma', () => {
@@ -605,13 +637,16 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(SCRIPT.includes('#importBackupFile(file)'));
     assert.ok(SCRIPT.includes('SharedBackup.prepareImport('));
     assert.ok(SCRIPT.includes('if (!result?.success)'));
-    assert.ok(SCRIPT.includes('const rollback = async () =>'));
-    assert.ok(SCRIPT.includes('lib.getBookMetaSnapshot(plan.ids)'));
-    assert.ok(SCRIPT.includes('lib.restoreBookMetaSnapshot(metaSnapshot, plan.ids)'));
-    assert.ok(SCRIPT.includes('lib.getOcrTextEntries(ocrKeys)'));
-    assert.ok(SCRIPT.includes('lib.deleteOcrKeys(ocrKeys)'));
+    const importModule = read('src/shared/backup-import.js');
+    assert.ok(importModule.includes('const rollback = async () =>'));
+    assert.ok(importModule.includes('lib.getBookMetaSnapshot(plan.ids)'));
+    assert.ok(importModule.includes('lib.restoreBookMetaSnapshot(metaSnapshot, plan.ids)'));
+    assert.ok(importModule.includes('lib.getOcrTextEntries(Object.keys(plan.ocrTexts || {}))'));
+    assert.ok(importModule.includes('lib.deleteOcrKeys(addedKeys)'));
+    assert.ok(fs.existsSync(path.join(ROOT, 'test', 'backup-import.test.js')));
     assert.ok(SCRIPT.includes('önceki durum geri yüklendi'));
-    assert.ok(SCRIPT.includes('lib.restoreBookMeta(meta)'));
+    assert.ok(SCRIPT.includes('SharedBackupImport.restoreBackup'));
+    assert.ok(HTML.includes('../shared/backup-import.js'));
     assert.ok(SCRIPT.includes('kitap dosyası yedekte yok'));
     assert.ok(LIBRARY.includes('async restoreBookMeta(meta)'));
     assert.ok(LIBRARY.includes('async attachBookFile(id, data)'));
@@ -627,7 +662,7 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(SCRIPT.includes('SHA-256 uyuşmadı'));
     assert.ok(SCRIPT.includes('SharedBackup.validateBackupSize(totalBytes)'));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'backup-large.test.js')));
-    assert.ok(SCRIPT.includes('await lib.attachBookFile(id, buffer)'));
+    assert.ok(importModule.includes('await lib.attachBookFile(id, buffer)'));
     assert.ok(HTML.includes('../shared/backup.js'));
 });
 
@@ -668,6 +703,9 @@ test('EPUB araması PDF ile aynı vurgu/sayaç/gezinme davranışında', () => {
 test('Büyük PDF araması: ilerleme, iptal ve metin önbelleği', () => {
     assert.ok(SCRIPT.includes('SharedSearchPages.searchPages'));
     assert.ok(HTML.includes('../shared/search-pages.js'));
+    assert.ok(SCRIPT.includes('new SharedLruCache'));
+    assert.ok(HTML.includes('../shared/lru-cache.js'));
+    assert.ok(fs.existsSync(path.join(ROOT, 'test', 'lru-cache.test.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'fixtures', 'search-oracle.json')));
     assert.ok(PKG.scripts.test.includes('test/search-oracle.test.js'));
     const shared = fs.readFileSync(path.join(ROOT, 'src', 'shared', 'search-pages.js'), 'utf8');
@@ -677,6 +715,9 @@ test('Büyük PDF araması: ilerleme, iptal ve metin önbelleği', () => {
     assert.ok(shared.includes('onProgress?.({ done: pageNum'));
     assert.ok(shared.includes("new DOMException('Arama iptal edildi', 'AbortError')"));
     assert.ok(TOOLBAR.includes('new AbortController()'));
+    assert.ok(TOOLBAR.includes('wholeWord: this.#wholeWord'));
+    assert.ok(HTML.includes('id="search-whole-word"'));
+    assert.ok(SCRIPT.includes('setWholeWord?.(wholeWordBox.checked)'));
     assert.ok(TOOLBAR.includes('cancelSearch()'));
     assert.ok(HTML.includes('data-search-nav="cancel"'));
 });
@@ -726,6 +767,17 @@ test('R8: PDF toolbar ayrı satır, sonuçlar sidebar', () => {
     assert.ok(STYLE.includes('.app .sidebar .search-results .pdf-toolbar__result-item'));
 });
 
+test('Gezinme ve sesli okuma zoom’un solunda, yüzde sağda', () => {
+    const toolbar = read('src/renderer/pdf-toolbar.js');
+    assert.ok(toolbar.includes('class="pdf-toolbar__nav-group"'));
+    assert.ok(toolbar.includes('id="reader-loc"'));
+    assert.ok(toolbar.includes('id="tts-play"'));
+    assert.ok(toolbar.indexOf('pdf-toolbar__nav-group') < toolbar.indexOf('data-action="zoom-in"'));
+    assert.ok(toolbar.indexOf('data-action="zoom-in"') < toolbar.indexOf('id="zoom-level-display"'));
+    assert.ok(read('src/renderer/pdf-toolbar.css').includes('.app.mode-epub .pdf-toolbar__row'));
+    assert.ok(!HTML.includes('class="bar reader-nav-bar"'), 'çift kimlikli eski alt çubuk kalmamalı');
+});
+
 // ============================================================
 // ÖZELLİKLER (F1-F7, D1-D12)
 // ============================================================
@@ -737,6 +789,12 @@ test('F3/F4/F5/F6: tam ekran, Esc, ilerleme, sürükle-bırak', () => {
     assert.ok(LIBRARY.includes('class="book-progress"'));
     assert.ok(LIBRARY.includes('e.dataTransfer?.files'));
     assert.ok(STYLE.includes('#library-view.drop-active'));
+    // Pencere düzeyi drop, kitaplık görünümünde yinelenmesin
+    assert.ok(SCRIPT.includes("e.target?.closest?.('#library-view')"));
+    // Kılavuz: Ctrl/Cmd + H = tam ekran (global), araç çubuğunda H artık vurgu değil
+    assert.ok(SCRIPT.includes("e.key.toLowerCase() !== 'h'"));
+    assert.ok(SCRIPT.includes('window.electronAPI?.toggleFullscreen'));
+    assert.ok(!TOOLBAR.includes("key === 'h'"), 'araç çubuğu H ile çakışmamalı');
 });
 
 test('F7/Y3: yazdırma ana süreçte', () => {
@@ -744,6 +802,42 @@ test('F7/Y3: yazdırma ana süreçte', () => {
     assert.ok(MAIN.includes('mainWindow.webContents.print('));
     assert.ok(PRELOAD.includes('printPdf:'));
     assert.ok(SCRIPT.includes('window.electronAPI?.printPdf'));
+});
+
+test('Dosya hash’i TOML ve yedekte korunur', () => {
+    assert.ok(MAIN.includes('file_hash = "${escapeTomlString(book.file_hash)}"'));
+    assert.ok(read('src/main/toml.js').includes('file_hash: b.file_hash'));
+    assert.ok(read('src/shared/backup.js').includes('fileHash: String(book.file_hash'));
+    assert.ok(LIBRARY.includes('file_hash: book.fileHash'));
+});
+
+test('Yinelenen kitap algısı: aynı dosya iki kez eklenmez', () => {
+    assert.ok(SCRIPT.includes('#findDuplicateBook(fileHash)'));
+    assert.ok(SCRIPT.includes('SharedBookIdentity.findDuplicateByHash'));
+    assert.ok(SCRIPT.includes('zaten kitaplıkta var'));
+    assert.ok(HTML.includes('../shared/book-identity.js'));
+    assert.ok(fs.existsSync(path.join(ROOT, 'test', 'book-identity.test.js')));
+});
+
+test('Kitap kartı kimlikleri metin id ile de açılır', () => {
+    assert.ok(!LIBRARY.includes('parseInt(card.dataset.id)'));
+    assert.ok(!LIBRARY.includes('parseInt(btn.dataset.id)'));
+    assert.ok(LIBRARY.includes('this.#normalizeId(card.dataset.id)'));
+});
+
+test('Kitaplıkta etiketler ve etiketle filtreleme', () => {
+    assert.ok(LIBRARY.includes('id="book-edit-tags"'));
+    assert.ok(LIBRARY.includes('SharedBookTags.parseTags'));
+    assert.ok(LIBRARY.includes('SharedBookTags.filterByTag'));
+    assert.ok(HTML.includes('../shared/book-tags.js'));
+    assert.ok(fs.existsSync(path.join(ROOT, 'test', 'book-tags.test.js')));
+});
+
+test('Kitaplıkta başlık/yazar düzenleme', () => {
+    assert.ok(LIBRARY.includes('id="book-edit-panel"'));
+    assert.ok(LIBRARY.includes('async updateBookMetadata'));
+    assert.ok(LIBRARY.includes('class="book-edit"'));
+    assert.ok(STYLE.includes('.book-edit-panel'));
 });
 
 test('D1/D2/D11: silme tutarlılığı, addedAt, ürün adı', () => {
@@ -858,6 +952,202 @@ test('package.json test scripti tüm test dosyalarını çalıştırıyor', () =
     assert.ok(PKG.scripts.test.includes('test_library.js'));
     assert.ok(PKG.scripts.test.includes('test_highlights.js'));
     assert.ok(PKG.scripts.test.includes('test_main.js'));
+});
+
+test('EPUB Notlar sekmesinde not ekleme/düzenleme düğmesi tanımlı', () => {
+    assert.ok(SCRIPT.includes('epub-note-edit'));
+    assert.ok(SCRIPT.includes('SharedEpubHighlights.setNote'));
+    assert.ok(SCRIPT.includes("window.prompt('Vurgu notu:'"));
+});
+
+test('X kısayolu arama vurgularını temizliyor', () => {
+    assert.ok(SCRIPT.includes("if (e.key !== 'x' && e.key !== 'X') return;"));
+    assert.ok(SCRIPT.includes('this.#pdfToolbar?.clearSearch?.()'));
+    assert.ok(SCRIPT.includes('EpubViewer.instance?.clearSearchHighlights?.()'));
+});
+
+test('ayarlar sekmesinde kısayollar listesi tanımlı', () => {
+    assert.ok(HTML.includes('Kısayollar'));
+    assert.ok(HTML.includes('shortcut-list'));
+    assert.ok(HTML.includes('<kbd>Ctrl</kbd>+<kbd>H</kbd>'));
+    assert.ok(STYLE.includes('.shortcut-list kbd'));
+});
+
+test('arama geçmişi (datalist) tanımlı', () => {
+    assert.ok(read('src/shared/search-history.js').includes('search-history-'));
+    assert.ok(HTML.includes('list="search-history-list"'));
+    assert.ok(HTML.includes('id="search-history-list"'));
+    assert.ok(HTML.includes('../shared/search-history.js'));
+    assert.ok(SCRIPT.includes('#renderSearchHistory()'));
+    assert.ok(SCRIPT.includes('saveSearchQuery(q)'));
+    assert.ok(SCRIPT.includes('SharedSearchHistory.add'));
+    assert.ok(SCRIPT.includes("opt.value = q"), 'geçmiş option value ile eklenmeli');
+});
+
+test('PDF sayfa atlama alanı tanımlı', () => {
+    assert.ok(TOOLBAR.includes('id="reader-page-input"'));
+    assert.ok(TOOLBAR.includes('goToInputPage'));
+    assert.ok(SCRIPT.includes("pageInput.value = String(position.page)"));
+    assert.ok(read('src/renderer/pdf-toolbar.css').includes('.reader-page-input'));
+});
+
+test('EPUB vurguları Notlar sekmesinde listeleniyor', () => {
+    assert.ok(SCRIPT.includes('setNotesOverride'));
+    assert.ok(SCRIPT.includes('#renderEpubNotes()'));
+    assert.ok(SCRIPT.includes('SharedEpubHighlights.load(Storage, book.id)'));
+    assert.ok(SCRIPT.includes("text.textContent = h.text"), 'kullanıcı metni innerHTML ile yazılmamalı');
+    assert.ok(SCRIPT.includes('epub-note-item'));
+    assert.ok(STYLE.includes('.sidebar-epub-mode .notes-actions'));
+    assert.ok(STYLE.includes('.epub-note-item'));
+});
+
+test('kitaplıkta toplu silme: seçim kutusu, sayaç ve düğme tanımlı', () => {
+    assert.ok(LIBRARY.includes('class="book-select"'));
+    assert.ok(LIBRARY.includes('id="library-delete-selected"'));
+    assert.ok(LIBRARY.includes('#updateSelectedCount()'));
+    assert.ok(LIBRARY.includes("this.deleteBook(id)"));
+    assert.ok(STYLE.includes('.book-select'));
+    assert.ok(STYLE.includes('.library-add-btn.danger'));
+});
+
+test('sayfaya sığdır (fit-page) kipi tanımlı', () => {
+    assert.ok(SCRIPT.includes('fitToPage()'));
+    assert.ok(TOOLBAR.includes('data-action="fit-page"'));
+    assert.ok(TOOLBAR.includes("'fit-page': () =>"));
+    assert.ok(TOOLBAR.includes("'f': () => this.#handleAction('fit-page')"));
+});
+
+test('EPUB vurguları kitaplık kimliğiyle saklanıyor ve yedeğe giriyor', () => {
+    assert.ok(SCRIPT.includes('#epubBookId = opts?.bookId || null'));
+    assert.ok(SCRIPT.includes('this.#epubBookId || this.#state.book.key()'));
+    assert.ok(SCRIPT.includes('bookId: book.id'));
+    assert.ok(SCRIPT.includes('epub-highlights-${book.id}'));
+    assert.ok(read('src/shared/backup.js').includes('epubHighlights'));
+    assert.ok(read('src/shared/backup-import.js').includes('epub-highlights-${id}'));
+});
+
+test('tahmini okuma süresi: modül, Bilgi sekmesi ve önbellek tanımlı', () => {
+    assert.ok(read('src/shared/reading-time.js').includes('estimateMinutes'));
+    assert.ok(read('src/shared/book-info.js').includes('Tahmini okuma süresi'));
+    assert.ok(HTML.includes('../shared/reading-time.js'));
+    assert.ok(SCRIPT.includes('SharedReadingTime.estimateMinutes'));
+    assert.ok(SCRIPT.includes('pdf-words-${book.id}'));
+    assert.ok(SCRIPT.includes('#countPdfWords(book)'));
+});
+
+test('EPUB kullanıcı vurgusu (CFI): modül ve kablo tanımlı', () => {
+    const mod = read('src/shared/epub-highlights.js');
+    assert.ok(mod.includes('storageKey') && mod.includes('cfi'));
+    assert.ok(HTML.includes('../shared/epub-highlights.js'));
+    assert.ok(SCRIPT.includes('#onEpubSelection'));
+    assert.ok(SCRIPT.includes('#applyEpubHighlights'));
+    assert.ok(SCRIPT.includes('contents.cfiFromRange(range)'));
+    assert.ok(SCRIPT.includes('contents.range(h.cfi)'));
+    assert.ok(SCRIPT.includes('span.user-highlight'));
+    assert.ok(SCRIPT.includes('this.#bindEpubSelection(contents)'));
+    assert.ok(SCRIPT.includes('#onEpubHighlightClick'));
+    assert.ok(SCRIPT.includes('SharedEpubHighlights.remove(list, cfi)'));
+    assert.ok(SCRIPT.includes('span.replaceWith(...span.childNodes)'));
+});
+
+test('görünümü PDF olarak kaydetme: IPC ve arayüz tanımlı', () => {
+    assert.ok(MAIN.includes("ipcMain.handle('print-page-to-pdf'"));
+    assert.ok(MAIN.includes('printToPDF'));
+    assert.ok(PRELOAD.includes("ipcRenderer.invoke('print-page-to-pdf'"));
+    assert.ok(HTML.includes('id="btn-save-view-pdf"'));
+    assert.ok(SCRIPT.includes('printPageToPdf'));
+});
+
+test('içindekiler (TOC) filtre kutusu tanımlı', () => {
+    assert.ok(HTML.includes('class="toc-filter"'));
+    assert.ok(SCRIPT.includes('applyTocFilter'));
+    assert.ok(SCRIPT.includes('MutationObserver(applyTocFilter)'));
+    assert.ok(SCRIPT.includes('SharedText.trLower(tocFilter.value.trim())'));
+    assert.ok(STYLE.includes('.toc-filter'));
+});
+
+test('kitaplıkta biçim filtresi (PDF/EPUB) tanımlı', () => {
+    assert.ok(LIBRARY.includes('id="library-format-filter"'));
+    assert.ok(LIBRARY.includes("b.format === formatFilter"));
+    assert.ok(LIBRARY.includes("querySelector('#library-format-filter')?.addEventListener('change'"));
+});
+
+test('pencere başlığı açık kitaba göre güncelleniyor', () => {
+    assert.ok(SCRIPT.includes('document.title = book.title ? `${book.title} — BookReader`'));
+    assert.ok(SCRIPT.includes("document.title = 'BookReader - EPUB & PDF'"));
+});
+
+test('Ctrl/Cmd+O dosya açma kısayolu tanımlı', () => {
+    assert.ok(SCRIPT.includes("e.key.toLowerCase() !== 'o'"));
+    assert.ok(SCRIPT.includes("getElementById('library-add-btn')?.click()"));
+});
+
+test('Ctrl/Cmd+F arama kısayolu tanımlı', () => {
+    assert.ok(SCRIPT.includes("e.key.toLowerCase() !== 'f'"));
+    assert.ok(SCRIPT.includes('.tab-list .item[data-tab="search"]'));
+    assert.ok(SCRIPT.includes('box.focus()'));
+});
+
+test('kitap bazlı zoom kalıcılığı tanımlı', () => {
+    assert.ok(SCRIPT.includes('Storage.get(`pdf-zoom-${bookId}`'));
+    assert.ok(SCRIPT.includes('Storage.set(`pdf-zoom-${this.#bookId}`'));
+    assert.ok(SCRIPT.includes('this.#updateZoomDisplay();'));
+});
+
+test('sürükle-bırak: dinleyiciler ve geri bildirim tanımlı', () => {
+    assert.ok(SCRIPT.includes("window.addEventListener('dragover'"));
+    assert.ok(SCRIPT.includes("window.addEventListener('drop'"));
+    assert.ok(SCRIPT.includes('#bindDropZone()'));
+    assert.ok(SCRIPT.includes('/\\.(pdf|epub)$/i'));
+    assert.ok(SCRIPT.includes("loadBookFromBuffer(buffer, file.name, format)"));
+    assert.ok(STYLE.includes('body.drop-active::after'));
+});
+
+test('pencere durumu kalıcılığı: modül, ana süreç ve IPC tanımlı', () => {
+    const ws = read('src/shared/window-state.js');
+    assert.ok(ws.includes('sanitize'));
+    assert.ok(MAIN.includes("require('../shared/window-state.js')"));
+    assert.ok(MAIN.includes('window-state.json'));
+    assert.ok(MAIN.includes("ipcMain.handle('get-window-state'"));
+    assert.ok(MAIN.includes('scheduleWindowStateSave'));
+    assert.ok(PRELOAD.includes("ipcRenderer.invoke('get-window-state')"));
+});
+
+test('vurgu dışa aktarma (MD/CSV/JSON): modül, IPC ve arayüz tanımlı', () => {
+    const module_ = read('src/shared/highlight-export.js');
+    assert.ok(module_.includes('toMarkdown') && module_.includes('toCsv') && module_.includes('toJson'));
+    assert.ok(HTML.includes('data-highlight-export="md"'));
+    assert.ok(HTML.includes('data-highlight-export="csv"'));
+    assert.ok(HTML.includes('data-highlight-export="json"'));
+    assert.ok(HTML.includes('../shared/highlight-export.js'));
+    assert.ok(SCRIPT.includes('renderHighlights(format)'));
+    assert.ok(SCRIPT.includes('SharedHighlightExport.render(format'));
+    assert.ok(SCRIPT.includes('exportHighlightsFile'));
+    assert.ok(PRELOAD.includes("ipcRenderer.invoke('export-highlights'"));
+    assert.ok(MAIN.includes("ipcMain.handle('export-highlights'"));
+});
+
+test('okuma ilerlemesi çubuğu: modül, arayüz ve bağlantılar tanımlı', () => {
+    const progress = read('src/shared/reading-progress.js');
+    assert.ok(progress.includes('percentFromPosition'));
+    assert.ok(progress.includes('clampPercent'));
+    assert.ok(HTML.includes('id="reading-progress"'));
+    assert.ok(HTML.includes('role="progressbar"'));
+    assert.ok(HTML.includes('../shared/reading-progress.js'));
+    assert.ok(SCRIPT.includes('#updateReadingProgress'));
+    assert.ok(SCRIPT.includes('SharedReadingProgress.percentFromPosition'));
+    assert.ok(SCRIPT.includes('percentage: location.start.percentage'));
+    assert.ok(LIBRARY.includes('SharedReadingProgress.percentFromPosition(book.lastPosition'));
+    assert.ok(STYLE.includes('#reading-progress-bar'));
+});
+
+test('soğuk başlangıç profili betiği ve CI adımı tanımlı', () => {
+    assert.ok(PKG.scripts['startup:profile'].includes('test/startup-appimage.js'));
+    assert.ok(CI.includes('npm run startup:profile'));
+    assert.ok(CI.includes('dist/startup.json'));
+    const startup = read('test/startup-appimage.js');
+    assert.ok(startup.includes('firstRenderMs'));
+    assert.ok(startup.includes('bookReaderApp'));
 });
 
 test('index.html eksik polyfill referansı içermiyor', () => {

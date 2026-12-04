@@ -51,16 +51,21 @@
                 </div>
                 <div class="tab-container">
                     <div class="tab" data-tab="toc" role="tabpanel" id="panel-toc" aria-labelledby="tab-toc">
+                        <input type="search" class="toc-filter" placeholder="İçindekilerde ara..." aria-label="İçindekilerde ara" autocomplete="off">
                         <div class="toc-list"></div>
                     </div>
                     <div class="tab search hidden" data-tab="search" role="tabpanel" id="panel-search" aria-labelledby="tab-search" aria-hidden="true" hidden>
                         <div class="search-bar">
-                            <input type="text" autocomplete="off" placeholder="Search book..." class="search-box" accept-charset="UTF-8" lang="tr" spellcheck="false" autocorrect="off" autocapitalize="off">
+                            <input type="text" autocomplete="off" placeholder="Search book..." class="search-box" list="search-history-list" accept-charset="UTF-8" lang="tr" spellcheck="false" autocorrect="off" autocapitalize="off">
+                            <datalist id="search-history-list"></datalist>
                             <button class="search-button" aria-label="Ara">
                                 <i class="icon material-icons-outlined">search</i>
                             </button>
                         </div>
                         <div class="search-nav" hidden>
+                            <label class="search-whole-word-label" title="Yalnızca tam kelime eşleşmeleri">
+                                <input type="checkbox" id="search-whole-word"> Tam kelime
+                            </label>
                             <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="prev" title="Önceki sonuç">
                                 <i class="icon material-icons-outlined">keyboard_arrow_up</i>
                             </button>
@@ -107,6 +112,9 @@
                         </div>
                         <div class="notes-actions">
                             <button type="button" class="link-button" id="export-annotated-pdf-btn">Vurguları PDF'e göm</button>
+                            <button type="button" class="link-button" data-highlight-export="md" title="Vurguları Markdown dosyası olarak kaydet">MD</button>
+                            <button type="button" class="link-button" data-highlight-export="csv" title="Vurguları CSV dosyası olarak kaydet">CSV</button>
+                            <button type="button" class="link-button" data-highlight-export="json" title="Vurguları JSON dosyası olarak kaydet">JSON</button>
                             <span class="notes-status" role="status" aria-live="polite"></span>
                         </div>
                         <div class="notes-list"></div>
@@ -124,6 +132,21 @@
                         <div class="author"></div>
                         <div class="description"></div>
                         <dl class="info-details" aria-label="PDF bilgileri"></dl>
+                        <div class="info-shortcuts">
+                            <div class="setting-label">Kısayollar</div>
+                            <small>
+                            <ul class="shortcut-list">
+                                <li><kbd>Ctrl</kbd>+<kbd>H</kbd> tam ekran</li>
+                                <li><kbd>Ctrl</kbd>+<kbd>F</kbd> arama kutusuna odaklan</li>
+                                <li><kbd>Ctrl</kbd>+<kbd>O</kbd> kitap ekle (dosya aç)</li>
+                                <li><kbd>X</kbd> arama vurgularını temizle</li>
+                                <li><kbd>←</kbd>/<kbd>→</kbd> önceki/sonraki sayfa (PDF ve EPUB)</li>
+                                <li>PDF: <kbd>Sayfa yukarı/aşağı</kbd>, <kbd>Boşluk</kbd> sayfa gezinme; <kbd>Home</kbd>/<kbd>End</kbd> ilk/son sayfa</li>
+                                <li>PDF: <kbd>+</kbd>/<kbd>-</kbd> zoom, <kbd>0</kbd> zoom sıfırla, <kbd>W</kbd> genişliğe sığdır, <kbd>F</kbd> sayfaya sığdır, <kbd>R</kbd> döndür, <kbd>Ctrl</kbd>+<kbd>P</kbd> yazdır</li>
+                                <li>EPUB: içerikte <kbd>Esc</kbd> odağı kenar menüsüne geri alır</li>
+                            </ul>
+                            </small>
+                        </div>
                     </div>
                     <div class="tab settings hidden" data-tab="settings" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" aria-hidden="true" hidden>
                         <div class="setting">
@@ -204,6 +227,8 @@
                             <div class="setting-label">Fullscreen</div>
                             <div class="setting-content">
                                 <button type="button" class="link-button" id="btn-fullscreen">Tam Ekran</button>
+                                <button type="button" class="link-button" id="btn-save-view-pdf">Görünümü PDF olarak kaydet</button>
+                                <small id="save-view-status"></small>
                             </div>
                         </div>
                         <div class="setting">
@@ -267,6 +292,12 @@
             </div>
         </div>
         <div class="book" id="book-container">
+            <!-- Okuma ilerlemesi: ince çubuk + ekran okuyucu metni -->
+            <div id="reading-progress" role="progressbar" aria-label="Okuma ilerlemesi"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+                <div id="reading-progress-bar"></div>
+                <span id="reading-progress-text" class="sr-only"></span>
+            </div>
             <!-- EPUB Viewer Container -->
             <div id="epub-container" role="region" aria-label="EPUB kitap içeriği"></div>
             <!-- PDF Viewer Container -->
@@ -283,29 +314,6 @@
         <!-- R8: PDF araç çubuğu ayrı satırda; dar pencerede taşmaz -->
         <div class="bar pdf-bar">
             <div id="pdf-toolbar" hidden></div>
-        </div>
-        <div class="bar reader-nav-bar">
-            <div class="left">
-                <button type="button" class="skip-link" id="skip-to-content">İçeriğe geç</button>
-                <button class="prev hidden" id="reader-prev" aria-label="Önceki sayfa">
-                    <i class="icon material-icons-outlined">chevron_left</i>
-                </button>
-            </div>
-            <div class="loc" id="reader-loc" aria-live="polite" aria-atomic="true"></div>
-            <div class="tts-controls" role="group" aria-label="Sesli okuma">
-                <button type="button" class="tts-btn" id="tts-play" aria-label="Sesli okumayı başlat veya duraklat" aria-pressed="false">
-                    <i class="icon material-icons-outlined">play_arrow</i>
-                </button>
-                <button type="button" class="tts-btn" id="tts-stop" aria-label="Sesli okumayı durdur">
-                    <i class="icon material-icons-outlined">stop</i>
-                </button>
-                <span class="tts-status" role="status" aria-live="polite"></span>
-            </div>
-            <div class="right">
-                <button class="next hidden" id="reader-next" aria-label="Sonraki sayfa">
-                    <i class="icon material-icons-outlined">chevron_right</i>
-                </button>
-            </div>
         </div>
         </div><!-- /reader-view -->
     </div><!-- /app -->
@@ -332,11 +340,15 @@
     <script src="search-highlight.js"></script>
     <script src="../shared/navigation.js"></script>
     <script src="../shared/base64.js"></script>
+    <script src="../shared/book-identity.js"></script>
+    <script src="../shared/book-tags.js"></script>
     <script src="../shared/backup.js"></script>
     <script src="../shared/backup-crypto.js"></script>
+    <script src="../shared/backup-import.js"></script>
     <script src="../shared/tabs.js"></script>
     <script src="../shared/pagination.js"></script>
     <script src="../shared/search-matches.js"></script>
+    <script src="../shared/lru-cache.js"></script>
     <script src="../shared/search-pages.js"></script>
     <script src="../shared/search-scroll.js"></script>
     <script src="../shared/notes.js"></script>
@@ -344,11 +356,16 @@
     <script src="../shared/highlight-restore.js"></script>
     <script src="../shared/book-info.js"></script>
     <script src="../shared/epub-a11y.js"></script>
+    <script src="../shared/epub-highlights.js"></script>
     <script src="../shared/tts.js"></script>
     <script src="../shared/search-export.js"></script>
+    <script src="../shared/search-history.js"></script>
+    <script src="../shared/highlight-export.js"></script>
 
     <!-- OCR (Taranmış PDF) — motor yalnızca kullanıcı isterse başlar -->
     <script src="../shared/ocr-languages.js"></script>
+    <script src="../shared/reading-progress.js"></script>
+    <script src="../shared/reading-time.js"></script>
     <script src="../../libs/ocr/tesseract.min.js"></script>
     <script src="ocr/ocr-manager.js"></script>
     <script src="ocr/ocr-overlay.js"></script>

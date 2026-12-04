@@ -16,6 +16,18 @@ assert.strictEqual(rects.length, 1);
 assert.ok(Math.abs(rects[0].x - (50 + (6 / 16) * 109.36)) < 0.01);
 assert.ok(Math.abs(rects[0].width - (4 / 16) * 109.36) < 0.01);
 assert.ok(Math.abs(rects[0].height - 16) < 0.01);
+assert.strictEqual(rects[0].rotate, 0);
+
+// Döndürülmüş metin: transform açısı korunur.
+const rotatedModel = buildTextModel([{
+    str: 'dikey test',
+    transform: [0, 16, -16, 0, 50, 700],
+    width: 80,
+    height: 16,
+}]);
+const rotated = findRects('test', rotatedModel, new Set());
+assert.strictEqual(rotated[0].rotate, 90);
+assert.ok(Math.abs(rotated[0].y - (700 - 16 * 0.22)) < 0.01);
 
 // Boşluk farkı eşleşmeyi bozmaz.
 const spaced = findRects('Hello   test', model, new Set());

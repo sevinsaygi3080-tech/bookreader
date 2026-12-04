@@ -84,6 +84,7 @@ const electron = {
         handle: () => {},
     },
     net: { fetch: () => {} },
+    screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }) },
     session: {
         defaultSession: {
             setPermissionRequestHandler: (fn) => permissionHandlers.push(fn),
@@ -98,6 +99,7 @@ const ctx = {
     require: (name) => {
         if (name === 'electron') return electron;
         if (name === '../shared/text.js') return require('../src/shared/text.js');
+        if (name === '../shared/window-state.js') return require('../src/shared/window-state.js');
         if (name === './toml.js') return require('../src/main/toml.js');
         if (name === './recovery.js') return require('../src/main/recovery.js');
         if (name === './annotated-pdf.js') return require('../src/main/annotated-pdf.js');

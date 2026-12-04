@@ -26,7 +26,8 @@
         for (const rect of rects) {
             const gap = Math.max(2, rect.height * 0.5);
             const hit = merged.find(
-                (m) => Math.abs(m.y - rect.y) < 2 && rect.x <= m.x + m.width + gap && rect.x + rect.width >= m.x - gap
+                (m) => m.rotate === rect.rotate && Math.abs(m.y - rect.y) < 2 &&
+                    rect.x <= m.x + m.width + gap && rect.x + rect.width >= m.x - gap
             );
             if (hit) {
                 const right = Math.max(hit.x + hit.width, rect.x + rect.width);
@@ -82,7 +83,14 @@
                 const length = (item.str || '').length || 1;
                 const x = transform[4] + (start / length) * (item.width || 0);
                 const width = ((end - start) / length) * (item.width || 0);
-                return { x, y: transform[5] - fontHeight * 0.22, width, height: fontHeight };
+                const angle = Math.round(Math.atan2(transform[1], transform[0]) * 180 / Math.PI);
+                return {
+                    x,
+                    y: transform[5] - fontHeight * 0.22,
+                    width,
+                    height: fontHeight,
+                    rotate: ((angle % 360) + 360) % 360,
+                };
             });
             return mergeRects(rects);
         }

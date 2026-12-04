@@ -65,6 +65,12 @@ test('unescapeTomlString handles known escapes', () => {
     assert.equal(unescapeTomlString('a\\\\b'), 'a\\b');
 });
 
+test('parseBooksToml dosya hash alanını korur', () => {
+    const books = parseBooksToml('[[books]]\nid = "b1"\nfile_hash = "abc123"\n');
+    assert.equal(books[0].file_hash, 'abc123');
+    assert.equal(validateBooksToml('[[books]]\nfile_hash = "abc123"\n'), true);
+});
+
 test('validateBooksToml bozuk satırları ve alanları reddeder', () => {
     const valid = '# yorum\n[[books]]\nid = "b1"\ntitle = "Kitap"\ntotal_pages = 5\n';
     assert.equal(validateBooksToml(valid), true);

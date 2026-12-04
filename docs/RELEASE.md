@@ -21,6 +21,7 @@ Doğrulama:
 node test/smoke-appimage.js dist/ePubViewer-4.0.0.AppImage
 npm run benchmark
 npm run memory:profile
+npm run startup:profile
 npm run update:check
 ```
 

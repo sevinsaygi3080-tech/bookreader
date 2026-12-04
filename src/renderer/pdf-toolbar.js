@@ -15,6 +15,7 @@ class PDFToolbar {
   #searchResults = [];
   #currentResultIndex = -1;
   #searchAbort = null;
+  #wholeWord = false;
   #currentQuery = '';
   #pdfFileName = 'unknown';
   
@@ -74,6 +75,40 @@ class PDFToolbar {
   #render() {
     const template = `
       <div class="pdf-toolbar__row">
+        <!-- Sayfa gezinmesi ve sesli okuma (zoom'un soluna) -->
+        <div class="pdf-toolbar__nav-group" role="group" aria-label="Sayfa gezinmesi ve sesli okuma">
+          <button type="button" class="skip-link" id="skip-to-content">İçeriğe geç</button>
+          <button class="prev hidden pdf-toolbar__btn" id="reader-prev" aria-label="Önceki sayfa" title="Önceki sayfa">
+            <span class="material-icons-outlined">chevron_left</span>
+          </button>
+          <button class="next hidden pdf-toolbar__btn" id="reader-next" aria-label="Sonraki sayfa" title="Sonraki sayfa">
+            <span class="material-icons-outlined">chevron_right</span>
+          </button>
+          <span class="loc" id="reader-loc" aria-live="polite" aria-atomic="true"></span>
+          <input type="number" id="reader-page-input" class="reader-page-input" min="1" step="1"
+                 aria-label="Sayfa numarasına git" title="Sayfa numarasına git">
+          <div class="tts-controls" role="group" aria-label="Sesli okuma">
+            <button type="button" class="tts-btn" id="tts-play" aria-label="Sesli okumayı başlat veya duraklat" aria-pressed="false">
+              <i class="icon material-icons-outlined">play_arrow</i>
+            </button>
+            <button type="button" class="tts-btn" id="tts-stop" aria-label="Sesli okumayı durdur">
+              <i class="icon material-icons-outlined">stop</i>
+            </button>
+            <select id="tts-rate-select" class="pdf-toolbar__select" aria-label="Okuma hızı" title="Okuma hızı">
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+            </select>
+            <label class="tts-continuous-label" title="Sayfa bitince sonraki sayfaya geç">
+              <input type="checkbox" id="tts-continuous"> Sürekli
+            </label>
+            <span class="tts-status" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <span class="pdf-toolbar__divider"></span>
+
         <!-- Zoom Controls -->
         <button class="pdf-toolbar__btn" data-action="zoom-in" title="Yakınlaştır (+)">
           <span class="material-icons-outlined">zoom_in</span>
@@ -83,6 +118,9 @@ class PDFToolbar {
         </button>
         <button class="pdf-toolbar__btn" data-action="fit-width" title="Genişliğe Sığdır (W)">
           <span class="material-icons-outlined">fit_screen</span>
+        </button>
+        <button class="pdf-toolbar__btn" data-action="fit-page" title="Sayfaya Sığdır (F)">
+          <span class="material-icons-outlined">aspect_ratio</span>
         </button>
         <button class="pdf-toolbar__btn" data-action="reset-zoom" title="Sıfırla (0)">
           <span class="material-icons-outlined">refresh</span>
@@ -157,6 +195,23 @@ class PDFToolbar {
     this.#container.querySelector('#ocr-language-select')?.addEventListener('change', (e) => {
       window.dispatchEvent(new CustomEvent('ocr-language-change', { detail: { lang: e.target.value } }));
     });
+
+    // Sayfa numarası alanı: Enter/değişimde o sayfaya atla (sınırlar içinde kırpılır)
+    const pageInput = this.#container.querySelector('#reader-page-input');
+    const goToInputPage = () => {
+      const total = this.#pdfViewer?.getTotalPages?.() || 0;
+      const n = Math.round(Number(pageInput.value));
+      if (total > 0 && Number.isFinite(n)) {
+        this.#pdfViewer.goToPage(Math.max(1, Math.min(total, n)));
+      }
+    };
+    pageInput?.addEventListener('change', goToInputPage);
+    pageInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        goToInputPage();
+      }
+    });
   }
 
   /**
@@ -185,10 +240,8 @@ class PDFToolbar {
         if (key === 'p') {
           e.preventDefault();
           this.#handleAction('print');
-        } else if (key === 'h') {
-          e.preventDefault();
-          this.#handleAction('highlight');
         }
+        // Ctrl/Cmd + H artık global tam ekran kısayolu (script.js); burada işlem yapılmaz.
         return;
       }
       if (e.altKey) return;
@@ -201,6 +254,8 @@ class PDFToolbar {
         '0': () => this.#handleAction('reset-zoom'),
         'w': () => this.#handleAction('fit-width'),
         'W': () => this.#handleAction('fit-width'),
+        'f': () => this.#handleAction('fit-page'),
+        'F': () => this.#handleAction('fit-page'),
         'r': () => this.#handleAction('rotate-right'),
         'R': () => this.#handleAction(e.shiftKey ? 'rotate-left' : 'rotate-right')
       };
@@ -236,6 +291,10 @@ class PDFToolbar {
       },
       'fit-width': () => {
         this.#pdfViewer.fitToWidth();
+        this.#updateZoomDisplay();
+      },
+      'fit-page': () => {
+        this.#pdfViewer.fitToPage();
         this.#updateZoomDisplay();
       },
       'reset-zoom': () => {
@@ -290,6 +349,7 @@ class PDFToolbar {
     try {
       // Sayfa sayfa ilerleme + iptal desteği
       const pageResults = await this.#pdfViewer.searchText(query, {
+        wholeWord: this.#wholeWord,
         signal: controller.signal,
         onProgress: ({ done, total: pages }) => {
           const c = document.querySelector('.sidebar .search-counter');
@@ -356,6 +416,10 @@ class PDFToolbar {
 
   nextResult() { this.#navigateResult(1); }
   prevResult() { this.#navigateResult(-1); }
+
+  setWholeWord(value) {
+    this.#wholeWord = !!value;
+  }
   clearSearch() { this.#clearSearch(); }
   cancelSearch() { this.#searchAbort?.abort(); }
 

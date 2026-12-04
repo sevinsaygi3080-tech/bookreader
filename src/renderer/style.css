@@ -374,6 +374,17 @@
     display: block;
 }
 
+.app .sidebar .toc-filter {
+    width: calc(100% - 16px);
+    margin: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    border: 1px solid rgba(128, 128, 128, .4);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+}
+
 .app .sidebar .toc-list .item,
 .app .sidebar .toc-list .item:link,
 .app .sidebar .toc-list .item:visited {
@@ -682,6 +693,36 @@
     font-size: 13px;
 }
 
+/* EPUB modunda Notlar sekmesi: PDF'e özgü kontroller gizli, CFI vurgu listesi görünür */
+.sidebar-epub-mode .notes-editor,
+.sidebar-epub-mode .highlight-options,
+.sidebar-epub-mode .notes-filter,
+.sidebar-epub-mode .notes-actions {
+    display: none;
+}
+.app .sidebar .notes-list .epub-note-item {
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(128, 128, 128, .15);
+}
+.app .sidebar .notes-list .epub-note-item .text {
+    display: block;
+    font-size: 13px;
+}
+.app .sidebar .notes-list .epub-note-item .note {
+    display: block;
+    font-size: 12px;
+    opacity: .8;
+    font-style: italic;
+}
+.app .sidebar .notes-list .epub-note-delete {
+    margin-top: 4px;
+}
+.app .sidebar .notes-list .notes-empty {
+    padding: 12px;
+    opacity: .7;
+    font-size: 13px;
+}
+
 .app .sidebar .search-results .item,
 .app .sidebar .search-results .item:link,
 .app .sidebar .search-results .item:visited {
@@ -809,6 +850,24 @@
 
 .app .sidebar .settings .setting-content {
     display: block;
+}
+
+.app .sidebar .shortcut-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    line-height: 2;
+}
+
+.app .sidebar .shortcut-list kbd {
+    display: inline-block;
+    padding: 0 5px;
+    border: 1px solid rgba(128, 128, 128, .5);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 11px;
+    background: rgba(128, 128, 128, .08);
 }
 
 .app .sidebar .settings .chips {
@@ -1162,6 +1221,55 @@
     letter-spacing: 0.5px;
 }
 
+.book-edit {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(21, 101, 192, .9) !important;
+    color: #fff !important;
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity .2s;
+}
+
+.book-card:hover .book-edit {
+    opacity: 1;
+}
+
+/* Toplu silme için kart seçim kutusu */
+.book-select {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 20px;
+    height: 20px;
+    z-index: 3;
+    cursor: pointer;
+    accent-color: #3b82f6;
+}
+.library-add-btn.danger { color: #dc2626; }
+
+.book-edit-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(128, 128, 128, .25);
+}
+
+.book-edit-input {
+    flex: 1;
+    min-width: 160px;
+    padding: 6px 8px;
+    border: 1px solid rgba(128, 128, 128, .4);
+    border-radius: 4px;
+}
+
 .book-delete {
     position: absolute;
     top: 8px;
@@ -1217,6 +1325,16 @@
     font-size: 11px;
     color: #999;
     margin-top: 4px;
+}
+
+.book-tag {
+    display: inline-block;
+    margin: 4px 4px 0 0;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: rgba(21, 101, 192, .12);
+    color: #1565c0;
+    font-size: 11px;
 }
 
 .book-needs-file {
@@ -1449,6 +1567,43 @@ body.sidebar-pdf-mode .tab[data-tab="settings"] {
 /* F5: kart üzerinde okuma ilerlemesi */
 .book-progress { height: 3px; margin: 6px 0 4px; background: rgba(128, 128, 128, 0.25); border-radius: 2px; overflow: hidden; }
 .book-progress-bar { height: 100%; background: #3b82f6; }
+
+/* Okuyucuda üst ince ilerleme çubuğu */
+.sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+#reading-progress {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: rgba(128, 128, 128, 0.25);
+    z-index: 30;
+}
+#reading-progress-bar { height: 100%; width: 0; background: #3b82f6; transition: width 0.2s ease; }
+.book { position: relative; }
+
+/* Sürükle-bırak geri bildirimi */
+body.drop-active::after {
+    content: 'Kitabı buraya bırakın (.pdf / .epub)';
+    position: fixed;
+    inset: 12px;
+    border: 3px dashed #3b82f6;
+    border-radius: 10px;
+    background: rgba(59, 130, 246, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: #1d4ed8;
+    z-index: 1000;
+    pointer-events: none;
+}
 
 /* PDF gece modu: sayfa görüntüsünü ters çevir */
 .pdf-container.pdf-night-mode .pdf-page { filter: invert(1) hue-rotate(180deg); }

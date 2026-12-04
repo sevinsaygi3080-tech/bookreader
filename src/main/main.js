@@ -1,6 +1,7 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, clipboard, protocol, net, session } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, clipboard, protocol, net, session, screen: electronScreen } = require('electron');
 const { pathToFileURL } = require('url');
 const { trLower } = require('../shared/text.js');
+const WindowState = require('../shared/window-state.js');
 const { escapeTomlString, unescapeTomlString, parseBooksToml, validateBooksToml } = require('./toml.js');
 const { recoverLibraryToml } = require('./recovery.js');
 const path = require('path');
@@ -138,13 +139,50 @@ function openExternalSafe(url) {
     }
 }
 
+// Pencere boyutu/konumu kalıcılığı: user/user dizininde window-state.json olarak saklanır.
+function windowStateFile() {
+    return path.join(getUserDataDir(), 'window-state.json');
+}
+
+function readWindowState() {
+    try {
+        const raw = JSON.parse(fs.readFileSync(windowStateFile(), 'utf8'));
+        return WindowState.sanitize(raw, electronScreen.getPrimaryDisplay().workArea);
+    } catch (e) {
+        return WindowState.sanitize(null, electronScreen.getPrimaryDisplay().workArea);
+    }
+}
+
+function saveWindowState() {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    try {
+        fs.mkdirSync(getUserDataDir(), { recursive: true });
+        const state = { ...mainWindow.getBounds(), maximized: mainWindow.isMaximized() };
+        const tmp = `${windowStateFile()}.tmp-${process.pid}`;
+        fs.writeFileSync(tmp, JSON.stringify(state), 'utf8');
+        fs.renameSync(tmp, windowStateFile());
+    } catch (e) {
+        console.warn('[Main] Pencere durumu kaydedilemedi:', e.message);
+    }
+}
+
+let windowStateSaveTimer = null;
+function scheduleWindowStateSave() {
+    clearTimeout(windowStateSaveTimer);
+    windowStateSaveTimer = setTimeout(saveWindowState, 500);
+}
+
 function createWindow() {
+    // Kayıtlı pencere durumunu ekrana göre doğrula ve uygula
+    const savedState = readWindowState();
     // Create the browser window
     mainWindow = new BrowserWindow({
-        width: 1200,
-        height: 800,
-        minWidth: 800,
-        minHeight: 600,
+        width: savedState.width,
+        height: savedState.height,
+        x: savedState.x ?? undefined,
+        y: savedState.y ?? undefined,
+        minWidth: WindowState.MIN.width,
+        minHeight: WindowState.MIN.height,
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
@@ -170,15 +208,23 @@ function createWindow() {
     // Show window when ready to prevent visual flash
     mainWindow.once('ready-to-show', () => {
         mainWindow.show();
-        
+        if (savedState.maximized) mainWindow.maximize();
+
         // Focus window on show
         if (process.platform === 'darwin') {
             app.focus();
         }
     });
 
+    // Pencere durumu: taşıma/boyutlandırma bitince ve kapanırken kaydet
+    mainWindow.on('resize', scheduleWindowStateSave);
+    mainWindow.on('move', scheduleWindowStateSave);
+    mainWindow.on('maximize', saveWindowState);
+    mainWindow.on('unmaximize', saveWindowState);
+
     // Handle window closed
     mainWindow.on('closed', () => {
+        saveWindowState();
         mainWindow = null;
     });
 
@@ -416,6 +462,31 @@ ipcMain.handle('toggle-fullscreen', () => {
 });
 
 // Y3: PDF yazdırmayı ana süreçte yap (renderer'da window.open engelleniyor)
+// Görünümü PDF olarak kaydet (printToPDF). savePath verilirse doğrudan yazar (test),
+// verilmezse kullanıcıya kaydetme diyaloğu açar.
+ipcMain.handle('print-page-to-pdf', async (event, { savePath, defaultName } = {}) => {
+    try {
+        if (!mainWindow || mainWindow.isDestroyed()) {
+            return { success: false, error: 'Pencere mevcut değil' };
+        }
+        const data = await mainWindow.webContents.printToPDF({ printBackground: true, pageSize: 'A4' });
+        if (savePath) {
+            fs.writeFileSync(String(savePath), data);
+            return { success: true, bytes: data.length, filePath: savePath };
+        }
+        const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+            title: 'Görünümü PDF olarak kaydet',
+            defaultPath: defaultName || 'gorunum.pdf',
+            filters: [{ name: 'PDF', extensions: ['pdf'] }],
+        });
+        if (canceled || !filePath) return { success: false, canceled: true };
+        fs.writeFileSync(filePath, data);
+        return { success: true, bytes: data.length, filePath };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
 ipcMain.handle('print-pdf', async () => {
     try {
         if (!mainWindow || mainWindow.isDestroyed()) {
@@ -750,6 +821,27 @@ ipcMain.handle('export-search-results', async (event, { content, defaultName } =
     }
 });
 
+// Duman testi için: kaydedilmiş pencere durumunu döndürür.
+ipcMain.handle('get-window-state', () => readWindowState());
+
+// Vurguları metin dosyası (md/csv/json) olarak kaydet; uzantı varsayılan addan sezilir.
+ipcMain.handle('export-highlights', async (event, { content, defaultName } = {}) => {
+    try {
+        const ext = String(defaultName || '').toLowerCase().split('.').pop() || 'md';
+        const names = { md: 'Markdown', csv: 'CSV', json: 'JSON' };
+        const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+            title: 'Vurguları kaydet',
+            defaultPath: defaultName || 'vurgular.md',
+            filters: [{ name: names[ext] || 'Metin', extensions: [ext] }],
+        });
+        if (canceled || !filePath) return { success: false, canceled: true };
+        fs.writeFileSync(filePath, String(content || ''), 'utf8');
+        return { success: true, filePath };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
 // Vurguları PDF'e göm: kaynak PDF + sayfa koordinatları renderer'dan gelir,
 // çizim ve kaydetme ana süreçte yapılır (pdf-lib yalnızca burada yüklenir).
 ipcMain.handle('export-annotated-pdf', async (event, { data, fileName, annotations, summary } = {}) => {
@@ -852,7 +944,9 @@ ipcMain.handle('save-book-metadata', async (event, bookData) => {
             tomlContent += `last_page = ${book.last_page || 1}\n`;
             tomlContent += `last_cfi = "${escapeTomlString(book.last_cfi || '')}"\n`;
             tomlContent += `added_at = "${book.added_at || new Date().toISOString()}"\n`;
-            tomlContent += `last_read_at = "${book.last_read_at || ''}"\n\n`;
+            tomlContent += `last_read_at = "${book.last_read_at || ''}"\n`;
+            if (book.file_hash) tomlContent += `file_hash = "${escapeTomlString(book.file_hash)}"\n`;
+            tomlContent += '\n';
         });
         
         atomicWriteToml(metadataFile, tomlContent);
@@ -912,7 +1006,9 @@ ipcMain.handle('delete-book-metadata', async (event, bookId) => {
             out += `last_page = ${book.last_page || 1}\n`;
             out += `last_cfi = "${escapeTomlString(book.last_cfi || '')}"\n`;
             out += `added_at = "${book.added_at || new Date().toISOString()}"\n`;
-            out += `last_read_at = "${book.last_read_at || ''}"\n\n`;
+            out += `last_read_at = "${book.last_read_at || ''}"\n`;
+            if (book.file_hash) out += `file_hash = "${escapeTomlString(book.file_hash)}"\n`;
+            out += '\n';
         });
         atomicWriteToml(metadataFile, out);
         return { success: true };

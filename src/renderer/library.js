@@ -16,6 +16,7 @@ class BookLibrary {
     #db = null;
     #containerEl = null;
     #onBookOpen = null;
+    #editingBookId = null;
 
     constructor(containerSelector, onBookOpen) {
         this.#containerEl = document.querySelector(containerSelector);
@@ -88,6 +89,11 @@ class BookLibrary {
                         <option value="recent">Son okunan</option>
                         <option value="title">Başlık (A-Z)</option>
                     </select>
+                    <select id="library-format-filter" class="library-sort" title="Biçime göre filtrele" aria-label="Biçime göre filtrele">
+                        <option value="all">Tümü</option>
+                        <option value="pdf">PDF</option>
+                        <option value="epub">EPUB</option>
+                    </select>
                     <button class="library-add-btn" id="library-add-btn">
                         <i class="material-icons-outlined">add</i>
                         <span>Kitap Ekle</span>
@@ -99,9 +105,19 @@ class BookLibrary {
                     </label>
                     <input type="password" id="backup-password" class="backup-password" placeholder="Parola" aria-label="Yedek parolası" autocomplete="off" hidden>
                     <button class="library-add-btn" id="backup-import-btn">Yedeği Yükle</button>
+                    <button class="library-add-btn danger" id="library-delete-selected" hidden>
+                        Seçilenleri Sil (<span id="library-selected-count">0</span>)
+                    </button>
                     <input type="file" id="backup-file-input" accept="application/json,.json" hidden>
                     <span id="backup-status" class="library-backup-status"></span>
                 </div>
+            </div>
+            <div class="book-edit-panel" id="book-edit-panel" hidden>
+                <input type="text" id="book-edit-title" class="book-edit-input" placeholder="Kitap başlığı" aria-label="Kitap başlığı" autocomplete="off">
+                <input type="text" id="book-edit-author" class="book-edit-input" placeholder="Yazar" aria-label="Yazar" autocomplete="off">
+                <input type="text" id="book-edit-tags" class="book-edit-input" placeholder="Etiketler (virgülle)" aria-label="Etiketler" autocomplete="off">
+                <button type="button" class="library-add-btn" id="book-edit-save">Kaydet</button>
+                <button type="button" class="library-add-btn" id="book-edit-cancel">Vazgeç</button>
             </div>
             <div class="library-grid" id="library-grid"></div>
             <div class="library-empty" id="library-empty">
@@ -116,6 +132,27 @@ class BookLibrary {
         // Kütüphane arama ve sıralama
         this.#containerEl.querySelector('#library-search')?.addEventListener('input', () => this.renderLibrary());
         this.#containerEl.querySelector('#library-sort')?.addEventListener('change', () => this.renderLibrary());
+        this.#containerEl.querySelector('#library-format-filter')?.addEventListener('change', () => this.renderLibrary());
+
+        // Toplu silme düğmesi (başlık statik; kartlardaki kutular renderLibrary'de bağlanır)
+        this.#containerEl.querySelector('#library-delete-selected')?.addEventListener('click', async () => {
+            const ids = [...this.#containerEl.querySelectorAll('.book-select:checked')]
+                .map(box => this.#normalizeId(box.dataset.id));
+            if (!ids.length) return;
+            if (!confirm(`${ids.length} kitap silinsin mi? Bu işlem geri alınamaz.`)) return;
+            for (const id of ids) {
+                try { await this.deleteBook(id); } catch (err) { console.error('[Library] Toplu silme hatası:', err); }
+            }
+            await this.renderLibrary();
+        });
+
+        // Başlık/yazar düzenleme paneli
+        document.getElementById('book-edit-save')?.addEventListener('click', () => this.#saveBookEdit());
+        document.getElementById('book-edit-cancel')?.addEventListener('click', () => {
+            const panel = document.getElementById('book-edit-panel');
+            if (panel) panel.hidden = true;
+            this.#editingBookId = null;
+        });
 
         // F6: sürükle-bırak ile kitap ekleme (EPUB ve PDF)
         const root = this.#containerEl;
@@ -261,7 +298,8 @@ class BookLibrary {
                     last_page: book.lastPosition?.page || 1,
                     last_cfi: book.lastPosition?.cfi || '',
                     added_at: new Date(book.addedAt).toISOString(),
-                    last_read_at: book.lastReadAt ? new Date(book.lastReadAt).toISOString() : ''
+                    last_read_at: book.lastReadAt ? new Date(book.lastReadAt).toISOString() : '',
+                    file_hash: book.fileHash || ''
                 };
                 
                 const result = await window.electronAPI.saveBookMetadata(tomlData);
@@ -546,6 +584,56 @@ class BookLibrary {
         return { ...meta, data: file?.data };
     }
 
+    #openBookEdit(book) {
+        if (!book) return;
+        this.#editingBookId = book.id;
+        const titleInput = document.getElementById('book-edit-title');
+        const authorInput = document.getElementById('book-edit-author');
+        if (titleInput) titleInput.value = book.title || '';
+        if (authorInput) authorInput.value = book.author || '';
+        const tagsInput = document.getElementById('book-edit-tags');
+        if (tagsInput) tagsInput.value = (book.tags || []).join(', ');
+        const panel = document.getElementById('book-edit-panel');
+        if (panel) panel.hidden = false;
+        titleInput?.focus();
+    }
+
+    async #saveBookEdit() {
+        const id = this.#editingBookId;
+        if (!id) return;
+        const title = document.getElementById('book-edit-title')?.value || '';
+        const author = document.getElementById('book-edit-author')?.value || '';
+        const tags = SharedBookTags.parseTags(document.getElementById('book-edit-tags')?.value || '');
+        try {
+            await this.updateBookMetadata(id, { title, author, tags });
+            const panel = document.getElementById('book-edit-panel');
+            if (panel) panel.hidden = true;
+            this.#editingBookId = null;
+            await this.renderLibrary();
+        } catch (err) {
+            alert(`Kitap bilgileri kaydedilemedi: ${err?.message || err}`);
+        }
+    }
+
+    // Başlık/yazar güncellemesi: IndexedDB ve TOML aynı anda güncellenir.
+    async updateBookMetadata(id, { title, author, tags } = {}) {
+        const meta = await this.#getBookMeta(id);
+        if (!meta) throw new Error('Kitap bulunamadı');
+        const nextTitle = String(title ?? '').trim();
+        if (nextTitle) meta.title = nextTitle;
+        meta.author = String(author ?? '').trim();
+        if (tags !== undefined) meta.tags = SharedBookTags.parseTags(tags);
+        await new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([STORE_NAME], 'readwrite');
+            transaction.objectStore(STORE_NAME).put(meta);
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+        });
+        await this.#saveMetadataToToml(meta);
+        return meta;
+    }
+
     async updateBookPosition(id, position) {
         const meta = await this.#getBookMeta(id);
         if (!meta) return;
@@ -761,19 +849,25 @@ class BookLibrary {
                   recentBooks.map(b => `<button class="recent-btn" data-id="${b.id}">${libEscapeHtml(b.title)}</button>`).join('')
                 : '';
             recentStrip.querySelectorAll('.recent-btn').forEach(btn => {
-                btn.addEventListener('click', () => this.#openBook(parseInt(btn.dataset.id)));
+                btn.addEventListener('click', () => this.#openBook(this.#normalizeId(btn.dataset.id)));
             });
         } catch (e) {
             recentStrip.innerHTML = '';
         }
 
-        // Arama filtresi
+        // Arama filtresi: '#etiket' ile etiket, diğerinde başlık/yazar
         const query = (this.#containerEl.querySelector('#library-search')?.value || '').trim().toLocaleLowerCase('tr-TR');
-        if (query) {
+        if (query.startsWith('#')) {
+            books = SharedBookTags.filterByTag(books, query.slice(1));
+        } else if (query) {
             books = books.filter(b =>
                 String(b.title || '').toLocaleLowerCase('tr-TR').includes(query) ||
                 String(b.author || '').toLocaleLowerCase('tr-TR').includes(query));
         }
+
+        // Biçim filtresi: PDF / EPUB
+        const formatFilter = this.#containerEl.querySelector('#library-format-filter')?.value || 'all';
+        if (formatFilter !== 'all') books = books.filter(b => b.format === formatFilter);
 
         // Sıralama
         const sort = this.#containerEl.querySelector('#library-sort')?.value || 'added';
@@ -803,8 +897,24 @@ class BookLibrary {
         // Add click handlers
         grid.querySelectorAll('.book-card').forEach(card => {
             card.addEventListener('click', () => {
-                const id = parseInt(card.dataset.id);
+                const id = this.#normalizeId(card.dataset.id);
                 this.#openBook(id);
+            });
+        });
+
+        // Toplu silme seçim kutuları (karta tıklamayı engellemez, sayacı günceller)
+        grid.querySelectorAll('.book-select').forEach(box => {
+            box.addEventListener('click', (e) => e.stopPropagation());
+            box.addEventListener('change', () => this.#updateSelectedCount());
+        });
+        this.#updateSelectedCount();
+
+        // Add edit handlers
+        grid.querySelectorAll('.book-edit').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const book = await this.getBook(this.#normalizeId(btn.dataset.id));
+                this.#openBookEdit(book);
             });
         });
 
@@ -812,7 +922,7 @@ class BookLibrary {
         grid.querySelectorAll('.book-delete').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.stopPropagation();
-                const id = parseInt(btn.dataset.id);
+                const id = this.#normalizeId(btn.dataset.id);
                 if (confirm('Bu kitabı silmek istediğinize emin misiniz?')) {
                     try {
                         const result = await this.deleteBook(id);
@@ -826,6 +936,15 @@ class BookLibrary {
                 }
             });
         });
+    }
+
+    // Seçili kart sayısını güncelle ve toplu silme düğmesini göster/gizle
+    #updateSelectedCount() {
+        const count = this.#containerEl.querySelectorAll('.book-select:checked').length;
+        const btn = this.#containerEl.querySelector('#library-delete-selected');
+        const label = this.#containerEl.querySelector('#library-selected-count');
+        if (label) label.textContent = String(count);
+        if (btn) btn.hidden = count === 0;
     }
 
     // Blob'u data URL'a çevir (app:// şemasında blob: çözümlenemiyor)
@@ -850,11 +969,9 @@ class BookLibrary {
             ? new Date(book.lastReadAt).toLocaleDateString('tr-TR')
             : 'Hiç okunmadı';
 
-        // F5: PDF okuma ilerlemesi
-        const progressPct = book.totalPages > 0 && book.lastPosition?.page
-            ? Math.min(100, Math.round((book.lastPosition.page / book.totalPages) * 100))
-            : 0;
-        const progressHtml = book.format === 'pdf'
+        // F5: okuma ilerlemesi (PDF sayfa / EPUB CFI yüzdesi)
+        const progressPct = SharedReadingProgress.percentFromPosition(book.lastPosition, book.totalPages);
+        const progressHtml = progressPct > 0
             ? `<div class="book-progress" title="%${progressPct}"><div class="book-progress-bar" style="width:${progressPct}%"></div></div>`
             : '';
 
@@ -866,6 +983,10 @@ class BookLibrary {
                         : `<div class="book-cover-placeholder"><i class="material-icons-outlined">${formatIcon}</i></div>`
                     }
                     <div class="book-format-badge">${book.format.toUpperCase()}</div>
+                    <input type="checkbox" class="book-select" data-id="${book.id}" title="Toplu silme için seç" aria-label="Kitabı seç">
+                    <button class="book-edit" data-id="${book.id}" title="Düzenle">
+                        <i class="material-icons-outlined">edit</i>
+                    </button>
                     <button class="book-delete" data-id="${book.id}" title="Sil">
                         <i class="material-icons-outlined">delete</i>
                     </button>
@@ -873,6 +994,7 @@ class BookLibrary {
                 <div class="book-info">
                     <div class="book-title" title="${libEscapeHtml(book.title)}">${libEscapeHtml(book.title)}</div>
                     <div class="book-author" title="${libEscapeHtml(book.author)}">${libEscapeHtml(book.author)}</div>
+                    ${(book.tags || []).map(tag => `<span class="book-tag">${libEscapeHtml(tag)}</span>`).join('')}
                     ${progressHtml}
                     ${book.needsFile ? '<div class="book-needs-file" title="Kitap dosyası yedeğe dahil değil">Dosya eksik</div>' : ''}
                     <div class="book-meta">${lastRead}</div>

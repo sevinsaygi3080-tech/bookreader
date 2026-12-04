@@ -1,6 +1,6 @@
 // Vurguları PDF'e gömme: kaynak PDF'i pdf-lib ile açar, sayfa koordinatlarındaki
 // dikdörtgenleri seçilen renkte çizer ve sonuna vurgu özeti ekler.
-const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
+const { PDFDocument, StandardFonts, rgb, degrees } = require('pdf-lib');
 const { findById } = require('../shared/highlight-colors.js');
 
 // Helvetica (WinAnsi) Türkçe karakterleri desteklemediği için özet metni sadeleştirilir.
@@ -103,6 +103,7 @@ function clampRect(rect, pageWidth, pageHeight) {
         y: bottom,
         width: Math.max(1, Math.min(width, pageWidth - left)),
         height: Math.max(1, Math.min(height, pageHeight - bottom)),
+        rotate: Number(rect?.rotate) || 0,
     };
 }
 
@@ -124,12 +125,14 @@ async function createAnnotatedPdf(sourceBytes, options = {}) {
             const rect = clampRect(rawRect, pageWidth, pageHeight);
             if (!rect) continue;
             const palette = findById(rawRect?.color) || findById('yellow');
-            page.drawRectangle({
+            const drawOptions = {
                 ...rect,
                 color: rgb(...palette.rgb),
                 opacity: 0.35,
                 borderWidth: 0,
-            });
+            };
+            drawOptions.rotate = degrees(Number(rect.rotate) || 0);
+            page.drawRectangle(drawOptions);
         }
     }
 

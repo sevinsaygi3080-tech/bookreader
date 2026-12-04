@@ -19,13 +19,14 @@
         return true;
     }
 
-    function createBackup({ books = [], highlights = {}, ocrTexts = {}, files = {}, fileHashes = {} } = {}) {
+    function createBackup({ books = [], highlights = {}, epubHighlights = {}, ocrTexts = {}, files = {}, fileHashes = {} } = {}) {
         const backup = {
             format: FORMAT,
             version: VERSION,
             exportedAt: new Date().toISOString(),
             books: Array.isArray(books) ? books : [],
             highlights: highlights && typeof highlights === 'object' ? highlights : {},
+            epubHighlights: epubHighlights && typeof epubHighlights === 'object' ? epubHighlights : {},
             ocrTexts: ocrTexts && typeof ocrTexts === 'object' ? ocrTexts : {},
         };
         // Tam yedek: kitap dosyaları ve SHA-256 özetleri opsiyonel alanlar olarak eklenir.
@@ -61,6 +62,7 @@
             lastPosition,
             addedAt: parseDate(book.added_at) ?? Date.now(),
             lastReadAt: parseDate(book.last_read_at),
+            fileHash: String(book.file_hash || ''),
             needsFile: true,
         };
     }
@@ -76,6 +78,7 @@
             last_cfi: String(book?.last_cfi ?? ''),
             added_at: String(book?.added_at ?? ''),
             last_read_at: String(book?.last_read_at ?? ''),
+            file_hash: String(book?.file_hash ?? ''),
         };
     }
 
@@ -101,6 +104,7 @@
         return {
             books: data.books.filter(b => b && b.id !== undefined),
             highlights: (data.highlights && typeof data.highlights === 'object') ? data.highlights : {},
+            epubHighlights: (data.epubHighlights && typeof data.epubHighlights === 'object') ? data.epubHighlights : {},
             ocrTexts: (data.ocrTexts && typeof data.ocrTexts === 'object') ? data.ocrTexts : {},
             files: (data.files && typeof data.files === 'object') ? data.files : {},
             fileHashes: (data.fileHashes && typeof data.fileHashes === 'object') ? data.fileHashes : {},

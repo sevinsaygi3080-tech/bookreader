@@ -15,7 +15,7 @@ function escapeTomlString(str) {
 // Bozuk library.toml'ı tespit etmek için sıkı doğrulama.
 // parseBooksToml bilinmeyen satırları atlar; kurtarma ve yazma işlemleri bu fonksiyonu kullanır.
 const BOOK_FIELDS = new Set([
-    'id', 'title', 'author', 'format', 'total_pages', 'last_page', 'last_cfi', 'added_at', 'last_read_at',
+    'id', 'title', 'author', 'format', 'total_pages', 'last_page', 'last_cfi', 'added_at', 'last_read_at', 'file_hash',
 ]);
 
 function validateBooksToml(content) {
@@ -79,7 +79,8 @@ function parseBooksToml(content) {
         last_page: Number(b.last_page) || 1,
         last_cfi: b.last_cfi ?? '',
         added_at: b.added_at ?? '',
-        last_read_at: b.last_read_at ?? ''
+        last_read_at: b.last_read_at ?? '',
+        file_hash: b.file_hash ?? ''
     }));
 }
 

@@ -54,7 +54,52 @@
 .pdf-toolbar__row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
+}
+
+/* Sayfa gezinmesi ve sesli okuma grubu (zoom kontrollerinin solunda) */
+.pdf-toolbar__nav-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pdf-toolbar__nav-group .loc {
+  min-width: 64px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--pdf-toolbar-counter-text);
+  white-space: nowrap;
+}
+
+/* Sayfa numarası atlama alanı */
+.reader-page-input {
+  width: 52px;
+  padding: 2px 4px;
+  font-size: 12px;
+  text-align: center;
+  border: 1px solid rgba(128, 128, 128, .4);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+}
+
+.pdf-toolbar__nav-group .tts-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pdf-toolbar__nav-group .tts-status {
+  min-width: 0;
+  font-size: 11px;
+  color: var(--pdf-toolbar-counter-text);
+}
+
+/* EPUB'da da aynı araç çubuğu kullanılır, ama yalnızca gezinme grubu görünür */
+.app.mode-epub .pdf-toolbar__row > :not(.pdf-toolbar__nav-group) {
+  display: none;
 }
 
 /* Toolbar Buttons */

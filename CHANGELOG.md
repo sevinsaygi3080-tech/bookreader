@@ -144,6 +144,81 @@ tanımlıysa `check-for-updates` yeni sürümü döndürüyor. Yayın/imzalama r
 `UPDATE_FEED_URL` feed yapısı ve `npm run update:check` ile doğrulama. Tam yedekte toplam dosya
 boyutu 100 MB ile sınırlandı; büyük dosya performans testi (20/40 MB base64 round-trip) eklendi.
 EPUB font/tema ayarlarının kitap CSS'ini ezmemesi düzeltildi: tema artık `body, body *` ile
-uygulanıyor; duman testi Lato ve 11pt'nin paragrafa geçtiğini doğruluyor. `npm test` 166 testi çalıştırıyor (gerçek
+uygulanıyor; duman testi Lato ve 11pt'nin paragrafa geçtiğini doğruluyor. PDF gezinme (önceki/sonraki + sayfa numarası) ve sesli okuma kontrolleri artık araç çubuğunda
+zoom’un solunda; zoom yüzdesi sağda kalıyor. EPUB için alt gezinme çubuğu korunuyor.
+Gezinme/taşıma sonrası çift kimlik ve erken bağlama sorunları giderildi: eski alt çubuk
+kaldırıldı, EPUB'da araç çubuğunun yalnızca gezinme grubu gösteriliyor ve dinleyiciler
+`PDFToolbar` oluşturulduktan sonra bağlanıyor. Yedek geri yükleme sadeleştirildi: dosya anlık görüntüsü yalnızca tam yedekte alınıyor ve
+base64 kopyası yerine ham buffer saklanıyor; yinelenen boyut testi kaldırıldı.
+PDF arama metin önbelleği artık LRU ile sınırlı (`shared/lru-cache`): en fazla 50 sayfa veya
+2 milyon karakter; büyük kitaplarda bellek büyümesi sınırlanıyor. Vendored varlık bütünlüğü eklendi: `npm run verify:assets` pdf.js ve OCR dosyalarını
+`assets/integrity.sha256` ile doğruluyor; CI'da bundle guard'ına bağlandı. Sesli okumaya hız seçici eklendi (0.75x–1.5x); seçim `localStorage`'a kaydediliyor ve utterance
+`rate` olarak uygulanıyor. Gerçek `speechSynthesis` doğrulaması eklendi (`npm run tts:check`): ses yoksa genel hata yerine
+“Sistemde konuşma sesi yok” mesajı gösteriliyor. TTS, sesler asenkron yüklenirken `voiceschanged` ile okumayı yeniden deniyor; ses gelmezse
+1.5 sn sonra açık mesaj gösteriyor. Duman testi gecikmeli ses senaryosunu doğruluyor.
+TTS'e isteğe bağlı **Sürekli** mod eklendi: sayfa metni bitince sonraki sayfaya geçip okumaya
+devam ediyor; duman testi ikinci sayfaya geçişi doğruluyor. Aynı dosyanın iki kez eklenmesi önlendi: SHA-256 ile yinelenen kitap algılanıyor ve mevcut kayıt
+açılıyor; meta/veri ayrımı nedeniyle tam kayıt (`getBook`) kullanılıyor. Kitaplıkta başlık/yazar
+düzenleme eklendi; `file-<zaman>` metin kimlikli kitapların kart tıklaması `parseInt` ile NaN
+ürettiği için açılamaması `#normalizeId` ile düzeltildi. TTS okunan ilk ibareyi sayfa üzerinde vurguluyor; metin katmanındaki bitişik satır sorunları
+için `SharedTts.firstPhrase` kullanılıyor. PDF aramasına **Tam kelime** seçeneği eklendi; `wholeWord` sidebar'dan etkinleştirilebiliyor
+ve duman testi `tes`/`test` davranışını doğruluyor. Kitaplığa etiketler eklendi: düzenleme panelinde virgülle etiket girişi, kartlarda etiket
+rozetleri ve `#etiket` ile filtreleme. Döndürülmüş PDF metinlerinde vurgular artık doğru açıyla gömülüyor (`rotate` matrisi korunuyor);
+birim testleri 90° dönüş ve pdf-lib çıktısını doğruluyor. Yedek içe aktarma `shared/backup-import` modülüne taşındı; hata enjeksiyonu testleri TOML ve
+dosya yazımı başarısızlıklarında rollback'i doğruluyor. Dosya SHA-256 hash'i TOML ve yedek alanları olarak da korunuyor; dosyasız geri yüklenen kayıtlarda
+yinelenen kitap algısı veri üzerinden hesaplamaya gerek kalmadan çalışıyor.
+Soğuk başlangıç profili eklendi: `npm run startup:profile` izole ortamda AppImage'i başlatıp hazır olma
+ve ilk PDF render süresini `dist/startup.json` olarak raporluyor (sistem yükü raporda; 30 sn üzeri uyarı); CI'a eklendi.
+Okuyucuda okuma ilerlemesi göstergesi eklendi: üst ince çubuk + `role="progressbar"` (PDF sayfa/toplam sayfa,
+EPUB `location.start.percentage` üzerinden); kitaplık kartlarında EPUB ilerlemesi de görünüyor
+(`shared/reading-progress.js`, duman testinde %50 → %100 doğrulandı).
+Vurgular artık **MD / CSV / JSON dosyası** olarak da dışa aktarılabiliyor (Notlar sekmesindeki düğmeler,
+`shared/highlight-export.js` saf modülü, ana süreçte kaydetme diyaloğu); MD panoya kopyalama aynı
+modülü kullanıyor.
+Pencere boyutu/konumu artık kalıcı: `user/window-state.json` dosyasına atomik yazılıyor, açılışta
+ekran çalışma alanına göre doğrulanıp (`shared/window-state.js`) uygulanıyor; büyütülmüş durum da
+korunuyor.
+Pencereye **sürükle-bırak** desteği eklendi (kılavuzda belgelenmişti ama kod yoktu): `.pdf`/`.epub`
+dosyaları bırakılınca mavi çerçeve geri bildirimiyle kitaplığa eklenip açılıyor; yinelenen dosya
+algısı yine devrede; kitaplık görünümündeki mevcut drop dinleyicisi korunarak pencere düzeyi
+dinleyici yinelenen kaydı atlıyor. Kılavuzdaki `Ctrl/Cmd + H = tam ekran` kısayolu gerçekten
+eklendi (global dinleyici; PDF araç çubuğundaki H/vurgu çakışması kaldırıldı).
+PDF yakınlaştırma düzeyi artık **kitap bazında** saklanıyor (`pdf-zoom-<id>`); kitap yeniden
+açıldığında aynı ölçek geri yükleniyor (0.5x–3x aralığına kırpılır).
+`Ctrl/Cmd + F` kısayolu eklendi: Arama sekmesini açıp arama kutusuna odaklanıyor (PDF ve EPUB).
+Ayarlar sekmesine **Görünümü PDF olarak kaydet** düğmesi eklendi (`webContents.printToPDF`,
+kaydetme diyaloğu ana süreçte; duman testinde diyalogsuz `savePath` ile doğrulandı).
+EPUB'da da **kullanıcı vurgusu** desteği: seçim `Contents.cfiFromRange` ile CFI'ye çevrilip
+`epub-highlights-<kitap>` altında saklanıyor, bölüm yeniden gösterildiğinde (`relocated`)
+`span.user-highlight` olarak uygulanıyor (`shared/epub-highlights.js`).
+PDF **Bilgi** sekmesine tahmini okuma süresi eklendi: tüm sayfaların kelime sayısı arka planda
+hesaplanıp `pdf-words-<id>` önbelleğine yazılıyor, süre 200 kelime/dk ile `shared/reading-time.js`
+üzerinden biçimleniyor.
+EPUB vurguları artık kitaplık kimliği (`epub-highlights-<id>`) ile saklanıyor ve **yedeklere
+dahil edilip geri yükleniyor** (`epubHighlights` alanı, rollback ile birlikte); vurguya tıklamak
+onayla siliyor, metni koruyor.
+PDF'te **sayfaya sığdır** kipi eklendi (`F` kısayolu / araç çubuğu düğmesi): zoom, kapsayıcının
+hem genişliğine hem yüksekliğine sığacak şekilde 0.5x–3x aralığına kırpılıyor.
+Kitaplıkta **toplu silme**: kartlardaki onay kutularıyla seçilen kitaplar üst bardaki
+"Seçilenleri Sil (n)" düğmesiyle tek onayda siliniyor; sayaç anlık güncelleniyor.
+EPUB kitaplarında **Notlar sekmesi** artık CFI vurgularını listeliyor (silme düğmesiyle);
+PDF'e özgü not/vurgu kontrolleri EPUB modunda gizleniyor.
+PDF araç çubuğuna **sayfa numarası atlama alanı** eklendi: numara + Enter ile o sayfaya gidilir,
+değer sayfa değiştikçe otomatik güncellenir. `Ctrl/Cmd + O` kısayolu Kitap Ekle diyaloğunu açıyor.
+Arama kutusuna **geçmiş sorgular** eklendi: kitap başına son 10 sorgu `datalist` olarak sunuluyor
+(`shared/search-history.js`, en yeni başta, yinelenmeden). Pencere başlığı (`document.title`) artık
+açık kitabın adını gösteriyor; kitaplığa dönünce varsayılan başlık geri geliyor.
+Kitaplık üst barına **biçim filtresi** (Tümü/PDF/EPUB) eklendi; arama ve sıralamayla birlikte
+çalışıyor. İçindekiler (TOC) sekmesine başlık filtresi eklendi: girilen metne uymayan girdiler
+anlık gizlenir (Türkçe karakter duyarsız), liste yeniden çizilse bile filtre korunur.
+**EPUB Bilgi sekmesi** artık epub.js metadata'sını (başlık, yazar, yayıncı, dil, konu) ve
+tüm bölümlerden hesaplanan **tahmini okuma süresini** gösteriyor (`SharedBookInfo.epubRows`,
+kelime sayısı `epub-words-<id>` önbelleğinde). `X` kısayolu artık gerçekten çalışıyor: PDF ve
+EPUB'ta arama vurgularını temizliyor (önceden yalnızca kılavuzda yazıyordu). Bilgi sekmesine
+hem PDF hem EPUB'ta görünen **kısayollar listesi** eklendi. EPUB kitaplarında Notlar sekmesindeki
+vurgulara **Not ekle / Notu düzenle** düğmesiyle not yazılabiliyor (`SharedEpubHighlights.setNote`,
+not dışa aktarımlarda da yer alıyor). İçindekiler filtresi artık **PDF outline** girdelerini de
+daraltıyor (doğrulandı: outline'lı PDF fixture'ı ile duman testi).
+`npm test` 232 testi çalıştırıyor (gerçek
 Tesseract ile uçtan uca tanıma ve düzeltme dahil).
 - AppImage derlemesi `dist-v4` altına alınıyor; lisans bildirimleri (NOTICE, LICENSE) pakete dahil.
