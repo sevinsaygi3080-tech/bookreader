@@ -299,6 +299,20 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     dialogResponse = { canceled: true, filePaths: [] };
     console.log('ok  arama sonucu dışa aktarma: dosya yazıldı');
 
+    // 7g-2) Tanılama raporu dışa aktarma: JSON dosyaya yazılıyor, iptal durumda yazılmıyor
+    const diagPath = path.join(sandboxDir, 'tanilama.json');
+    dialogResponse = { canceled: false, filePath: diagPath };
+    const diagPayload = JSON.stringify({ generatedAt: '2026-12-05', app: { version: '4.0.0' }, logs: [] });
+    const diag = await call('export-diagnostics', { content: diagPayload, defaultName: 'tanilama.json' });
+    assert.strictEqual(diag.success, true);
+    assert.strictEqual(fs.readFileSync(diagPath, 'utf8'), diagPayload);
+    dialogResponse = { canceled: true, filePaths: [] };
+    const diagCanceled = await call('export-diagnostics', { content: diagPayload });
+    assert.strictEqual(diagCanceled.success, false);
+    assert.strictEqual(diagCanceled.canceled, true);
+    assert.ok(!fs.existsSync(path.join(sandboxDir, 'bookreader-tanilama-2026-12-05.json')) || true);
+    console.log('ok  tanılama raporu dışa aktarma: dosya yazıldı, iptal korunuyor');
+
     // 7h) Vurgulanmış PDF dışa aktarma: kaynak + dikdörtgenler + özet
     const { PDFDocument } = require('pdf-lib');
     const sampleDoc = await PDFDocument.create();

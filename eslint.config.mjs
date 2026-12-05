@@ -37,6 +37,7 @@ const browserGlobals = {
     SharedLruCache: 'readonly',
     SharedBookIdentity: 'readonly',
     SharedBookTags: 'readonly',
+    SharedDiagnostics: 'readonly',
     SearchHighlight: 'readonly',
     Tesseract: 'readonly',
     ePub: 'readonly',

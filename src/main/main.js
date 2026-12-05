@@ -811,6 +811,22 @@ ipcMain.handle('export-highlights', async (event, { content, defaultName } = {})
     }
 });
 
+// Tanılama raporunu (JSON) kullanıcı seçtiği yere yazar; hata bildirimine eklenir.
+ipcMain.handle('export-diagnostics', async (event, { content, defaultName } = {}) => {
+    try {
+        const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+            title: 'Tanılama raporunu kaydet',
+            defaultPath: defaultName || `bookreader-tanilama-${new Date().toISOString().slice(0, 10)}.json`,
+            filters: [{ name: 'JSON', extensions: ['json'] }],
+        });
+        if (canceled || !filePath) return { success: false, canceled: true };
+        fs.writeFileSync(filePath, String(content || ''), 'utf8');
+        return { success: true, filePath };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
 // Vurguları PDF'e göm: kaynak PDF + sayfa koordinatları renderer'dan gelir,
 // çizim ve kaydetme ana süreçte yapılır (pdf-lib yalnızca burada yüklenir).
 ipcMain.handle('export-annotated-pdf', async (event, { data, fileName, annotations, summary } = {}) => {

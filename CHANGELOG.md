@@ -28,6 +28,10 @@
   ve iç metin span'ları font/transform kuralına giriyor. Vurgu (`user-highlight`/`search-highlight`)
   kuralları statik kalmaya devam ediyor. Gerçek `libs/pdf.mjs` TextLayer çıktısı + uygulama CSS'i
   ile jsdom regresyon testi eklendi; AppImage duman testine paketli uygulama kontrolü katıldı.
+- **Tanılama raporu dışa aktarma**: kitaplık ekranındaki "Tanılama Raporu" düğmesi hata
+  bildirimine eklemek için JSON yazdırır (uygulama/PDF.js/epub.js sürümleri, platform,
+  kitaplık özeti, son loglar). Konsol hataları + yakalanamayan olaylar halka arabellekte
+  tutuluyor (`SharedDiagnostics`); raporda mutlak yollar yalnızca dosya adına iner.
 
 ### Veri ve performans
 
@@ -257,6 +261,6 @@ not kutusuna tıkladığında tarayıcı seçimi kaldırıyor, vurgu düğmesi �
 Vurgu düğmesindeki yanlış `Ctrl+H` ipucu kaldırıldı (kısayol tam ekran). Ayrıca `X` kısayolunun
 çağırdığı `BookReaderApp.clearSearchHighlights()` metodu eksikti; ortak metot eklenip hata
 giderildi.
-`npm test` 278 testi çalıştırıyor (gerçek
+`npm test` 279 testi çalıştırıyor (gerçek
 Tesseract ile uçtan uca tanıma ve düzeltme dahil).
 - AppImage derlemesi `dist-v4` altına alınıyor; lisans bildirimleri (NOTICE, LICENSE) pakete dahil.

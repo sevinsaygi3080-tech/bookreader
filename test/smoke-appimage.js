@@ -561,6 +561,34 @@ async function waitForTarget() {
     assert(tg.plainPosition === 'absolute', `etiketsiz span konumlanmıyor: ${taggedState}`);
     console.log('ok  etiketli PDF metin katmanı CSS\'i doğru (markedContent display:contents, iç span absolute+text)');
 
+    // Tanılama raporu: save enjekte edilerek üretilen JSON doğrulanır (electronAPI frozen, IPC stub yok).
+    const diagState = await evaluate(`(async () => {
+      let captured = null;
+      const report = await window.ePubViewer.exportDiagnostics({
+        save: async (content, name) => { captured = { name, content }; return { success: true, filePath: '/tmp/tanilama.json' }; }
+      });
+      if (!report || !captured) return JSON.stringify({ error: 'rapor üretilemedi' });
+      const parsed = JSON.parse(captured.content);
+      const badPaths = (parsed.library?.books || []).filter(b => (b.fileName || '').includes('/'));
+      return JSON.stringify({
+        name: captured.name,
+        generatedAt: parsed.generatedAt || '',
+        version: parsed.app?.version || '',
+        pdfjs: parsed.libs?.pdfjs || '',
+        total: parsed.library?.total ?? -1,
+        logs: Array.isArray(parsed.logs) ? parsed.logs.length : -1,
+        badPaths: badPaths.length,
+        status: document.getElementById('diagnostics-status')?.textContent || '',
+      });
+    })()`, true);
+    const dg = JSON.parse(diagState);
+    assert(!dg.error, `tanılama raporu üretilemedi: ${diagState}`);
+    assert(dg.generatedAt && dg.version === '4.0.0' && dg.pdfjs, `sürüm bilgisi eksik: ${diagState}`);
+    assert(dg.total >= 1 && dg.logs >= 0, `kitaplık/log özeti eksik: ${diagState}`);
+    assert(dg.badPaths === 0, `raporda mutlak yol sızmış: ${diagState}`);
+    assert(dg.status.includes('Kaydedildi'), `durum güncellenmedi: ${diagState}`);
+    console.log(`ok  tanılama raporu dışa aktarıldı (v${dg.version}, pdf.js ${dg.pdfjs}, ${dg.total} kitap, ${dg.logs} log, yol sızıntısı yok)`);
+
     // Vurgular MD/CSV/JSON olarak dışa aktarılabilir.
     const exportState = await evaluate(`(() => {
       const md = window.bookReaderApp.exportHighlights('md') || '';

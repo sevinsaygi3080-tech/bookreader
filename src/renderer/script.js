@@ -11,6 +11,14 @@ const Logger = {
 };
 const DOM = { clear: (e) => e && (e.innerHTML = ""), setText: (e, t) => e && (e.textContent = t) };
 
+// Tanılama log toplayıcısı: konsol hataları + yakalanamayan olaylar halka arabelleğe akar
+// (rapor boyutu sınırlıdır; bkz. SharedDiagnostics). Tanılama raporu dışa aktarımında kullanılır.
+const diagCollector = (typeof SharedDiagnostics !== 'undefined' && SharedDiagnostics)
+    ? SharedDiagnostics.createLogCollector() : null;
+if (diagCollector && typeof SharedDiagnostics.installGlobalCapture === 'function') {
+    SharedDiagnostics.installGlobalCapture(window, diagCollector);
+}
+
 // Sidebar sekmeleri format bağımsız olarak her zaman çalışır (EPUB/PDF/kitaplık)
 function activateSidebarTab(tabName) {
     SharedTabs.activateTab(document, tabName);
@@ -2687,6 +2695,7 @@ class BookReaderApp {
         this.#bindSearchLogSettings();
         this.#bindBackupButtons();
         this.#bindUpdateButtons();
+        this.#bindDiagnosticsButton();
 
         // OCR yöneticisi: sonuçlar dil + kitap bazında IndexedDB'de önbelleğe alınır.
         // Motor yalnızca kullanıcı bir sayfa için OCR başlattığında oluşturulur.
@@ -3830,6 +3839,10 @@ class BookReaderApp {
         });
     }
 
+    #bindDiagnosticsButton() {
+        document.getElementById('btn-export-diagnostics')?.addEventListener('click', () => this.exportDiagnostics());
+    }
+
     #bindBackupButtons() {
         document.getElementById('backup-export-btn')?.addEventListener('click', () => this.#exportBackup());
         document.getElementById('backup-full-btn')?.addEventListener('click', () => this.#exportBackup(true));
@@ -4068,6 +4081,70 @@ class BookReaderApp {
         EpubViewer.instance?.clearSearchHighlights?.();
     }
 
+    // Tanılama raporu nesnesini kurar: sürümler, kitaplık özeti, ayarlar, log halkası.
+    // Gizlilik: SharedDiagnostics yolları yalnızca dosya adına indirger.
+    async collectDiagnostics() {
+        if (typeof SharedDiagnostics === 'undefined' || !SharedDiagnostics) return null;
+        let appVersion = null;
+        let books = [];
+        try { appVersion = await window.electronAPI?.getAppVersion?.() || null; } catch { /* yoksay */ }
+        try { books = (await this.#library?.getAllBooks?.()) || []; } catch { /* yoksay */ }
+        return SharedDiagnostics.buildDiagnostics({
+            app: {
+                version: appVersion,
+                platform: navigator.platform || null,
+                arch: navigator.userAgentData?.architecture || null,
+                locale: navigator.language || null,
+                userAgent: navigator.userAgent || null,
+            },
+            libs: {
+                pdfjs: window.pdfjsLib?.version || null,
+                epubjs: window.ePub?.version || null,
+            },
+            library: books,
+            settings: {
+                theme: Storage.get('theme', ''),
+                ocrLanguage: this.#ocrLanguage || '',
+            },
+            currentBook: this.#currentBook || null,
+            logs: diagCollector?.entries?.() || [],
+            extra: {
+                readerMode: this.#currentBook?.format || null,
+                pdfPages: this.#pdfViewer?.getTotalPages?.() || 0,
+            },
+        });
+    }
+
+    // Tanılama raporunu JSON olarak dışa aktarır. `save` enjekte edilebilir (duman testi);
+    // varsayılan electronAPI üzerinden kaydetme diyaloğu açar. Başarılıysa raporu döndürür.
+    async exportDiagnostics({ save } = {}) {
+        const status = document.getElementById('diagnostics-status');
+        try {
+            const report = await this.collectDiagnostics();
+            if (!report) {
+                if (status) status.textContent = 'Tanılama modülü yüklenemedi';
+                return null;
+            }
+            const payload = JSON.stringify(report, null, 2);
+            const saver = save || ((content, name) => window.electronAPI?.exportDiagnostics?.(content, name));
+            if (typeof saver !== 'function') {
+                if (status) status.textContent = 'Bu ortamda dışa aktarma desteklenmiyor';
+                return null;
+            }
+            const defaultName = `bookreader-tanilama-${new Date().toISOString().slice(0, 10)}.json`;
+            const result = await saver(payload, defaultName);
+            if (status) {
+                status.textContent = result?.canceled ? 'İptal edildi'
+                    : result?.success ? `Kaydedildi: ${result.filePath || defaultName}`
+                    : `Hata: ${result?.error || 'bilinmiyor'}`;
+            }
+            return result?.success ? report : null;
+        } catch (err) {
+            if (status) status.textContent = `Dışa aktarılamadı: ${err?.message || err}`;
+            return null;
+        }
+    }
+
     // Duman testi için: açık kitabın vurgularını md/csv/json olarak metne çevirir.
     exportHighlights(format = 'md') {
         return this.#pdfViewer?.renderHighlights?.(format) ?? null;
@@ -4236,6 +4313,8 @@ window.ePubViewer = {
     addOcrWords: (words) => window.bookReaderApp?.addOcrWords(words),
     doSearchNav: (direction) => EpubViewer.instance?.navigateSearchResult(direction),
     clearSearchHighlights: () => EpubViewer.instance?.clearSearchHighlights(),
+    collectDiagnostics: () => window.bookReaderApp?.collectDiagnostics?.(),
+    exportDiagnostics: (opts) => window.bookReaderApp?.exportDiagnostics?.(opts),
 };
 
 window.debugEPUB = () => {

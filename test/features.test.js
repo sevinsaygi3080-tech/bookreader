@@ -1245,6 +1245,23 @@ test('vurgu dışa aktarma (MD/CSV/JSON): modül, IPC ve arayüz tanımlı', () 
     assert.ok(MAIN.includes("ipcMain.handle('export-highlights'"));
 });
 
+test('tanılama raporu dışa aktarma: modül, IPC, arayüz ve bağlantılar tanımlı', () => {
+    const diag = read('src/shared/diagnostics.js');
+    assert.ok(diag.includes('function buildDiagnostics'));
+    assert.ok(diag.includes('function createLogCollector'));
+    assert.ok(diag.includes('function installGlobalCapture'));
+    assert.ok(HTML.includes('../shared/diagnostics.js'));
+    assert.ok(LIBRARY.includes('id="btn-export-diagnostics"'));
+    assert.ok(LIBRARY.includes('id="diagnostics-status"'));
+    assert.ok(SCRIPT.includes('SharedDiagnostics.installGlobalCapture(window, diagCollector)'));
+    assert.ok(SCRIPT.includes('async collectDiagnostics()'));
+    assert.ok(SCRIPT.includes('async exportDiagnostics({ save } = {})'));
+    assert.ok(SCRIPT.includes("getElementById('btn-export-diagnostics')"));
+    assert.ok(SCRIPT.includes('exportDiagnostics: (opts) => window.bookReaderApp?.exportDiagnostics?.(opts)'));
+    assert.ok(PRELOAD.includes("ipcRenderer.invoke('export-diagnostics'"));
+    assert.ok(MAIN.includes("ipcMain.handle('export-diagnostics'"));
+});
+
 test('okuma ilerlemesi çubuğu: modül, arayüz ve bağlantılar tanımlı', () => {
     const progress = read('src/shared/reading-progress.js');
     assert.ok(progress.includes('percentFromPosition'));

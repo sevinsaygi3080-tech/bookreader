@@ -111,7 +111,9 @@ class BookLibrary {
                         Seçilenleri Sil (<span id="library-selected-count">0</span>)
                     </button>
                     <input type="file" id="backup-file-input" accept="application/json,.json" hidden>
+                    <button class="library-add-btn" id="btn-export-diagnostics" title="Hata bildirimine eklemek için log + sürüm + kitaplık özeti JSON">Tanılama Raporu</button>
                     <span id="backup-status" class="library-backup-status"></span>
+                    <span id="diagnostics-status" class="library-backup-status"></span>
                 </div>
             </div>
             <div class="library-global-search" id="library-global-search-panel">

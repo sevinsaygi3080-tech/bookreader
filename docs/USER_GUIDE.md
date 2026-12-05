@@ -136,6 +136,13 @@ Parolanızı unutursanız yedek açılamaz, bu yüzden güvenli bir yerde saklay
 yedek doğrulanır; yazma sırasında bir hata olursa önceki kitaplık durumu geri yüklenir ve
 kısmi kayıt bırakılmaz.
 
+## Tanılama raporu
+
+Kitaplık ekranındaki **Tanılama Raporu** düğmesi hata bildirimine eklemek üzere bir JSON dosyası
+yazdırır: uygulama/PDF.js/epub.js sürümleri, platform, kitaplık özeti (toplam kitap sayısı, biçim
+dağılımı, kitap adları) ve son log kayıtları. **Gizlilik:** raporda mutlak dosya yolları
+yer almaz (yalnızca dosya adları) ve loglar sınırlı uzunlukta tutulur.
+
 ## Taranmış PDF'ler (OCR)
 
 Bir sayfa metin katmanı içermiyorsa, o sayfaya geldiğinizde OCR otomatik başlar. Yalnızca
