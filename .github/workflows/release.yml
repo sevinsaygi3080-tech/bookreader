@@ -12,6 +12,9 @@ on:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # Release oluşturmak için contents:write şart (varsayılan GITHUB_TOKEN salt okunur).
+    permissions:
+      contents: write
     env:
       APPIMAGE_EXTRACT_AND_RUN: '1'
     steps:
@@ -53,7 +56,7 @@ jobs:
         run: |
           set -e
           TAG="${GITHUB_REF_NAME}"
-          NOTES="Otomatik yayın — ${TAG}. Doğrulama: lint, 292+ test, AppImage duman testi. İmzalama (#1) bekliyor; bu sürüm imzasızdır. Detaylar: docs/RELEASE.md"
+          NOTES="Otomatik yayın — ${TAG}. Doğrulama: lint, tam test paketi, AppImage duman testi. İmzalama (#1) bekliyor; bu sürüm imzasızdır. Detaylar: docs/RELEASE.md"
           ARGS=(--title "$TAG" --notes "$NOTES")
           if [ -z "${{ secrets.APPIMAGE_SIGNING_KEY }}" ]; then
             ARGS+=(--draft)
