@@ -24,6 +24,13 @@
         storage.set(storageKey(bookId), JSON.stringify(Array.isArray(list) ? list : []));
     }
 
+    // Kitabın arama geçmişini tamamen siler (remove varsa onu, yoksa boş liste yazarak).
+    function clear(storage, bookId) {
+        const key = storageKey(bookId);
+        if (typeof storage.remove === 'function') storage.remove(key);
+        else storage.set(key, '[]');
+    }
+
     // Yinelenen sorgu üste taşınır; boş sorgu eklenmez; liste MAX ile sınırlanır.
     function add(list, query, max = MAX) {
         const q = String(query || '').trim();
@@ -32,5 +39,5 @@
         return [q, ...rest].slice(0, Math.max(1, max));
     }
 
-    return { MAX, storageKey, load, save, add };
+    return { MAX, storageKey, load, save, add, clear };
 });

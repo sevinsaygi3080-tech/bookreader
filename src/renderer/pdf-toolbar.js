@@ -125,6 +125,9 @@ class PDFToolbar {
         <button class="pdf-toolbar__btn" data-action="reset-zoom" title="Sıfırla (0)">
           <span class="material-icons-outlined">refresh</span>
         </button>
+        <button class="pdf-toolbar__btn" data-action="toggle-thumbs" title="Sayfa minyatürleri" aria-label="Sayfa minyatürleri">
+          <span class="material-icons-outlined">view_sidebar</span>
+        </button>
         
         <span class="pdf-toolbar__divider"></span>
         
@@ -234,6 +237,17 @@ class PDFToolbar {
                        e.target.isContentEditable;
       if (isTyping) return;
 
+      // Arama sonuçlarında ↑/↓ ile gezinme (kılavuzdaki klavye kısayolu)
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        const nav = document.querySelector('.sidebar .search-nav');
+        if (nav && !nav.hidden && this.#searchResults.length > 0) {
+          e.preventDefault();
+          const action = e.key === 'ArrowUp' ? 'prev' : 'next';
+          document.querySelector(`[data-search-nav="${action}"]`)?.click();
+        }
+        return;
+      }
+
       // Ctrl/Cmd yalnızca burada ele alınır (Y7) - diğerleri sisteme bırakılır
       if (e.ctrlKey || e.metaKey) {
         const key = e.key.toLowerCase();
@@ -245,6 +259,9 @@ class PDFToolbar {
         return;
       }
       if (e.altKey) return;
+
+      // EPUB modunda +/- EPUB yazı boyutuna ayrılmıştır (script.js'te işlenir)
+      if (document.querySelector('.app')?.classList.contains('mode-epub')) return;
 
       const shortcuts = {
         '+': () => this.#handleAction('zoom-in'),
@@ -301,6 +318,7 @@ class PDFToolbar {
         this.#pdfViewer.resetZoom();
         this.#updateZoomDisplay();
       },
+      'toggle-thumbs': () => this.#pdfViewer.toggleThumbs?.(),
       'highlight': () => this.#pdfViewer.highlightSelection?.(),
       'delete-highlights': () => this.#pdfViewer.deleteHighlights?.(),
       'export-highlights': () => {
@@ -353,7 +371,7 @@ class PDFToolbar {
         signal: controller.signal,
         onProgress: ({ done, total: pages }) => {
           const c = document.querySelector('.sidebar .search-counter');
-          if (c) c.textContent = `${done}/${pages}`;
+          if (c) c.textContent = `${done}/${pages} sayfa`;
         },
       });
       this.#searchResults = [];

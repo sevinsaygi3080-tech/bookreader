@@ -164,6 +164,19 @@ async function waitForTarget() {
       return r.result?.result?.value;
     };
 
+    // Durum tabanlı bekleme: sabit sleep'ler yük altında yanlış negatif üretiyordu.
+    // check() truthy döndüğünde değeri verir, timeout dolarsa son değeri döndürür.
+    await evaluate(`window.__wf = async (check, timeout = 30000, interval = 250) => {
+      const t0 = Date.now();
+      let last = null;
+      while (Date.now() - t0 < timeout) {
+        try { last = await check(); } catch (e) { last = 'hata: ' + (e && (e.message || e)); }
+        if (last) return last;
+        await new Promise(r => setTimeout(r, interval));
+      }
+      return last;
+    }; 'ok'`, false);
+
     assert(target.url.startsWith('app://'), `Beklenmeyen sayfa şeması: ${target.url}`);
     console.log('ok  app:// üzerinden yüklendi');
 
@@ -356,28 +369,34 @@ async function waitForTarget() {
       document.querySelector('.tab-list .item[data-tab="search"]')?.click();
       box.value = 'test';
       box.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
-      for (let i = 0; i < 100; i++) { // yüksek sistem yükünde metin çıkarımı uzayabilir
-        if (document.querySelectorAll('.sidebar .search-results .pdf-toolbar__result-item').length > 0) break;
-        await new Promise(r => setTimeout(r, 250));
-      }
+      // Yük altında metin çıkarımı uzayabilir: sabit döngü yerine durum tabanlı bekleme.
+      await window.__wf(() => document.querySelectorAll('.sidebar .search-results .pdf-toolbar__result-item').length > 0, 60000);
       const items = document.querySelectorAll('.sidebar .search-results .pdf-toolbar__result-item').length;
       const highlights = document.querySelectorAll('.pdf-page-container[data-page="1"] .search-highlight').length;
       const counter = document.querySelector('.sidebar .search-counter')?.textContent || '';
       document.querySelector('[data-search-nav="next"]')?.click();
       await new Promise(r => setTimeout(r, 400));
       const counter2 = document.querySelector('.sidebar .search-counter')?.textContent || '';
+      // ↑/↓ klavye gezinmesi: next ile 2/4 iken ↑ 1/4'e, ↓ tekrar 2/4'e döner
+      document.body.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowUp', bubbles:true, cancelable:true}));
+      await new Promise(r => setTimeout(r, 400));
+      const counterUp = document.querySelector('.sidebar .search-counter')?.textContent || '';
+      document.body.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true, cancelable:true}));
+      await new Promise(r => setTimeout(r, 400));
+      const counterDown = document.querySelector('.sidebar .search-counter')?.textContent || '';
       document.querySelector('[data-search-nav="clear"]')?.click();
       await new Promise(r => setTimeout(r, 200));
       const cleared = document.querySelectorAll('.sidebar .search-results .pdf-toolbar__result-item').length;
-      return JSON.stringify({items, highlights, counter, counter2, cleared});
+      return JSON.stringify({items, highlights, counter, counter2, counterUp, counterDown, cleared});
     })()`, true);
     const s = JSON.parse(searchState);
     assert(s.items >= 2, `arama sonuçları eksik: ${searchState}`);
     assert(s.highlights >= 2, `sayfa vurguları eksik: ${searchState}`);
-    assert(s.counter === '1/4', `sayaç hatalı: ${s.counter}`);
-    assert(s.counter2 === '2/4', `gezinme hatalı: ${s.counter2}`);
-    assert(s.cleared === 0, `temizleme çalışmadı: ${s.cleared}`);
-    console.log('ok  PDF araması: sonuçlar, vurgular, gezinme ve temizleme');
+    assert(s.counter === '1/4', `sayaç hatalı: ${searchState}`);
+    assert(s.counter2 === '2/4', `gezinme hatalı: ${searchState}`);
+    assert(s.counterUp === '1/4' && s.counterDown === '2/4', `↑/↓ gezinmesi çalışmadı: ${searchState}`);
+    assert(s.cleared === 0, `temizleme çalışmadı: ${searchState}`);
+    console.log('ok  PDF araması: sonuçlar, vurgular, ↑/↓ klavye gezinmesi ve temizleme');
 
     // X kısayolu: arama yeniden çalıştırılıp body'ye 'x' gönderilince vurgular temizlenmeli.
     const xKeyState = await evaluate(`(async () => {
@@ -413,6 +432,18 @@ async function waitForTarget() {
     const history = JSON.parse(historyState);
     assert(history.opts.includes('test'), `arama geçmişi kaydedilmedi: ${historyState}`);
     console.log('ok  arama geçmişi: son sorgular datalist olarak kaydediliyor');
+
+    // Arama geçmişi temizleme düğmesi: geçmiş silinip datalist boşalmalı.
+    const clearHistState = await evaluate(`(() => {
+      document.getElementById('search-clear-history')?.click();
+      const opts = [...document.querySelectorAll('#search-history-list option')].map(o => o.value);
+      const keys = Object.keys(localStorage).filter(k => k.startsWith('search-history-'));
+      return JSON.stringify({ opts, keys });
+    })()`, false);
+    const clearHist = JSON.parse(clearHistState);
+    assert(clearHist.opts.length === 0 && clearHist.keys.length === 0,
+      `arama geçmişi temizlenmedi: ${clearHistState}`);
+    console.log('ok  arama geçmişi temizleme düğmesi çalışıyor');
 
     // Tam kelime seçeneği: 'tes' sonuç vermez, 'test' 4 sonuç verir.
     const wholeState = await evaluate(`(async () => {
@@ -516,7 +547,11 @@ async function waitForTarget() {
       const groupsBefore = groups();
       viewer.zoomIn();
       viewer.zoomIn();
-      await new Promise(r => setTimeout(r, 1000));
+      // Sabit 1 sn yerine render kilitleri açılana ve vurgular geri gelene kadar bekle.
+      await window.__wf(() => {
+        if (viewer._rerendering || viewer._zoomPending) return false;
+        return width() > before * 1.1 && groups() === groupsBefore ? width() : false;
+      }, 30000);
       const after = width();
       const groupsAfter = groups();
       const display144 = document.getElementById('zoom-level-display')?.textContent || '';
@@ -530,26 +565,31 @@ async function waitForTarget() {
         const arr = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
         await viewer.loadBook(arr.buffer, book.id, 1);
-        await new Promise(r => setTimeout(r, 1500));
+        await window.__wf(() => {
+          const d = document.getElementById('zoom-level-display')?.textContent || '';
+          return d === '144%' && !viewer._rerendering ? d : false;
+        }, 30000);
         restoredDisplay = document.getElementById('zoom-level-display')?.textContent || '';
       }
       viewer.resetZoom();
-      await new Promise(r => setTimeout(r, 1000));
+      await window.__wf(() => {
+        if (viewer._rerendering || viewer._zoomPending) return false;
+        return Math.abs(width() - before) < 2 ? width() : false;
+      }, 30000);
       const restoredWidth = width();
       // Sayfaya sığdır: canvas yüksekliği kapsayıcıyı aşmamalı (yükte render uzayabilir;
       // gerekirse fitToPage bir kez daha çağrılır).
       const cont = document.getElementById('pdf-container');
       const measure = () => (document.querySelector('#pdf-container canvas')?.getBoundingClientRect().height || 0);
-      viewer.fitToPage();
       let fitH = 0;
       for (let attempt = 0; attempt < 3; attempt++) {
-        for (let i = 0; i < 40; i++) {
-          await new Promise(r => setTimeout(r, 250));
-          fitH = measure();
-          if (fitH > 0 && fitH <= cont.clientHeight + 5) break;
-        }
-        if (fitH > 0 && fitH <= cont.clientHeight + 5) break;
         viewer.fitToPage();
+        fitH = await window.__wf(() => {
+          if (viewer._rerendering || viewer._zoomPending) return false;
+          const h = measure();
+          return h > 0 && h <= cont.clientHeight + 5 ? h : false;
+        }, 15000);
+        if (fitH) break;
       }
       return JSON.stringify({ before, after, restored: restoredWidth, groupsBefore, groupsAfter,
         display144, saved, restoredDisplay,
@@ -575,6 +615,117 @@ async function waitForTarget() {
     assert(/^\d+%$/.test(zoom.fitDisplay) && zoom.fitH <= zoom.contH + 5 && zoom.fitH > 0,
       `sayfaya sığdırma çalışmadı: ${zoomState}`);
     console.log('ok  zoom: yeniden render, vurgu kalıcılığı, kitap bazlı hafıza ve sayfaya sığdırma');
+
+    // Döndürme (rotation) kitap bazında saklanmalı ve yeniden yüklemede geri gelmeli (90°).
+    const rotState = await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const books = await window.bookReaderApp.getLibrary().getAllBooks();
+      const book = books.find(b => (b.title || '') === 'Yeni Baslik');
+      if (!book) return JSON.stringify({ error: 'kitap yok' });
+      const key = 'pdf-rotation-' + book.id;
+      localStorage.removeItem(key);
+      const canvasW = () => document.querySelector('#pdf-container canvas')?.style.width || '';
+      viewer.resetZoom(); // zoom 1.0'a çek (sonraki ölçümler için)
+      await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 30000);
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+      const saved = await window.__wf(() => {
+        const v = localStorage.getItem(key) || '';
+        return v === '90' ? v : false;
+      }, 30000);
+      const wAfterRotate = await window.__wf(() => {
+        if (viewer._rerendering) return false;
+        const w = canvasW();
+        return w === '800px' ? w : false;
+      }, 30000);
+      // Aynı kitabı yeniden yükle: 90° geri yüklenmeli (sayfa 600x800 -> döndürülünce 800x600)
+      const bin = atob('${pdfBase64}');
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      await viewer.loadBook(arr.buffer, book.id, 1);
+      const wRestored = await window.__wf(() => {
+        if (viewer._rerendering) return false;
+        const w = canvasW();
+        return w === '800px' ? w : false;
+      }, 30000);
+      // Sonraki testleri etkilemesin diye 3 kez daha döndürüp 0°'ye dön
+      for (let k = 0; k < 3; k++) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+        await window.__wf(() => !viewer._rerendering, 30000);
+      }
+      const savedBack = await window.__wf(() => {
+        const v = localStorage.getItem(key) || '';
+        return v === '0' ? v : false;
+      }, 30000);
+      return JSON.stringify({ saved, wAfterRotate, wRestored, savedBack });
+    })()`, true);
+    const rot = JSON.parse(rotState);
+    assert(!rot.error, `rotation testi hazırlanamadı: ${rotState}`);
+    assert(rot.saved === '90', `rotation saklanmadı: ${rotState}`);
+    assert(rot.wAfterRotate === '800px', `rotation uygulanmadı (canvas genişliği): ${rotState}`);
+    assert(rot.wRestored === '800px', `rotation yeniden yüklemede geri yüklenmedi: ${rotState}`);
+    assert(rot.savedBack === '0', `rotation sıfırlanamadı: ${rotState}`);
+    console.log('ok  PDF döndürme kitap bazında saklanıyor ve geri yükleniyor (90°)');
+
+    // Yazdırma sayfa aralığı: önce 5 sayfalık PDF yüklenir, sonra Ctrl+P + prompt "2-3, 5"
+    // -> printPdf logunda pageRanges görünmeli. (window.electronAPI contextBridge ile frozen
+    //  olduğu için IPC çağrısı stub'lanamaz; istek Logger üzerinden gözlemlenir.)
+    await evaluate(`(async () => {
+      const bin = atob('${pdfFivePagesBase64}');
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      // Doğrudan viewer'a yükle (kitaplık listesini değiştirmez)
+      await window.bookReaderApp.getPdfViewer().loadBook(arr.buffer, 'smoke-print', 1);
+      return 'ok';
+    })()`, true);
+    await evaluate(`(async () => {
+      for (let i = 0; i < 40; i++) {
+        await new Promise(r => setTimeout(r, 250));
+        if (document.querySelectorAll('#pdf-container .pdf-page-container').length >= 5) break;
+      }
+      return 'ok';
+    })()`, true);
+    const printRangeState = await evaluate(`(async () => {
+      const origLog = Logger.log.bind(Logger);
+      const origPrompt = window.prompt.bind(window);
+      const prints = [];
+      Logger.log = (...a) => { if (String(a[0]).includes('yazdırma isteği')) prints.push(String(a[1])); return origLog(...a); };
+      // alert stub'lanabiliyor mu (geçersiz aralık durumu için)
+      const origAlert = window.alert;
+      window.alert = function () {};
+      const alertStubbed = window.alert !== origAlert;
+      if (alertStubbed) { let alerts = 0; window.alert = () => { alerts++; }; var alertCount = () => alerts; }
+      else window.alert = origAlert;
+      window.prompt = () => '2-3, 5';
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }));
+      for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 250)); if (prints.length > 0) break; }
+      const rangeLog = prints[0] || '';
+      // İptal (prompt null) yazdırmamalı
+      window.prompt = () => null;
+      const before = prints.length;
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }));
+      await new Promise(r => setTimeout(r, 1000));
+      const cancelAdded = prints.length - before;
+      // Geçersiz aralık yazdırmamalı (mümkünse alert sayacına da bak)
+      let invalidAdded = -1, alerts = -1;
+      if (alertStubbed) {
+        window.prompt = () => 'abc';
+        const before2 = prints.length;
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }));
+        await new Promise(r => setTimeout(r, 1000));
+        invalidAdded = prints.length - before2;
+        alerts = alertCount();
+      }
+      Logger.log = origLog; window.prompt = origPrompt; window.alert = origAlert;
+      return JSON.stringify({ rangeLog, cancelAdded, invalidAdded, alerts });
+    })()`, true);
+    const pr = JSON.parse(printRangeState);
+    assert(pr.rangeLog === JSON.stringify({ pageRanges: [{ from: 2, to: 3 }, { from: 5, to: 5 }] }),
+      `sayfa aralığı yazdırma isteğine dönüşmedi: ${printRangeState}`);
+    assert(pr.cancelAdded === 0, `iptalde yazdırıldı: ${printRangeState}`);
+    if (pr.invalidAdded !== -1) {
+      assert(pr.invalidAdded === 0 && pr.alerts === 1, `geçersiz aralıkta yazdırıldı/alert yok: ${printRangeState}`);
+    }
+    console.log('ok  PDF yazdırma sayfa aralığı: 2-3,5 -> pageRanges; iptal/geçersiz yazdırmıyor');
 
     const ttsState = await evaluate(`(async () => {
       const spoken = [];
@@ -913,12 +1064,9 @@ async function waitForTarget() {
       } catch (e) { return 'hata: ' + (e && (e.stack || e.message)); }
     })()`, true);
     assert(epubOpened === 'ok', `EPUB açılamadı: ${epubOpened}`);
-    let iframeReady = false;
-    for (let i = 0; i < 120; i++) {
-      iframeReady = await evaluate('!!document.querySelector("#epub-container iframe")', false);
-      if (iframeReady) break;
-      await sleep(250);
-    }
+    // epub.js iframe'i yüksek yükte 30 sn'yi aşabilir: 60 sn durum tabanlı bekleme.
+    const iframeReady = !!(await evaluate(
+      `(async () => !!(await window.__wf(() => !!document.querySelector("#epub-container iframe"), 60000)))()`, true));
     if (!iframeReady) {
       const debug = await evaluate(`JSON.stringify({
         html: document.querySelector('#epub-container')?.innerHTML?.slice(0, 600),
@@ -1007,6 +1155,32 @@ async function waitForTarget() {
       `TOC filtresi çalışmadı: ${tocFilterState}`);
     console.log(`ok  içindekiler filtresi (${tocF.total} girdiden ${tocF.visible} görünür)`);
 
+    // TOC aktif girdisi: aria-current işaretli ve scrollIntoView çağrılmış olmalı.
+    const tocActiveState = await evaluate(`(async () => {
+      const rendition = typeof EpubViewer !== 'undefined' ? EpubViewer.instance?.getRendition?.() : null;
+      if (!rendition) return JSON.stringify({ error: 'rendition yok' });
+      const items = [...document.querySelectorAll('.toc-list .item')];
+      const cfi = items[items.length - 1]?.dataset.href;
+      let scrolled = 0;
+      const orig = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (...a) { scrolled++; return orig.apply(this, a); };
+      if (cfi) await rendition.display(cfi).catch(() => {});
+      await new Promise(r => setTimeout(r, 1200));
+      Element.prototype.scrollIntoView = orig;
+      const active = document.querySelector('.toc-list .item.active');
+      return JSON.stringify({
+        scrolled,
+        hasActive: !!active,
+        aria: active?.getAttribute('aria-current') || '',
+        href: active?.dataset.href || ''
+      });
+    })()`, true);
+    const tocAct = JSON.parse(tocActiveState);
+    assert(!tocAct.error, `TOC aktif testi hazırlanamadı: ${tocActiveState}`);
+    assert(tocAct.hasActive && tocAct.aria === 'location' && tocAct.scrolled >= 1,
+      `TOC aktif girdisi işaretlenip kaydırılmadı: ${tocActiveState}`);
+    console.log('ok  içindekilerde aktif bölüm işaretleniyor ve görünüme kaydırılıyor (aria-current + scrollIntoView)');
+
     // EPUB Bilgi sekmesi: okuma süresi spine metninden hesaplanıp yazılmalı.
     await evaluate(`document.querySelector('.tab-list .item[data-tab="info"]')?.click()`, false);
     let epubReadingTime = '';
@@ -1031,6 +1205,24 @@ async function waitForTarget() {
     assert(epubInfo.bicim === 'EPUB', `EPUB Bilgi sekmesi biçim alanı hatalı: ${epubInfoState}`);
     assert(epubInfo.labels.includes('Yayıncı'), `EPUB Bilgi alanları eksik: ${epubInfoState}`);
     console.log(`ok  EPUB Bilgi sekmesi + tahmini okuma süresi (${epubReadingTime})`);
+
+    // EPUB'ta +/- ile yazı boyutu değişmeli (aktif font-size chip'i bir adım kaymalı).
+    const fontStepState = await evaluate(`(async () => {
+      const read = () => document.querySelector('.chips[data-chips="font-size"] .chip.active')?.dataset.value
+        || document.querySelector('.chips[data-chips="font-size"] .chip[data-default]')?.dataset.value || '';
+      const before = read();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true, cancelable: true }));
+      await new Promise(r => setTimeout(r, 400));
+      const afterUp = read();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true, cancelable: true }));
+      await new Promise(r => setTimeout(r, 400));
+      const afterDown = read();
+      return JSON.stringify({ before, afterUp, afterDown });
+    })()`, true);
+    const fs2 = JSON.parse(fontStepState);
+    assert(fs2.before && fs2.afterUp && fs2.afterUp !== fs2.before && fs2.afterDown === fs2.before,
+      `EPUB +/- yazı boyutu çalışmadı: ${fontStepState}`);
+    console.log(`ok  EPUB +/- kısayolu yazı boyutunu değiştiriyor (${fs2.before} -> ${fs2.afterUp} -> ${fs2.afterDown})`);
     assert(a11y.fontFamily.includes('Lato'), `font ayarı belgeye geçmedi: ${a11yState}`);
     assert(a11y.fontSize === '14.6667px', `font boyutu ayarı belgeye geçmedi: ${a11yState}`);
     console.log('ok  EPUB gömülü CSS ve stil özniteliği CSP ile çalışıyor');
@@ -1123,20 +1315,29 @@ async function waitForTarget() {
       const rendition = typeof EpubViewer !== 'undefined' ? EpubViewer.instance?.getRendition?.() : null;
       if (!rendition) return JSON.stringify({ error: 'rendition yok' });
       const first = rendition.currentLocation()?.start?.cfi || '';
-      await rendition.next();
-      await new Promise(r => setTimeout(r, 500));
-      const second = rendition.currentLocation()?.start?.cfi || '';
-      if (!second || second === first) return JSON.stringify({ first, second, error: 'ileri konum yok' });
+      // rendition.next() son bölümde ilerlemez; TOC'tan farklı bir bölüm seç.
+      const currentHref = rendition.currentLocation()?.start?.href || '';
+      const hrefs = [...document.querySelectorAll('.toc-list .item')]
+        .map(el => el.dataset.href).filter(Boolean);
+      const target = hrefs.find(h => h !== currentHref) || hrefs[0];
+      if (target) await rendition.display(target).catch(() => {});
+      const second = await window.__wf(async () => {
+        const cfi = rendition.currentLocation()?.start?.cfi || '';
+        return cfi && cfi !== first ? cfi : false;
+      }, 15000);
+      if (!second) return JSON.stringify({ first, second, error: 'farklı konum yok', target, currentHref });
       const books = await window.bookReaderApp.getLibrary().getAllBooks();
       const book = books.find(b => b.format === 'epub');
       if (!book) return JSON.stringify({ error: 'kitap kaydı yok' });
       await window.bookReaderApp.getLibrary().updateBookPosition(book.id, { cfi: second });
       const saved = await window.bookReaderApp.getLibrary().loadBookPositionFromToml(book.id);
       await rendition.display(first);
-      await new Promise(r => setTimeout(r, 400));
+      await window.__wf(() => (rendition.currentLocation()?.start?.cfi || '') !== second, 15000);
       await rendition.display(saved?.cfi || first);
-      await new Promise(r => setTimeout(r, 500));
-      const after = rendition.currentLocation()?.start?.cfi || '';
+      const after = await window.__wf(() => {
+        const cfi = rendition.currentLocation()?.start?.cfi || '';
+        return cfi === (saved?.cfi || first) ? cfi : false;
+      }, 15000);
       return JSON.stringify({ first, second, saved: saved?.cfi || '', after });
     })()`, true);
     const restore = JSON.parse(epubRestore);
@@ -1233,6 +1434,36 @@ async function waitForTarget() {
     assert(pageJump.loc.includes('Sayfa 3 / 5'), `sayfa atlama çalışmadı: ${pageJumpState}`);
     assert(pageJump.now === '60', `atlama sonrası ilerleme yanlış: ${pageJumpState}`);
     console.log('ok  sayfa numarası alanı ile atlama (Sayfa 3 / 5, ilerleme %60)');
+
+    // Sayfa minyatürleri: paneli açınca 5 minyatür çizilmeli, tıklamayla sayfa atlanmalı.
+    const thumbsState = await evaluate(`(async () => {
+      document.querySelector('[data-action="toggle-thumbs"]')?.click();
+      let thumbs = [];
+      for (let i = 0; i < 60; i++) {
+        await new Promise(r => setTimeout(r, 250));
+        thumbs = [...document.querySelectorAll('#pdf-thumbs .pdf-thumb')];
+        if (thumbs.length === 5) break;
+      }
+      const canvases = document.querySelectorAll('#pdf-thumbs .pdf-thumb-canvas').length;
+      thumbs[2]?.click(); // sayfa 3
+      let loc = '';
+      for (let i = 0; i < 40; i++) {
+        await new Promise(r => setTimeout(r, 250));
+        loc = document.getElementById('reader-loc')?.textContent || '';
+        if (loc.includes('Sayfa 3 / 5')) break;
+      }
+      const active = document.querySelector('#pdf-thumbs .pdf-thumb.active')?.dataset.page || '';
+      document.querySelector('[data-action="toggle-thumbs"]')?.click(); // kapat
+      const closed = document.getElementById('pdf-thumbs')?.classList.contains('hidden') === true;
+      return JSON.stringify({ count: thumbs.length, canvases, loc, active, closed });
+    })()`, true);
+    const th = JSON.parse(thumbsState);
+    assert(th.count === 5, `minyatür sayısı yanlış: ${thumbsState}`);
+    assert(th.canvases >= 1, `minyatür canvas'ı çizilmedi: ${thumbsState}`);
+    assert(th.loc.includes('Sayfa 3 / 5'), `minyatür tıklaması sayfa atlamadı: ${thumbsState}`);
+    assert(th.active === '3', `aktif minyatür işaretlenmedi: ${thumbsState}`);
+    assert(th.closed, `minyatür paneli kapanmadı: ${thumbsState}`);
+    console.log('ok  PDF sayfa minyatürleri: panel, çizim, tıklamayla atlama ve aktif işaret');
 
     // Ctrl+F: arama sekmesi açılır ve kutuya odaklanılır.
     const ctrlFState = await evaluate(`(() => {
@@ -1396,6 +1627,36 @@ async function waitForTarget() {
     const fmt = JSON.parse(fmtState);
     assert(fmt.allEpub && fmt.totalAfter > fmt.count, `biçim filtresi çalışmadı: ${fmtState}`);
     console.log(`ok  kitaplıkta biçim filtresi (EPUB: ${fmt.count} kart, tümü: ${fmt.totalAfter})`);
+
+    // Kitaplık geneli arama: tüm kitapların metninde "test" aranır, sonuçlar kitap+sayfa+bağlam gösterir.
+    const libSearchState = await evaluate(`(async () => {
+      const input = document.getElementById('library-global-search');
+      if (!input) return JSON.stringify({ error: 'arama kutusu yok' });
+      input.value = 'test';
+      document.getElementById('library-global-search-btn')?.click();
+      const count = await window.__wf(() => {
+        const n = document.querySelectorAll('#library-global-results .library-global-result').length;
+        return n > 0 ? n : false;
+      }, 60000);
+      const first = document.querySelector('#library-global-results .library-global-result');
+      const sample = {
+        title: first?.querySelector('strong')?.textContent || '',
+        excerpt: first?.querySelector('span')?.textContent || '',
+        bookId: first?.dataset.bookId || '',
+        page: first?.dataset.page || '',
+      };
+      const status = document.getElementById('library-global-status')?.textContent || '';
+      // Sonuca tıklamak kitabı açar (hedef sayfaya gider)
+      first?.click();
+      const opened = await window.__wf(() => !document.querySelector('.reader-view.hidden'), 30000);
+      return JSON.stringify({ count: count || 0, sample, status, opened });
+    })()`, true);
+    const ls = JSON.parse(libSearchState);
+    assert(!ls.error && ls.count >= 1, `kitaplık araması sonuç bulamadı: ${libSearchState}`);
+    assert(ls.sample.title.includes('sayfa') && ls.sample.excerpt.includes('test') && ls.sample.bookId
+      && Number(ls.sample.page) >= 1, `sonuç bilgisi eksik: ${libSearchState}`);
+    assert(ls.opened, `arama sonucuna tıklayınca kitap açılmadı: ${libSearchState}`);
+    console.log(`ok  kitaplık geneli arama: ${ls.count} sonuç (kitap+sayfa+bağlam), tıklamayla açılış`);
 
     console.log('\nAPPIMAGE DUMAN TESTİ GEÇTİ');
     ws.close();

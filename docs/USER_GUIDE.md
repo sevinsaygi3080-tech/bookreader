@@ -14,7 +14,10 @@ Kitap kartının sol üst köşesindeki **onay kutusu** ile birden fazla kitabı
 **Seçilenleri Sil** düğmesiyle toplu silebilirsiniz (onay ister). Tek karttaki çöp düğmesi
 yalnızca o kitabı siler. Üst bardaki kontrollerle başlık/yazara göre arama (`#etiket` ile
 etiket), sıralama (eklenme tarihi / son okunan / başlık) ve **biçim filtresi** (Tümü/PDF/EPUB)
-yapılır.
+yapılır. Kitaplık üstündeki **“Tüm kitaplarda ara…”** kutusu yalnızca açık kitapta değil,
+kitaplıktaki **her kitabın içeriğinde** metin arar: sonuçlar kitap adı, biçim, sayfa/bölüm ve bağlam parçası
+olarak listelenir; bir sonuca tıklamak o kitabı ilgili yerde açar. Uzun kitaplıklarda ilerleme
+gösterilir, **İptal** düğmesi aramayı durdurur; taranmış sayfalarda OCR metni de aranır.
 
 ## Kısayollar
 
@@ -27,6 +30,8 @@ yapılır.
 | `Home` / `End` | İlk / son sayfa |
 
 Araç çubuğundaki sayfa numarası alanına bir numara yazıp `Enter` ile o sayfaya atlayabilirsiniz.
+Araç çubuğundaki **minyatür düğmesi** sol kenarda bir sayfa minyatürleri paneli açar; minyatüre
+tıklamak o sayfaya gider, aktif sayfanın minyatürü vurgulanır (döndürmede minyatürler de döner).
 | `+`, `=` | Yakınlaştır |
 | `-`, `_` | Uzaklaştır |
 | `0` | Yakınlaştırmayı sıfırla |
@@ -37,11 +42,11 @@ Araç çubuğundaki sayfa numarası alanına bir numara yazıp `Enter` ile o say
 | `Enter` | Arama sonucunu uygula |
 | `↑`, `↓` | Önceki / sonraki arama sonucu |
 | `Esc` | Arama panelini kapat |
-| `Ctrl/Cmd + P` | Yazdırma |
+| `Ctrl/Cmd + P` | Yazdırma (sayfa aralığı sorar: `1-3, 5, 8-10`; boş = tümü, iptal = vazgeç) |
 | `Ctrl/Cmd + H` | Tam ekran |
 
-Yakınlaştırma düzeyi **kitap bazında saklanır**: aynı kitabı yeniden açtığınızda kaldığınız
-yakınlaştırma ile açılır.
+Yakınlaştırma düzeyi ve **döndürme açısı kitap bazında saklanır** (`pdf-zoom-<id>`,
+`pdf-rotation-<id>`): aynı kitabı yeniden açtığınızda kaldığınız ölçek ve açı ile açılır.
 
 ### Arama ve kopyalama
 
@@ -56,7 +61,7 @@ yakınlaştırma ile açılır.
   vermez, `test` sonuç verir).
   EPUB'ta da aynı sayaç, vurgular ve gezinme çalışır; `X` arama vurgularını temizler.
   Arama kutusu, o kitap için yapılan son sorguları (en fazla 10, en yenisi üstte) açılır liste
-  olarak önerir.
+  olarak önerir; yanındaki **saat ikonu** o kitabın arama geçmişini temizler.
 - Ayarlar sekmesinde **"Aramaları yerel dosyaya kaydet"** kutusunu kaldırabilir,
   **"Günlükleri temizle"** ile yerel arama kayıtlarını silebilirsiniz. Kitap başına en son
   100 arama saklanır (bkz. [Gizlilik](../PRIVACY.md)).
@@ -79,7 +84,8 @@ PDF modunda Ayarlar sekmesi gizlidir (EPUB'e özeldir). PDF içindekileri PDF ou
 doldurulur; bir girdiye tıklamak ilgili sayfaya gider. İçindekiler listesinin üstündeki
 **filtre kutusu** ile girdi başlıklarına göre anlık daraltılabilir (Türkçe karakter duyarsız);
 liste yeniden yüklendiğinde filtre korunur. Filtre, EPUB içindekiler kadar PDF outline
-girdelerine de uygulanır. **Bilgi** sekmesinde dosya adı,
+girdelerine de uygulanır. Okurken aktif bölüm (EPUB) her zaman liste içinde **görünüme
+kaydırılır** (`scrollIntoView`) ve `aria-current` ile işaretlenir. **Bilgi** sekmesinde dosya adı,
 sayfa sayısı, başlık, yazar, konu, anahtar kelimeler, oluşturan/üretici ve oluşturma/değiştirme
 tarihleri gösterilir; PDF'de tanımlı olmayan alanlar `—` olarak görünür. EPUB Bilgi sekmesinde
 başlık, yazar, yayıncı, dil, konu ve **tahmini okuma süresi** gösterilir; EPUB'te bu süre tüm
@@ -90,7 +96,7 @@ süresi** de gösterilir (kelime sayısı kitap bazında önbelleğe alınır). 
 ile geri dönebilirsiniz. Konum göstergesi ekran okuyuculara değişiklikleri bildirir. Bilgi
 sekmesinin en altında, hem PDF hem EPUB'ta geçerli **kısayollar listesi** yer alır
 (`X` ile arama vurguları temizlenir, `Ctrl/Cmd+H` tam ekran, `Ctrl/Cmd+F` arama, `Ctrl/Cmd+O`
-kitap ekleme).
+kitap ekleme, EPUB'ta `+`/`-` yazı boyutunu büyütür/küçültür).
 PDF'de önceki/sonraki sayfa düğmeleri, sayfa numarası ve sesli okuma kontrolleri araç
 çubuğunda zoom'un solundadır; zoom yüzdesi sağda kalır. EPUB'da bunlar alt gezinme çubuğundadır.
 Gezinme çubuğundaki **oynat** düğmesi seçili metni, seçim yoksa açık sayfanın metnini sesli

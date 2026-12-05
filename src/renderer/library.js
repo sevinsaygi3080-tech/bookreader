@@ -17,6 +17,8 @@ class BookLibrary {
     #containerEl = null;
     #onBookOpen = null;
     #editingBookId = null;
+    #globalSearchAbort = null;
+    #globalSearchBooks = new Map();
 
     constructor(containerSelector, onBookOpen) {
         this.#containerEl = document.querySelector(containerSelector);
@@ -112,6 +114,14 @@ class BookLibrary {
                     <span id="backup-status" class="library-backup-status"></span>
                 </div>
             </div>
+            <div class="library-global-search" id="library-global-search-panel">
+                <input type="search" id="library-global-search" class="library-search" placeholder="Tüm kitaplarda ara..." aria-label="Tüm kitaplarda metin ara" autocomplete="off">
+                <button type="button" id="library-global-search-btn" class="library-add-btn">Kitaplarda Ara</button>
+                <button type="button" id="library-global-search-cancel" class="library-add-btn danger" hidden>İptal</button>
+                <button type="button" id="library-global-search-close" class="link-button" hidden>Kapat</button>
+                <span id="library-global-status" class="library-backup-status" aria-live="polite"></span>
+                <div id="library-global-results" class="library-global-results" hidden></div>
+            </div>
             <div class="book-edit-panel" id="book-edit-panel" hidden>
                 <input type="text" id="book-edit-title" class="book-edit-input" placeholder="Kitap başlığı" aria-label="Kitap başlığı" autocomplete="off">
                 <input type="text" id="book-edit-author" class="book-edit-input" placeholder="Yazar" aria-label="Yazar" autocomplete="off">
@@ -131,6 +141,16 @@ class BookLibrary {
 
         // Kütüphane arama ve sıralama
         this.#containerEl.querySelector('#library-search')?.addEventListener('input', () => this.renderLibrary());
+        this.#containerEl.querySelector('#library-global-search-btn')?.addEventListener('click', () => this.#runGlobalSearch());
+        this.#containerEl.querySelector('#library-global-search')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') this.#runGlobalSearch();
+        });
+        this.#containerEl.querySelector('#library-global-search-cancel')?.addEventListener('click', () => this.#globalSearchAbort?.abort());
+        this.#containerEl.querySelector('#library-global-search-close')?.addEventListener('click', () => {
+            this.#globalSearchAbort?.abort();
+            const panel = this.#containerEl.querySelector('#library-global-search-panel');
+            if (panel) panel.hidden = true;
+        });
         this.#containerEl.querySelector('#library-sort')?.addEventListener('change', () => this.renderLibrary());
         this.#containerEl.querySelector('#library-format-filter')?.addEventListener('change', () => this.renderLibrary());
 
@@ -569,6 +589,163 @@ class BookLibrary {
             request.onsuccess = () => resolve(request.result);
             request.onerror = () => reject(request.error);
         });
+    }
+
+    // Kitap dosyası verisi (kitaplık geneli arama için)
+    async getBookData(id) {
+        return this.#getBookFile(id);
+    }
+
+    // ---- Kitaplık geneli metin araması -------------------------------------
+    async #runGlobalSearch() {
+        const panel = this.#containerEl.querySelector('#library-global-search-panel');
+        const input = this.#containerEl.querySelector('#library-global-search');
+        const searchBtn = this.#containerEl.querySelector('#library-global-search-btn');
+        const cancelBtn = this.#containerEl.querySelector('#library-global-search-cancel');
+        const closeBtn = this.#containerEl.querySelector('#library-global-search-close');
+        const status = this.#containerEl.querySelector('#library-global-status');
+        const resultsEl = this.#containerEl.querySelector('#library-global-results');
+        const query = (input?.value || '').trim();
+        if (!query || !resultsEl || searchBtn?.disabled) return;
+
+        const allBooks = await this.getAllBooks();
+        const books = allBooks.filter(b => !b.needsFile && b.format);
+        this.#globalSearchBooks = new Map(books.map(b => [b.id, b]));
+        if (!books.length) {
+            if (status) status.textContent = 'Aranabilir kitap yok';
+            return;
+        }
+
+        if (panel) panel.hidden = false;
+        resultsEl.replaceChildren();
+        resultsEl.hidden = false;
+        if (status) status.textContent = `Aranıyor: 0/${books.length}`;
+        if (searchBtn) searchBtn.disabled = true;
+        if (cancelBtn) cancelBtn.hidden = false;
+        if (closeBtn) closeBtn.hidden = true;
+
+        const controller = new AbortController();
+        this.#globalSearchAbort = controller;
+        const resources = new Map(); // kitap kimliği -> { pdf } veya { epub }
+        const bytesOf = (data) => data instanceof ArrayBuffer
+            ? new Uint8Array(data.slice(0))
+            : new Uint8Array((data?.buffer || data).slice(0));
+
+        try {
+            const results = await SharedLibrarySearch.searchLibrary({
+                books,
+                query,
+                signal: controller.signal,
+                getTotalPages: async (book) => {
+                    const rec = await this.getBookData(book.id);
+                    if (!rec?.data) return 0;
+                    const bytes = bytesOf(rec.data);
+                    if (book.format === 'pdf') {
+                        const task = window.pdfjsLib.getDocument({
+                            data: bytes,
+                            cMapUrl: new URL('../../libs/cmaps/', window.location.href).href,
+                            cMapPacked: true,
+                            standardFontDataUrl: new URL('../../libs/standard_fonts/', window.location.href).href,
+                        });
+                        const pdf = await task.promise;
+                        resources.set(book.id, { pdf });
+                        return pdf.numPages;
+                    }
+                    const epub = (window.ePub || ePub)(bytes);
+                    await epub.ready;
+                    resources.set(book.id, { epub });
+                    return epub.spine?.spineItems?.length || 0;
+                },
+                getPageText: async (book, pageNum) => {
+                    const res = resources.get(book.id);
+                    if (!res) return '';
+                    if (res.pdf) {
+                        const page = await res.pdf.getPage(pageNum);
+                        try {
+                            const tc = await page.getTextContent();
+                            let text = tc.items.map(item => item.str).join(' ');
+                            if (window.BookOcr?.needsOcr?.(tc.items)) {
+                                const ocr = await this.getOcrText(book.id, pageNum);
+                                if (ocr?.text) {
+                                    text = window.BookOcr.effectivePageText
+                                        ? window.BookOcr.effectivePageText(tc.items, ocr)
+                                        : ocr.text;
+                                }
+                            }
+                            return text;
+                        } finally {
+                            page.cleanup?.();
+                        }
+                    }
+                    const item = res.epub?.spine?.spineItems?.[pageNum - 1];
+                    if (!item) return '';
+                    const docEl = await item.load(res.epub.load.bind(res.epub));
+                    const text = docEl?.textContent || '';
+                    item.unload();
+                    return text;
+                },
+                closeBook: async (book) => {
+                    const res = resources.get(book.id);
+                    resources.delete(book.id);
+                    if (res?.pdf) await res.pdf.destroy();
+                    else res?.epub?.destroy?.();
+                },
+                onProgress: ({ done, total, found }) => {
+                    if (status) status.textContent = `Aranıyor: ${done}/${total} · ${found} sonuç`;
+                },
+            });
+            this.#renderGlobalResults(resultsEl, results, query);
+            if (status) status.textContent = `${results.length} sonuç`;
+        } catch (err) {
+            if (err?.name === 'AbortError') {
+                if (status) status.textContent = 'Arama iptal edildi';
+            } else {
+                if (status) status.textContent = `Arama hatası: ${err?.message || err}`;
+                console.error('[Library] Kitaplık arama hatası:', err);
+            }
+        } finally {
+            for (const [id, res] of resources) {
+                try { res.pdf ? await res.pdf.destroy() : res.epub?.destroy?.(); } catch {}
+                resources.delete(id);
+            }
+            this.#globalSearchAbort = null;
+            if (searchBtn) searchBtn.disabled = false;
+            if (cancelBtn) cancelBtn.hidden = true;
+            if (closeBtn) closeBtn.hidden = false;
+        }
+    }
+
+    #renderGlobalResults(container, results, query) {
+        container.replaceChildren();
+        if (!results.length) {
+            const empty = document.createElement('p');
+            empty.textContent = `“${query}” için sonuç bulunamadı.`;
+            container.appendChild(empty);
+            return;
+        }
+        const frag = document.createDocumentFragment();
+        for (const result of results) {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'library-global-result';
+            row.dataset.bookId = result.bookId;
+            row.dataset.format = result.format;
+            row.dataset.page = String(result.page);
+            const title = document.createElement('strong');
+            title.textContent = `${result.title} · ${result.format.toUpperCase()} sayfa ${result.page}`;
+            const context = document.createElement('span');
+            context.textContent = result.excerpt;
+            row.append(title, context);
+            row.addEventListener('click', () => {
+                const book = this.#globalSearchBooks.get(result.bookId);
+                if (book && this.#onBookOpen) {
+                    const target = result.format === 'epub' ? { page: result.page } : { page: result.page };
+                    this.#onBookOpen(book, target);
+                }
+            });
+            frag.appendChild(row);
+        }
+        container.appendChild(frag);
     }
 
     // Kitap verisi ayrı store'dan okunur; liste sorguları veriyi yüklemez (Y16)

@@ -80,9 +80,10 @@ test('escapeTomlString strips other control characters', () => {
 
 // ---------- validateSearchResults ----------
 const { trLower } = require('../src/shared/text.js');
+const VALIDATION = read('src/shared/search-validation.js');
 const validateCtx = vm.createContext({ console, trLower });
 const validateSearchResults = vm.runInContext(
-    extractFunction(MAIN, 'validateSearchResults') + '\nvalidateSearchResults;', validateCtx);
+    extractFunction(VALIDATION, 'validateSearchResults') + '\nvalidateSearchResults;', validateCtx);
 
 test('validateSearchResults accepts valid results', () => {
     const issues = validateSearchResults('merhaba', [

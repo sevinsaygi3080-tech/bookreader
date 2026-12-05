@@ -8,5 +8,23 @@
     function trLower(str) {
         return String(str ?? '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
     }
-    return { trLower };
+
+    // EPUB bölümü (XHTML) veya OCR çıktısından düz arama metni çıkarır.
+    // Etiketleri/ayıracı boşlukla değiştirir, yaygın HTML varlıklarını çözer.
+    function stripMarkup(html) {
+        return String(html ?? '')
+            .replace(/<!\[CDATA\[|\]\]>/g, '')
+            .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+            .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/&nbsp;/g, ' ')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'")
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+    return { trLower, stripMarkup };
 });

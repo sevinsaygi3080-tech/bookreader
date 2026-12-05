@@ -23,7 +23,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     copyText: (text) => ipcRenderer.invoke('copy-text', text),
 
     // Printing (Y3)
-    printPdf: () => ipcRenderer.invoke('print-pdf'),
+    printPdf: (options) => ipcRenderer.invoke('print-pdf', options),
 
     // D1: kitap silme
     deleteBookMetadata: (bookId) => ipcRenderer.invoke('delete-book-metadata', bookId),

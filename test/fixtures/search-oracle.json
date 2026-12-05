@@ -1,10 +1,22 @@
 {
-    "version": 1,
-    "description": "PDF arama döngüsü ve eşleşme mantığı için sabit senaryolar/beklenen sonuçlar.",
+    "version": 2,
+    "description": "PDF, EPUB (XHTML bölüm metni) ve OCR katmanlı sayfalar için sabit arama senaryoları/beklenen sonuçlar.",
     "pages": [
         "İstanbul İSTANBUL istanbul Kûfe Akîl",
         "test first test second test third",
         "kütüphane kitap KÜTÜPHANE",
+        "alpha betagamma delta"
+    ],
+    "epubSections": [
+        "<p>İstanbul <b>İSTANBUL</b> istanbul Kûfe Akîl</p>",
+        "<div><p>test first test</p><p>second test third</p></div>",
+        "<p>kütüphane kitap KÜTÜPHANE</p>",
+        "<p>alpha betagamma delta</p>"
+    ],
+    "ocrPages": [
+        "İstanbul\nİSTANBUL   istanbul\nKûfe   Akîl",
+        "test first\n  test second\n test third",
+        "kütüphane   kitap\nKÜTÜPHANE",
         "alpha betagamma delta"
     ],
     "scenarios": [

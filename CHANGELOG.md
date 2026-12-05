@@ -218,7 +218,33 @@ EPUB'ta arama vurgularını temizliyor (önceden yalnızca kılavuzda yazıyordu
 hem PDF hem EPUB'ta görünen **kısayollar listesi** eklendi. EPUB kitaplarında Notlar sekmesindeki
 vurgulara **Not ekle / Notu düzenle** düğmesiyle not yazılabiliyor (`SharedEpubHighlights.setNote`,
 not dışa aktarımlarda da yer alıyor). İçindekiler filtresi artık **PDF outline** girdelerini de
-daraltıyor (doğrulandı: outline'lı PDF fixture'ı ile duman testi).
-`npm test` 232 testi çalıştırıyor (gerçek
+daraltıyor (doğrulandı: outline'lı PDF fixture'ı ile duman testi). EPUB modunda **`+`/`-` kısayolları artık
+yazı boyutunu büyütüp küçültüyor** (`EpubViewer.stepFontSize`); PDF zoom kısayolları EPUB
+modunda devre dışı (çift işlem yok). PDF **döndürme açısı artık kitap bazında saklanıyor**
+(`pdf-rotation-<id>`, `SharedPdfView.normalizeRotation` ile [0,360) aralığına indirgeniyor; zoom
+sınırları da `SharedPdfView.clampZoom` ile merkezileşti). Yeni saf modül: `shared/pdf-view.js`.
+PDF araç çubuğuna **sayfa minyatürleri paneli** eklendi (`toggle-thumbs` düğmesi, `#pdf-thumbs`):
+tüm sayfaların küçük önizlemesi çiziliyor, tıklamayla sayfa atlanıyor, aktif sayfa işaretleniyor;
+döndürme ve kitap değişiminde minyatürler yenileniyor. Arama kutusuna **geçmiş temizleme
+düğmesi** eklendi: açık kitabın `search-history-<id>` kaydı siliniyor (`SharedSearchHistory.clear`).
+İçindekiler listesinde aktif bölüm artık otomatik olarak **görünüme kaydırılıyor**
+(`scrollIntoView({ block: "nearest" })`; hem EPUB konum değişiminde hem de manuel seçimde).
+PDF yazdırmada (**Ctrl/Cmd+P**) artık **sayfa aralığı** soruluyor: `1-3, 5, 8-10` gibi girilir,
+`SharedPrintRange.parse` ile doğrulanıp ana sürece `pageRanges` olarak aktarılıyor
+(Electron `webContents.print`); boş girdi tüm sayfaler, iptal/geçersiz girdi yazdırmaz.
+Kılavuz-idia denetiminde iki gerçek boşluk kapatıldı: **↑/↓ ile arama sonuçları arasında
+klavye gezinmesi** (`PDFToolbar` kısayolu; dokümanda iddia edilir ama kodda yoktu) ve arama
+ilerleme sayacının `x/y sayfa` biçiminde gösterilmesi (önceden yalnızca `x/y`).
+**Duman testi flake sertleştirmesi:** `#rerenderAllPages` artık rAF geri çağrısını (100 ms
+güvenlik zaman aşımıyla) bekleyip görünür sayfaları yeniden çiziyor; zoom/vurgu kaybı ve
+`fitToPage` ölçümü yarışı giderildi. Duman testindeki sabit sleep'ler `window.__wf` durum
+tabanlı beklemeyle değiştirildi (arama, EPUB iframe, zoom, döndürme).
+**Arama oracle'ı genişletildi** (`version: 2`): aynı 8 senaryo artık PDF sayfa metni, EPUB
+XHTML bölümü (`SharedText.stripMarkup`) ve OCR katmanlı sayfa üzerinde koşuyor. Ana sürecin
+sonuç doğrulaması `SharedSearchValidation`'a taşındı; oracle sonuçları aynı kuralla doğrulanıyor.
+**Kitaplık geneli metin araması** eklendi: `SharedLibrarySearch` mevcut arama motorunu tüm
+kitaplara uygular; PDF sayfa metni/OCR ve EPUB bölüm metni taranır, sonuçlar kitap + sayfa/bölüm
++ bağlam olarak listelenir, tıklamayla ilgili yere açılır; ilerleme ve iptal desteklenir.
+`npm test` 273 testi çalıştırıyor (gerçek
 Tesseract ile uçtan uca tanıma ve düzeltme dahil).
 - AppImage derlemesi `dist-v4` altına alınıyor; lisans bildirimleri (NOTICE, LICENSE) pakete dahil.

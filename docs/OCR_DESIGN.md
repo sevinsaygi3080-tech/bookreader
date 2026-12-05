@@ -173,7 +173,11 @@ Manuel (Electron içinde, gerçek kitaplarla):
 1. ~~IndexedDB sürüm 3 ve `ocrText` store.~~ **Tamamlandı** (`library.js`, test_library.js).
 2. ~~`PdfViewer` entegrasyonu: `needsOcr`, overlay, `effectivePageText` ile arama.~~ **Tamamlandı** (`script.js`, testlerle korunuyor).
 3. ~~Araç çubuğu düğmesi, ilerleme ve iptal arayüzü.~~ **Tamamlandı** — yalnızca seçili sayfa işlenir, toplu OCR yok.
-4. `build-assets.sh` paketleme adımına bağlanması (`electron-builder` `extraResources`).
+4. ~~`build-assets.sh` paketleme adımına bağlanması (`electron-builder` `extraResources`).~~
+   **Tamamlandı** (farklı mekanizmayla): OCR varlıkları `libs/ocr/` altında `package.json`
+   `build.files` içindeki `libs/**/*` ile asar'a paketleniyor, `app://bundle/libs/ocr/...`
+   üzerinden yükleniyor; `assets/integrity.sha256` ile bütünlük doğrulanıyor ve CI'da
+   `npm run verify:assets` çalışıyor.
 5. ~~CSP ekleme (§7).~~ **Tamamlandı** (`worker-src blob:`, `'wasm-unsafe-eval'`).
 6. ~~Electron'da worker ve WASM yüklemesinin doğrulanması.~~ **Doğrulandı** (bkz. §13).
 7. ~~Türkçe sözlük ile düzeltme (§8).~~ **Tamamlandı** (`ocr-correct.js`, varsayılan +

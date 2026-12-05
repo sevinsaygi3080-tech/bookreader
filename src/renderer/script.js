@@ -49,7 +49,7 @@ function bindSidebarTabs() {
     const active = document.querySelector('.tab-list .item.active')?.dataset.tab;
     activateSidebarTab(active || 'toc');
 }
-const Storage = { get: (k, d = "") => { try { return localStorage.getItem(k) || d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const Storage = { get: (k, d = "") => { try { return localStorage.getItem(k) || d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, remove: (k) => { try { localStorage.removeItem(k); } catch {} } };
 
 // Güvenlik yardımcıları (K2, Y8)
 function escapeHtmlText(value) {
@@ -614,6 +614,19 @@ class EpubViewer {
         Logger.log(`Chip ${container} set to:`, value);
     }
 
+    // +/- ile yazı boyutunu bir adım büyüt/küçült (EPUB kısayolu; sınırlarda durur).
+    stepFontSize(dir) {
+        const chipContainer = this.#getEl(".chips[data-chips='font-size']");
+        if (!chipContainer) return;
+        const chips = [...chipContainer.querySelectorAll(".chip[data-value]")];
+        if (!chips.length) return;
+        const active = chips.findIndex(c => c.classList.contains("active"));
+        const current = active === -1 ? chips.findIndex(c => c.dataset.default === "true") : active;
+        const next = Math.min(chips.length - 1, Math.max(0, current + (dir > 0 ? 1 : -1)));
+        if (next === current || next < 0) return;
+        this.setChipActive("font-size", chips[next].dataset.value);
+    }
+
     applyTheme() {
         const theme = {
             bg: this.getChipActive("theme").split(";")[0] ?? "#fff",
@@ -762,8 +775,11 @@ class EpubViewer {
                         this.#getEls(".toc-list .item").forEach(el => {
                             const active = el.dataset.href === location.start.href;
                             el.classList.toggle("active", active);
-                            if (active) el.setAttribute("aria-current", "location");
-                            else el.removeAttribute("aria-current");
+                            if (active) {
+                                el.setAttribute("aria-current", "location");
+                                // Uzun listelerde aktif bölümü görünüme kaydır
+                                el.scrollIntoView?.({ block: "nearest" });
+                            } else el.removeAttribute("aria-current");
                         });
                     }
 
@@ -962,7 +978,9 @@ class EpubViewer {
         }
         // Update active state
         this.#getEls(".toc-list .item").forEach(el => {
-            el.classList.toggle("active", el.dataset.href === href);
+            const active = el.dataset.href === href;
+            el.classList.toggle("active", active);
+            if (active) el.scrollIntoView?.({ block: "nearest" });
         });
     }
 
@@ -1270,7 +1288,8 @@ class PdfViewer {
         this.#totalPages = 0;
         this.#currentPage = 1;
         this.#zoom = 1.0;
-        this.#rotation = 0; // Y12: her yeni kitap 0° ile açılır
+        // Y12: döndürme kitap bazında saklanır; yeni kitap 0° ile açılır (kayıt yoksa)
+        this.#rotation = SharedPdfView.normalizeRotation(Number(Storage.get(`pdf-rotation-${bookId || ''}`, '0')));
         this.#pagesRendered.clear();
         this.#textCache.clear();
         this.#ocrScannedPages.clear();
@@ -1357,6 +1376,9 @@ class PdfViewer {
         
         // Scroll to start page (last read position)
         this.#currentPage = startPage;
+        // Minyatür paneli açıksa yeni kitap için yeniden çiz
+        this._thumbsRendered = false;
+        if (!document.getElementById('pdf-thumbs')?.classList.contains('hidden')) this.#renderThumbs();
         if (startPage > 1) {
             // Scroll to the specific page container
             const targetContainer = pageContainers[startPage - 1];
@@ -1414,6 +1436,7 @@ class PdfViewer {
 
         if (closestPage !== this.#currentPage) {
             this.#currentPage = closestPage;
+            this.#updateThumbActive();
             if (this.#onPositionChange) {
                 this.#onPositionChange({ page: this.#currentPage, totalPages: this.#totalPages });
             }
@@ -1716,10 +1739,70 @@ class PdfViewer {
 
         this.#scrollToPage(pageNum, 'smooth');
         this.#currentPage = pageNum;
+        this.#updateThumbActive();
         if (this.#onPositionChange) {
             this.#onPositionChange({ page: this.#currentPage, totalPages: this.#totalPages });
         }
         this.#autoOcrForPage(pageNum);
+    }
+
+    // Sayfa minyatürleri panelini aç/kapat (araç çubuğu düğmesi)
+    toggleThumbs() {
+        const panel = document.getElementById('pdf-thumbs');
+        if (!panel) return;
+        const show = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !show);
+        if (show) this.#renderThumbs();
+        else this.#updateThumbActive();
+    }
+
+    // Minyatürleri oluşturur: her sayfa için düğme + arka planda çizilen küçük canvas.
+    async #renderThumbs() {
+        const panel = document.getElementById('pdf-thumbs');
+        if (!panel || !this.#pdf || this._thumbsRendered) return;
+        this._thumbsRendered = true;
+        panel.replaceChildren();
+        const frag = document.createDocumentFragment();
+        for (let i = 1; i <= this.#totalPages; i++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pdf-thumb';
+            btn.dataset.page = String(i);
+            btn.setAttribute('aria-label', `Sayfa ${i}`);
+            const label = document.createElement('span');
+            label.className = 'pdf-thumb-label';
+            label.textContent = String(i);
+            btn.appendChild(label);
+            btn.addEventListener('click', () => this.goToPage(i));
+            frag.appendChild(btn);
+        }
+        panel.appendChild(frag);
+        const thumbs = [...panel.querySelectorAll('.pdf-thumb')];
+        for (let i = 0; i < thumbs.length; i++) {
+            try {
+                const page = await this.#pdf.getPage(i + 1);
+                const base = page.getViewport({ scale: 1, rotation: this.#rotation });
+                const scale = 96 / Math.max(1, base.width);
+                const tvp = page.getViewport({ scale, rotation: this.#rotation });
+                const canvas = document.createElement('canvas');
+                canvas.className = 'pdf-thumb-canvas';
+                canvas.width = Math.max(1, Math.floor(tvp.width));
+                canvas.height = Math.max(1, Math.floor(tvp.height));
+                thumbs[i].prepend(canvas);
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport: tvp }).promise;
+                page.cleanup();
+            } catch (e) { /* minyatür çizilemedi, etiket kalır */ }
+        }
+        this.#updateThumbActive();
+    }
+
+    // Aktif sayfadaki minyatürü işaretle
+    #updateThumbActive() {
+        const panel = document.getElementById('pdf-thumbs');
+        if (!panel || panel.classList.contains('hidden')) return;
+        panel.querySelectorAll('.pdf-thumb').forEach(el => {
+            el.classList.toggle('active', parseInt(el.dataset.page, 10) === this.#currentPage);
+        });
     }
 
     /**
@@ -1744,13 +1827,13 @@ class PdfViewer {
     }
 
     zoomIn() {
-        this.#zoom = Math.min(this.#zoom * 1.2, 3.0);
+        this.#zoom = SharedPdfView.clampZoom(this.#zoom * 1.2);
         this.#requestZoomRender();
         this.#updateZoomDisplay();
     }
 
     zoomOut() {
-        this.#zoom = Math.max(this.#zoom / 1.2, 0.5);
+        this.#zoom = SharedPdfView.clampZoom(this.#zoom / 1.2);
         this.#requestZoomRender();
         this.#updateZoomDisplay();
     }
@@ -1775,7 +1858,7 @@ class PdfViewer {
         this.#pdf.getPage(1).then(page => {
             const viewport = page.getViewport({ scale: 1.0, rotation: this.#rotation });
             const scale = Math.min(containerWidth / viewport.width, containerHeight / viewport.height) * 0.95;
-            this.#zoom = Math.max(0.5, Math.min(3.0, scale));
+            this.#zoom = SharedPdfView.clampZoom(scale);
             this.#requestZoomRender();
             this.#updateZoomDisplay();
         });
@@ -1851,14 +1934,18 @@ class PdfViewer {
                 }
             }
 
-            // 3) Restore view to the same page
+            // 3) Restore view to the same page.
+            // rAF'ı BEKLE: aksi halde zoom/fit çağrısı bitmeden kaydırma bastırması
+            // kalkmaz ve yeni görünen sayfalar (vurgularla birlikte) çizilmeden kalır.
+            // Arka plan sekmesinde rAF gelmezse 100 ms güvenlik zaman aşımı.
             this._suppressScroll = true;
             this.#scrollToPage(activePage, 'instant');
-            requestAnimationFrame(() => {
-                this._suppressScroll = false;
-                // Kaydırma olayı bastırıldığı için yeni görünen sayfaları burada çiz
-                if (!this._rerendering) this.#renderVisiblePages();
-            });
+            await Promise.race([
+                new Promise(resolve => requestAnimationFrame(resolve)),
+                new Promise(resolve => setTimeout(resolve, 100)),
+            ]);
+            this._suppressScroll = false;
+            await this.#renderVisiblePages();
         } catch (err) {
             console.error('[PDF] Yeniden render hatası:', err);
         } finally {
@@ -2443,16 +2530,27 @@ class PdfViewer {
     async printPdf() {
         if (!this.#pdf) return;
 
+        // Sayfa aralığı sor: boş = tümü, iptal = yazdırma. Örn. "1-3, 5, 8-10"
+        const input = window.prompt('Yazdırılacak sayfa aralığı (örn. 1-3, 5, 8-10 — boş bırakırsanız tüm sayfaler yazdırılır):', '');
+        if (input === null) return; // kullanıcı iptal etti
+        const { ranges, error } = SharedPrintRange.parse(input, this.#totalPages);
+        if (error) {
+            alert(`Geçersiz sayfa aralığı: "${error}" (örn. 1-3, 5, 8-10 kullanın)`);
+            return;
+        }
+
         // Y3: window.open ana süreçte engellendiği için IPC ile ana süreçten yazdır
         try {
             if (window.electronAPI?.printPdf) {
-                const result = await window.electronAPI.printPdf();
+                const options = ranges.length ? { pageRanges: ranges } : {};
+                Logger.log('PDF yazdırma isteği:', JSON.stringify(options));
+                const result = await window.electronAPI.printPdf(options);
                 if (!result?.success) {
                     console.warn('[PDF] Yazdırma hatası:', result?.error);
                 }
                 return;
             }
-            // Web modunda tarayıcı yazdırması
+            // Web modunda tarayıcı yazdırması (aralık web'de desteklenmez, tümü yazdırılır)
             window.print();
         } catch (error) {
             console.error('Print error:', error);
@@ -2462,14 +2560,32 @@ class PdfViewer {
 
     rotateLeft() {
         if (!this.#pdf) return;
-        this.#rotation = ((this.#rotation || 0) - 90) % 360;
+        this.#rotation = SharedPdfView.normalizeRotation((this.#rotation || 0) - 90);
+        this.#saveRotation();
         this.#rerenderAllPages();
+        this.#refreshThumbsAfterRotate();
     }
 
     rotateRight() {
         if (!this.#pdf) return;
-        this.#rotation = ((this.#rotation || 0) + 90) % 360;
+        this.#rotation = SharedPdfView.normalizeRotation((this.#rotation || 0) + 90);
+        this.#saveRotation();
         this.#rerenderAllPages();
+        this.#refreshThumbsAfterRotate();
+    }
+
+    // Döndürme sonrası minyatürler açıksa yeniden çizilir
+    #refreshThumbsAfterRotate() {
+        const tp = document.getElementById('pdf-thumbs');
+        if (tp && !tp.classList.contains('hidden')) {
+            this._thumbsRendered = false;
+            this.#renderThumbs();
+        }
+    }
+
+    // Döndürme açısı kitap bazında saklanır (zoom ile aynı anahtar ailesi)
+    #saveRotation() {
+        if (this.#bookId) Storage.set(`pdf-rotation-${this.#bookId}`, String(this.#rotation));
     }
 
     destroy() {
@@ -2478,6 +2594,8 @@ class PdfViewer {
         this.#pdf?.destroy?.();
         this.#pdf = null;
         this.#pagesRendered.clear();
+        this._thumbsRendered = false;
+        document.getElementById('pdf-thumbs')?.classList.add('hidden');
         if (this.#container) {
             this.#container.innerHTML = '';
             this.#container.classList.remove('pdf-container');
@@ -2538,7 +2656,7 @@ class BookReaderApp {
 
     async #init() {
         // Initialize library
-        this.#library = new BookLibrary('#library-view', (book) => this.#openBookFromLibrary(book));
+        this.#library = new BookLibrary('#library-view', (book, target) => this.#openBookFromLibrary(book, target));
         await this.#library.init();
 
         // Sekmeler EPUB açılmadan da (PDF/kitaplık) çalışmalı
@@ -2612,6 +2730,14 @@ class BookReaderApp {
         tocFilter?.addEventListener('input', applyTocFilter);
         if (tocList) new MutationObserver(applyTocFilter).observe(tocList, { childList: true });
 
+        // Arama geçmişi temizleme düğmesi: açık kitabın geçmişini siler ve listeyi boşaltır
+        document.getElementById('search-clear-history')?.addEventListener('click', () => {
+            const book = this.#currentBook;
+            if (!book?.id) return;
+            SharedSearchHistory.clear(Storage, book.id);
+            this.#renderSearchHistory();
+        });
+
         // Kılavuz: Ctrl/Cmd + H = tam ekran (PDF araç çubuğundaki H vurgusu kaldırıldı).
         document.addEventListener('keydown', (e) => {
             if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
@@ -2647,6 +2773,17 @@ class BookReaderApp {
                 box.focus();
                 box.select?.();
             }
+        });
+
+        // EPUB'ta +/- ile yazı boyutu (PDF'de bu tuşlar PDFToolbar'da zoom;Bkz. aşağıda guard)
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key !== '+' && e.key !== '=' && e.key !== '-' && e.key !== '_') return;
+            if (isTypingTarget(e.target)) return;
+            if (this.#currentFormat !== 'epub') return;
+            if (document.querySelector('.reader-view.hidden')) return;
+            e.preventDefault();
+            EpubViewer.instance?.stepFontSize?.(e.key === '+' || e.key === '=' ? 1 : -1);
         });
 
         // X = arama vurgularını temizle (PDF ve EPUB, yazı alanı dışı)
@@ -2735,7 +2872,7 @@ class BookReaderApp {
         this.#showLibrary();
     }
 
-    async #openBookFromLibrary(book) {
+    async #openBookFromLibrary(book, target = null) {
         this.#flushPendingPositionSave();
         // Son açılanlar listesini güncelle
         try {
@@ -2777,6 +2914,17 @@ class BookReaderApp {
             await this.#loadEpub(book);
         } else if (book.format === 'pdf') {
             await this.#loadPdf(book);
+        }
+
+        // Kitaplık geneli arama sonucundan gelen hedef sayfaya/bölüme git
+        if (target?.page) {
+            if (book.format === 'pdf') {
+                this.#pdfViewer.goToPage(target.page);
+            } else {
+                const rendition = EpubViewer.instance?.getRendition?.();
+                const href = EpubViewer.instance?.getBook?.()?.spine?.spineItems?.[target.page - 1]?.href;
+                if (rendition && href) await rendition.display(href);
+            }
         }
     }
 

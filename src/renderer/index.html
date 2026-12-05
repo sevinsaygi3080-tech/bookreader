@@ -61,6 +61,10 @@
                             <button class="search-button" aria-label="Ara">
                                 <i class="icon material-icons-outlined">search</i>
                             </button>
+                            <button type="button" class="search-clear-history" id="search-clear-history"
+                                    title="Bu kitabın arama geçmişini temizle" aria-label="Arama geçmişini temizle">
+                                <i class="icon material-icons-outlined">history</i>
+                            </button>
                         </div>
                         <div class="search-nav" hidden>
                             <label class="search-whole-word-label" title="Yalnızca tam kelime eşleşmeleri">
@@ -143,7 +147,7 @@
                                 <li><kbd>←</kbd>/<kbd>→</kbd> önceki/sonraki sayfa (PDF ve EPUB)</li>
                                 <li>PDF: <kbd>Sayfa yukarı/aşağı</kbd>, <kbd>Boşluk</kbd> sayfa gezinme; <kbd>Home</kbd>/<kbd>End</kbd> ilk/son sayfa</li>
                                 <li>PDF: <kbd>+</kbd>/<kbd>-</kbd> zoom, <kbd>0</kbd> zoom sıfırla, <kbd>W</kbd> genişliğe sığdır, <kbd>F</kbd> sayfaya sığdır, <kbd>R</kbd> döndür, <kbd>Ctrl</kbd>+<kbd>P</kbd> yazdır</li>
-                                <li>EPUB: içerikte <kbd>Esc</kbd> odağı kenar menüsüne geri alır</li>
+                                <li>EPUB: <kbd>+</kbd>/<kbd>-</kbd> yazı boyutunu büyütür/küçültür; içerikte <kbd>Esc</kbd> odağı kenar menüsüne geri alır</li>
                             </ul>
                             </small>
                         </div>
@@ -300,6 +304,8 @@
             </div>
             <!-- EPUB Viewer Container -->
             <div id="epub-container" role="region" aria-label="EPUB kitap içeriği"></div>
+            <!-- PDF sayfa minyatürleri paneli -->
+            <aside id="pdf-thumbs" class="pdf-thumbs hidden" role="navigation" aria-label="Sayfa minyatürleri"></aside>
             <!-- PDF Viewer Container -->
             <div id="pdf-container" tabindex="0" role="region" aria-label="PDF sayfaları"></div>
             <div class="empty-wrapper" id="reader-empty">
@@ -347,9 +353,12 @@
     <script src="../shared/backup-import.js"></script>
     <script src="../shared/tabs.js"></script>
     <script src="../shared/pagination.js"></script>
+    <script src="../shared/pdf-view.js"></script>
+    <script src="../shared/print-range.js"></script>
     <script src="../shared/search-matches.js"></script>
     <script src="../shared/lru-cache.js"></script>
     <script src="../shared/search-pages.js"></script>
+    <script src="../shared/library-search.js"></script>
     <script src="../shared/search-scroll.js"></script>
     <script src="../shared/notes.js"></script>
     <script src="../shared/highlight-colors.js"></script>

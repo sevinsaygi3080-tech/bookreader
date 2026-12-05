@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell, clipboard, protocol, net, session, screen: electronScreen } = require('electron');
 const { pathToFileURL } = require('url');
 const { trLower } = require('../shared/text.js');
+const { validateSearchResults } = require('../shared/search-validation.js');
 const WindowState = require('../shared/window-state.js');
 const { escapeTomlString, unescapeTomlString, parseBooksToml, validateBooksToml } = require('./toml.js');
 const { recoverLibraryToml } = require('./recovery.js');
@@ -487,12 +488,18 @@ ipcMain.handle('print-page-to-pdf', async (event, { savePath, defaultName } = {}
     }
 });
 
-ipcMain.handle('print-pdf', async () => {
+ipcMain.handle('print-pdf', async (_event, options) => {
     try {
         if (!mainWindow || mainWindow.isDestroyed()) {
             return { success: false, error: 'Pencere mevcut değil' };
         }
-        mainWindow.webContents.print({ printBackground: true });
+        // Sayfa aralığı (1 tabanlı, inclusive): [{ from: 1, to: 3 }, ...]
+        const printOptions = { printBackground: true };
+        const ranges = Array.isArray(options?.pageRanges)
+            ? options.pageRanges.filter(r => r && Number.isInteger(r.from) && Number.isInteger(r.to) && r.from >= 1 && r.to >= r.from)
+            : [];
+        if (ranges.length) printOptions.pageRanges = ranges;
+        mainWindow.webContents.print(printOptions);
         return { success: true };
     } catch (error) {
         return { success: false, error: error.message };
@@ -624,45 +631,7 @@ process.argv.forEach((arg) => {
     }
 });
 
-// Validate search results consistency
-function validateSearchResults(query, results) {
-    const issues = [];
-    const queryLower = trLower(query);
-    
-    results.forEach((result, index) => {
-        // Check 1: Does the text actually contain the query?
-        if (!trLower(result.text).includes(queryLower)) {
-            issues.push({
-                index: index + 1,
-                type: 'MISMATCH',
-                message: `Sonuç ${index + 1}: Metin aranan kelimeyi içermiyor`,
-                query: query,
-                found: result.text
-            });
-        }
-        
-        // Check 2: Is page number valid?
-        if (!result.page || result.page < 1) {
-            issues.push({
-                index: index + 1,
-                type: 'INVALID_PAGE',
-                message: `Sonuç ${index + 1}: Geçersiz sayfa numarası (${result.page})`,
-                page: result.page
-            });
-        }
-        
-        // Check 3: Is text empty or too short?
-        if (!result.text || result.text.trim().length === 0) {
-            issues.push({
-                index: index + 1,
-                type: 'EMPTY_TEXT',
-                message: `Sonuç ${index + 1}: Metin boş`
-            });
-        }
-    });
-    
-    return issues;
-}
+// Arama sonucu doğrulaması artık SharedSearchValidation'da (oracle ile aynı kurallar).
 
 // Handle search results logging to TOML
 ipcMain.handle('log-search-results', async (event, data) => {
