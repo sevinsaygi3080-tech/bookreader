@@ -38,6 +38,11 @@
   uçtan uca adım eklendi: etiketli PDF yükleniyor, `.markedContent` katmanı oluşuyor, metin
   seçilip vurgulanıyor. Ayrıca `npm test` betiğindeki açık dosya listesine üç yeni test
   dosyası eklendi (önceden çalışmıyorlardı); test sayısı 292.
+- **Tag tabanlı otomatik yayın (#2)**: `.github/workflows/release.yml` — `v*` tag'inde tam
+  doğrulama (lint, kapsam, derleme, duman testi) + `latest-linux.yml`/`SHA512SUMS` üretimi
+  (`src/shared/ota-feed.js` + `test/make-ota-feed.js`, `npm run ota:feed`) + GitHub Release.
+  İmzalama (#1) yoksa release otomatik **taslak** açılır. `test/ota-feed.test.js` eklendi;
+  docs/RELEASE.md §4b eklendi; test sayısı 297.
 
 ### Veri ve performans
 
@@ -267,6 +272,6 @@ not kutusuna tıkladığında tarayıcı seçimi kaldırıyor, vurgu düğmesi �
 Vurgu düğmesindeki yanlış `Ctrl+H` ipucu kaldırıldı (kısayol tam ekran). Ayrıca `X` kısayolunun
 çağırdığı `BookReaderApp.clearSearchHighlights()` metodu eksikti; ortak metot eklenip hata
 giderildi.
-`npm test` 292 testi çalıştırıyor (gerçek
+`npm test` 297 testi çalıştırıyor (gerçek
 Tesseract ile uçtan uca tanıma ve düzeltme dahil).
 - AppImage derlemesi `dist-v4` altına alınıyor; lisans bildirimleri (NOTICE, LICENSE) pakete dahil.

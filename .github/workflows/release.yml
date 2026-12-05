@@ -1,0 +1,77 @@
+name: Release
+
+# Tag tabanlı yayın (#2): v* tag atılınca tam doğrulama + AppImage + OTA feed + GitHub Release.
+# İmzalama (#1) henüz kararlaştırılmadığı için: APPIMAGE_SIGNING_KEY secret'ı yoksa release
+# TASLAK (draft) olarak açılır — kullanıcıya bir şey düşmez. Secret eklendiğinde
+# imzalama adımı devreye girer ve release yayınlanır (bkz. docs/RELEASE.md).
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Sürümü oku
+        run: echo "APP_VERSION=$(node -p \"require('./package.json').version\")" >> "$GITHUB_ENV"
+      - name: Install dependencies
+        run: npm ci
+      - name: Bundle sürümünü doğrula
+        run: |
+          test -f libs/pdf.worker.mjs
+          grep -q '5\.7\.284' libs/pdf.mjs
+          test -f libs/ocr/lang/tur.traineddata.gz
+          test -f libs/ocr/lang/eng.traineddata.gz
+      - name: Varlık bütünlüğü (SHA-256)
+        run: npm run verify:assets
+      - name: Lint
+        run: npm run lint
+      - name: Test + kapsam eşiği
+        run: npm run coverage:check
+      - name: Build AppImage
+        run: npm run dist -- --linux --publish never -c.directories.output=dist-release
+      - name: Install xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: AppImage duman testi
+        run: node test/smoke-appimage.js "dist-release/ePubViewer-${APP_VERSION}.AppImage"
+      - name: OTA feed üret (latest-linux.yml + SHA512SUMS)
+        run: node test/make-ota-feed.js "dist-release/ePubViewer-${APP_VERSION}.AppImage" "${APP_VERSION}" dist-release
+      - name: OTA kanalı doğrulaması (üretilen feed üzerinden)
+        run: node test/update-channel-appimage.js "dist-release/ePubViewer-${APP_VERSION}.AppImage"
+      - name: GitHub Release oluştur (imzasızsa taslak)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="${GITHUB_REF_NAME}"
+          NOTES="Otomatik yayın — ${TAG}. Doğrulama: lint, 292+ test, AppImage duman testi. İmzalama (#1) bekliyor; bu sürüm imzasızdır. Detaylar: docs/RELEASE.md"
+          ARGS=(--title "$TAG" --notes "$NOTES")
+          if [ -z "${{ secrets.APPIMAGE_SIGNING_KEY }}" ]; then
+            ARGS+=(--draft)
+            echo "::warning::APPIMAGE_SIGNING_KEY yok — release taslak (draft) olarak açıldı (#1 bekliyor)"
+          else
+            # TODO(#1): burada AppImage imzalama + feed'in imzalı artefaktla güncellenmesi yapılacak.
+            echo "::warning::İmzalama anahtarı mevcut ama imzalama adımı henüz eklenmedi (#1)"
+            ARGS+=(--draft)
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist-release/*.AppImage dist-release/latest-linux.yml dist-release/SHA512SUMS --clobber
+          else
+            gh release create "$TAG" dist-release/*.AppImage dist-release/latest-linux.yml dist-release/SHA512SUMS "${ARGS[@]}"
+          fi
+      - name: Artefaktları sakla
+        uses: actions/upload-artifact@v4
+        with:
+          name: Release-${{ github.ref_name }}
+          path: |
+            dist-release/*.AppImage
+            dist-release/latest-linux.yml
+            dist-release/SHA512SUMS

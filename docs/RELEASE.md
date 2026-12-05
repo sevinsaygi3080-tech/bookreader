@@ -87,6 +87,24 @@ electron-builder bu dosyaları yayınlama sırasında üretir; CI'da `--publish 
 oluşmaz. Gerçek yayın için ayrı bir yayın işi (`--publish onTagOrDraft` veya `--publish always`)
 ve `GH_TOKEN` gerekir. Token yalnızca GitHub Secrets'ta tutulmalıdır.
 
+## 4b. Tag ile otomatik yayın (CI, #2)
+
+`v*` tag'i atılınca `.github/workflows/release.yml` çalışır:
+
+1. Tam doğrulama: bundle sürümü, varlık bütünlüğü, lint, `npm run coverage:check`, AppImage derleme,
+   duman testi (`test/smoke-appimage.js`).
+2. OTA feed üretimi: `node test/make-ota-feed.js dist-release/ePubViewer-<surum>.AppImage <surum> dist-release`
+   → `latest-linux.yml` + `SHA512SUMS` (`src/shared/ota-feed.js`, test: `test/ota-feed.test.js`).
+3. GitHub Release: `gh release create` ile AppImage + feed dosyaları yüklenir.
+
+**İmzalama (#1) henüz yoksa release otomatik olarak TASLAK (draft) açılır** — herkese açık hiçbir şey yayınlanmaz.
+`APPIMAGE_SIGNING_KEY` secret'ı eklendiğinde imzalama adımı devreye girecek ve release
+yayınlanacak (workflow içinde TODO(#1) ile işaretli). Yerelde feed üretimi:
+
+```bash
+npm run ota:feed   # dist/ePubViewer-4.0.0.AppImage için latest-linux.yml + SHA512SUMS üretir
+```
+
 Doğrulama: `npm run update:check` yerel bir feed ile `check-for-updates` yolunu test eder;
 `UPDATE_FEED_URL` tanımlıysa yeni sürüm bilgisi döner.
 

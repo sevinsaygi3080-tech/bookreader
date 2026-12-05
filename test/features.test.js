@@ -1262,6 +1262,19 @@ test('tanılama raporu dışa aktarma: modül, IPC, arayüz ve bağlantılar tan
     assert.ok(MAIN.includes("ipcMain.handle('export-diagnostics'"));
 });
 
+test('tag-tabanlı release workflow ve OTA feed aracı tanımlı (#2)', () => {
+    const rel = read('.github/workflows/release.yml');
+    assert.ok(rel.includes("tags:") && rel.includes("'v*'"), 'v* tag tetikleyicisi yok');
+    assert.ok(rel.includes('node test/smoke-appimage.js'), 'release job duman testi içermiyor');
+    assert.ok(rel.includes('node test/make-ota-feed.js'), 'OTA feed üretim adımı yok');
+    assert.ok(rel.includes('latest-linux.yml') && rel.includes('SHA512SUMS'));
+    assert.ok(rel.includes('--draft'), 'imzasız durumda taslak zorunlu değil');
+    assert.ok(rel.includes('APPIMAGE_SIGNING_KEY'), 'imzalama secret kapısı yok');
+    assert.ok(read('src/shared/ota-feed.js').includes('function buildLatestLinuxYml'));
+    assert.ok(PKG.scripts['ota:feed'].includes('make-ota-feed.js'));
+    assert.ok(PKG.scripts.test.includes('test/ota-feed.test.js'));
+});
+
 test('etiketli PDF fixture ve a11y duman adımı tanımlı', () => {
     const fixture = read('test/fixtures/tagged-pdf.js');
     assert.ok(fixture.includes('/MarkInfo << /Marked true >>'));
