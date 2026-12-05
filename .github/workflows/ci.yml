@@ -35,6 +35,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb
       - name: AppImage duman testi
         run: node test/smoke-appimage.js dist/ePubViewer-4.0.0.AppImage
+      - name: Gerçek OCR doğrulaması (fixture varsa; yoksa atlanır)
+        run: node test/ocr-real-appimage.js dist/ePubViewer-4.0.0.AppImage
       - name: Büyük PDF benchmark (220 sayfa)
         run: npm run benchmark
       - name: Uzun oturum bellek profili

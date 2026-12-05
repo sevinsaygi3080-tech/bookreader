@@ -62,6 +62,12 @@ Node.js 22+ önerilir. Electron binary'si kurulmazsa `npm install electron@45.5.
 - `test/test_library.js`: `fake-indexeddb` ile IndexedDB migration ve CRUD.
 - `test/test_highlights.js`: `jsdom` ile vurgu geri yükleme algoritması.
 - `test/test_main.js`: sahte Electron ile ana süreç IPC/TOML akışı.
+- **Gerçek OCR doğrulaması (#5)**: `npm run ocr:check-real` komutu, `test/fixtures/real-ocr/`
+  altında gerçek taranmış bir PDF arar (örn. `taranmıs-ingilizce.pdf`, ~146 MB). Bu dosya çok
+  büyük olduğu için **repo'ya konmaz**; yoksa test zarifçe atlanır (exit 0). Yerel makinede
+  dosyayı o klasöre koyarak gerçek Tesseract (`eng`) çıktısını AppImage üzerinden
+  doğrulayın. Birim tarafında `test/ocr.test.js` içindeki `real-ocr` grubu, fixture varsa
+  pdf.js ile PDF'in gerçekten taranmış olduğunu (metin katmanı yetersiz) doğrular.
 
 Yeni bir hata düzeltmesi için en az bir test ekleyin. `npm test` geçmeden PR açmayın.
 

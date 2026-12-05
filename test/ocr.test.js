@@ -197,7 +197,83 @@ describe('Türkçe sözlük düzeltmesi', () => {
     });
     const m = new ocr.OcrManager({ createRecognizer: factory });
     const res = await m.enqueue({ bookId: 'd', page: 1, image: 'x', width: 10, height: 10 });
-    assert.ok(called, 'correct çağrılmadı');
+    assert.ok(called, 'correct çağrılamadı');
     assert.equal(res.text, 'Kûfe');
+  });
+});
+
+// ========================================================
+// #5 Gerçek OCR doğrulaması (gerçek taranmış PDF’ler)
+// Fixture (test/fixtures/real-ocr/taranmıs-ingilizce.pdf) çok büyük olduğu için
+// repo'ya konmaz; yoksa testler zarifçe atlanır (bkz. CONTRIBUTING.md).
+// ========================================================
+describe('gerçek OCR doğrulaması (real-ocr)', () => {
+  const realPdfPath = path.join(__dirname, 'fixtures', 'real-ocr', 'taranmıs-ingilizce.pdf');
+  const fs = require('fs');
+  const hasRealPdf = fs.existsSync(realPdfPath);
+
+  // Gerçek pdf.js'i jsdom polyfill'leriyle yükler (bkz. pdf-tagged.test.js).
+  let pdfjsPromise = null;
+  function loadPdfjs() {
+    if (!pdfjsPromise) {
+      pdfjsPromise = (async () => {
+        const { JSDOM: JSDOM2 } = require('jsdom');
+        const dom = new JSDOM2('<!doctype html><body></body>', { pretendToBeVisual: true });
+        globalThis.window = dom.window;
+        globalThis.document = dom.window.document;
+        globalThis.HTMLElement = dom.window.HTMLElement;
+        globalThis.Node = dom.window.Node;
+        globalThis.CustomEvent = dom.window.CustomEvent;
+        globalThis.requestAnimationFrame = (cb) => setTimeout(cb, 0);
+        dom.window.HTMLCanvasElement.prototype.getContext = function getContext() {
+          const canvas = this;
+          return {
+            canvas, font: '',
+            measureText: (t) => ({ width: String(t).length * 6, actualBoundingBoxAscent: 10, actualBoundingBoxDescent: 3, fontBoundingBoxAscent: 12, fontBoundingBoxDescent: 3 }),
+            save() {}, restore() {}, scale() {}, setTransform() {},
+          };
+        };
+        class DOMMatrixPoly {
+          constructor(init) {
+            if (typeof init === 'string') { const v = init.replace(/matrix\(|\)/g, '').split(',').map(Number); [this.a, this.b, this.c, this.d, this.e, this.f] = [v[0] ?? 1, v[1] ?? 0, v[2] ?? 0, v[3] ?? 1, v[4] ?? 0, v[5] ?? 0]; }
+            else if (Array.isArray(init)) { [this.a, this.b, this.c, this.d, this.e, this.f] = [init[0] ?? 1, init[1] ?? 0, init[2] ?? 0, init[3] ?? 1, init[4] ?? 0, init[5] ?? 0]; }
+            else { [this.a, this.b, this.c, this.d, this.e, this.f] = [1, 0, 0, 1, 0, 0]; }
+          }
+          multiply(o) { const m = new DOMMatrixPoly(); m.a = this.a * o.a + this.c * o.b; m.b = this.b * o.a + this.d * o.b; m.c = this.a * o.c + this.c * o.d; m.d = this.b * o.c + this.d * o.d; m.e = this.a * o.e + this.c * o.f + this.e; m.f = this.b * o.e + this.d * o.f + this.f; return m; }
+          scale(sx, sy) { return this.multiply(new DOMMatrixPoly([sx, 0, 0, sy ?? sx, 0, 0])); }
+          translate(x, y) { return this.multiply(new DOMMatrixPoly([1, 0, 0, 1, x, y])); }
+          inverse() { const det = this.a * this.d - this.b * this.c; const m = new DOMMatrixPoly(); m.a = this.d / det; m.b = -this.b / det; m.c = -this.c / det; m.d = this.a / det; m.e = (this.c * this.f - this.d * this.e) / det; m.f = (this.b * this.e - this.a * this.f) / det; return m; }
+          transformPoint(p) { return { x: this.a * p.x + this.c * p.y + this.e, y: this.b * p.x + this.d * p.y + this.f }; }
+        }
+        globalThis.DOMMatrix = DOMMatrixPoly;
+        return import(path.join(__dirname, '..', 'libs', 'pdf.mjs'));
+      })();
+    }
+    return pdfjsPromise;
+  }
+
+  test('gerçek taranmış PDF fixture dosyası mevcut ve geçerli PDF', { skip: !hasRealPdf }, () => {
+    const stats = fs.statSync(realPdfPath);
+    assert.ok(stats.size > 1_000_000, 'PDF beklenenden küçük görünüyor');
+    const head = fs.readFileSync(realPdfPath).subarray(0, 5).toString('latin1');
+    assert.ok(head.startsWith('%PDF-'), 'PDF başlığı yok');
+    console.log(`gerçek taranmış PDF: ${realPdfPath} (${(stats.size / 1048576).toFixed(1)} MB)`);
+  });
+
+  test('gerçek PDF gerçekten taranmış: pdf.js metin katmanı yetersiz, OCR gerekir', { skip: !hasRealPdf }, async () => {
+    const pdfjs = await loadPdfjs();
+    const bytes = new Uint8Array(fs.readFileSync(realPdfPath));
+    const doc = await pdfjs.getDocument({ data: bytes }).promise;
+    try {
+      assert.ok(doc.numPages >= 1, 'sayfa yok');
+      const page = await doc.getPage(1);
+      const tc = await page.getTextContent({ includeMarkedContent: true });
+      const longText = tc.items.some(i => i.str && i.str.trim().length > 30);
+      assert.ok(!longText, 'PDF zaten uzun metin katmanına sahip; bu taranmış bir PDF değil');
+      assert.ok(ocr.needsOcr(tc.items), 'needsOcr yanlış: taranmış sayfa OCR gerektirmeli');
+      console.log(`sayfa sayısı: ${doc.numPages}, textLayer item: ${tc.items.length} (OCR gerekli)`);
+    } finally {
+      await doc.destroy();
+    }
   });
 });

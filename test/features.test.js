@@ -1276,6 +1276,17 @@ test('tag-tabanlı release workflow ve OTA feed aracı tanımlı (#2)', () => {
     assert.ok(PKG.scripts.test.includes('test/ota-feed.test.js'));
 });
 
+test('gerçek OCR doğrulama aracı (#5): script, atlama ve fixture kontrolü tanımlı', () => {
+    const script = read('test/ocr-real-appimage.js');
+    assert.ok(script.includes("fixtures', 'real-ocr'"), 'fixture yolu yok');
+    assert.ok(script.includes('process.exit(0)'), 'fixture yokken zarif atlama yok');
+    assert.ok(script.includes("setOcrLanguage?.('eng')") && script.includes('recognizePage(1)'));
+    assert.ok(script.includes("'.ocr-word'"), 'OCR kelime span kontrolü yok');
+    assert.ok(PKG.scripts['ocr:check-real'].includes('ocr-real-appimage.js'));
+    assert.ok(read('test/ocr.test.js').includes("describe('gerçek OCR doğrulaması (real-ocr)'"));
+    assert.ok(read('CONTRIBUTING.md').includes('ocr:check-real'));
+});
+
 test('etiketli PDF fixture ve a11y duman adımı tanımlı', () => {
     const fixture = read('test/fixtures/tagged-pdf.js');
     assert.ok(fixture.includes('/MarkInfo << /Marked true >>'));

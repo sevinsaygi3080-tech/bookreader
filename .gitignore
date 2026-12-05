@@ -4,3 +4,4 @@ dist-v*/
 coverage/
 .cloud-attachments/
 .freebuff/
+test/fixtures/real-ocr/

@@ -43,6 +43,11 @@
   (`src/shared/ota-feed.js` + `test/make-ota-feed.js`, `npm run ota:feed`) + GitHub Release.
   İmzalama (#1) yoksa release otomatik **taslak** açılır. `test/ota-feed.test.js` eklendi;
   docs/RELEASE.md §4b eklendi; test sayısı 297.
+- **#5 gerçek taranmış PDF ile OCR doğrulaması**: `test/ocr-real-appimage.js` (`npm run ocr:check-real`)
+  gerçek taranmış PDF'yi (770 sayfa, 139 MB) AppImage ile açıp Tesseract `eng` ile ilk sayfayı
+  tanır; fixture repo'da tutulmaz, yoksa zarifçe atlanır. Yerelde doğrulandı: sayfa 1'den 40 kelime
+  ("Marketing Eighth Edition … Lamb, Hair"). `test/ocr.test.js` `real-ocr` grubu fixture varken
+  pdf.js ile PDF'in gerçekten taranmış olduğunu (textLayer boş) doğrular. CI'a atlama-dostu adım eklendi.
 
 ### Veri ve performans
 

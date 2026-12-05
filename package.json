@@ -18,7 +18,8 @@
     "update:check": "node test/update-channel-appimage.js dist/ePubViewer-4.0.0.AppImage",
     "verify:assets": "node test/verify-assets.js",
     "tts:check": "node test/tts-real-appimage.js dist/ePubViewer-4.0.0.AppImage",
-    "ota:feed": "node test/make-ota-feed.js dist/ePubViewer-4.0.0.AppImage"
+    "ota:feed": "node test/make-ota-feed.js dist/ePubViewer-4.0.0.AppImage",
+    "ocr:check-real": "node test/ocr-real-appimage.js dist-v4/ePubViewer-4.0.0.AppImage"
   },
   "homepage": "./",
   "author": "ePubViewer Team",
