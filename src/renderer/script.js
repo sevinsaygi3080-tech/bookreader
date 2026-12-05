@@ -1157,6 +1157,7 @@ class PdfViewer {
     #sourceBytes = null;      // vurgulanmış PDF dışa aktarımı için kaynak kopyası
     #pdfFileName = 'belge.pdf';
     #loadToken = 0; // Y15: eski render döngülerini iptal et
+    #storedSelectionRange = null; // seçim; renk çipi/not kutusu tıklaması seçimi kaybeder
     _suppressScroll = false;
     _rerendering = false;
     _zoomPending = false;
@@ -1168,6 +1169,21 @@ class PdfViewer {
         this.#ocr = ocr;
         // Y15: scroll dinleyicisi yalnızca bir kez eklenir
         this.#container?.addEventListener('scroll', () => this.#handleScroll());
+        // Kullanıcı PDF metnini seçtiğinde Range'i sakla: sağdaki renk çipine veya not
+        // kutusuna tıklamak tarayıcı seçimini kaldırır, vurgu yine de uygulanabilsin.
+        document.addEventListener('mouseup', (e) => {
+            if (document.querySelector('.app.mode-epub')) return;
+            if (!this.#container?.contains(e.target)) return;
+            const selection = window.getSelection();
+            if (!selection || selection.isCollapsed || !selection.rangeCount) return;
+            const range = selection.getRangeAt(0);
+            if (!this.#container.contains(range.commonAncestorContainer)) return;
+            this.#storedSelectionRange = range.cloneRange();
+        });
+        // Renk çiplerinde mousedown'i engelle: tıklama odağı değiştirip seçimi kaldırmasın.
+        document.querySelectorAll('.highlight-colors .color-chip').forEach(chip => {
+            chip.addEventListener('mousedown', (e) => e.preventDefault());
+        });
         // Fare ile sayfa sürükleme (pan)
         this.#setupPan();
 
@@ -1296,6 +1312,7 @@ class PdfViewer {
         this.#ocrTriggeredPages.clear();
         this.#activeSearch = null;
         this.#sourceBytes = null;
+        this.#storedSelectionRange = null;
 
         // Do NOT send a 0-page update here - it leaves "Yükleniyor..." stuck
         // until the user navigates. The real update comes after load completes.
@@ -2157,16 +2174,20 @@ class PdfViewer {
     // Highlight the currently selected text in yellow and persist it
     highlightSelection() {
         const selection = window.getSelection();
-        if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+        // Arayüz etkileşimi seçimi kaldırmış olabilir; son geçerli Range'i kullan.
+        const liveRange = selection && selection.rangeCount > 0 && !selection.isCollapsed
+            ? selection.getRangeAt(0)
+            : null;
+        const range = liveRange || this.#storedSelectionRange;
+        if (!range) {
             console.warn('[PDFViewer] No text selected to highlight');
             return;
         }
 
-        const text = selection.toString().trim();
+        const text = range.toString().trim();
         if (!text) return;
 
         // Find the page container of the selection
-        const range = selection.getRangeAt(0);
         const ancestor = range.commonAncestorContainer;
         const startEl = ancestor.nodeType === Node.ELEMENT_NODE
             ? ancestor
@@ -2233,7 +2254,8 @@ class PdfViewer {
             this.#openNoteEditor(groupId, true);
             console.log(`[PDFViewer] Highlighted: "${wrappedText}" on page ${pageNum}`);
 
-            selection.removeAllRanges();
+            this.#storedSelectionRange = null;
+            selection?.removeAllRanges();
         } catch (err) {
             console.warn('[PDFViewer] Could not highlight selection:', err);
         }
@@ -2589,6 +2611,7 @@ class PdfViewer {
     }
 
     destroy() {
+        this.#storedSelectionRange = null;
         this.#annotationLayers.forEach(layer => layer.remove?.());
         this.#annotationLayers.clear();
         this.#pdf?.destroy?.();
@@ -2794,9 +2817,7 @@ class BookReaderApp {
             if (t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA' || t?.isContentEditable) return;
             e.preventDefault();
             this.#pdfToolbar?.clearSearch?.();
-            this.#pdfViewer?.clearSearchHighlights?.();
             this.clearSearchHighlights();
-            EpubViewer.instance?.clearSearchHighlights?.();
         });
 
         // Initialize PDF viewer
@@ -4039,6 +4060,12 @@ class BookReaderApp {
     // Public accessor for PDF viewer
     getPdfViewer() {
         return this.#pdfViewer;
+    }
+
+    // Arama vurgularını iki okuyucuda da temizler (X kısayolu ve diğer çağrıcılar)
+    clearSearchHighlights() {
+        this.#pdfViewer?.clearSearchHighlights?.();
+        EpubViewer.instance?.clearSearchHighlights?.();
     }
 
     // Duman testi için: açık kitabın vurgularını md/csv/json olarak metne çevirir.

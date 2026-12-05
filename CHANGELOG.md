@@ -22,6 +22,12 @@
   sırayla doğru yerlere gidiyor ve yeniden uygulamada çift vurgu oluşmuyor.
 - Asenkron başlatma hataları yakalanıp hata panelinde gösteriliyor.
 - Arama kayıt hatası kullanıcıya sonuç panelinde bildiriliyor.
+- **Etiketli (tagged) PDF'lerde metin seçimi/vurgusu düzeltildi**: pdf.js 5.7 `markedContent`
+  sarmalayıcılı metni eski `.textLayer > span` seçicisi kapsamıyordu; seçiciler artık tüm
+  span'ları kapsıyor (`.textLayer :is(span, br)`), `markedContent` `display: contents` alıyor
+  ve iç metin span'ları font/transform kuralına giriyor. Vurgu (`user-highlight`/`search-highlight`)
+  kuralları statik kalmaya devam ediyor. Gerçek `libs/pdf.mjs` TextLayer çıktısı + uygulama CSS'i
+  ile jsdom regresyon testi eklendi; AppImage duman testine paketli uygulama kontrolü katıldı.
 
 ### Veri ve performans
 
@@ -245,6 +251,12 @@ sonuç doğrulaması `SharedSearchValidation`'a taşındı; oracle sonuçları a
 **Kitaplık geneli metin araması** eklendi: `SharedLibrarySearch` mevcut arama motorunu tüm
 kitaplara uygular; PDF sayfa metni/OCR ve EPUB bölüm metni taranır, sonuçlar kitap + sayfa/bölüm
 + bağlam olarak listelenir, tıklamayla ilgili yere açılır; ilerleme ve iptal desteklenir.
-`npm test` 273 testi çalıştırıyor (gerçek
+**PDF metin seçimi/vurgu hatası düzeltildi:** kullanıcı metni seçip sağdaki renk çipine veya
+not kutusuna tıkladığında tarayıcı seçimi kaldırıyor, vurgu düğmesi çalışmıyordu. Son geçerli
+`Range` artık saklanıyor ve vurgu buna uygulanıyor; renk çiplerinde `mousedown` seçimi bozmuyor.
+Vurgu düğmesindeki yanlış `Ctrl+H` ipucu kaldırıldı (kısayol tam ekran). Ayrıca `X` kısayolunun
+çağırdığı `BookReaderApp.clearSearchHighlights()` metodu eksikti; ortak metot eklenip hata
+giderildi.
+`npm test` 278 testi çalıştırıyor (gerçek
 Tesseract ile uçtan uca tanıma ve düzeltme dahil).
 - AppImage derlemesi `dist-v4` altına alınıyor; lisans bildirimleri (NOTICE, LICENSE) pakete dahil.

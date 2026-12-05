@@ -109,7 +109,9 @@ okunur. Türkçe ses sistemde yüklüyse tercih edilir; hiç konuşma sesi yoksa
 
 ## Vurgu notları
 
-Bir metni vurguladığınızda **Notlar** sekmesi otomatik açılır. Buradan vurgu rengini
+Bir metni vurguladığınızda **Notlar** sekmesi otomatik açılır. Metni seçtikten sonra renk
+çipine veya not kutusuna tıklasanız da seçim korunur; **vurgu düğmesi** son seçime uygulanır.
+Buradan vurgu rengini
 (sarı, yeşil, mavi, pembe) ve isteğe bağlı bir etiket seçebilir, notunuzu yazıp Kaydet'e
 basabilirsiniz; ifadenin sağ üstünde sıra numarası görünür. Notlu bir vurguya tıkladığınızda
 not düzenleyici açılır; notsuz vurguya tıklamak ise silme onayı ister. Üstteki renk

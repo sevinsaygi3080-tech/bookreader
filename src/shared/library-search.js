@@ -10,6 +10,16 @@
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : this, function (pagesMod) {
     const { searchPages, abortError } = pagesMod;
 
+    function withTimeout(promise, ms, label) {
+        let timer = null;
+        return Promise.race([
+            promise,
+            new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error(`${label} zaman aşımı (${ms} ms)`)), ms);
+            }),
+        ]).finally(() => clearTimeout(timer));
+    }
+
     function excerpt(pageText, match) {
         const text = String(pageText ?? '');
         const index = Math.max(0, match?.index || 0);
@@ -24,6 +34,7 @@
         const {
             books = [], query = '', options = {}, getTotalPages, getPageText,
             closeBook = null, onProgress = null, signal = null, logger = null,
+            bookTimeoutMs = 30000,
         } = ctx || {};
         const results = [];
         const total = books.length;
@@ -33,14 +44,14 @@
             if (signal?.aborted) throw abortError();
             const book = books[i];
             try {
-                const pageCount = Math.max(0, Math.floor(Number(await getTotalPages(book)) || 0));
+                const pageCount = Math.max(0, Math.floor(Number(await withTimeout(getTotalPages(book), bookTimeoutMs, book.id)) || 0));
                 if (!pageCount) continue;
-                const found = await searchPages({
+                const found = await withTimeout(searchPages({
                     totalPages: pageCount,
                     textCache: new Map(),
                     getPageText: (pageNum) => getPageText(book, pageNum),
                     logger: logger || { log: () => {} },
-                }, query, { ...options, signal });
+                }, query, { ...options, signal }), bookTimeoutMs, `${book.id} arama`);
                 for (const r of found) {
                     results.push({
                         bookId: book.id,
@@ -52,6 +63,11 @@
                     });
                 }
                 onProgress?.({ done: i + 1, total, bookId: book.id, found: found.length });
+            } catch (err) {
+                // Bozuk/eksik bir kitap tüm aramayı düşürmesin; diğer kitaplara devam et.
+                if (err?.name === 'AbortError') throw err;
+                logger?.log?.(`[Kitaplık araması] ${book.id} atlandı:`, err?.message || err);
+                onProgress?.({ done: i + 1, total, bookId: book.id, found: 0, error: String(err?.message || err) });
             } finally {
                 try { await closeBook?.(book); } catch (e) { logger?.log?.('closeBook hatası:', e?.message); }
             }

@@ -387,7 +387,15 @@ async function waitForTarget() {
       document.querySelector('[data-search-nav="clear"]')?.click();
       await new Promise(r => setTimeout(r, 200));
       const cleared = document.querySelectorAll('.sidebar .search-results .pdf-toolbar__result-item').length;
-      return JSON.stringify({items, highlights, counter, counter2, counterUp, counterDown, cleared});
+      return JSON.stringify({items, highlights, counter, counter2, counterUp, counterDown, cleared,
+        diag: {
+          boxValue: document.querySelector('.sidebar .search-box')?.value || '',
+          resultsHtml: (document.querySelector('.sidebar .search-results')?.textContent || '').slice(0, 160),
+          mode: document.querySelector('.app')?.className || '',
+          pdfBound: !!document.querySelector('.sidebar .search-box')?._pdfBound,
+          totalPages: window.bookReaderApp.getPdfViewer()?.getTotalPages?.(),
+          searchNavHidden: document.querySelector('.sidebar .search-nav')?.hidden,
+        } });
     })()`, true);
     const s = JSON.parse(searchState);
     assert(s.items >= 2, `arama sonuçları eksik: ${searchState}`);
@@ -516,6 +524,42 @@ async function waitForTarget() {
     assert(ann.label === 'kanit' && ann.summaryColor === 'green', `etiket/renk özeti yok: ${annotationState}`);
     assert(ann.status === 'PDF kaydedildi', `durum hatalı: ${annotationState}`);
     console.log('ok  vurgular PDF koordinatlarına çevrildi');
+
+    // Etiketli (tagged) PDF regresyonu: pdf.js metni .markedContent içine sararsa da
+    // iç span mutlak konumlanıp seçilebilir olmalı; sarmalayıcı display:contents olmalı.
+    const taggedState = await evaluate(`(() => {
+      const layer = document.querySelector('.pdf-page-container[data-page="1"] .textLayer');
+      if (!layer) return JSON.stringify({ error: 'textLayer yok' });
+      const mc = document.createElement('span');
+      mc.className = 'markedContent';
+      mc.id = 'smoke-mc';
+      const inner = document.createElement('span');
+      inner.textContent = 'etiketli metin';
+      inner.style.left = '5%';
+      inner.style.top = '5%';
+      inner.style.setProperty('--font-height', '12px');
+      mc.appendChild(inner);
+      layer.appendChild(mc);
+      const csMc = getComputedStyle(mc);
+      const csInner = getComputedStyle(inner);
+      const plain = layer.querySelector(':scope > span:not(.markedContent)');
+      const out = JSON.stringify({
+        mcDisplay: csMc.display,
+        innerPosition: csInner.position,
+        innerCursor: csInner.cursor,
+        innerColor: csInner.color,
+        plainPosition: plain ? getComputedStyle(plain).position : 'yok',
+      });
+      mc.remove();
+      return out;
+    })()`, false);
+    const tg = JSON.parse(taggedState);
+    assert(!tg.error, `etiketli PDF kontrolü yapılamadı: ${taggedState}`);
+    assert(tg.mcDisplay === 'contents', `markedContent display:contents değil: ${taggedState}`);
+    assert(tg.innerPosition === 'absolute' && tg.innerCursor === 'text',
+      `etiketli metin span'ı konumlanmıyor/seçilemiyor: ${taggedState}`);
+    assert(tg.plainPosition === 'absolute', `etiketsiz span konumlanmıyor: ${taggedState}`);
+    console.log('ok  etiketli PDF metin katmanı CSS\'i doğru (markedContent display:contents, iç span absolute+text)');
 
     // Vurgular MD/CSV/JSON olarak dışa aktarılabilir.
     const exportState = await evaluate(`(() => {
@@ -665,6 +709,38 @@ async function waitForTarget() {
     assert(rot.wRestored === '800px', `rotation yeniden yüklemede geri yüklenmedi: ${rotState}`);
     assert(rot.savedBack === '0', `rotation sıfırlanamadı: ${rotState}`);
     console.log('ok  PDF döndürme kitap bazında saklanıyor ve geri yükleniyor (90°)');
+
+    // Gerçek kullanıcı akışı: metni seç, renk çipine tıkla (seçim kaybolur), vurgu düğmesine bas.
+    // Zoom/vurgu sayacı testlerinden sonra çalışır, önceki vurguların sayacını bozmaz.
+    const chipHighlightState = await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const before = viewer.getHighlights().length;
+      const span = [...document.querySelectorAll('.pdf-page-container[data-page="1"] .textLayer > span')]
+        .find(s => (s.textContent || '').trim().length > 8 && !s.classList.contains('user-highlight'));
+      if (!span) return JSON.stringify({ error: 'metin span yok' });
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      const sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(range);
+      // Gerçek fare bırakması: seçim bu sırada Range olarak saklanır
+      span.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      // Arayüz tıklaması seçimi kaldırır (renk çipi / not kutusu)
+      sel.removeAllRanges();
+      document.querySelector('.highlight-colors .color-chip[data-color="blue"]')?.click();
+      document.querySelector('[data-action="highlight"]')?.click();
+      await new Promise(r => setTimeout(r, 500));
+      const highlights = viewer.getHighlights();
+      return JSON.stringify({
+        before, after: highlights.length,
+        color: highlights[highlights.length - 1]?.color || '',
+        collapsed: window.getSelection()?.isCollapsed,
+      });
+    })()`, true);
+    const ch = JSON.parse(chipHighlightState);
+    assert(!ch.error, `vurgu akışı hazırlanamadı: ${chipHighlightState}`);
+    assert(ch.after === ch.before + 1 && ch.color === 'blue',
+      `seçim kaybolduktan sonra vurgu oluşmadı: ${chipHighlightState}`);
+    console.log('ok  seçim kaybolsa bile renk çipi + vurgu düğmesi çalışıyor (mavi)');
 
     // Yazdırma sayfa aralığı: önce 5 sayfalık PDF yüklenir, sonra Ctrl+P + prompt "2-3, 5"
     // -> printPdf logunda pageRanges görünmeli. (window.electronAPI contextBridge ile frozen
@@ -1628,16 +1704,53 @@ async function waitForTarget() {
     assert(fmt.allEpub && fmt.totalAfter > fmt.count, `biçim filtresi çalışmadı: ${fmtState}`);
     console.log(`ok  kitaplıkta biçim filtresi (EPUB: ${fmt.count} kart, tümü: ${fmt.totalAfter})`);
 
-    // Kitaplık geneli arama: tüm kitapların metninde "test" aranır, sonuçlar kitap+sayfa+bağlam gösterir.
+    // Kitaplık geneli arama: önce mevcut bir kitaptan kelime türetilir (kitap listesi değişse de
+    // test deterministik kalır), sonra tüm kitaplar bu kelime için taranır.
     const libSearchState = await evaluate(`(async () => {
       const input = document.getElementById('library-global-search');
       if (!input) return JSON.stringify({ error: 'arama kutusu yok' });
-      input.value = 'test';
+      const lib = window.bookReaderApp.getLibrary();
+      const all = await lib.getAllBooks();
+      const usable = all.filter(b => !b.needsFile);
+      const bytesOf = (data) => data instanceof ArrayBuffer
+        ? new Uint8Array(data.slice(0))
+        : new Uint8Array((data?.buffer || data).slice(0));
+      let query = '';
+      for (const b of usable) {
+        try {
+          const rec = await lib.getBookData(b.id);
+          if (!rec?.data) continue;
+          if (b.format === 'epub') {
+            const book = (window.ePub || ePub)(bytesOf(rec.data));
+            await book.ready;
+            const item = book.spine?.spineItems?.[0];
+            if (!item) { book.destroy?.(); continue; }
+            const el = await item.load(book.load.bind(book));
+            const text = (el?.textContent || '').replace(/\\s+/g, ' ').trim();
+            const m = text.match(/[a-zA-ZçğıöşüÇĞİÖŞÜ]{5,}/);
+            book.destroy?.();
+            if (m) { query = m[0]; break; }
+          } else {
+            const task = window.pdfjsLib.getDocument({ data: bytesOf(rec.data) });
+            const pdf = await task.promise;
+            const page = await pdf.getPage(1);
+            const tc = await page.getTextContent();
+            const text = tc.items.map(i => i.str).join(' ');
+            const m = text.match(/[a-zA-Z]{4,}/);
+            await pdf.destroy();
+            if (m) { query = m[0]; break; }
+          }
+        } catch (e) { /* sonraki kitaba geç */ }
+      }
+      if (!query) return JSON.stringify({ error: 'kelime türetilemedi', titles: usable.map(b => b.title) });
+      input.value = query;
       document.getElementById('library-global-search-btn')?.click();
-      const count = await window.__wf(() => {
-        const n = document.querySelectorAll('#library-global-results .library-global-result').length;
-        return n > 0 ? n : false;
-      }, 60000);
+      // 9 kitap/epub ayrıştırması yük altında 60 sn'yi aşabilir: bitiş durumunu bekle.
+      await window.__wf(() => {
+        const s = document.getElementById('library-global-status')?.textContent || '';
+        return !s.startsWith('Aranıyor') && (s.includes('sonuç') || s.includes('hatası') || s.includes('iptal')) ? s : false;
+      }, 180000);
+      const count = document.querySelectorAll('#library-global-results .library-global-result').length;
       const first = document.querySelector('#library-global-results .library-global-result');
       const sample = {
         title: first?.querySelector('strong')?.textContent || '',
@@ -1649,12 +1762,12 @@ async function waitForTarget() {
       // Sonuca tıklamak kitabı açar (hedef sayfaya gider)
       first?.click();
       const opened = await window.__wf(() => !document.querySelector('.reader-view.hidden'), 30000);
-      return JSON.stringify({ count: count || 0, sample, status, opened });
+      return JSON.stringify({ query, count: count || 0, sample, status, opened });
     })()`, true);
     const ls = JSON.parse(libSearchState);
     assert(!ls.error && ls.count >= 1, `kitaplık araması sonuç bulamadı: ${libSearchState}`);
-    assert(ls.sample.title.includes('sayfa') && ls.sample.excerpt.includes('test') && ls.sample.bookId
-      && Number(ls.sample.page) >= 1, `sonuç bilgisi eksik: ${libSearchState}`);
+    assert(ls.sample.title.includes('sayfa') && ls.sample.excerpt.toLowerCase().includes(ls.query.toLowerCase())
+      && ls.sample.bookId && Number(ls.sample.page) >= 1, `sonuç bilgisi eksik: ${libSearchState}`);
     assert(ls.opened, `arama sonucuna tıklayınca kitap açılmadı: ${libSearchState}`);
     console.log(`ok  kitaplık geneli arama: ${ls.count} sonuç (kitap+sayfa+bağlam), tıklamayla açılış`);
 

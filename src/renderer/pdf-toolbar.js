@@ -134,7 +134,7 @@ class PDFToolbar {
         <!-- Arama yalnızca sağ kenar menüsünde (sidebar) yapılır -->
         
         <!-- Tools -->
-        <button class="pdf-toolbar__btn" data-action="highlight" title="Seçili metni vurgula (Ctrl+H)">
+        <button class="pdf-toolbar__btn" data-action="highlight" title="Seçili metni vurgula">
           <span class="material-icons-outlined">highlight</span>
         </button>
         <button class="pdf-toolbar__btn" data-action="delete-highlights" title="Vurguları sil">

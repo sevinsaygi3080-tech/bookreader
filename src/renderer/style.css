@@ -1599,19 +1599,30 @@ body.sidebar-pdf-mode .tab[data-tab="settings"] {
     -webkit-user-select: text;
 }
 
-/* Only direct spans are PDF text items - nested spans (highlights) inherit normally */
-.textLayer > span {
+/* pdf.js 5.7 etiketli (tagged) PDF'lerde metni <span class="markedContent"> içine sarar;
+   bu yüzden seçiciler tüm span/br'leri kapsamalı, sarmalayıcı display:contents olmalı. */
+.textLayer :is(span, br) {
     position: absolute;
     color: transparent;
     pointer-events: auto;
     user-select: text;
     -webkit-user-select: text;
     cursor: text;
-    font-size: calc(var(--font-height, 10px) * var(--total-scale-factor, 1));
-    transform: scaleX(var(--scale-x, 1)) rotate(var(--rotate, 0deg));
     transform-origin: 0 0;
     line-height: 1;
     white-space: pre;
+}
+
+/* Doğrudan çocuklar ve markedContent içindeki gerçek metin span'ları */
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+    font-size: calc(var(--font-height, 10px) * var(--total-scale-factor, 1));
+    transform: scaleX(var(--scale-x, 1)) rotate(var(--rotate, 0deg));
+}
+
+/* Etiketli PDF sarmalayıcısı: yerleşimi metin span'larına bırakır */
+.textLayer .markedContent {
+    display: contents;
 }
 
 /* Kullanıcı vurguları - renk sınıfları CSP uyumlu biçimde CSS'te tanımlıdır */

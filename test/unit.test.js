@@ -200,8 +200,11 @@ test('script.js suppresses scroll events during re-render (no double render)', (
     assert.ok(SCRIPT.includes('#handleScroll'));
 });
 
-test('style.css text layer uses direct-child selector for PDF text spans', () => {
-    assert.ok(STYLE.includes('.textLayer > span'));
+test('style.css text layer covers markedContent-wrapped spans (tagged PDFs)', () => {
+    // pdf.js 5.7 etiketli PDF'lerde metni .markedContent içine sarar; seçiciler tüm span'ları kapsamalı.
+    assert.ok(STYLE.includes('.textLayer :is(span, br)'));
+    assert.ok(STYLE.includes('.textLayer .markedContent span:not(.markedContent)'));
+    assert.ok(/\.textLayer \.markedContent \{\s*display: contents;/.test(STYLE));
 });
 
 test('style.css user highlight stays inline (no line wrap)', () => {

@@ -5,7 +5,7 @@
 ```bash
 npm install
 npm start     # Electron ile çalıştır
-npm test      # 273 test
+npm test      # 278 test
 npm run coverage # c8 kapsam raporu
 npm run lint  # ESLint
 npm run format # Prettier (kaynak, testler ve belgeler)

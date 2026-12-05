@@ -410,6 +410,16 @@ test('R3/R4/R5: DPR, gerçek placeholder ve text layer boyutu', () => {
     assert.ok(SCRIPT.includes('textLayerDiv.style.height = `${viewport.height}px`'));
 });
 
+test('etiketli PDF metin katmanı CSS\'i pdf.js 5.7 markedContent yapısıyla uyumlu', () => {
+    assert.ok(STYLE.includes('.textLayer :is(span, br)'), 'tüm span/br mutlak konumlanmalı');
+    assert.ok(STYLE.includes('.textLayer > :not(.markedContent)'), 'doğrudan çocuklar font/transform almalı');
+    assert.ok(STYLE.includes('.textLayer .markedContent span:not(.markedContent)'), 'markedContent içindeki metin span\'ları da almalı');
+    assert.ok(/\.textLayer \.markedContent \{\s*display: contents;/.test(STYLE), 'markedContent display:contents olmalı');
+    // Vurgu kuralları statik kalmalı (regresyon koruması)
+    assert.ok(/\.textLayer span\.user-highlight \{[^}]*position: static !important/s.test(STYLE));
+    assert.ok(/\.textLayer span\.search-highlight \{[^}]*position: static !important/s.test(STYLE));
+});
+
 test('R6: arama vurguları yeniden render sonrası korunuyor', () => {
     assert.ok(SCRIPT.includes('#applySearchHighlightsToPage(pageNum)'));
     assert.ok(SCRIPT.includes('this.#activeSearch = results && results.length'));
@@ -965,8 +975,24 @@ test('package.json test scripti tüm test dosyalarını çalıştırıyor', () =
     assert.ok(PKG.scripts.test.includes('test_main.js'));
 });
 
+test('BookReaderApp arama vurgularını temizleyen ortak metoda sahip', () => {
+    assert.ok(SCRIPT.includes('clearSearchHighlights() {\n        this.#pdfViewer?.clearSearchHighlights?.();'));
+    assert.ok(SCRIPT.includes('EpubViewer.instance?.clearSearchHighlights?.();'));
+});
+
+test('PDF metin seçimi arayüz tıklamalarına karşı korunuyor', () => {
+    assert.ok(SCRIPT.includes('#storedSelectionRange'));
+    assert.ok(SCRIPT.includes('this.#storedSelectionRange = range.cloneRange();'));
+    assert.ok(SCRIPT.includes('const range = liveRange || this.#storedSelectionRange;'));
+    assert.ok(SCRIPT.includes("chip.addEventListener('mousedown', (e) => e.preventDefault())"));
+    // Eski yanlış kısayol ipucu kalmamalı (Ctrl+H tam ekran)
+    assert.ok(!TOOLBAR.includes('Seçili metni vurgula (Ctrl+H)'));
+});
+
 test('kitaplık geneli metin araması tanımlı', () => {
     assert.ok(read('src/shared/library-search.js').includes('async function searchLibrary(ctx)'));
+    assert.ok(read('src/shared/library-search.js').includes("if (err?.name === 'AbortError') throw err;"));
+    assert.ok(read('src/shared/library-search.js').includes('function withTimeout(promise, ms, label)'));
     assert.ok(HTML.includes('../shared/library-search.js'));
     assert.ok(LIBRARY.includes('id="library-global-search-btn"'));
     assert.ok(LIBRARY.includes('SharedLibrarySearch.searchLibrary'));

@@ -42,6 +42,37 @@ test('tam kelime seçeneği motor iletilir (betagamma reddedilir)', async () => 
     assert.deepEqual(results, []);
 });
 
+test('bozuk/eksik kitap diğerlerinin aramasını engellemez', async () => {
+    const progress = [];
+    const results = await L.searchLibrary({
+        books: [{ id: 'bad' }, { id: 'good', pages: ['test metni'] }],
+        query: 'test',
+        getTotalPages: async (b) => {
+            if (b.id === 'bad') throw new Error('Invalid PDF structure');
+            return b.pages.length;
+        },
+        getPageText: async (b, p) => b.pages[p - 1],
+        onProgress: (p) => progress.push(p),
+    });
+    assert.deepEqual(results.map(r => r.bookId), ['good']);
+    assert.equal(progress.length, 2);
+    assert.match(progress[0].error, /Invalid PDF structure/);
+});
+
+test('askıda kalan kitap atlanır, diğerleri taranır', async () => {
+    const results = await L.searchLibrary({
+        books: [{ id: 'hang' }, { id: 'good', pages: ['test'] }],
+        query: 'test',
+        bookTimeoutMs: 50,
+        getTotalPages: async (b) => {
+            if (b.id === 'hang') return new Promise(() => {}); // hiç çözülmez
+            return b.pages.length;
+        },
+        getPageText: async (b, p) => b.pages[p - 1],
+    });
+    assert.deepEqual(results.map(r => r.bookId), ['good']);
+});
+
 test('iptal aramayı durdurur', async () => {
     const controller = new AbortController();
     await assert.rejects(L.searchLibrary({
