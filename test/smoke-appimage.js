@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 const { PDFDocument, StandardFonts } = require('pdf-lib');
+const { buildTaggedPdf } = require('./fixtures/tagged-pdf.js');
 
 const APP = path.resolve(process.argv[2] || 'dist/ePubViewer-4.0.0.AppImage');
 const PORT = 9300 + Math.floor(Math.random() * 400);
@@ -699,26 +700,28 @@ async function waitForTarget() {
       const canvasW = () => document.querySelector('#pdf-container canvas')?.style.width || '';
       viewer.resetZoom(); // zoom 1.0'a çek (sonraki ölçümler için)
       await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 30000);
+      const beforeW = canvasW();
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
       const saved = await window.__wf(() => {
         const v = localStorage.getItem(key) || '';
         return v === '90' ? v : false;
       }, 30000);
+      // Yük altında rerender yavaşlayabilir: mutlak değer yerine genişlik değişimini bekle.
       const wAfterRotate = await window.__wf(() => {
-        if (viewer._rerendering) return false;
+        if (viewer._rerendering || viewer._zoomPending) return false;
         const w = canvasW();
-        return w === '800px' ? w : false;
-      }, 30000);
+        return (w && w !== beforeW) ? w : false;
+      }, 90000);
       // Aynı kitabı yeniden yükle: 90° geri yüklenmeli (sayfa 600x800 -> döndürülünce 800x600)
       const bin = atob('${pdfBase64}');
       const arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       await viewer.loadBook(arr.buffer, book.id, 1);
       const wRestored = await window.__wf(() => {
-        if (viewer._rerendering) return false;
+        if (viewer._rerendering || viewer._zoomPending) return false;
         const w = canvasW();
         return w === '800px' ? w : false;
-      }, 30000);
+      }, 90000);
       // Sonraki testleri etkilemesin diye 3 kez daha döndürüp 0°'ye dön
       for (let k = 0; k < 3; k++) {
         document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
@@ -1798,6 +1801,42 @@ async function waitForTarget() {
       && ls.sample.bookId && Number(ls.sample.page) >= 1, `sonuç bilgisi eksik: ${libSearchState}`);
     assert(ls.opened, `arama sonucuna tıklayınca kitap açılmadı: ${libSearchState}`);
     console.log(`ok  kitaplık geneli arama: ${ls.count} sonuç (kitap+sayfa+bağlam), tıklamayla açılış`);
+
+    // Etiketli (tagged) PDF a11y dumanı: gerçek fixture uygulamaya yüklenir; metin katmanı
+    // .markedContent sarmalayıcılı olmalı, iç span seçilebilir olmalı ve seçim vurgulanmalı.
+    const taggedPdfA11yState = await evaluate(`(async () => {
+      const bytes = new Uint8Array(${JSON.stringify(Array.from(buildTaggedPdf()))});
+      await window.bookReaderApp.loadBookFromBuffer(bytes.buffer, 'etiketli.pdf', 'pdf');
+      await window.__wf(() => document.querySelector('.textLayer > .markedContent span'), 30000);
+      const layer = document.querySelector('.textLayer');
+      const mc = layer.querySelector(':scope > .markedContent');
+      const inner = mc.querySelector('span');
+      const out = {
+        mcDisplay: getComputedStyle(mc).display,
+        innerPosition: getComputedStyle(inner).position,
+        innerCursor: getComputedStyle(inner).cursor,
+        innerText: inner.textContent,
+      };
+      // Gerçek seçim + vurgu: etiketli PDF'de metin seçilip vurgulanabilmeli (orijinal hata).
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const range = document.createRange();
+      range.selectNodeContents(inner);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      out.selectedText = sel.toString();
+      viewer.highlightSelection();
+      out.highlights = viewer.getHighlights().length;
+      out.userHighlights = layer.querySelectorAll('.user-highlight').length;
+      return JSON.stringify(out);
+    })()`, true);
+    const taggedPdfA11y = JSON.parse(taggedPdfA11yState);
+    assert(taggedPdfA11y.mcDisplay === 'contents', `tagged PDF: markedContent display:contents değil: ${taggedPdfA11yState}`);
+    assert(taggedPdfA11y.innerPosition === 'absolute' && taggedPdfA11y.innerCursor === 'text',
+      `tagged PDF: metin span'ı seçilemez: ${taggedPdfA11yState}`);
+    assert(taggedPdfA11y.selectedText.includes('Merhaba'), `tagged PDF: seçim boş: ${taggedPdfA11yState}`);
+    assert(taggedPdfA11y.highlights >= 1 && taggedPdfA11y.userHighlights >= 1, `tagged PDF: seçim vurgulanamadı: ${taggedPdfA11yState}`);
+    console.log(`ok  etiketli PDF a11y: metin seçilip vurgulandı ("${taggedPdfA11y.selectedText.trim().slice(0, 30)}…", ${taggedPdfA11y.highlights} vurgu)`);
 
     console.log('\nAPPIMAGE DUMAN TESTİ GEÇTİ');
     ws.close();

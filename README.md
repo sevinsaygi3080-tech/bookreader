@@ -50,7 +50,7 @@ Node.js 22+ ve npm gerekir.
 ```bash
 npm install
 npm start          # geliştirme (Electron)
-npm test           # tüm testler (279 test)
+npm test           # tüm testler (292 test)
 npm run coverage   # kapsam raporu (text + HTML)
 npm run lint       # ESLint
 node test/smoke-appimage.js dist/ePubViewer-4.0.0.AppImage  # paketlenmiş AppImage duman testi

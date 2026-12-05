@@ -32,6 +32,12 @@
   bildirimine eklemek için JSON yazdırır (uygulama/PDF.js/epub.js sürümleri, platform,
   kitaplık özeti, son loglar). Konsol hataları + yakalanamayan olaylar halka arabellekte
   tutuluyor (`SharedDiagnostics`); raporda mutlak yollar yalnızca dosya adına iner.
+- **PDF a11y duman testi (#8)**: `test/fixtures/tagged-pdf.js` gerçek etiketli PDF üretir
+  (MarkInfo/Marked, StructTreeRoot, BDC/EMC); `test/pdf-tagged.test.js` gerçek pdf.js ile
+  ayrıştırıp TextLayer + uygulama CSS'inde seçilebilirliği doğrular. AppImage duman testine
+  uçtan uca adım eklendi: etiketli PDF yükleniyor, `.markedContent` katmanı oluşuyor, metin
+  seçilip vurgulanıyor. Ayrıca `npm test` betiğindeki açık dosya listesine üç yeni test
+  dosyası eklendi (önceden çalışmıyorlardı); test sayısı 292.
 
 ### Veri ve performans
 
@@ -261,6 +267,6 @@ not kutusuna tıkladığında tarayıcı seçimi kaldırıyor, vurgu düğmesi �
 Vurgu düğmesindeki yanlış `Ctrl+H` ipucu kaldırıldı (kısayol tam ekran). Ayrıca `X` kısayolunun
 çağırdığı `BookReaderApp.clearSearchHighlights()` metodu eksikti; ortak metot eklenip hata
 giderildi.
-`npm test` 279 testi çalıştırıyor (gerçek
+`npm test` 292 testi çalıştırıyor (gerçek
 Tesseract ile uçtan uca tanıma ve düzeltme dahil).
 - AppImage derlemesi `dist-v4` altına alınıyor; lisans bildirimleri (NOTICE, LICENSE) pakete dahil.

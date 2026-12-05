@@ -1262,6 +1262,17 @@ test('tanılama raporu dışa aktarma: modül, IPC, arayüz ve bağlantılar tan
     assert.ok(MAIN.includes("ipcMain.handle('export-diagnostics'"));
 });
 
+test('etiketli PDF fixture ve a11y duman adımı tanımlı', () => {
+    const fixture = read('test/fixtures/tagged-pdf.js');
+    assert.ok(fixture.includes('/MarkInfo << /Marked true >>'));
+    assert.ok(fixture.includes('BDC'));
+    const smoke = read('test/smoke-appimage.js');
+    assert.ok(smoke.includes("require('./fixtures/tagged-pdf.js')"));
+    assert.ok(smoke.includes("'etiketli.pdf'"));
+    assert.ok(smoke.includes(".textLayer > .markedContent span"));
+    assert.ok(smoke.includes('viewer.highlightSelection()'));
+});
+
 test('okuma ilerlemesi çubuğu: modül, arayüz ve bağlantılar tanımlı', () => {
     const progress = read('src/shared/reading-progress.js');
     assert.ok(progress.includes('percentFromPosition'));
