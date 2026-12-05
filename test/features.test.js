@@ -347,12 +347,36 @@ test('Kilitlenme kurtarma: periyodik kayıt + beforeunload + before-quit flush t
     assert.ok(MAIN.includes('1500'), 'main zaman aşımı yok');
 });
 
+test('Derin bağlantı (deep link): epubviewer://open protokolü uçtan uca tanımlı', () => {
+    // main: protokol ayrıştırma ve kuyruk
+    assert.ok(MAIN.includes('function parseDeepLink'), 'parseDeepLink yok');
+    assert.ok(MAIN.includes("u.protocol !== 'epubviewer:'"), 'protokol kontrolü yok');
+    assert.ok(MAIN.includes('handleDeepLinkUrl'), 'deep link handler yok');
+    assert.ok(MAIN.includes("webContents.send('open-deep-link'"), 'renderer deep link kanalı yok');
+    assert.ok(MAIN.includes("startsWith('epubviewer://')"), 'argv protokol yakalama yok');
+    assert.ok(MAIN.includes("app.on('open-url'"), 'macOS open-url yok');
+    assert.ok(MAIN.includes('flushPendingDeepLinks();'), 'did-finish-load flush yok');
+    // preload
+    assert.ok(PRELOAD.includes("ipcRenderer.on('open-deep-link'"), 'preload deep link kanalı yok');
+    assert.ok(PRELOAD.includes("'open-deep-link'"), 'allow-list yok');
+    // renderer: handler + public API + link üretimi
+    assert.ok(SCRIPT.includes('onOpenDeepLink?.('), 'renderer deep link listener yok');
+    assert.ok(SCRIPT.includes('openBookById(bookId'), 'public openBookById yok');
+    assert.ok(SCRIPT.includes('currentDeepLink()'), 'link üretimi yok');
+    assert.ok(SCRIPT.includes('epubviewer://open/'), 'link formatı yok');
+    assert.ok(SCRIPT.includes("target?.cfi && book.format === 'epub'"), 'EPUB CFI hedefi yok');
+    // UI: kopyala düğmesi
+    assert.ok(HTML.includes('id="btn-copy-deeplink"'), 'HTML düğmesi yok');
+    assert.ok(SCRIPT.includes("getElementById('btn-copy-deeplink')"), 'düğme bağlama yok');
+    assert.ok(SCRIPT.includes('deep-link-copy'), 'diagAction kaydı yok');
+});
+
 test('Y2: açılış dosyası kuyruğu ve tek örnek kilidi', () => {
     assert.ok(MAIN.includes('const pendingOpenFiles = []'));
     assert.ok(MAIN.includes('function flushPendingOpenFiles()'));
     assert.ok(MAIN.includes("app.requestSingleInstanceLock()"));
     assert.ok(MAIN.includes("app.on('second-instance'"));
-    assert.ok(MAIN.includes("on('did-finish-load', () => flushPendingOpenFiles())"));
+    assert.ok(MAIN.includes("on('did-finish-load', () => { flushPendingOpenFiles(); flushPendingDeepLinks(); })"));
     assert.ok(SCRIPT.includes('this.ready = this.#init()'));
     assert.ok(SCRIPT.includes('await window.bookReaderApp?.ready;'));
 });

@@ -2708,6 +2708,7 @@ class BookReaderApp {
         this.#bindBackupButtons();
         this.#bindUpdateButtons();
         this.#bindDiagnosticsButton();
+        this.#bindDeepLinkButton();
 
         // OCR yöneticisi: sonuçlar dil + kitap bazında IndexedDB'de önbelleğe alınır.
         // Motor yalnızca kullanıcı bir sayfa için OCR başlattığında oluşturulur.
@@ -2959,7 +2960,7 @@ class BookReaderApp {
             await this.#loadPdf(book);
         }
 
-        // Kitaplık geneli arama sonucundan gelen hedef sayfaya/bölüme git
+        // Kitaplık geneli arama sonucundan veya derin bağlantıdan gelen hedefe git
         if (target?.page) {
             if (book.format === 'pdf') {
                 this.#pdfViewer.goToPage(target.page);
@@ -2967,6 +2968,14 @@ class BookReaderApp {
                 const rendition = EpubViewer.instance?.getRendition?.();
                 const href = EpubViewer.instance?.getBook?.()?.spine?.spineItems?.[target.page - 1]?.href;
                 if (rendition && href) await rendition.display(href);
+            }
+        } else if (target?.cfi && book.format === 'epub') {
+            // Derin bağlantı: EPUB CFI ile doğrudan konuma git
+            try {
+                const rendition = EpubViewer.instance?.getRendition?.();
+                if (rendition) await rendition.display(target.cfi);
+            } catch (err) {
+                console.warn('[App] CFI hedefi açılamadı:', target.cfi, err);
             }
         }
     }
@@ -3880,6 +3889,23 @@ class BookReaderApp {
         document.getElementById('btn-export-diagnostics')?.addEventListener('click', () => this.exportDiagnostics());
     }
 
+    // Derin bağlantı: mevcut açık kitabın konumunu epubviewer:// bağlantısı olarak panoya kopyalar.
+    #bindDeepLinkButton() {
+        document.getElementById('btn-copy-deeplink')?.addEventListener('click', () => {
+            const link = this.currentDeepLink();
+            if (!link) return;
+            if (window.electronAPI?.copyText) window.electronAPI.copyText(link);
+            else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).catch(() => {});
+            diagAction('deep-link-copy', { bookId: this.#currentBook?.id });
+            const btn = document.getElementById('btn-copy-deeplink');
+            if (btn) {
+                const old = btn.textContent;
+                btn.textContent = 'Kopyalandı ✓';
+                setTimeout(() => { btn.textContent = old; }, 1500);
+            }
+        });
+    }
+
     #bindBackupButtons() {
         document.getElementById('backup-export-btn')?.addEventListener('click', () => this.#exportBackup());
         document.getElementById('backup-full-btn')?.addEventListener('click', () => this.#exportBackup(true));
@@ -4113,6 +4139,28 @@ class BookReaderApp {
         return this.#pdfViewer;
     }
 
+    // Derin bağlantı için: kitap ID'siyle kitaplığı açıp hedef konuma gider.
+    async openBookById(bookId, target = null) {
+        const meta = (await this.#library.getAllBooks()).find(b => String(b.id) === String(bookId));
+        if (!meta) return false;
+        const fullBook = await this.#library.getBook(meta.id);
+        if (!fullBook) return false;
+        await this.#openBookFromLibrary(fullBook, target);
+        return true;
+    }
+
+    // Mevcut açık kitap + konumdan paylaşılabilir derin bağlantı üretir.
+    currentDeepLink() {
+        const book = this.#currentBook;
+        if (!book?.id) return null;
+        const pos = book.lastPosition || {};
+        const params = new URLSearchParams();
+        if (pos.page) params.set('page', String(pos.page));
+        if (pos.cfi) params.set('cfi', pos.cfi);
+        const qs = params.toString();
+        return `epubviewer://open/${encodeURIComponent(book.id)}${qs ? '?' + qs : ''}`;
+    }
+
     // Arama vurgularını iki okuyucuda da temizler (X kısayolu ve diğer çağrıcılar)
     clearSearchHighlights() {
         this.#pdfViewer?.clearSearchHighlights?.();
@@ -4313,6 +4361,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (inst) return inst.doBook(buffer, { encoding: 'binary', name: fileName });
             }
         })().catch(err => console.error('[App] Dosya açma hatası:', err));
+    });
+
+    // Derin bağlantı: epubviewer://open/<bookId>?page=<n> veya ?cfi=<cfi>
+    // Kitap kitaplıkta varsa ID ile açılır ve istenen konuma gidilir.
+    window.electronAPI?.onOpenDeepLink?.((link) => {
+        (async () => {
+            await window.bookReaderApp?.ready;
+            const app = window.bookReaderApp;
+            if (!app || !link?.bookId) return;
+            const target = {};
+            if (link.page) target.page = Number(link.page);
+            if (link.cfi) target.cfi = String(link.cfi);
+            const ok = await app.openBookById(link.bookId, Object.keys(target).length ? target : null);
+            if (!ok) console.warn('[App] Derin bağlantı: kitap bulunamadı:', link.bookId);
+            else diagAction('deep-link-open', { bookId: link.bookId, page: link.page || null, cfi: link.cfi || null });
+        })().catch(err => console.error('[App] Derin bağlantı açma hatası:', err));
     });
 
     // Initialize main app with library

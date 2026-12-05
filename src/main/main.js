@@ -207,7 +207,7 @@ function createWindow() {
     mainWindow.loadURL(RENDERER_URL);
 
     // Y2: pencere yüklenince bekleyen açılış dosyalarını gönder
-    mainWindow.webContents.on('did-finish-load', () => flushPendingOpenFiles());
+    mainWindow.webContents.on('did-finish-load', () => { flushPendingOpenFiles(); flushPendingDeepLinks(); });
 
     // Show window when ready to prevent visual flash
     mainWindow.once('ready-to-show', () => {
@@ -626,6 +626,51 @@ const handleOpenFile = (filePath) => {
     }
 };
 
+// Derin bağlantı: epubviewer://open/<bookId>?page=<n> veya ?cfi=<cfi>
+// Protokol URL'sini ayrıştırıp renderer'a gönderir.
+const pendingDeepLinks = [];
+function parseDeepLink(url) {
+    try {
+        const u = new URL(String(url || ''));
+        if (u.protocol !== 'epubviewer:') return null;
+        const parts = u.hostname.split('/').filter(Boolean); // open/<bookId>
+        if (parts[0] !== 'open' || !parts[1]) return null;
+        const bookId = decodeURIComponent(parts[1]);
+        const page = u.searchParams.get('page');
+        const cfi = u.searchParams.get('cfi');
+        return {
+            bookId,
+            page: page ? Number(page) : null,
+            cfi: cfi ? decodeURIComponent(cfi) : null,
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
+function handleDeepLinkUrl(url) {
+    const parsed = parseDeepLink(url);
+    if (!parsed) return;
+    pendingDeepLinks.push(parsed);
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isLoading()) {
+        flushPendingDeepLinks();
+    }
+}
+
+function flushPendingDeepLinks() {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    while (pendingDeepLinks.length > 0) {
+        mainWindow.webContents.send('open-deep-link', pendingDeepLinks.shift());
+    }
+}
+
+// Pencere hazır olunca kuyruktaki derin bağlantıları gönder
+function flushDeepLinksOnReady() {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        flushPendingDeepLinks();
+    }
+}
+
 // Y2: tek örnek; ikinci açılışta dosya mevcut pencerede açılır
 if (!app.requestSingleInstanceLock()) {
     app.quit();
@@ -635,9 +680,18 @@ if (!app.requestSingleInstanceLock()) {
             if (mainWindow.isMinimized()) mainWindow.restore();
             mainWindow.focus();
         }
-        argv.forEach(arg => handleOpenFile(arg));
+        argv.forEach(arg => {
+            if (String(arg).startsWith('epubviewer://')) handleDeepLinkUrl(arg);
+            else handleOpenFile(arg);
+        });
     });
 }
+
+// macOS: protokol URL'si open-url olayında gelir
+app.on('open-url', (event, url) => {
+    event.preventDefault();
+    if (String(url).startsWith('epubviewer://')) handleDeepLinkUrl(url);
+});
 
 // Handle file open on macOS
 app.on('open-file', (event, filePath) => {
@@ -648,6 +702,10 @@ app.on('open-file', (event, filePath) => {
 
 // Handle command line arguments
 process.argv.forEach((arg) => {
+    if (String(arg).startsWith('epubviewer://')) {
+        handleDeepLinkUrl(arg);
+        return;
+    }
     const ext = path.extname(arg).toLowerCase();
     if ((ext === '.epub' || ext === '.pdf') && fs.existsSync(arg)) {
         grantReadAccess([arg]);

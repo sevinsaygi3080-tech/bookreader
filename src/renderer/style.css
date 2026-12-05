@@ -847,6 +847,20 @@
     overflow-wrap: anywhere;
 }
 
+.app .sidebar .info .info-share {
+    padding: 8px 12px 12px;
+    border-top: 1px solid #ccc;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.app .sidebar .info .info-share .info-share-hint {
+    opacity: .7;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
 .app .sidebar .setting {
     display: block;
     padding: 8px 12px;
