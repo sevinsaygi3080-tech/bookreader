@@ -51,6 +51,11 @@
 - **Tanılama raporuna eylem zaman çizelgesi (`recentActions`)**: `diagAction()` ile kitap açma,
   arama, vurgu, OCR başlatma/dil, yedek dışa aktarma eylemleri log halkasına yazılıyor; raporda
   son 20 eylem ayrı bölümde listeleniyor. Duman testinde `actions >= 1` doğrulanıyor.
+- **#11 büyük PDF performans ölçümü**: `test/perf-large-pdf-appimage.js` (`npm run perf:large-pdf`)
+  gerçek 770 sayfalık taranmış PDF ile AppImage'de açılış/ilk render/sayfa atlama süreleri +
+  JS heap ölçümü yapar, sonucu `perf-large-pdf.json`'a yazar; fixture yoksa atlanır. Yerel
+  temel ölçüm (yük altında): app hazır 15.8 s, ilk render 24.8 s, son sayfa atlama 8.3 s,
+  heap ~425 MB (uzak sayfalar bellekten düşüyor — sızıntı yok). CI'a atlama-dostu adım eklendi.
 
 ### Veri ve performans
 

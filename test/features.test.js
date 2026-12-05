@@ -1296,6 +1296,17 @@ test('gerçek OCR doğrulama aracı (#5): script, atlama ve fixture kontrolü ta
     assert.ok(read('CONTRIBUTING.md').includes('ocr:check-real'));
 });
 
+test('büyük PDF performans ölçümü (#11): script ve atlama davranışı tanımlı', () => {
+    const script = read('test/perf-large-pdf-appimage.js');
+    assert.ok(script.includes("fixtures', 'real-ocr'"), 'fixture yolu yok');
+    assert.ok(script.includes('process.exit(0)'), 'fixture yokken zarif atlama yok');
+    assert.ok(script.includes('goToPage(total)'), 'son sayfa atlama ölçümü yok');
+    assert.ok(script.includes('performance.memory'), 'bellek ölçümü yok');
+    assert.ok(script.includes('msFirstRender'), 'ilk render ölçümü yok');
+    assert.ok(PKG.scripts['perf:large-pdf'].includes('perf-large-pdf-appimage.js'));
+    assert.ok(read('CONTRIBUTING.md').includes('perf:large-pdf'));
+});
+
 test('etiketli PDF fixture ve a11y duman adımı tanımlı', () => {
     const fixture = read('test/fixtures/tagged-pdf.js');
     assert.ok(fixture.includes('/MarkInfo << /Marked true >>'));

@@ -68,6 +68,9 @@ Node.js 22+ önerilir. Electron binary'si kurulmazsa `npm install electron@45.5.
   dosyayı o klasöre koyarak gerçek Tesseract (`eng`) çıktısını AppImage üzerinden
   doğrulayın. Birim tarafında `test/ocr.test.js` içindeki `real-ocr` grubu, fixture varsa
   pdf.js ile PDF'in gerçekten taranmış olduğunu (metin katmanı yetersiz) doğrular.
+- **Büyük PDF performans ölçümü (#11)**: `npm run perf:large-pdf` komutu aynı fixture ile
+  AppImage'de açılış/ilk render/sayfa atlama sürelerini ve JS heap belleğini ölçer, sonucu
+  `dist-v4/perf-large-pdf.json`'a yazar. Fixture yoksa zarifçe atlanır (exit 0).
 
 Yeni bir hata düzeltmesi için en az bir test ekleyin. `npm test` geçmeden PR açmayın.
 

@@ -1,0 +1,153 @@
+// #11 Büyük PDF performans ölçümü: gerçek taranmış PDF (770 sayfa) ile açılış,
+// ilk render, uzak sayfa render ve bellek ölçümü. Fixture yoksa zarifçe atlanır.
+// Kullanım: node test/perf-large-pdf-appimage.js [AppImage] [PDF] [çıktı JSON]
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('child_process');
+
+const APP = path.resolve(process.argv[2] || 'dist-v4/ePubViewer-4.0.0.AppImage');
+const PDF = path.resolve(process.argv[3] || path.join(__dirname, 'fixtures', 'real-ocr', 'taranmıs-ingilizce.pdf'));
+const OUTPUT = path.resolve(process.argv[4] || 'dist-v4/perf-large-pdf.json');
+const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-perf-'));
+const PORT = 9700 + Math.floor(Math.random() * 200);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+(async () => {
+  if (!fs.existsSync(PDF)) {
+    console.log(`atlandı: gerçek büyük PDF fixture yok: ${PDF}`);
+    console.log('(fixture repo\'da tutulmaz; kopyalayınca bu ölçüm çalışır — bkz. CONTRIBUTING.md)');
+    process.exit(0);
+  }
+  if (!fs.existsSync(APP)) throw new Error(`AppImage bulunamadı: ${APP}`);
+
+  const t0 = Date.now();
+  const child = spawn('xvfb-run', ['-a', APP, `--remote-debugging-port=${PORT}`, PDF], {
+    env: { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config') },
+    stdio: ['ignore', 'pipe', 'pipe'],
+    detached: true,
+  });
+  let output = '';
+  child.stdout.on('data', (d) => { output += d.toString(); });
+  child.stderr.on('data', (d) => { output += d.toString(); });
+  const kill = () => { try { process.kill(-child.pid, 'SIGKILL'); } catch (e) { try { child.kill('SIGKILL'); } catch (_) {} } };
+  try {
+    let target = null;
+    for (let i = 0; i < 160; i++) {
+      try {
+        const list = await fetch(`http://127.0.0.1:${PORT}/json`).then((r) => r.json());
+        target = list.find((t) => t.type === 'page' && t.url.includes('index.html'));
+        if (target) break;
+      } catch (e) {}
+      await sleep(500);
+    }
+    if (!target) throw new Error('CDP hedefi bulunamadı');
+    const ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+    let id = 0;
+    const pending = new Map();
+    ws.onmessage = (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+    };
+    const send = (method, params) => new Promise((res) => {
+      const i = ++id; pending.set(i, res);
+      ws.send(JSON.stringify({ id: i, method, params }));
+    });
+    const evaluate = async (expression, awaitPromise = false) => {
+      const r = await send('Runtime.evaluate', { expression, awaitPromise, returnByValue: true });
+      if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
+      return r.result?.result?.value;
+    };
+    const wf = (fnStr, timeoutMs) => evaluate(`(async () => {
+      const start = Date.now();
+      while (Date.now() - start < ${timeoutMs}) {
+        const v = (${fnStr})();
+        if (v) return v;
+        await new Promise(r => setTimeout(r, 250));
+      }
+      return false;
+    })()`, true);
+
+    // app ready
+    for (let i = 0; i < 160; i++) {
+      if (await evaluate('!!(window.bookReaderApp && window.bookReaderApp.ready)', false)) break;
+      await sleep(500);
+    }
+    await evaluate('window.bookReaderApp.ready', true);
+    const tReady = Date.now() - t0;
+
+    // ilk canvas render (CLI ile açılan PDF)
+    const firstCanvas = await wf(`() => !!document.querySelector('#pdf-container .pdf-page-container canvas')`, 120000);
+    if (!firstCanvas) throw new Error('ilk sayfa render edilmedi');
+    const tFirstRender = Date.now() - t0;
+
+    const mem = () => evaluate('performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null', false);
+    const memAfterOpen = await mem();
+
+    // uzak sayfaya atla (son sayfa) ve render süresini ölç
+    const perf = await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const total = viewer.getTotalPages();
+      const before = document.querySelectorAll('#pdf-container .pdf-page-container canvas').length;
+      const t = Date.now();
+      viewer.goToPage(total);
+      for (let i = 0; i < 240; i++) {
+        const now = document.querySelectorAll('#pdf-container .pdf-page-container canvas').length;
+        const lastRendered = [...document.querySelectorAll('#pdf-container .pdf-page-container')].some(el => Number(el.dataset.page) === total && el.querySelector('canvas'));
+        if (lastRendered) break;
+        await new Promise(r => setTimeout(r, 250));
+      }
+      const dt = Date.now() - t;
+      const after = document.querySelectorAll('#pdf-container .pdf-page-container canvas').length;
+      const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
+      return JSON.stringify({ total, before, after, jumpMs: dt, memAfterJump: mem });
+    })()`, true);
+    const jump = JSON.parse(perf);
+
+    // ortaya atla (orta sayfa)
+    const mid = await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const total = viewer.getTotalPages();
+      const t = Date.now();
+      viewer.goToPage(Math.floor(total / 2));
+      for (let i = 0; i < 240; i++) {
+        const ok = [...document.querySelectorAll('#pdf-container .pdf-page-container')].some(el => Number(el.dataset.page) === Math.floor(total / 2) && el.querySelector('canvas'));
+        if (ok) break;
+        await new Promise(r => setTimeout(r, 250));
+      }
+      return JSON.stringify({ jumpMs: Date.now() - t, mem: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null });
+    })()`, true);
+    const midJump = JSON.parse(mid);
+    const memEnd = await mem();
+
+    const result = {
+      pdf: path.basename(PDF),
+      pdfBytes: fs.statSync(PDF).size,
+      pages: jump.total,
+      msAppReady: tReady,
+      msFirstRender: tFirstRender,
+      canvasesAfterOpen: jump.before,
+      canvasesAfterLastPage: jump.after,
+      msJumpToLastPage: jump.jumpMs,
+      msJumpToMiddlePage: midJump.jumpMs,
+      heapMB: { afterOpen: memAfterOpen, afterLastPage: jump.memAfterJump, afterMidPage: midJump.mem, end: memEnd },
+      measuredAt: new Date().toISOString(),
+    };
+    fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
+    fs.writeFileSync(OUTPUT, JSON.stringify(result, null, 2), 'utf8');
+    console.log(`ok  büyük PDF performans: ${result.pages} sayfa, app hazır ${tReady} ms, ilk render ${tFirstRender} ms, son sayfa atlama ${jump.jumpMs} ms, heap ${memEnd} MB`);
+    console.log(`   çıktı: ${OUTPUT}`);
+    if (tFirstRender > 30000) throw new Error(`ilk render çok yavaş: ${tFirstRender} ms`);
+    ws.close();
+    kill();
+    fs.rmSync(HOME, { recursive: true, force: true });
+    process.exit(0);
+  } catch (err) {
+    console.error('BÜYÜK PDF PERFORMANS ÖLÇÜMÜ BAŞARISIZ:', err.message);
+    console.error(output.slice(-2000));
+    kill();
+    fs.rmSync(HOME, { recursive: true, force: true });
+    process.exit(1);
+  }
+})().catch((err) => { console.error(err); process.exit(1); });
