@@ -4381,6 +4381,23 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Initialize main app with library
     try {
+        // i18n: kayıtlı dili uygula (varsayılan tr)
+        if (window.I18n) {
+            window.I18n.applyDom(document);
+            document.querySelectorAll('.lang-chip').forEach(chip => {
+                chip.classList.toggle('active', chip.dataset.value === window.I18n.current());
+            });
+            document.querySelectorAll('.lang-chip').forEach(chip => {
+                if (chip._langBound) return;
+                chip._langBound = true;
+                chip.addEventListener('click', () => {
+                    const lang = window.I18n.set(chip.dataset.value);
+                    window.I18n.applyDom(document, lang);
+                    document.querySelectorAll('.lang-chip').forEach(c => c.classList.toggle('active', c.dataset.value === lang));
+                    diagAction('language-change', { lang });
+                });
+            });
+        }
         window.bookReaderApp = new BookReaderApp();
     } catch (err) {
         console.error('[App] Başlatma hatası:', err);

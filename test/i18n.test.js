@@ -1,0 +1,112 @@
+// i18n modülü: sözlük, dil seçimi, DOM çevirisi (jsdom gerektirmez — sahte global ile)
+const assert = require('assert');
+const test = require('node:test');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.join(__dirname, '..');
+const I18N_SRC = fs.readFileSync(path.join(ROOT, 'src/shared/i18n.js'), 'utf8');
+const HTML = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
+const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
+
+// i18n.js'yi izole bir bağlamda yükle; localStorage ve window taklidi sağlar.
+function loadI18n(storageData = {}) {
+    const store = { ...storageData };
+    const sandbox = {
+        localStorage: {
+            getItem: (k) => (k in store ? store[k] : null),
+            setItem: (k, v) => { store[k] = String(v); },
+            removeItem: (k) => { delete store[k]; },
+        },
+        console,
+    };
+    sandbox.window = sandbox;
+    sandbox.globalThis = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(I18N_SRC, sandbox);
+    return { I18n: sandbox.I18n, store };
+}
+
+test('i18n: tr ve en sözlükleri dolu ve anahtar uyumlu', () => {
+    const { I18n } = loadI18n();
+    assert.ok(I18n.DICTS.tr, 'tr sözlüğü yok');
+    assert.ok(I18n.DICTS.en, 'en sözlüğü yok');
+    const trKeys = Object.keys(I18n.DICTS.tr);
+    const enKeys = Object.keys(I18n.DICTS.en);
+    assert.deepStrictEqual(enKeys.sort(), trKeys.sort(), 'tr/en anahtar kümeleri eşleşmeli');
+    assert.ok(trKeys.length >= 40, 'yeterli anahtar yok');
+});
+
+test('i18n: t() çevirisi ve normalize/düşme davranışı', () => {
+    const { I18n } = loadI18n();
+    assert.strictEqual(I18n.normalize('EN'), 'en');
+    assert.strictEqual(I18n.normalize('xx'), 'tr');
+    assert.strictEqual(I18n.normalize(''), 'tr');
+    assert.strictEqual(I18n.t('tab.search', 'tr'), 'Arama');
+    assert.strictEqual(I18n.t('tab.search', 'en'), 'Search');
+    assert.strictEqual(I18n.t('olmayan.anahtar', 'en'), 'olmayan.anahtar');
+});
+
+test('i18n: set/current localStorage üzerinden kalıcı', () => {
+    const { I18n, store } = loadI18n();
+    assert.strictEqual(I18n.current(), 'tr', 'varsayılan tr olmalı');
+    I18n.set('en');
+    assert.strictEqual(I18n.current(), 'en');
+    assert.strictEqual(store['app-language'], 'en');
+});
+
+test('i18n: applyDom data-i18n özniteliklerini çevirir', () => {
+    const { I18n } = loadI18n();
+    // Sahte eleman: tek bir öznitelik seti + textContent
+    const makeEl = (attrs, text) => ({
+        attrs: { ...attrs }, _text: text,
+        getAttribute(n) { return Object.prototype.hasOwnProperty.call(this.attrs, n) ? this.attrs[n] : null; },
+        setAttribute(n, v) { this.attrs[n] = v; },
+        get textContent() { return this._text; },
+        set textContent(v) { this._text = v; },
+    });
+    const btn = makeEl({ 'data-i18n': 'tab.search' }, 'Arama');
+    const input = makeEl({ 'data-i18n-placeholder': 'search.placeholder', placeholder: 'Kitapta ara...' }, '');
+    const spanAria = makeEl({ 'data-i18n-aria': 'tab.info', 'aria-label': 'Bilgi' }, '');
+    const spanTitle = makeEl({ 'data-i18n-title': 'search.next.title', title: 'Sonraki sonuç' }, '');
+    const all = [btn, input, spanAria, spanTitle];
+    const docEl = makeEl({ lang: 'tr' }, '');
+    const doc = {
+        documentElement: docEl,
+        querySelectorAll: (sel) => {
+            const m = sel.match(/^\[(data-i18n(?:-[\w]+)?)\]$/);
+            if (!m) return [];
+            return all.filter((el) => Object.prototype.hasOwnProperty.call(el.attrs, m[1]));
+        },
+        querySelector: (sel) => (sel === 'title' ? { textContent: 'BookReader - EPUB & PDF' } : null),
+    };
+    I18n.applyDom(doc, 'en');
+    assert.strictEqual(btn.textContent, 'Search');
+    assert.strictEqual(input.getAttribute('placeholder'), 'Search book...');
+    assert.strictEqual(spanAria.getAttribute('aria-label'), 'Info');
+    assert.strictEqual(spanTitle.getAttribute('title'), 'Next result');
+    assert.strictEqual(docEl.getAttribute('lang'), 'en');
+    // geri tr
+    I18n.applyDom(doc, 'tr');
+    assert.strictEqual(btn.textContent, 'Arama');
+    assert.strictEqual(docEl.getAttribute('lang'), 'tr');
+});
+
+test("i18n: index.html data-i18n öznitelikleri ve script etiketi tanımlı", () => {
+    assert.ok(HTML.includes('../shared/i18n.js'), 'i18n script etiketi yok');
+    assert.ok(HTML.includes('data-i18n-aria="tab.search"'), 'sekme çevirisi yok');
+    assert.ok(HTML.includes('data-i18n-placeholder="search.placeholder"'), 'arama placeholder yok');
+    assert.ok(HTML.includes('data-i18n="notes.save"'), 'not kaydet yok');
+    assert.ok(HTML.includes('data-chips="language"'), 'dil seçici yok');
+    assert.ok(HTML.includes('data-value="tr"'), 'tr seçeneği yok');
+    assert.ok(HTML.includes('data-value="en"'), 'en seçeneği yok');
+    assert.ok(HTML.includes('data-i18n="reader.empty.message"'), 'boş ekran mesajı yok');
+});
+
+test('i18n: script.js dil uygulama ve seçici bağlama tanımlı', () => {
+    assert.ok(SCRIPT.includes('window.I18n.applyDom(document)'), 'başlangıç applyDom yok');
+    assert.ok(SCRIPT.includes('.lang-chip'), 'dil çipi yok');
+    assert.ok(SCRIPT.includes('window.I18n.set(chip.dataset.value)'), 'dil kaydı yok');
+    assert.ok(SCRIPT.includes("diagAction('language-change'"), 'dil log kaydı yok');
+});

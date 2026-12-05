@@ -32,61 +32,61 @@
         </div>
         <div class="sidebar-wrapper out">
             <div class="sidebar">
-                <div class="tab-list" role="tablist" aria-label="Kenar menüsü sekmeleri">
-                    <a data-tab="toc" class="item active" role="tab" aria-selected="true" aria-controls="panel-toc" id="tab-toc" tabindex="0" aria-label="İçindekiler">
+                <div class="tab-list" role="tablist" aria-label="Kenar menüsü sekmeleri" data-i18n-aria="sidebar.tabs.aria">
+                    <a data-tab="toc" class="item active" role="tab" aria-selected="true" aria-controls="panel-toc" id="tab-toc" tabindex="0" aria-label="İçindekiler" data-i18n-aria="tab.toc">
                         <i class="icon material-icons-outlined">list</i>
                     </a>
-                    <a data-tab="search" class="item" role="tab" aria-selected="false" aria-controls="panel-search" id="tab-search" tabindex="-1" aria-label="Arama">
+                    <a data-tab="search" class="item" role="tab" aria-selected="false" aria-controls="panel-search" id="tab-search" tabindex="-1" aria-label="Arama" data-i18n-aria="tab.search">
                         <i class="icon material-icons-outlined">search</i>
                     </a>
-                    <a data-tab="notes" class="item" role="tab" aria-selected="false" aria-controls="panel-notes" id="tab-notes" tabindex="-1" aria-label="Notlar">
+                    <a data-tab="notes" class="item" role="tab" aria-selected="false" aria-controls="panel-notes" id="tab-notes" tabindex="-1" aria-label="Notlar" data-i18n-aria="tab.notes">
                         <i class="icon material-icons-outlined">note</i>
                     </a>
-                    <a data-tab="info" class="item" role="tab" aria-selected="false" aria-controls="panel-info" id="tab-info" tabindex="-1" aria-label="Bilgi">
+                    <a data-tab="info" class="item" role="tab" aria-selected="false" aria-controls="panel-info" id="tab-info" tabindex="-1" aria-label="Bilgi" data-i18n-aria="tab.info">
                         <i class="icon material-icons-outlined">info</i>
                     </a>
-                    <a data-tab="settings" class="item" role="tab" aria-selected="false" aria-controls="panel-settings" id="tab-settings" tabindex="-1" aria-label="Ayarlar">
+                    <a data-tab="settings" class="item" role="tab" aria-selected="false" aria-controls="panel-settings" id="tab-settings" tabindex="-1" aria-label="Ayarlar" data-i18n-aria="tab.settings">
                         <i class="icon material-icons-outlined">settings</i>
                     </a>
                 </div>
                 <div class="tab-container">
                     <div class="tab" data-tab="toc" role="tabpanel" id="panel-toc" aria-labelledby="tab-toc">
-                        <input type="search" class="toc-filter" placeholder="İçindekilerde ara..." aria-label="İçindekilerde ara" autocomplete="off">
+                        <input type="search" class="toc-filter" placeholder="İçindekilerde ara..." aria-label="İçindekilerde ara" autocomplete="off" data-i18n-placeholder="toc.filter.placeholder" data-i18n-aria="toc.filter.aria">
                         <div class="toc-list"></div>
                     </div>
                     <div class="tab search hidden" data-tab="search" role="tabpanel" id="panel-search" aria-labelledby="tab-search" aria-hidden="true" hidden>
                         <div class="search-bar">
-                            <input type="text" autocomplete="off" placeholder="Search book..." class="search-box" list="search-history-list" accept-charset="UTF-8" lang="tr" spellcheck="false" autocorrect="off" autocapitalize="off">
+                            <input type="text" autocomplete="off" placeholder="Search book..." class="search-box" list="search-history-list" accept-charset="UTF-8" lang="tr" spellcheck="false" autocorrect="off" autocapitalize="off" data-i18n-placeholder="search.placeholder">
                             <datalist id="search-history-list"></datalist>
-                            <button class="search-button" aria-label="Ara">
+                            <button class="search-button" aria-label="Ara" data-i18n-aria="search.button.aria">
                                 <i class="icon material-icons-outlined">search</i>
                             </button>
                             <button type="button" class="search-clear-history" id="search-clear-history"
-                                    title="Bu kitabın arama geçmişini temizle" aria-label="Arama geçmişini temizle">
+                                    title="Bu kitabın arama geçmişini temizle" aria-label="Arama geçmişini temizle" data-i18n-title="search.clearHistory.title" data-i18n-aria="search.clearHistory.aria">
                                 <i class="icon material-icons-outlined">history</i>
                             </button>
                         </div>
                         <div class="search-nav" hidden>
-                            <label class="search-whole-word-label" title="Yalnızca tam kelime eşleşmeleri">
-                                <input type="checkbox" id="search-whole-word"> Tam kelime
+                            <label class="search-whole-word-label" title="Yalnızca tam kelime eşleşmeleri" data-i18n-title="search.wholeWord.title">
+                                <input type="checkbox" id="search-whole-word"> <span data-i18n="search.wholeWord">Tam kelime</span>
                             </label>
-                            <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="prev" title="Önceki sonuç">
+                            <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="prev" title="Önceki sonuç" data-i18n-title="search.prev.title">
                                 <i class="icon material-icons-outlined">keyboard_arrow_up</i>
                             </button>
                             <span class="search-counter">0/0</span>
-                            <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="cancel" title="Aramayı iptal et" hidden>
+                            <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="cancel" title="Aramayı iptal et" hidden data-i18n-title="search.cancel.title">
                                 <i class="icon material-icons-outlined">close</i>
                             </button>
-                            <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="next" title="Sonraki sonuç">
+                            <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="next" title="Sonraki sonuç" data-i18n-title="search.next.title">
                                 <i class="icon material-icons-outlined">keyboard_arrow_down</i>
                             </button>
-                            <button type="button" class="search-nav-btn" aria-label="MD dışa aktar" data-search-nav="export-md" title="Sonuçları Markdown olarak dışa aktar">
+                            <button type="button" class="search-nav-btn" aria-label="MD dışa aktar" data-search-nav="export-md" title="Sonuçları Markdown olarak dışa aktar" data-i18n-title="search.exportMd.title">
                                 <i class="icon material-icons-outlined">description</i>
                             </button>
-                            <button type="button" class="search-nav-btn" aria-label="CSV dışa aktar" data-search-nav="export-csv" title="Sonuçları CSV olarak dışa aktar">
+                            <button type="button" class="search-nav-btn" aria-label="CSV dışa aktar" data-search-nav="export-csv" title="Sonuçları CSV olarak dışa aktar" data-i18n-title="search.exportCsv.title">
                                 <i class="icon material-icons-outlined">grid_on</i>
                             </button>
-                            <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="clear" title="Aramayı temizle">
+                            <button type="button" class="search-nav-btn" aria-label="Arama kontrolü" data-search-nav="clear" title="Aramayı temizle" data-i18n-title="search.clear.title">
                                 <i class="icon material-icons-outlined">close</i>
                             </button>
                         </div>
@@ -94,31 +94,31 @@
                     </div>
                     <div class="tab notes hidden" data-tab="notes" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" aria-hidden="true" hidden>
                         <div class="notes-editor">
-                            <input type="text" id="note-input" class="note-input" placeholder="Seçili vurguya not yaz..." aria-label="Vurgu notu" autocomplete="off">
-                            <button type="button" class="link-button" id="note-save-btn">Kaydet</button>
+                            <input type="text" id="note-input" class="note-input" placeholder="Seçili vurguya not yaz..." aria-label="Vurgu notu" autocomplete="off" data-i18n-placeholder="notes.placeholder">
+                            <button type="button" class="link-button" id="note-save-btn" data-i18n="notes.save">Kaydet</button>
                         </div>
                         <div class="highlight-options">
-                            <span class="highlight-options-label">Vurgu rengi</span>
-                            <div class="highlight-colors" role="radiogroup" aria-label="Vurgu rengi">
-                                <button type="button" class="color-chip active" role="radio" aria-checked="true" data-color="yellow" aria-label="Sarı" title="Sarı"></button>
-                                <button type="button" class="color-chip" role="radio" aria-checked="false" data-color="green" aria-label="Yeşil" title="Yeşil"></button>
-                                <button type="button" class="color-chip" role="radio" aria-checked="false" data-color="blue" aria-label="Mavi" title="Mavi"></button>
-                                <button type="button" class="color-chip" role="radio" aria-checked="false" data-color="pink" aria-label="Pembe" title="Pembe"></button>
+                            <span class="highlight-options-label" data-i18n="notes.colorLabel">Vurgu rengi</span>
+                            <div class="highlight-colors" role="radiogroup" aria-label="Vurgu rengi" data-i18n-aria="notes.color.aria">
+                                <button type="button" class="color-chip active" role="radio" aria-checked="true" data-color="yellow" aria-label="Sarı" title="Sarı" data-i18n-aria="notes.yellow" data-i18n-title="notes.yellow"></button>
+                                <button type="button" class="color-chip" role="radio" aria-checked="false" data-color="green" aria-label="Yeşil" title="Yeşil" data-i18n-aria="notes.green" data-i18n-title="notes.green"></button>
+                                <button type="button" class="color-chip" role="radio" aria-checked="false" data-color="blue" aria-label="Mavi" title="Mavi" data-i18n-aria="notes.blue" data-i18n-title="notes.blue"></button>
+                                <button type="button" class="color-chip" role="radio" aria-checked="false" data-color="pink" aria-label="Pembe" title="Pembe" data-i18n-aria="notes.pink" data-i18n-title="notes.pink"></button>
                             </div>
-                            <input type="text" id="highlight-label-input" class="highlight-label-input" placeholder="Etiket (ör. kanıt)" aria-label="Vurgu etiketi" autocomplete="off" maxlength="60">
+                            <input type="text" id="highlight-label-input" class="highlight-label-input" placeholder="Etiket (ör. kanıt)" aria-label="Vurgu etiketi" autocomplete="off" maxlength="60" data-i18n-placeholder="notes.label.placeholder" data-i18n-aria="notes.label.aria">
                         </div>
-                        <div class="notes-filter" role="group" aria-label="Vurguları renge göre filtrele">
-                            <button type="button" class="filter-chip active" data-filter="all" aria-pressed="true">Tümü</button>
-                            <button type="button" class="filter-chip" data-filter="yellow" aria-pressed="false">Sarı</button>
-                            <button type="button" class="filter-chip" data-filter="green" aria-pressed="false">Yeşil</button>
-                            <button type="button" class="filter-chip" data-filter="blue" aria-pressed="false">Mavi</button>
-                            <button type="button" class="filter-chip" data-filter="pink" aria-pressed="false">Pembe</button>
+                        <div class="notes-filter" role="group" aria-label="Vurguları renge göre filtrele" data-i18n-aria="notes.filter.aria">
+                            <button type="button" class="filter-chip active" data-filter="all" aria-pressed="true" data-i18n="notes.filter.all">Tümü</button>
+                            <button type="button" class="filter-chip" data-filter="yellow" aria-pressed="false" data-i18n="notes.yellow">Sarı</button>
+                            <button type="button" class="filter-chip" data-filter="green" aria-pressed="false" data-i18n="notes.green">Yeşil</button>
+                            <button type="button" class="filter-chip" data-filter="blue" aria-pressed="false" data-i18n="notes.blue">Mavi</button>
+                            <button type="button" class="filter-chip" data-filter="pink" aria-pressed="false" data-i18n="notes.pink">Pembe</button>
                         </div>
                         <div class="notes-actions">
-                            <button type="button" class="link-button" id="export-annotated-pdf-btn">Vurguları PDF'e göm</button>
-                            <button type="button" class="link-button" data-highlight-export="md" title="Vurguları Markdown dosyası olarak kaydet">MD</button>
-                            <button type="button" class="link-button" data-highlight-export="csv" title="Vurguları CSV dosyası olarak kaydet">CSV</button>
-                            <button type="button" class="link-button" data-highlight-export="json" title="Vurguları JSON dosyası olarak kaydet">JSON</button>
+                            <button type="button" class="link-button" id="export-annotated-pdf-btn" data-i18n="notes.exportPdf">Vurguları PDF'e göm</button>
+                            <button type="button" class="link-button" data-highlight-export="md" title="Vurguları Markdown dosyası olarak kaydet" data-i18n-title="notes.exportMd.title">MD</button>
+                            <button type="button" class="link-button" data-highlight-export="csv" title="Vurguları CSV dosyası olarak kaydet" data-i18n-title="notes.exportCsv.title">CSV</button>
+                            <button type="button" class="link-button" data-highlight-export="json" title="Vurguları JSON dosyası olarak kaydet" data-i18n-title="notes.exportJson.title">JSON</button>
                             <span class="notes-status" role="status" aria-live="polite"></span>
                         </div>
                         <div class="notes-list"></div>
@@ -135,13 +135,13 @@
                         </div>
                         <div class="author"></div>
                         <div class="description"></div>
-                        <dl class="info-details" aria-label="PDF bilgileri"></dl>
+                        <dl class="info-details" aria-label="PDF bilgileri" data-i18n-aria="info.details.aria"></dl>
                         <div class="info-share">
-                            <button type="button" id="btn-copy-deeplink" class="link-button">Konum bağlantısını kopyala</button>
-                            <small class="info-share-hint">epubviewer:// bağlantısı panoya kopyalanır; bu konumu başka cihazda açabilirsiniz.</small>
+                            <button type="button" id="btn-copy-deeplink" class="link-button" data-i18n="info.share">Konum bağlantısını kopyala</button>
+                            <small class="info-share-hint" data-i18n="info.share.hint">epubviewer:// bağlantısı panoya kopyalanır; bu konumu başka cihazda açabilirsiniz.</small>
                         </div>
                         <div class="info-shortcuts">
-                            <div class="setting-label">Kısayollar</div>
+                            <div class="setting-label" data-i18n="info.shortcuts">Kısayollar</div>
                             <small>
                             <ul class="shortcut-list">
                                 <li><kbd>Ctrl</kbd>+<kbd>H</kbd> tam ekran</li>
@@ -158,7 +158,7 @@
                     </div>
                     <div class="tab settings hidden" data-tab="settings" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" aria-hidden="true" hidden>
                         <div class="setting">
-                            <div class="setting-label">Themes</div>
+                            <div class="setting-label" data-i18n="settings.themes">Themes</div>
                             <div class="setting-content theme chips" data-chips="theme">
                                 <div class="theme chip" data-default="true" data-value="#fff;#000">A</div>
                                 <div class="theme chip" data-value="#000;#fff">A</div>
@@ -169,7 +169,7 @@
                             </div>
                         </div>
                         <div class="setting">
-                            <div class="setting-label">Font</div>
+                            <div class="setting-label" data-i18n="settings.font">Font</div>
                             <div class="setting-content font chips" data-chips="font">
                                 <div class="font chip font-arial" data-value="'Arial', Arimo, Liberation Sans, sans-serif">Arial</div>
                                 <div class="font chip font-lato" data-value="'Lato', sans-serif">Lato</div>
@@ -180,7 +180,7 @@
                             </div>
                         </div>
                         <div class="setting">
-                            <div class="setting-label">Font Size</div>
+                            <div class="setting-label" data-i18n="settings.fontSize">Font Size</div>
                             <div class="setting-content font-size chips" data-chips="font-size">
                                 <div class="size chip" data-value="8pt">8</div>
                                 <div class="size chip" data-value="9pt">9</div>
@@ -193,7 +193,7 @@
                             </div>
                         </div>
                         <div class="setting">
-                            <div class="setting-label">Line Spacing</div>
+                            <div class="setting-label" data-i18n="settings.lineSpacing">Line Spacing</div>
                             <div class="setting-content line-spacing chips" data-chips="line-spacing">
                                 <div class="size chip" data-value="1">1</div>
                                 <div class="size chip" data-value="1.2">1.2</div>
@@ -207,7 +207,7 @@
                             </div>
                         </div>
                         <div class="setting">
-                            <div class="setting-label">Margin</div>
+                            <div class="setting-label" data-i18n="settings.margin">Margin</div>
                             <div class="setting-content margin chips" data-chips="margin">
                                 <div class="size chip" data-value="0">0</div>
                                 <div class="size chip" data-value="1px">1px</div>
@@ -222,50 +222,57 @@
                             </div>
                         </div>
                         <div class="setting">
-                            <div class="setting-label">Progress Display</div>
+                            <div class="setting-label" data-i18n="settings.progress">Progress Display</div>
                             <div class="setting-content progress chips" data-chips="progress">
-                                <div class="chip" data-value="location" data-default="true">Konum</div>
-                                <div class="chip" data-value="percentage">Yüzde</div>
-                                <div class="chip" data-value="chapter">Bölüm</div>
-                                <div class="chip" data-value="bar">Çubuk</div>
-                                <div class="chip" data-value="none">Yok</div>
+                                <div class="chip" data-value="location" data-default="true" data-i18n="settings.progress.location">Konum</div>
+                                <div class="chip" data-value="percentage" data-i18n="settings.progress.percentage">Yüzde</div>
+                                <div class="chip" data-value="chapter" data-i18n="settings.progress.chapter">Bölüm</div>
+                                <div class="chip" data-value="bar" data-i18n="settings.progress.bar">Çubuk</div>
+                                <div class="chip" data-value="none" data-i18n="settings.progress.none">Yok</div>
                             </div>
                         </div>
                         <div class="setting">
-                            <div class="setting-label">Fullscreen</div>
+                            <div class="setting-label" data-i18n="settings.fullscreen">Fullscreen</div>
                             <div class="setting-content">
-                                <button type="button" class="link-button" id="btn-fullscreen">Tam Ekran</button>
-                                <button type="button" class="link-button" id="btn-save-view-pdf">Görünümü PDF olarak kaydet</button>
+                                <button type="button" class="link-button" id="btn-fullscreen" data-i18n="settings.fullscreen.btn">Tam Ekran</button>
+                                <button type="button" class="link-button" id="btn-save-view-pdf" data-i18n="settings.saveViewPdf">Görünümü PDF olarak kaydet</button>
                                 <small id="save-view-status"></small>
                             </div>
                         </div>
                         <div class="setting">
-                            <div class="setting-label">Arama Günlüğü</div>
+                            <div class="setting-label" data-i18n="settings.searchLog">Arama Günlüğü</div>
                             <div class="setting-content">
-                                <label><input type="checkbox" id="search-log-enabled" checked> Aramaları yerel dosyaya kaydet</label>
-                                <br /><button type="button" class="link-button danger" id="clear-search-logs">Günlükleri temizle</button>
-                                <br /><small>Yalnızca bu cihazda saklanır; kitap başına son 100 arama tutulur.</small>
+                                <label><input type="checkbox" id="search-log-enabled" checked> <span data-i18n="settings.searchLog.label">Aramaları yerel dosyaya kaydet</span></label>
+                                <br /><button type="button" class="link-button danger" id="clear-search-logs" data-i18n="settings.searchLog.clear">Günlükleri temizle</button>
+                                <br /><small data-i18n="settings.searchLog.hint">Yalnızca bu cihazda saklanır; kitap başına son 100 arama tutulur.</small>
                             </div>
                         </div>
                         <div class="setting">
-                            <div class="setting-label">Güncellemeler</div>
+                            <div class="setting-label" data-i18n="settings.updates">Güncellemeler</div>
                             <div class="setting-content">
-                                <button type="button" class="link-button" id="check-updates-btn">Güncellemeyi kontrol et</button>
-                                <button type="button" class="link-button" id="install-update-btn" hidden>Güncellemeyi yükle</button>
-                                <br /><small id="update-status">Güncelleme kanalı yapılandırılmadı.</small>
+                                <button type="button" class="link-button" id="check-updates-btn" data-i18n="settings.checkUpdates">Güncellemeyi kontrol et</button>
+                                <button type="button" class="link-button" id="install-update-btn" hidden data-i18n="settings.installUpdate">Güncellemeyi yükle</button>
+                                <br /><small id="update-status" data-i18n="settings.updateStatus.default">Güncelleme kanalı yapılandırılmadı.</small>
                             </div>
                         </div>
                         <div class="setting">
-                            <div class="setting-label">Reset</div>
-                            <div class="setting-content">
-                                <button type="button" class="link-button danger" id="btn-reset">Tüm Ayarları Sıfırla</button>
+                            <div class="setting-label" data-i18n="settings.language">Dil (Language)</div>
+                            <div class="setting-content language chips" data-chips="language">
+                                <div class="chip lang-chip active" data-value="tr" data-default="true" data-i18n="settings.language.tr">Türkçe</div>
+                                <div class="chip lang-chip" data-value="en" data-i18n="settings.language.en">English</div>
                             </div>
                         </div>
                         <div class="setting">
-                            <div class="setting-label">Hakkında</div>
+                            <div class="setting-label" data-i18n="settings.reset">Reset</div>
+                            <div class="setting-content">
+                                <button type="button" class="link-button danger" id="btn-reset" data-i18n="settings.reset.btn">Tüm Ayarları Sıfırla</button>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label" data-i18n="settings.about">Hakkında</div>
                             <div class="setting-content">
                                 <strong id="app-version">BookReader</strong>
-                                <br />Modern EPUB &amp; PDF Okuyucu
+                                <br /><span data-i18n="settings.about.desc">Modern EPUB &amp; PDF Okuyucu</span>
                                 <br /><br />
                                 <small>Üçüncü taraf bileşenler: <a href="https://www.apache.org/licenses/LICENSE-2.0" data-external>PDF.js (Apache-2.0)</a>, <a href="https://opensource.org/licenses/BSD-2-Clause" data-external>epub.js (BSD-2)</a>, <a href="https://opensource.org/licenses/MIT" data-external>sanitize-html, JSZip, normalize.css (MIT)</a>, <a href="https://scripts.sil.org/OFL" data-external>Lato / Arbutus Slab (OFL)</a>, <a href="https://www.apache.org/licenses/LICENSE-2.0" data-external>Material Icons (Apache-2.0)</a>, <a href="https://www.apache.org/licenses/LICENSE-2.0" data-external>Tesseract.js / Türkçe dil verisi (Apache-2.0)</a>.</small>
                                 <br /><small>Tam lisans metinleri paketlenen NOTICE.md ve assets/fonts/licenses/ içinde.</small>
@@ -283,7 +290,7 @@
         </div>
         <div class="bar reader-bar">
             <div class="left">
-                <button class="back-to-library" id="back-to-library" title="Kitaplığa Dön">
+                <button class="back-to-library" id="back-to-library" title="Kitaplığa Dön" data-i18n-title="reader.back.title">
                     <i class="icon material-icons-outlined">arrow_back</i>
                 </button>
                 <button class="open hidden" id="reader-open-btn">
@@ -294,29 +301,29 @@
                 <span class="book-title"></span>
             </div>
             <div class="right">
-                <button class="sidebar-button" id="sidebar-toggle-btn" title="Menü">
+                <button class="sidebar-button" id="sidebar-toggle-btn" title="Menü" data-i18n-title="reader.sidebar.title">
                     <i class="icon material-icons-outlined">menu</i>
                 </button>
             </div>
         </div>
         <div class="book" id="book-container">
             <!-- Okuma ilerlemesi: ince çubuk + ekran okuyucu metni -->
-            <div id="reading-progress" role="progressbar" aria-label="Okuma ilerlemesi"
+            <div id="reading-progress" role="progressbar" aria-label="Okuma ilerlemesi" data-i18n-aria="reader.progress.aria"
                  aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
                 <div id="reading-progress-bar"></div>
                 <span id="reading-progress-text" class="sr-only"></span>
             </div>
             <!-- EPUB Viewer Container -->
-            <div id="epub-container" role="region" aria-label="EPUB kitap içeriği"></div>
+            <div id="epub-container" role="region" aria-label="EPUB kitap içeriği" data-i18n-aria="reader.epub.aria"></div>
             <!-- PDF sayfa minyatürleri paneli -->
-            <aside id="pdf-thumbs" class="pdf-thumbs hidden" role="navigation" aria-label="Sayfa minyatürleri"></aside>
+            <aside id="pdf-thumbs" class="pdf-thumbs hidden" role="navigation" aria-label="Sayfa minyatürleri" data-i18n-aria="reader.thumbs.aria"></aside>
             <!-- PDF Viewer Container -->
-            <div id="pdf-container" tabindex="0" role="region" aria-label="PDF sayfaları"></div>
+            <div id="pdf-container" tabindex="0" role="region" aria-label="PDF sayfaları" data-i18n-aria="reader.pdf.aria"></div>
             <div class="empty-wrapper" id="reader-empty">
                 <div class="empty">
                     <div class="app-name">BookReader</div>
                     <div class="message">
-                        <p>Kitaplıktan bir kitap seçin veya yeni kitap ekleyin.</p>
+                        <p data-i18n="reader.empty.message">Kitaplıktan bir kitap seçin veya yeni kitap ekleyin.</p>
                     </div>
                 </div>
             </div>
@@ -345,6 +352,7 @@
     <script type="module" src="pdfjs-init.js"></script>
 
     <!-- Ortak yardımcılar (trLower tek kaynak) -->
+    <script src="../shared/i18n.js"></script>
     <script src="../shared/text.js"></script>
     <script src="../shared/pdf-annotations.js"></script>
     <script src="search-highlight.js"></script>
