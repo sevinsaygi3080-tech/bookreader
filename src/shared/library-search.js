@@ -29,12 +29,13 @@
     }
 
     // ctx: books, query, options {wholeWord, validate}, getTotalPages(book), getPageText(book,page),
-    //      closeBook(book), onProgress({done,total,bookId,found}), signal, logger
+    //      closeBook(book), onProgress({done,total,bookId,found}), signal, logger,
+    //      index (opsiyonel SharedSearchIndex: kalıcı sayfa metni önbelleği)
     async function searchLibrary(ctx) {
         const {
             books = [], query = '', options = {}, getTotalPages, getPageText,
             closeBook = null, onProgress = null, signal = null, logger = null,
-            bookTimeoutMs = 30000,
+            bookTimeoutMs = 30000, index = null,
         } = ctx || {};
         const results = [];
         const total = books.length;
@@ -46,10 +47,14 @@
             try {
                 const pageCount = Math.max(0, Math.floor(Number(await withTimeout(getTotalPages(book), bookTimeoutMs, book.id)) || 0));
                 if (!pageCount) continue;
+                // Endeks varsa sayfa metni kalıcı önbellekten okunur (tekrar aramada pdf.js/epub.js çalışmaz).
+                const getPageTextCached = index
+                    ? (pageNum) => index.getPageText(book.id, book.fileHash, pageNum, (p) => getPageText(book, p))
+                    : (pageNum) => getPageText(book, pageNum);
                 const found = await withTimeout(searchPages({
                     totalPages: pageCount,
                     textCache: new Map(),
-                    getPageText: (pageNum) => getPageText(book, pageNum),
+                    getPageText: getPageTextCached,
                     logger: logger || { log: () => {} },
                 }, query, { ...options, signal }), bookTimeoutMs, `${book.id} arama`);
                 for (const r of found) {

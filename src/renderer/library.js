@@ -19,6 +19,7 @@ class BookLibrary {
     #editingBookId = null;
     #globalSearchAbort = null;
     #globalSearchBooks = new Map();
+    #searchIndex = null; // lazy: SharedSearchIndex (kalıcı sayfa metni endeksi)
 
     constructor(containerSelector, onBookOpen) {
         this.#containerEl = document.querySelector(containerSelector);
@@ -598,6 +599,22 @@ class BookLibrary {
         return this.#getBookFile(id);
     }
 
+    // Kalıcı arama metni endeksi (lazy başlatılır; IndexedDB destekli).
+    async #getSearchIndex() {
+        if (this.#searchIndex) return this.#searchIndex;
+        if (window.SharedSearchIndex) {
+            try {
+                const store = await window.SharedSearchIndex.createIdbStore();
+                this.#searchIndex = window.SharedSearchIndex.createSearchIndex(store);
+            } catch (e) {
+                // IndexedDB yoksa (örn. tarayıcı modu) bellek içi endeks kullan
+                this.#searchIndex = window.SharedSearchIndex.createSearchIndex(
+                    window.SharedSearchIndex.createMemoryStore());
+            }
+        }
+        return this.#searchIndex;
+    }
+
     // ---- Kitaplık geneli metin araması -------------------------------------
     async #runGlobalSearch() {
         const panel = this.#containerEl.querySelector('#library-global-search-panel');
@@ -634,10 +651,12 @@ class BookLibrary {
             : new Uint8Array((data?.buffer || data).slice(0));
 
         try {
+            const index = await this.#getSearchIndex();
             const results = await SharedLibrarySearch.searchLibrary({
                 books,
                 query,
                 signal: controller.signal,
+                index,
                 getTotalPages: async (book) => {
                     const rec = await this.getBookData(book.id);
                     if (!rec?.data) return 0;
@@ -979,6 +998,10 @@ class BookLibrary {
         const meta = await this.#getBookMeta(key);
         const file = await this.#getBookFile(key);
         const ocr = await this.#getOcrEntriesFor(key);
+        // Arama endeksindeki sayfa metinlerini de temizle (kitap silindi)
+        if (this.#searchIndex && meta?.fileHash) {
+            this.#searchIndex.invalidateBook(key, meta.fileHash).catch(() => {});
+        }
         try {
             await new Promise((resolve, reject) => {
                 const transaction = this.#db.transaction([STORE_NAME, FILE_STORE, OCR_STORE], 'readwrite');
