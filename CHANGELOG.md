@@ -56,6 +56,12 @@
   JS heap ölçümü yapar, sonucu `perf-large-pdf.json`'a yazar; fixture yoksa atlanır. Yerel
   temel ölçüm (yük altında): app hazır 15.8 s, ilk render 24.8 s, son sayfa atlama 8.3 s,
   heap ~425 MB (uzak sayfalar bellekten düşüyor — sızıntı yok). CI'a atlama-dostu adım eklendi.
+- **#12 güvenlik sıkılaştırması**: `will-navigate` artık yalnızca `app://` şemasına izin veriyor
+  (`file://`, `javascript:`, http gezinmesi engelleniyor — http/https yalnızca `openExternalSafe`
+  ile dış tarayıcıda açılır). `read-file` izin listesi ve karşılaştırması artık `fs.realpathSync`
+  ile yapılıyor; symlink ile izinli kaynağın dışındaki bir hedefe erişim engelleniyor.
+  CSP/webPreferences sertliği (`script-src` unsafe-inline yok, `object-src 'none'`,
+  `contextIsolation`/`sandbox` açık) kalıcı regresyon testleriyle sabitlendi.
 
 ### Veri ve performans
 

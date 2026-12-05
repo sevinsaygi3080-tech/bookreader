@@ -1271,6 +1271,21 @@ test('tanılama raporunda recentActions zaman çizelgesi tanımlı', () => {
     }
 });
 
+test('#12 güvenlik sıkılaştırması: will-navigate app:// ile sınırlı, read-file realpath kullanıyor', () => {
+    assert.ok(MAIN.includes("url.startsWith('app://')"), 'will-navigate app:// sınırı yok');
+    assert.ok(!MAIN.includes("url.startsWith('file://')"), 'eski file:// gezinme izni hâlâ var');
+    assert.ok(MAIN.includes('fs.realpathSync(String(p))'), 'grantReadAccess realpath kullanmıyor');
+    assert.ok(MAIN.includes('fs.realpathSync(path.resolve(String(filePath)))'), 'read-file realpath kullanmıyor');
+    // CSP: gerçek meta etiketinin content değerinden kontrol et (açıklama yorumları hariç)
+    const csp = (HTML.match(/http-equiv="Content-Security-Policy"\s+content="([^"]*)"/) || [])[1] || '';
+    assert.ok(csp.includes("script-src 'self' app: 'wasm-unsafe-eval'"), 'script-src beklenen gibi değil');
+    assert.ok(!/script-src[^;]*unsafe-inline/.test(csp), 'script-src unsafe-inline olmamalı');
+    assert.ok(csp.includes("object-src 'none'") && csp.includes("form-action 'none'"));
+    // webPreferences sertleşmiş
+    assert.ok(MAIN.includes('contextIsolation: true') && MAIN.includes('sandbox: true') && MAIN.includes('nodeIntegration: false'));
+    assert.ok(MAIN.includes('webSecurity: true'));
+});
+
 test('tag-tabanlı release workflow ve OTA feed aracı tanımlı (#2)', () => {
     const rel = read('.github/workflows/release.yml');
     assert.ok(rel.includes("tags:") && rel.includes("'v*'"), 'v* tag tetikleyicisi yok');

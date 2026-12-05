@@ -24,7 +24,10 @@ let mainWindow;
 // K3: yalnızca kullanıcının seçtiği/açılış argümanı olan dosyalar okunabilir
 const allowedReadPaths = new Set();
 function grantReadAccess(paths) {
-    (paths || []).forEach(p => allowedReadPaths.add(path.resolve(String(p))));
+    // #12: realpath ile sakla — symlink üzerinden farklı hedefe erişim kapansın.
+    (paths || []).forEach(p => {
+        try { allowedReadPaths.add(fs.realpathSync(String(p))); } catch { /* yok say */ }
+    });
 }
 
 // Kullanıcı verisi uygulama klasörüne değil, işletim sisteminin kullanıcı dizinine yazılır.
@@ -419,7 +422,8 @@ ipcMain.handle('open-book-dialog', async () => {
 
 ipcMain.handle('read-file', async (event, filePath) => {
     try {
-        const resolvedPath = path.resolve(String(filePath));
+        // #12: realpath karşılaştırması — symlink ile izinli kaynağın dışına çıkılamaz.
+        const resolvedPath = fs.realpathSync(path.resolve(String(filePath)));
         if (!allowedReadPaths.has(resolvedPath)) {
             throw new Error('Bu dosyanın okunmasına izin verilmiyor');
         }
@@ -565,7 +569,9 @@ app.on('web-contents-created', (event, contents) => {
         return { action: 'deny' };
     });
     contents.on('will-navigate', (navEvent, url) => {
-        if (!url.startsWith('file://')) {
+        // #12: yalnızca uygulama şemasına (app://) izin ver; file:// dahil geri kalanı
+        // engelle, yalnızca http/https'i dış tarayıcıda aç.
+        if (!url.startsWith('app://')) {
             navEvent.preventDefault();
             openExternalSafe(url);
         }

@@ -205,6 +205,34 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(Buffer.from(read.data, 'base64').toString(), 'PDF-TEST');
     console.log('ok  K3: read-file allow-list ve Y2 dosya izni akışı');
 
+    // 6b) #12: read-file symlink ile izinsiz hedefe erişimi engeller (realpath karşılaştırması)
+    const secretPath = path.join(sandboxDir, 'secret.txt');
+    fs.writeFileSync(secretPath, 'GIZLI-ICERIK');
+    const linkPath = path.join(sandboxDir, 'baglanti.pdf');
+    fs.symlinkSync(secretPath, linkPath);
+    await assert.rejects(() => call('read-file', linkPath), /izin verilmiyor/,
+        'izinsiz hedefe symlink ile okuma engellenmeli');
+    // İzin verilen dosya hâlâ okunabilir (realpath ile kayıtlı)
+    const read2 = await call('read-file', bookPath);
+    assert.strictEqual(Buffer.from(read2.data, 'base64').toString(), 'PDF-TEST');
+    console.log('ok  #12: read-file realpath — symlink ile yetkisiz hedef reddedildi');
+
+    // 6c) #12: will-navigate yalnızca app:// şemasına izin verir (file:// engellenir)
+    const wcHandlers = {};
+    const fakeContents = { setWindowOpenHandler: () => {}, on: (n, fn) => { wcHandlers[n] = fn; } };
+    appEvents.get('web-contents-created')?.({}, fakeContents);
+    assert.ok(wcHandlers['will-navigate'], 'will-navigate dinleyicisi kayıtlı değil');
+    const navBlocked = (url) => {
+        const e = { prevented: false, preventDefault() { this.prevented = true; } };
+        wcHandlers['will-navigate'](e, url);
+        return e.prevented;
+    };
+    assert.strictEqual(navBlocked('app://bundle/src/renderer/index.html'), false, 'app:// engellenmemeli');
+    assert.strictEqual(navBlocked('file:///etc/passwd'), true, 'file:// engellenmeli');
+    assert.strictEqual(navBlocked('https://example.com/'), true, 'http gezinmesi engellenmeli (openExternal ile açılır)');
+    assert.strictEqual(navBlocked('javascript:alert(1)'), true, 'javascript: engellenmeli');
+    console.log('ok  #12: will-navigate yalnızca app:// şemasına izin veriyor');
+
     // 7) HR-02: Türkçe büyük İ, arama günlüğünde MISMATCH sayılmamalı
     const logResult = await call('log-search-results', {
         query: 'istanbul',
