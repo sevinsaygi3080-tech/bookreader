@@ -1262,6 +1262,15 @@ test('tanılama raporu dışa aktarma: modül, IPC, arayüz ve bağlantılar tan
     assert.ok(MAIN.includes("ipcMain.handle('export-diagnostics'"));
 });
 
+test('tanılama raporunda recentActions zaman çizelgesi tanımlı', () => {
+    assert.ok(read('src/shared/diagnostics.js').includes('recentActions'));
+    assert.ok(read('src/shared/diagnostics.js').includes("l.level === 'action'"));
+    assert.ok(SCRIPT.includes('function diagAction(name, detail)'));
+    for (const call of ["diagAction('pdf-open'", "diagAction('book-open'", "diagAction('search'", "diagAction('highlight'", "diagAction('ocr-start'", "diagAction('ocr-lang'", "diagAction('backup-export'"]) {
+        assert.ok(SCRIPT.includes(call), `eksik eylem kaydı: ${call}`);
+    }
+});
+
 test('tag-tabanlı release workflow ve OTA feed aracı tanımlı (#2)', () => {
     const rel = read('.github/workflows/release.yml');
     assert.ok(rel.includes("tags:") && rel.includes("'v*'"), 'v* tag tetikleyicisi yok');

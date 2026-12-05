@@ -19,6 +19,14 @@ if (diagCollector && typeof SharedDiagnostics.installGlobalCapture === 'function
     SharedDiagnostics.installGlobalCapture(window, diagCollector);
 }
 
+// Tanılama raporu için kullanıcı eylemlerini log halkasına yazar (raporun recentActions bölümü).
+function diagAction(name, detail) {
+    try {
+        const d = detail == null ? '' : (typeof detail === 'string' ? detail : JSON.stringify(detail));
+        diagCollector?.add('action', [`${name}${d ? ' ' + d : ''}`]);
+    } catch { /* yoksay */ }
+}
+
 // Sidebar sekmeleri format bağımsız olarak her zaman çalışır (EPUB/PDF/kitaplık)
 function activateSidebarTab(tabName) {
     SharedTabs.activateTab(document, tabName);
@@ -319,6 +327,7 @@ class EpubViewer {
         if (!query) { this.clearSearchHighlights(); return; }
         window.bookReaderApp?.saveSearchQuery?.(query);
         this.#searchQuery = query;
+        diagAction('search', { q: query });
         
         Logger.log("onSearchClick, query:", query);
         
@@ -1357,6 +1366,7 @@ class PdfViewer {
             });
             this.#pdf = await loadingTask.promise;
             this.#totalPages = this.#pdf.numPages;
+            diagAction('pdf-open', { bookId, pages: this.#totalPages });
 
             // PDF içindekilerini (outline) yükle
             if (this.#onOutline) {
@@ -2257,6 +2267,7 @@ class PdfViewer {
             // Tek kayıt: tüm cümle
             this.#highlights.push({ page: pageNum, text: wrappedText, groupId, color, label });
             this.#saveHighlights();
+            diagAction('highlight', { page: pageNum, color, chars: wrappedText.length });
             // Yeni vurgu için not düzenleyicisini aç
             activateSidebarTab('notes');
             this.#openNoteEditor(groupId, true);
@@ -3008,6 +3019,7 @@ class BookReaderApp {
         } else if (format === 'pdf') {
             await this.#loadPdf(book);
         }
+        diagAction('book-open', { file: fileName, format });
     }
 
     async #loadEpub(book) {
@@ -3257,6 +3269,7 @@ class BookReaderApp {
         this.cancelOcr();
         this.#ocrLanguage = lang;
         Storage.set('ocrLanguage', lang);
+        diagAction('ocr-lang', { lang });
         this.#syncOcrLanguageSelect();
         this.#pdfViewer?.setOcrLanguage(lang);
         this.#ocr = this.#createOcrManager();
@@ -3873,6 +3886,7 @@ class BookReaderApp {
                 throw new Error(`Kitaplık verisi okunamadı: ${meta?.error || 'bilinmeyen hata'}`);
             }
             if (!Array.isArray(meta.books)) throw new Error('Kitaplık verisi geçersiz');
+            diagAction('backup-export', { full });
             if (meta.books.some(book => !book?.id)) throw new Error('Kitaplıkta kimliği olmayan kayıt var');
             if (meta.books.length === 0) {
                 if (status) status.textContent = 'Yedeklenecek kitap yok; dosya oluşturulmadı';
@@ -4151,7 +4165,7 @@ class BookReaderApp {
     }
 
     // OCR: yalnızca seçili sayfa için, araç çubuğu düğmesiyle başlatılır
-    startOcr() { return this.#pdfViewer?.recognizeCurrentPage(); }
+    startOcr() { diagAction('ocr-start', { lang: this.#ocrLanguage }); return this.#pdfViewer?.recognizeCurrentPage(); }
     cancelOcr() {
         const bookId = SharedOcrLanguages.cacheBookId(this.#currentBook?.id || '', this.#ocrLanguage);
         this.#ocr?.cancelBook(bookId);

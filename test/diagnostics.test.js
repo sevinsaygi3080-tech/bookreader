@@ -96,3 +96,18 @@ test('buildDiagnostics eksik/girdisiz çağrıda çökmez', () => {
     assert.deepStrictEqual(report2.logs, []);
     assert.deepStrictEqual(report2.settings, {});
 });
+
+test('buildDiagnostics recentActions: action seviyesindeki logları ayırır, 20 ile sınırlar', () => {
+    const logs = [];
+    for (let i = 0; i < 30; i++) logs.push({ t: 't', level: 'action', text: `eylem-${i}` });
+    logs.push({ t: 't', level: 'error', text: 'hata' });
+    logs.push({ t: 't', level: 'warning', text: 'uyarı' });
+    const report = D.buildDiagnostics({ logs });
+    assert.strictEqual(report.recentActions.length, 20, 'son 20 eylem tutulmalı');
+    assert.strictEqual(report.recentActions[0].text, 'eylem-10');
+    assert.strictEqual(report.recentActions[19].text, 'eylem-29');
+    assert.ok(report.recentActions.every(l => l.level === 'action'), 'yalnızca action seviyesi');
+    assert.strictEqual(report.logs.length, 32, 'logların tamamı korunmalı');
+    // eylem yoksa boş dizi
+    assert.deepStrictEqual(D.buildDiagnostics({ logs: [{ t: 't', level: 'error', text: 'x' }] }).recentActions, []);
+});

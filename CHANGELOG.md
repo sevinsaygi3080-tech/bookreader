@@ -48,6 +48,9 @@
   tanır; fixture repo'da tutulmaz, yoksa zarifçe atlanır. Yerelde doğrulandı: sayfa 1'den 40 kelime
   ("Marketing Eighth Edition … Lamb, Hair"). `test/ocr.test.js` `real-ocr` grubu fixture varken
   pdf.js ile PDF'in gerçekten taranmış olduğunu (textLayer boş) doğrular. CI'a atlama-dostu adım eklendi.
+- **Tanılama raporuna eylem zaman çizelgesi (`recentActions`)**: `diagAction()` ile kitap açma,
+  arama, vurgu, OCR başlatma/dil, yedek dışa aktarma eylemleri log halkasına yazılıyor; raporda
+  son 20 eylem ayrı bölümde listeleniyor. Duman testinde `actions >= 1` doğrulanıyor.
 
 ### Veri ve performans
 

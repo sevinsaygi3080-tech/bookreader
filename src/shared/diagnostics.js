@@ -105,6 +105,10 @@
                 level: l?.level || 'log',
                 text: truncate(l?.text ?? '', MAX_TEXT),
             }));
+        // Kullanıcı eylemleri (diagAction) raporda ayrı, son 20 kayıt olarak ayrılır.
+        const recentActions = logs
+            .filter(l => l.level === 'action')
+            .slice(-20);
         return {
             generatedAt: new Date().toISOString(),
             app: {
@@ -128,6 +132,7 @@
             settings: input.settings && typeof input.settings === 'object' ? input.settings : {},
             currentBook: sanitizeBook(input.currentBook),
             logs,
+            recentActions,
             extra: input.extra && typeof input.extra === 'object' ? input.extra : {},
         };
     }

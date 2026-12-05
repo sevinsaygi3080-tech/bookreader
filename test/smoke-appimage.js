@@ -578,6 +578,8 @@ async function waitForTarget() {
         pdfjs: parsed.libs?.pdfjs || '',
         total: parsed.library?.total ?? -1,
         logs: Array.isArray(parsed.logs) ? parsed.logs.length : -1,
+        actions: Array.isArray(parsed.recentActions) ? parsed.recentActions.length : -1,
+        actionSample: (parsed.recentActions || []).slice(-3).map(a => a.text).join(' | '),
         badPaths: badPaths.length,
         status: document.getElementById('diagnostics-status')?.textContent || '',
       });
@@ -587,8 +589,9 @@ async function waitForTarget() {
     assert(dg.generatedAt && dg.version === '4.0.0' && dg.pdfjs, `sürüm bilgisi eksik: ${diagState}`);
     assert(dg.total >= 1 && dg.logs >= 0, `kitaplık/log özeti eksik: ${diagState}`);
     assert(dg.badPaths === 0, `raporda mutlak yol sızmış: ${diagState}`);
+    assert(dg.actions >= 1, `raporda recentActions yok: ${diagState}`);
     assert(dg.status.includes('Kaydedildi'), `durum güncellenmedi: ${diagState}`);
-    console.log(`ok  tanılama raporu dışa aktarıldı (v${dg.version}, pdf.js ${dg.pdfjs}, ${dg.total} kitap, ${dg.logs} log, yol sızıntısı yok)`);
+    console.log(`ok  tanılama raporu dışa aktarıldı (v${dg.version}, pdf.js ${dg.pdfjs}, ${dg.total} kitap, ${dg.logs} log, ${dg.actions} eylem, yol sızıntısı yok)`);
 
     // Vurgular MD/CSV/JSON olarak dışa aktarılabilir.
     const exportState = await evaluate(`(() => {

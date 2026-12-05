@@ -141,7 +141,8 @@ kısmi kayıt bırakılmaz.
 
 Kitaplık ekranındaki **Tanılama Raporu** düğmesi hata bildirimine eklemek üzere bir JSON dosyası
 yazdırır: uygulama/PDF.js/epub.js sürümleri, platform, kitaplık özeti (toplam kitap sayısı, biçim
-dağılımı, kitap adları) ve son log kayıtları. **Gizlilik:** raporda mutlak dosya yolları
+dağılımı, kitap adları), son log kayıtları ve **son 20 kullanıcı eylemi** (kitap açma, arama,
+vurgu, OCR, yedek) zaman çizelgesini içerir. **Gizlilik:** raporda mutlak dosya yolları
 yer almaz (yalnızca dosya adları) ve loglar sınırlı uzunlukta tutulur.
 
 ## Taranmış PDF'ler (OCR)
