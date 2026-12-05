@@ -330,6 +330,23 @@ test('F1/Y5: EPUB cfi kaydı ve geri yükleme', () => {
     assert.ok(SCRIPT.includes('#queuePositionSave(activeBook.id, { cfi: pos.cfi })'));
 });
 
+test('Kilitlenme kurtarma: periyodik kayıt + beforeunload + before-quit flush tanımlı', () => {
+    // periyodik güvenlik zamanlayıcısı (15 sn)
+    assert.ok(SCRIPT.includes('#bindCrashRecovery()'), 'crash recovery bağlanmalı');
+    assert.ok(SCRIPT.includes('setInterval(() => this.#flushPendingPositionSave(), 15000)'), '15 sn periyodik flush yok');
+    // beforeunload / visibilitychange en iyi çaba flush
+    assert.ok(SCRIPT.includes("window.addEventListener('beforeunload'"), 'beforeunload flush yok');
+    assert.ok(SCRIPT.includes("document.addEventListener('visibilitychange'"), 'visibilitychange flush yok');
+    // ana süreç kapanışta flush ister, renderer yanıt verir
+    assert.ok(SCRIPT.includes("onFlushBeforeQuit?.("), 'renderer flush listener yok');
+    assert.ok(SCRIPT.includes('flushBeforeQuitDone?.()'), 'flush done yanıtı yok');
+    assert.ok(PRELOAD.includes("ipcRenderer.on('flush-before-quit'"), 'preload flush kanalı yok');
+    assert.ok(PRELOAD.includes("ipcRenderer.send('flush-before-quit-done')"), 'preload done kanalı yok');
+    assert.ok(MAIN.includes("app.on('before-quit'"), 'main before-quit handler yok');
+    assert.ok(MAIN.includes("win.webContents.send('flush-before-quit')"), 'main flush isteği yok');
+    assert.ok(MAIN.includes('1500'), 'main zaman aşımı yok');
+});
+
 test('Y2: açılış dosyası kuyruğu ve tek örnek kilidi', () => {
     assert.ok(MAIN.includes('const pendingOpenFiles = []'));
     assert.ok(MAIN.includes('function flushPendingOpenFiles()'));

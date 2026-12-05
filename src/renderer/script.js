@@ -2681,6 +2681,7 @@ class BookReaderApp {
     #currentBook = null;
     #currentFormat = null;
     #pendingSave = null;
+    #crashRecoveryTimer = null; // periyodik güvenlik kaydı zamanlayıcısı
     #ttsState = 'idle';
     #ttsRate = 1;
     #ttsPending = false;
@@ -2757,6 +2758,7 @@ class BookReaderApp {
 
         this.#bindEpubLocation();
         this.#bindDropZone();
+        this.#bindCrashRecovery();
 
         // İçindekiler filtresi: girilen metne uymayan girdiler gizlenir; liste yeniden
         // çizilse bile (MutationObserver) filtre korunur.
@@ -3823,6 +3825,28 @@ class BookReaderApp {
         if (!pending || !this.#library) return;
         this.#library.updateBookPosition(pending.bookId, pending.position)
             .catch(err => console.error('[App] Konum kaydedilemedi:', err));
+    }
+
+    // Kilitlenme kurtarma: bekleyen konum kaydını (a) 15 sn'de bir periyodik olarak,
+    // (b) sayfa gizlendiğinde/beforeunload'da ve (c) ana süreç kapanışta flush ister
+    // ('flush-before-quit') flush eder. Böylece çökme/öldürme anında en fazla 15 sn veri kaybı olur.
+    #bindCrashRecovery() {
+        // (a) periyodik güvenlik kaydı — debounce 1 sn zaten var; bu ek 15 sn üst sınır.
+        this.#crashRecoveryTimer = setInterval(() => this.#flushPendingPositionSave(), 15000);
+
+        // (b) sayfa gizlendiğinde (sekme arka plana alındığında) veya beforeunload'da en iyi çaba flush.
+        const bestEffort = () => this.#flushPendingPositionSave();
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') bestEffort();
+        });
+        window.addEventListener('beforeunload', bestEffort);
+
+        // (c) ana süreç kapanışta flush ister; yanıt veririz ki main süreci güvenle çıkabilsin.
+        window.electronAPI?.onFlushBeforeQuit?.(() => {
+            this.#flushPendingPositionSave();
+            diagAction('flush-before-quit', {});
+            window.electronAPI?.flushBeforeQuitDone?.();
+        });
     }
 
     #bindUpdateButtons() {

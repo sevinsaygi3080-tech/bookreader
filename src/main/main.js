@@ -562,6 +562,24 @@ app.on('window-all-closed', () => {
     }
 });
 
+// Kilitlenme kurtarma: kapanışta renderer'daki bekleyen konum kaydını flush et.
+// Renderer yanıt verirse veya 1.5 sn içinde yanıt vermezse yine de çıkılır.
+app.on('before-quit', (event) => {
+    const win = mainWindow;
+    if (!win || win.isDestroyed()) return;
+    event.preventDefault();
+    let responded = false;
+    const finish = () => { if (!responded) { responded = true; app.exit(0); } };
+    try {
+        win.webContents.send('flush-before-quit');
+        win.webContents.once('flush-before-quit-done', () => { responded = true; app.exit(0); });
+    } catch (e) {
+        responded = true;
+        app.exit(0);
+    }
+    setTimeout(finish, 1500);
+});
+
 // K4: yeni pencere ve gezinme denetimi
 app.on('web-contents-created', (event, contents) => {
     contents.setWindowOpenHandler(({ url }) => {

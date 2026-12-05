@@ -36,10 +36,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
     
     // Event listeners
     onOpenBook: (callback) => ipcRenderer.on('open-book', (event, filePath) => callback(filePath)),
+
+    // Kilitlenme kurtarma: kapanışta ana süreç flush ister, renderer yanıt verir
+    onFlushBeforeQuit: (callback) => ipcRenderer.on('flush-before-quit', () => callback()),
+    flushBeforeQuitDone: () => ipcRenderer.send('flush-before-quit-done'),
     
     // Remove listeners - yalnızca allow-list'teki kanallar (D5)
     removeAllListeners: (channel) => {
-        const ALLOWED = ['open-book'];
+        const ALLOWED = ['open-book', 'flush-before-quit'];
         if (ALLOWED.includes(channel)) ipcRenderer.removeAllListeners(channel);
     },
     
