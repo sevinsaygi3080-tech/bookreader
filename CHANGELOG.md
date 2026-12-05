@@ -32,6 +32,11 @@
   bildirimine eklemek için JSON yazdırır (uygulama/PDF.js/epub.js sürümleri, platform,
   kitaplık özeti, son loglar). Konsol hataları + yakalanamayan olaylar halka arabellekte
   tutuluyor (`SharedDiagnostics`); raporda mutlak yollar yalnızca dosya adına iner.
+- **#7 otomatik hata-bildirimi**: Tanılama raporu dışa aktarımından sonra `reportError`
+  raporu JSON olarak kaydeder ve `shell.openExternal` ile GitHub issue oluşturma sayfasını
+  varsayılan tarayıcıda açar (draft). `window.ePubViewer.reportError(report, save)` renderer
+  API'sine eklendi; `src/main/main.js` `report-diagnostics` IPC handler ve
+  `src/preload/preload.js` `reportDiagnostics` maruziyetiyle destekleniyor.
 - **PDF a11y duman testi (#8)**: `test/fixtures/tagged-pdf.js` gerçek etiketli PDF üretir
   (MarkInfo/Marked, StructTreeRoot, BDC/EMC); `test/pdf-tagged.test.js` gerçek pdf.js ile
   ayrıştırıp TextLayer + uygulama CSS'inde seçilebilirliği doğrular. AppImage duman testine
