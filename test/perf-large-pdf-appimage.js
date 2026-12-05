@@ -1,6 +1,20 @@
 // #11 Büyük PDF performans ölçümü: gerçek taranmış PDF (770 sayfa) ile açılış,
 // ilk render, uzak sayfa render ve bellek ölçümü. Fixture yoksa zarifçe atlanır.
-// Kullanım: node test/perf-large-pdf-appimage.js [AppImage] [PDF] [çıktı JSON]
+// Kullanım: node test/perf-large-pdf-appimage.js [AppImage] [PDF] [çıktı JSON] [baseline JSON]
+//
+// Regresyon eşikleri (ms / MB). Yerel temel ölçümler:
+//   app hazır 15.8 s, ilk render 24.8 s, son sayfa atlama 8.3 s, heap ~425 MB.
+// Eşikler temelden %50–100 üstünde tutulmuş: gerçek cihaz varyasyonunu kabullenir,
+// ama grosso regresyonu yakalar.
+const THRESHOLDS = {
+    msAppReady: 30000,      // uygulama hazır olma (ms)
+    msFirstRender: 45000,   // ilk sayfa canvas render (ms)
+    msJumpToLastPage: 25000,// son sayfaya atlama (ms)
+    msJumpToMiddlePage: 25000, // orta sayfaya atlama (ms)
+    heapMBAfterOpen: 700,   // açılış sonrası JS heap (MB)
+    heapMBEnd: 700,         // ölçüm sonu JS heap (MB)
+};
+
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -9,6 +23,7 @@ const { spawn } = require('child_process');
 const APP = path.resolve(process.argv[2] || 'dist-v4/ePubViewer-4.0.0.AppImage');
 const PDF = path.resolve(process.argv[3] || path.join(__dirname, 'fixtures', 'real-ocr', 'taranmıs-ingilizce.pdf'));
 const OUTPUT = path.resolve(process.argv[4] || 'dist-v4/perf-large-pdf.json');
+const BASELINE = path.resolve(process.argv[5] || '');
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-perf-'));
 const PORT = 9700 + Math.floor(Math.random() * 200);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -122,23 +137,67 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const memEnd = await mem();
 
     const result = {
-      pdf: path.basename(PDF),
-      pdfBytes: fs.statSync(PDF).size,
-      pages: jump.total,
-      msAppReady: tReady,
-      msFirstRender: tFirstRender,
-      canvasesAfterOpen: jump.before,
-      canvasesAfterLastPage: jump.after,
-      msJumpToLastPage: jump.jumpMs,
-      msJumpToMiddlePage: midJump.jumpMs,
-      heapMB: { afterOpen: memAfterOpen, afterLastPage: jump.memAfterJump, afterMidPage: midJump.mem, end: memEnd },
-      measuredAt: new Date().toISOString(),
+        pdf: path.basename(PDF),
+        pdfBytes: fs.statSync(PDF).size,
+        pages: jump.total,
+        msAppReady: tReady,
+        msFirstRender: tFirstRender,
+        canvasesAfterOpen: jump.before,
+        canvasesAfterLastPage: jump.after,
+        msJumpToLastPage: jump.jumpMs,
+        msJumpToMiddlePage: midJump.jumpMs,
+        heapMB: { afterOpen: memAfterOpen, afterLastPage: jump.memAfterJump, afterMidPage: midJump.mem, end: memEnd },
+        measuredAt: new Date().toISOString(),
     };
     fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
     fs.writeFileSync(OUTPUT, JSON.stringify(result, null, 2), 'utf8');
-    console.log(`ok  büyük PDF performans: ${result.pages} sayfa, app hazır ${tReady} ms, ilk render ${tFirstRender} ms, son sayfa atlama ${jump.jumpMs} ms, heap ${memEnd} MB`);
+
+    // Regresyon eşik denetimi
+    const failures = [];
+    const check = (label, value, threshold, unit = 'ms') => {
+        if (value == null) return; // eksik veri, uyarma
+        const over = value > threshold;
+        const status = over ? 'FAIL' : 'ok';
+        console.log(`   ${status.padEnd(5)} ${label}: ${value}${unit} (eşik ${threshold}${unit})`);
+        if (over) failures.push(`${label}: ${value}${unit} > ${threshold}${unit}`);
+    };
+    console.log('\n=== Performans regresyon eşik denetimi ===');
+    check('msAppReady', result.msAppReady, THRESHOLDS.msAppReady);
+    check('msFirstRender', result.msFirstRender, THRESHOLDS.msFirstRender);
+    check('msJumpToLastPage', result.msJumpToLastPage, THRESHOLDS.msJumpToLastPage);
+    check('msJumpToMiddlePage', result.msJumpToMiddlePage, THRESHOLDS.msJumpToMiddlePage);
+    check('heapMB afterOpen', result.heapMB.afterOpen, THRESHOLDS.heapMBAfterOpen, ' MB');
+    check('heapMB end', result.heapMB.end, THRESHOLDS.heapMBEnd, ' MB');
+
+    // Baseline karşılaştırması (isteğe bağlı, önceki çalışmanın JSON'ı)
+    if (BASELINE && fs.existsSync(BASELINE)) {
+        const base = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
+        console.log('\n=== Baseline karşılaştırması ===');
+        const compare = (label, cur, prev, unit = 'ms', pctWarn = 25) => {
+            if (cur == null || prev == null || prev === 0) return;
+            const pct = ((cur - prev) / prev) * 100;
+            const flag = pct > pctWarn ? ' ⚠️  regresyon riski' : '';
+            console.log(`   ${label}: ${prev}${unit} → ${cur}${unit} (%${pct.toFixed(1)})${flag}`);
+            if (pct > pctWarn) failures.push(`${label}: %${pct.toFixed(1)} artış (baseline ${prev}${unit})`);
+        };
+        compare('msAppReady', result.msAppReady, base.msAppReady);
+        compare('msFirstRender', result.msFirstRender, base.msFirstRender);
+        compare('msJumpToLastPage', result.msJumpToLastPage, base.msJumpToLastPage);
+        compare('msJumpToMiddlePage', result.msJumpToMiddlePage, base.msJumpToMiddlePage);
+        compare('heapMB end', result.heapMB.end, base.heapMB?.end, ' MB');
+    }
+
+    if (failures.length > 0) {
+        console.error(`\nBÜYÜK PDF PERFORMANS ESİĞİ AŞILDI (${failures.length}):`);
+        failures.forEach((f) => console.error(`   - ${f}`));
+        ws.close();
+        kill();
+        fs.rmSync(HOME, { recursive: true, force: true });
+        process.exit(1);
+    }
+
+    console.log(`\nok  büyük PDF performans: ${result.pages} sayfa, app hazır ${tReady} ms, ilk render ${tFirstRender} ms, son sayfa atlama ${jump.jumpMs} ms, heap ${memEnd} MB`);
     console.log(`   çıktı: ${OUTPUT}`);
-    if (tFirstRender > 30000) throw new Error(`ilk render çok yavaş: ${tFirstRender} ms`);
     ws.close();
     kill();
     fs.rmSync(HOME, { recursive: true, force: true });
