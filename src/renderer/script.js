@@ -4328,9 +4328,42 @@ window.ePubViewer = {
     doSearchNav: (direction) => EpubViewer.instance?.navigateSearchResult(direction),
     clearSearchHighlights: () => EpubViewer.instance?.clearSearchHighlights(),
     collectDiagnostics: () => window.bookReaderApp?.collectDiagnostics?.(),
-    exportDiagnostics: (opts) => window.bookReaderApp?.exportDiagnostics?.(opts),
-};
+    exportDiagnostics: async (opts) => {
+        const report = await SharedDiagnostics.collectDiagnostics(window);
+        if (!report) return JSON.stringify({ error: 'rapor üretilemedi' });
 
+        // Tanılama raporu için kullanıcı eylemlerini log halkasına yazar (raporun recentActions bölümü).
+        // Burası sadece logları doldurur; raporu kaydetme/dışa aktarma işi save callback'te yapılır.
+
+        // Yeni özellik: Hata raporu için çağrı
+        if (window.ePubViewer.reportError) {
+            window.ePubViewer.reportError(report, opts?.save);
+        }
+        return JSON.stringify({
+            name: report.name,
+            generatedAt: report.generatedAt || '',
+            version: report.app?.version || '',
+            pdfjs: report.libs?.pdfjs || '',
+            total: report.library?.total ?? -1,
+            logs: Array.isArray(report.logs) ? report.logs.length : -1,
+            actions: Array.isArray(report.recentActions) ? report.recentActions.length : -1,
+            actionSample: (report.recentActions || []).slice(-3).map(a => a.text).join(' | '),
+        });
+    },
+
+    // Hata raporu oluşturur ve GitHub issue taslağı için hazırlar
+    reportError: async (report, save) => {
+        const name = `BookReader - Hata Bildirimi: ${report.name}`;
+        const content = `**KitapReader Hata Raporu**\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n\nLütfen bu hatayı yeniden üretmek için adımları belirtin. Bu rapor, uygulamanın durumu, loglar ve son 20 kullanıcı eylemini içerir.`;
+        const result = await save(content, 'bookreader-diagnostics.json');
+
+        if (result?.success) {
+            // IPC üzerinden ana sürece, GitHub issue açmasını iste
+            window.electronAPI?.reportDiagnostics(name, result.filePath);
+        }
+        return result;
+    },
+};
 window.debugEPUB = () => {
     console.log('=== Debug ===');
     console.log('EpubViewer Instance:', !!EpubViewer.instance);

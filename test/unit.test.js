@@ -157,6 +157,16 @@ test('preload.js exposes copyText to renderer', () => {
     assert.ok(PRELOAD.includes('copyText:'));
 });
 
+test('preload.js exposes reportDiagnostics to renderer', () => {
+    assert.ok(PRELOAD.includes('reportDiagnostics:'));
+    assert.ok(PRELOAD.includes("ipcRenderer.invoke('report-diagnostics'"));
+});
+
+test('main.js exposes report-diagnostics IPC handler', () => {
+    assert.ok(MAIN.includes("ipcMain.handle('report-diagnostics'"));
+    assert.ok(MAIN.includes('shell.openExternal'));
+});
+
 test('script.js uses PDF.js TextLayer class, not manual scaleX positioning', () => {
     assert.ok(SCRIPT.includes('new window.pdfjsLib.TextLayer'));
 });

@@ -1257,7 +1257,8 @@ test('tanılama raporu dışa aktarma: modül, IPC, arayüz ve bağlantılar tan
     assert.ok(SCRIPT.includes('async collectDiagnostics()'));
     assert.ok(SCRIPT.includes('async exportDiagnostics({ save } = {})'));
     assert.ok(SCRIPT.includes("getElementById('btn-export-diagnostics')"));
-    assert.ok(SCRIPT.includes('exportDiagnostics: (opts) => window.bookReaderApp?.exportDiagnostics?.(opts)'));
+    assert.ok(SCRIPT.includes('exportDiagnostics: async (opts)'), 'exportDiagnostics async tanımlı değil');
+    assert.ok(SCRIPT.includes('reportError: async (report, save)'), 'reportError tanımlı değil');
     assert.ok(PRELOAD.includes("ipcRenderer.invoke('export-diagnostics'"));
     assert.ok(MAIN.includes("ipcMain.handle('export-diagnostics'"));
 });

@@ -833,6 +833,22 @@ ipcMain.handle('export-diagnostics', async (event, { content, defaultName } = {}
     }
 });
 
+// Hata raporu: GitHub issue oluşturma sayfasını varsayılan tarayıcıda açar (draft).
+ipcMain.handle('report-diagnostics', async (event, { title, filePath } = {}) => {
+    try {
+        const owner = 'sevinsaygi3080-tech';
+        const repo = 'bookreader';
+        const body = encodeURIComponent(
+            `**BookReader Hata Raporu**\n\nTanılama raporu dosyası: \`${filePath}\`\n\nLütfen bu hatayı yeniden üretmek için adımları belirtin.`
+        );
+        const url = `https://github.com/${owner}/${repo}/issues/new?title=${encodeURIComponent(title)}&body=${body}`;
+        await shell.openExternal(url);
+        return { success: true, url };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
 // Vurguları PDF'e göm: kaynak PDF + sayfa koordinatları renderer'dan gelir,
 // çizim ve kaydetme ana süreçte yapılır (pdf-lib yalnızca burada yüklenir).
 ipcMain.handle('export-annotated-pdf', async (event, { data, fileName, annotations, summary } = {}) => {
