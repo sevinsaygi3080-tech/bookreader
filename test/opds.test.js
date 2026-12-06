@@ -1,0 +1,209 @@
+// SharedOpds: XML parser, Atom feed ayrıştırma, SSRF koruması, katalog listesi + kablo testleri
+const assert = require('assert');
+const test = require('node:test');
+const fs = require('fs');
+const path = require('path');
+const O = require('../src/shared/opds.js');
+
+const MAIN = fs.readFileSync(path.join(__dirname, '..', 'src/main/main.js'), 'utf8');
+const PRELOAD = fs.readFileSync(path.join(__dirname, '..', 'src/preload/preload.js'), 'utf8');
+const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
+const LIB = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/library.js'), 'utf8');
+const BROWSER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/opds-browser.js'), 'utf8');
+const STYLE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/style.css'), 'utf8');
+const I18N = fs.readFileSync(path.join(__dirname, '..', 'src/shared/i18n.js'), 'utf8');
+
+const SAMPLE_FEED = `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+  <title>Test Catalog</title>
+  <subtitle>Alt başlık</subtitle>
+  <updated>2026-01-01T00:00:00Z</updated>
+  <link rel="self" href="/catalog.xml" type="application/atom+xml;profile=opds-catalog"/>
+  <entry>
+    <title>Alt Katalog</title>
+    <id>urn:uuid:1</id>
+    <updated>2026-01-01T00:00:00Z</updated>
+    <link rel="subsection" href="/sub/catalog.xml" type="application/atom+xml;type=feed"/>
+  </entry>
+  <entry>
+    <title>Örnek EPUB &amp; Kitap</title>
+    <id>urn:uuid:2</id>
+    <author><name>Yazar A</name></author>
+    <author><name>Yazar B</name></author>
+    <summary><![CDATA[Özet <b>metin</b>]]></summary>
+    <category term="Roman" label="Roman"/>
+    <link rel="http://opds-spec.org/acquisition" href="/books/sample.epub" type="application/epub+zip" length="12345"/>
+    <link rel="http://opds-spec.org/image" href="/covers/sample.jpg" type="image/jpeg"/>
+  </entry>
+  <entry>
+    <title>Örnek PDF</title>
+    <id>urn:uuid:3</id>
+    <link rel="http://opds-spec.org/acquisition/open-access" href="https://cdn.example.com/doc.pdf" type="application/pdf"/>
+  </entry>
+</feed>`;
+
+test('opds: parseXml — deklarasyon, namespace, CDATA, entity, self-closing', () => {
+    const root = O.parseXml(SAMPLE_FEED);
+    assert.ok(root, 'kök eleman dönmeli');
+    assert.strictEqual(O.localName(root.tag), 'feed');
+    const entries = O.children(root, 'entry');
+    assert.strictEqual(entries.length, 3);
+    // entity çözülür
+    const t2 = O.childText(entries[1], 'title');
+    assert.strictEqual(t2, 'Örnek EPUB & Kitap');
+    // CDATA düz metin olarak gelir
+    const summary = O.childText(entries[1], 'summary');
+    assert.strictEqual(summary, 'Özet <b>metin</b>');
+    // self-closing link elemanları children'da
+    const links = O.children(entries[1], 'link');
+    assert.strictEqual(links.length, 2);
+    assert.strictEqual(links[0].attrs.rel, 'http://opds-spec.org/acquisition');
+    assert.strictEqual(links[0].attrs.length, '12345');
+    // geçersiz XML null
+    assert.strictEqual(O.parseXml(''), null);
+    assert.strictEqual(O.parseXml('metin <feed>'), null);
+});
+
+test('opds: parseFeed — başlık, linkler, entry alanları, göreli URL çözümleme', () => {
+    const feed = O.parseFeed(SAMPLE_FEED, 'https://catalog.example.com/opds/');
+    assert.strictEqual(feed.title, 'Test Catalog');
+    assert.strictEqual(feed.subtitle, 'Alt başlık');
+    assert.strictEqual(feed.entries.length, 3);
+    // göreli href mutlak URL olur
+    assert.strictEqual(feed.entries[0].links[0].href, 'https://catalog.example.com/sub/catalog.xml');
+    // yazarlar + kategoriler
+    assert.deepStrictEqual(feed.entries[1].authors, ['Yazar A', 'Yazar B']);
+    assert.deepStrictEqual(feed.entries[1].categories, ['Roman']);
+    // feed değilse hata fırlatır
+    assert.throws(() => O.parseFeed('<html></html>', 'https://x.example.com'), /feed/);
+});
+
+test('opds: entryKind / acquisitionLink / feedLink / formatFromLink', () => {
+    const feed = O.parseFeed(SAMPLE_FEED, 'https://catalog.example.com/');
+    const [nav, epub, pdf] = feed.entries;
+    assert.strictEqual(O.entryKind(nav), 'feed');
+    assert.strictEqual(O.entryKind(epub), 'book');
+    assert.strictEqual(O.entryKind(pdf), 'book');
+    assert.strictEqual(O.feedLink(nav).href, 'https://catalog.example.com/sub/catalog.xml');
+    assert.ok(O.acquisitionLink(epub).href.endsWith('/books/sample.epub'));
+    assert.strictEqual(O.formatFromLink(O.acquisitionLink(epub)), 'epub');
+    assert.strictEqual(O.formatFromLink(O.acquisitionLink(pdf)), 'pdf');
+    // uzantıdan da tahmin
+    assert.strictEqual(O.formatFromLink({ type: '', href: 'https://x.com/a.epub?x=1' }), 'epub');
+    assert.strictEqual(O.formatFromLink({ type: '', href: 'https://x.com/a' }), null);
+    // other tipi
+    assert.strictEqual(O.entryKind({ links: [{ rel: 'related', href: 'https://x.com', type: 'text/html' }] }), 'other');
+});
+
+test('opds: fileNameFromUrl', () => {
+    assert.strictEqual(O.fileNameFromUrl('https://x.com/books/my-book.epub?dl=1'), 'my-book.epub');
+    assert.strictEqual(O.fileNameFromUrl('https://x.com/books/doc.pdf'), 'doc.pdf');
+    assert.strictEqual(O.fileNameFromUrl('https://x.com/download?id=5', 'kitap'), 'kitap-download');
+    assert.strictEqual(O.fileNameFromUrl('', 'kitap'), 'kitap');
+});
+
+test('opds: normalizeIPv4 tuhaf yazımları yakalar', () => {
+    assert.strictEqual(O.normalizeIPv4('127.0.0.1'), '127.0.0.1');
+    assert.strictEqual(O.normalizeIPv4('2130706433'), '127.0.0.1');
+    assert.strictEqual(O.normalizeIPv4('0x7f000001'), '127.0.0.1');
+    assert.strictEqual(O.normalizeIPv4('0177.0.0.1'), '127.0.0.1');
+    assert.strictEqual(O.normalizeIPv4('127.1'), '127.0.0.1');
+    assert.strictEqual(O.normalizeIPv4('10.0.0.5'), '10.0.0.5');
+    assert.strictEqual(O.normalizeIPv4('example.com'), null);
+    assert.strictEqual(O.normalizeIPv4('1.2.3.4.5'), null);
+});
+
+test('opds: isBlockedHost — SSRF adresleri engellenir', () => {
+    for (const h of ['localhost', 'x.localhost', 'foo.local', 'a.internal', '127.0.0.1', '127.1', '2130706433',
+        '0x7f000001', '0.0.0.0', '10.1.2.3', '192.168.0.1', '172.16.5.5', '172.31.255.255', '169.254.169.254',
+        '100.64.0.1', '224.0.0.1', '[::1]', '::1', 'fe80::1', 'fd00::1', '::ffff:127.0.0.1', '::ffff:10.0.0.1']) {
+        assert.ok(O.isBlockedHost(h), `engellenmeli: ${h}`);
+    }
+    // 172.32.x engellenmez (özel aralık dışı)
+    assert.ok(!O.isBlockedHost('172.32.0.1'));
+    assert.ok(!O.isBlockedHost('8.8.8.8'));
+    assert.ok(!O.isBlockedHost('catalog.example.com'));
+});
+
+test('opds: validateFetchUrl — protokol, kimlik bilgisi ve host doğrulama', () => {
+    assert.ok(O.validateFetchUrl('https://catalog.example.com/opds').ok);
+    assert.ok(O.validateFetchUrl('http://public.example.org/feed.xml').ok);
+    // protokol dışı reddedilir
+    assert.ok(!O.validateFetchUrl('ftp://x.com').ok);
+    assert.ok(!O.validateFetchUrl('file:///etc/passwd').ok);
+    assert.ok(!O.validateFetchUrl('app://bundle/x').ok);
+    // kimlik bilgisi reddedilir
+    assert.ok(!O.validateFetchUrl('https://user:pass@example.com').ok);
+    // yerel adresler reddedilir
+    assert.ok(!O.validateFetchUrl('http://127.0.0.1/opds').ok);
+    assert.ok(!O.validateFetchUrl('http://169.254.169.254/latest/meta-data').ok);
+    assert.ok(!O.validateFetchUrl('https://[::1]/').ok);
+    // geçersiz
+    assert.ok(!O.validateFetchUrl('').ok);
+    assert.ok(!O.validateFetchUrl('not a url').ok);
+});
+
+test('opds: katalog listesi — parse/add/remove, dedupe ve üst sınır', () => {
+    assert.deepStrictEqual(O.parseCatalogs('bozuk'), []);
+    assert.deepStrictEqual(O.parseCatalogs('{"x":1}'), []);
+    const r1 = O.addCatalog([], 'Katalog', 'https://a.example.com/opds');
+    assert.ok(r1.added);
+    assert.strictEqual(r1.list[0].name, 'Katalog');
+    // aynı URL tekrar eklenmez
+    const r2 = O.addCatalog(r1.list, 'Başka', 'https://a.example.com/opds');
+    assert.ok(!r2.added);
+    // geçersiz URL eklenmez
+    const r3 = O.addCatalog(r1.list, 'x', 'http://127.0.0.1/feed');
+    assert.ok(!r3.added);
+    // ad verilmezse hostname kullanılır
+    const r4 = O.addCatalog([], '', 'https://b.example.com/cat.xml');
+    assert.strictEqual(r4.catalog.name, 'b.example.com');
+    // parseCatalogs dedupe + engelli URL temizliği
+    const raw = JSON.stringify([
+        { name: 'A', url: 'https://a.example.com/opds' },
+        { name: 'A2', url: 'https://a.example.com/opds' },
+        { name: 'bad', url: 'http://192.168.1.1/x' },
+        { name: 'B', url: 'https://b.example.com/' },
+    ]);
+    const list = O.parseCatalogs(raw);
+    assert.strictEqual(list.length, 2);
+    // remove
+    const after = O.removeCatalog(list, 'https://a.example.com/opds');
+    assert.strictEqual(after.length, 1);
+    // üst sınır
+    let big = [];
+    for (let i = 0; i < O.MAX_CATALOGS + 10; i++) big = O.addCatalog(big, `c${i}`, `https://c${i}.example.com/`).list;
+    assert.strictEqual(big.length, O.MAX_CATALOGS);
+});
+
+test("opds: kablo — IPC handler, preload, CSP, UI ve i18n tanımlı", () => {
+    // main: opds-fetch handler + SSRF doğrulaması + boyut sınırı + timeout
+    assert.ok(MAIN.includes("ipcMain.handle('opds-fetch'"), 'opds-fetch IPC yok');
+    assert.ok(MAIN.includes('SharedOpds.validateFetchUrl'), 'SSRF doğrulaması yok');
+    assert.ok(MAIN.includes('SharedOpds.MAX_BOOK_BYTES'), 'boyut sınırı yok');
+    assert.ok(MAIN.includes('AbortController'), 'timeout yok');
+    assert.ok(MAIN.includes("require('../shared/opds.js')"), 'shared/opds require yok');
+    // preload: opdsFetch + base64->ArrayBuffer dönüşümü
+    assert.ok(PRELOAD.includes("opdsFetch:"), 'preload opdsFetch yok');
+    assert.ok(PRELOAD.includes("ipcRenderer.invoke('opds-fetch'"), 'preload IPC çağrısı yok');
+    assert.ok(PRELOAD.includes('buffer: base64ToArrayBuffer(result.data)'), 'binary dönüşüm yok');
+    // CSP: connect-src dış ağ içermemeli (ağ main süreçte)
+    assert.ok(HTML.includes("connect-src 'self' app: data: blob:"), 'CSP connect-src değişmiş!');
+    assert.ok(HTML.includes("script-src 'self' app: 'wasm-unsafe-eval'"), 'CSP script-src değişmiş!');
+    // renderer kablosu
+    assert.ok(HTML.includes('../shared/opds.js'), 'shared/opds script etiketi yok');
+    assert.ok(HTML.includes('opds-browser.js'), 'opds-browser script etiketi yok');
+    assert.ok(LIB.includes('id="opds-open-btn"'), 'kitaplık OPDS butonu yok');
+    assert.ok(BROWSER.includes("window.OpdsBrowser"), 'OpdsBrowser export yok');
+    assert.ok(BROWSER.includes("opdsFetch({ url, responseType: 'text' })"), 'feed fetch yok');
+    assert.ok(BROWSER.includes("opdsFetch({ url: link.href, responseType: 'arraybuffer' })"), 'binary fetch yok');
+    assert.ok(BROWSER.includes('loadBookFromBuffer(res.buffer, fileName, format)'), 'kitaplığa ekleme yok');
+    assert.ok(BROWSER.includes("localStorage.getItem(STORAGE_KEY)") || BROWSER.includes('STORAGE_KEY'), 'katalog kalıcılığı yok');
+    assert.ok(STYLE.includes('.opds-modal'), 'modal CSS yok');
+    assert.ok(STYLE.includes('.opds-entry-book'), 'entry CSS yok');
+    // i18n anahtarları her iki dilde
+    for (const key of ['opds.button', 'opds.title', 'opds.add', 'opds.download', 'opds.added', 'opds.invalidUrl', 'opds.loading']) {
+        const n = I18N.split(`'${key}'`).length - 1;
+        assert.strictEqual(n, 2, `i18n anahtarı her iki dilde olmalı: ${key}`);
+    }
+});

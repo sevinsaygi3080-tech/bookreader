@@ -100,6 +100,7 @@ const ctx = {
         if (name === 'electron') return electron;
         if (name === '../shared/text.js') return require('../src/shared/text.js');
         if (name === '../shared/search-validation.js') return require('../src/shared/search-validation.js');
+        if (name === '../shared/opds.js') return require('../src/shared/opds.js');
         if (name === '../shared/window-state.js') return require('../src/shared/window-state.js');
         if (name === './toml.js') return require('../src/main/toml.js');
         if (name === './recovery.js') return require('../src/main/recovery.js');

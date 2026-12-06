@@ -101,6 +101,10 @@ class BookLibrary {
                         <i class="material-icons-outlined">add</i>
                         <span>Kitap Ekle</span>
                     </button>
+                    <button class="library-add-btn" id="opds-open-btn" data-i18n="opds.button" data-i18n-title="opds.button" title="OPDS Katalogları">
+                        <i class="material-icons-outlined">rss_feed</i>
+                        <span data-i18n="opds.button">OPDS Katalogları</span>
+                    </button>
                     <button class="library-add-btn" id="backup-export-btn">Yedek Al</button>
                     <button class="library-add-btn" id="backup-full-btn" title="Kitap dosyalarını da içeren yedek">Tam Yedek Al</button>
                     <label class="backup-encrypt-label">

@@ -19,6 +19,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // App info
     getAppVersion: () => ipcRenderer.invoke('get-app-version'),
 
+    // OPDS katalog indirme: ağ erişimi main süreçte yapılır (renderer CSP'si korunur).
+    // responseType 'arraybuffer' ise result.buffer (ArrayBuffer) da döner.
+    opdsFetch: (payload) => ipcRenderer.invoke('opds-fetch', payload).then(result => {
+        if (result && result.success && result.data) {
+            return { ...result, buffer: base64ToArrayBuffer(result.data) };
+        }
+        return result;
+    }),
+
     // Clipboard
     copyText: (text) => ipcRenderer.invoke('copy-text', text),
 

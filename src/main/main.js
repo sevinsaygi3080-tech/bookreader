@@ -2,6 +2,7 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, shell, clipboard, protocol, n
 const { pathToFileURL } = require('url');
 const { trLower } = require('../shared/text.js');
 const { validateSearchResults } = require('../shared/search-validation.js');
+const SharedOpds = require('../shared/opds.js');
 const WindowState = require('../shared/window-state.js');
 const { escapeTomlString, unescapeTomlString, parseBooksToml, validateBooksToml } = require('./toml.js');
 const { recoverLibraryToml } = require('./recovery.js');
@@ -441,6 +442,39 @@ ipcMain.handle('read-file', async (event, filePath) => {
 
 ipcMain.handle('get-app-version', () => {
     return app.getVersion();
+});
+
+// OPDS katalog indirme: renderer CSP'sini gevşetmeden main süreçte ağ erişimi.
+// SSRF koruması: yalnızca http/https + özel/ağ içi hostlar engelli (SharedOpds.validateFetchUrl).
+// responseType: 'text' (feed XML, max MAX_FEED_BYTES) | 'arraybuffer' (kitap, base64 döner, max MAX_BOOK_BYTES).
+ipcMain.handle('opds-fetch', async (event, { url, responseType = 'text', maxBytes } = {}) => {
+    const validation = SharedOpds.validateFetchUrl(url);
+    if (!validation.ok) return { success: false, error: validation.error };
+    const binary = responseType === 'arraybuffer';
+    const cap = Number(maxBytes) > 0 ? Number(maxBytes) : (binary ? SharedOpds.MAX_BOOK_BYTES : SharedOpds.MAX_FEED_BYTES);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    try {
+        const res = await net.fetch(validation.url, { signal: controller.signal, redirect: 'follow' });
+        // Yönlendirme sonrası son URL de engelli adrese gidiyor mu kontrolü (redirect atlatması)
+        const finalCheck = SharedOpds.validateFetchUrl(res.url || validation.url);
+        if (!finalCheck.ok) return { success: false, error: `Yönlendirme engellenen adrese gitti (${finalCheck.error})` };
+        if (!res.ok) return { success: false, error: `HTTP ${res.status} ${res.statusText || ''}`.trim() };
+        const contentType = res.headers.get('content-type') || '';
+        if (binary) {
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (buf.length > cap) return { success: false, error: `Yanıt çok büyük (${buf.length} bayt, sınır ${cap})` };
+            return { success: true, status: res.status, finalUrl: res.url || validation.url, contentType, bytes: buf.length, data: buf.toString('base64') };
+        }
+        const text = await res.text();
+        if (text.length > cap) return { success: false, error: `Yanıt çok büyük (${text.length} karakter, sınır ${cap})` };
+        return { success: true, status: res.status, finalUrl: res.url || validation.url, contentType, text };
+    } catch (error) {
+        const msg = error?.name === 'AbortError' ? 'Zaman aşımı (30 sn)' : String(error?.message || error);
+        return { success: false, error: msg };
+    } finally {
+        clearTimeout(timer);
+    }
 });
 
 ipcMain.handle('copy-text', async (event, text) => {
