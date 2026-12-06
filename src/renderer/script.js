@@ -182,6 +182,8 @@ class EpubViewer {
             sidebarWrapper.addEventListener("click", (event) => {
                 if (event.target.classList.contains("sidebar-wrapper")) {
                     sidebarWrapper.classList.add("out");
+                    // WCAG 2.4.3: dışarı tıklayınca kapanırsa odağı menü düğmesine geri ver
+                    document.getElementById('sidebar-toggle-btn')?.focus();
                 }
             });
         }
@@ -4426,6 +4428,9 @@ window.ePubViewer = {
         if (!wasOpen) {
             const activeTab = document.querySelector('.tab-list .item.active')?.dataset.tab;
             if (window.bookReaderApp) window.bookReaderApp.prepareSidebar?.(activeTab);
+        } else {
+            // WCAG 2.4.3: sidebar kapandığında odağı toggle düğmesine geri ver
+            document.getElementById('sidebar-toggle-btn')?.focus();
         }
     },
     doFullscreen: () => EpubViewer.instance?.doFullscreen(),

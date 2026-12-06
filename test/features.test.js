@@ -348,7 +348,6 @@ test('Kilitlenme kurtarma: periyodik kayıt + beforeunload + before-quit flush t
 });
 
 test('Derin bağlantı (deep link): epubviewer://open protokolü uçtan uca tanımlı', () => {
-    // main: protokol ayrıştırma ve kuyruk
     assert.ok(MAIN.includes('function parseDeepLink'), 'parseDeepLink yok');
     assert.ok(MAIN.includes("u.protocol !== 'epubviewer:'"), 'protokol kontrolü yok');
     assert.ok(MAIN.includes('handleDeepLinkUrl'), 'deep link handler yok');
@@ -369,6 +368,22 @@ test('Derin bağlantı (deep link): epubviewer://open protokolü uçtan uca tan�
     assert.ok(HTML.includes('id="btn-copy-deeplink"'), 'HTML düğmesi yok');
     assert.ok(SCRIPT.includes("getElementById('btn-copy-deeplink')"), 'düğme bağlama yok');
     assert.ok(SCRIPT.includes('deep-link-copy'), 'diagAction kaydı yok');
+});
+
+test('WCAG erişilebilirlik: reduced-motion, sr-only, aria-live, odak yönetimi tanımlı', () => {
+    // reduced motion (WCAG 2.3.3)
+    assert.ok(STYLE.includes('@media (prefers-reduced-motion: reduce)'), 'reduced-motion media query yok');
+    assert.ok(STYLE.includes('transition-duration: 0.01ms !important'), 'reduced-motion transition yok');
+    assert.ok(STYLE.includes('scroll-behavior: auto !important'), 'reduced-motion scroll yok');
+    // global odak halkası (WCAG 2.4.7)
+    assert.ok(STYLE.includes(':focus-visible'), 'focus-visible kuralı yok');
+    assert.ok(STYLE.includes('.sr-only'), 'sr-only sınıfı yok');
+    // arama sonuçları aria-live (WCAG 4.1.3)
+    assert.ok(HTML.includes('class="search-results" role="region" aria-live="polite"'), 'arama sonuçları aria-live yok');
+    // sidebar kapandığında odak toggle'a dönmeli (WCAG 2.4.3)
+    assert.ok(SCRIPT.includes("document.getElementById('sidebar-toggle-btn')?.focus()"), 'sidebar kapanışta odak dönüşü yok');
+    // skip link mevcut
+    assert.ok(TOOLBAR.includes('id="skip-to-content"'), 'skip-to-content linki yok');
 });
 
 test('Y2: açılış dosyası kuyruğu ve tek örnek kilidi', () => {
