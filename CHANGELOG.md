@@ -110,6 +110,10 @@
   güncellendi).
 - **Belge test sayıları senkronlandı**: README ve CHANGELOG artık CI gerçek sayısını
   (364 test, Node 22) bildiriyor.
+- **Test refactor (#8, kademeli)**: OPDS akışının "sonraki eylem" kararı artık saf ve
+  davranışsal test edilen `SharedOpds.nextAction(entry)` (`browse`/`download`/
+  `unsupported`/`none`) — `opds-browser.js` bu karara bağlandı; `test/opds.test.js`
+  1 yeni davranış testi (feed/epub/pdf/desteklenmeyen/uzantıdan-tahmin/boş başlık).
 - **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
   770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
   toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara

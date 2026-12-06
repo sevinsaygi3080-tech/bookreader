@@ -186,8 +186,8 @@
     }
 
     function renderEntry(entry) {
-        const kind = O().entryKind(entry);
-        const row = el('div', `opds-entry opds-entry-${kind}`);
+        const next = O().nextAction(entry);
+        const row = el('div', `opds-entry opds-entry-${next.action === 'browse' ? 'feed' : next.action === 'download' ? 'book' : 'other'}`);
         row.setAttribute('role', 'listitem');
         const main = el('button', 'opds-entry-main link-button');
         const title = el('span', 'opds-entry-title', entry.title);
@@ -195,11 +195,10 @@
         if (entry.authors?.length) main.appendChild(el('span', 'opds-entry-author', entry.authors.join(', ')));
         if (entry.summary) main.appendChild(el('span', 'opds-entry-summary', entry.summary.slice(0, 120)));
 
-        if (kind === 'feed') {
-            const link = O().feedLink(entry);
-            main.addEventListener('click', () => link && browse(link.href, entry.title));
+        if (next.action === 'browse') {
+            main.addEventListener('click', () => browse(next.url, entry.title));
             row.appendChild(main);
-        } else if (kind === 'book') {
+        } else if (next.action === 'download') {
             row.appendChild(main);
             main.addEventListener('click', () => downloadEntry(entry));
             const btn = el('button', 'library-add-btn opds-download-btn', t('opds.download'));
@@ -213,20 +212,13 @@
     }
 
     async function downloadEntry(entry) {
-        const link = O().acquisitionLink(entry);
-        if (!link) { setStatus(t('opds.error')); return; }
-        let format = O().formatFromLink(link);
-        if (!format) {
-            const href = String(link.href || '').toLowerCase().split('?')[0];
-            if (href.endsWith('.epub')) format = 'epub';
-            else if (href.endsWith('.pdf')) format = 'pdf';
-        }
-        if (!format) { setStatus(t('opds.unsupportedFormat')); return; }
-        const fileName = O().fileNameFromUrl(link.href, entry.title.replace(/\s+/g, '-').slice(0, 40) || 'kitap');
+        const next = O().nextAction(entry);
+        if (next.action !== 'download') { setStatus(t('opds.unsupportedFormat')); return; }
+        const { url, format, fileName } = next;
         setStatus(`${t('opds.downloading')} ${entry.title}`);
         let res;
         try {
-            res = await window.electronAPI?.opdsFetch({ url: link.href, responseType: 'arraybuffer' });
+            res = await window.electronAPI?.opdsFetch({ url, responseType: 'arraybuffer' });
         } catch (e) {
             setStatus(`${t('opds.error')}: ${e?.message || e}`);
             return;

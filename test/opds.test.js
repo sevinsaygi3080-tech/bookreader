@@ -102,6 +102,44 @@ test('opds: fileNameFromUrl', () => {
     assert.strictEqual(O.fileNameFromUrl('', 'kitap'), 'kitap');
 });
 
+test('opds: nextAction — feed için browse, kitap için download, desteklenmeyen için unsupported/none', () => {
+    const feed = O.parseFeed(SAMPLE_FEED, 'https://catalog.example.com/');
+    const [nav, epub, pdf] = feed.entries;
+    // alt katalog: browse + mutlak URL + başlık
+    assert.deepStrictEqual(O.nextAction(nav), {
+        action: 'browse',
+        url: 'https://catalog.example.com/sub/catalog.xml',
+        title: nav.title || ''
+    });
+    // epub acquisition: download + format + dosya adı URL'den
+    const a1 = O.nextAction(epub);
+    assert.strictEqual(a1.action, 'download');
+    assert.strictEqual(a1.format, 'epub');
+    assert.strictEqual(a1.fileName, 'sample.epub');
+    assert.ok(a1.url.endsWith('/books/sample.epub'));
+    // pdf acquisition
+    const a2 = O.nextAction(pdf);
+    assert.strictEqual(a2.action, 'download');
+    assert.strictEqual(a2.format, 'pdf');
+    // acquisition link'i olmayan kitap -> none
+    assert.strictEqual(O.nextAction({ title: 'X', links: [{ rel: 'related', href: 'https://x.com', type: 'text/html' }] }).action, 'none');
+    // desteklenmeyen format -> unsupported (url korunur)
+    const weird = O.nextAction({ title: 'X', links: [{ rel: 'http://opds-spec.org/acquisition', href: 'https://x.com/f.mobi', type: 'application/x-mobipocket' }] });
+    assert.strictEqual(weird.action, 'unsupported');
+    assert.strictEqual(weird.url, 'https://x.com/f.mobi');
+    // uzantıdan format tahmini: mime tipi boş ama .pdf uzantılı
+    const extOnly = O.nextAction({ title: 'Belge', links: [{ rel: 'http://opds-spec.org/acquisition/open-access', href: 'https://x.com/dl/book.pdf?token=abc', type: '' }] });
+    assert.strictEqual(extOnly.action, 'download');
+    assert.strictEqual(extOnly.format, 'pdf');
+    assert.strictEqual(extOnly.fileName, 'book.pdf');
+    // başlık boşsa dosya adı fallback 'kitap'
+    const noName = O.nextAction({ title: '', links: [{ rel: 'http://opds-spec.org/acquisition', href: 'https://x.com/get?id=9', type: 'application/epub+zip' }] });
+    assert.strictEqual(noName.action, 'download');
+    assert.ok(noName.fileName.startsWith('kitap'));
+    // feed entry'de atom link'i yoksa (örn. yalnızca html link) none
+    assert.strictEqual(O.nextAction({ title: 'Boş', links: [{ rel: 'self', href: 'https://x.com/page', type: 'text/html' }] }).action, 'none');
+});
+
 test('opds: normalizeIPv4 tuhaf yazımları yakalar', () => {
     assert.strictEqual(O.normalizeIPv4('127.0.0.1'), '127.0.0.1');
     assert.strictEqual(O.normalizeIPv4('2130706433'), '127.0.0.1');
@@ -196,7 +234,7 @@ test("opds: kablo — IPC handler, preload, CSP, UI ve i18n tanımlı", () => {
     assert.ok(LIB.includes('id="opds-open-btn"'), 'kitaplık OPDS butonu yok');
     assert.ok(BROWSER.includes("window.OpdsBrowser"), 'OpdsBrowser export yok');
     assert.ok(BROWSER.includes("opdsFetch({ url, responseType: 'text' })"), 'feed fetch yok');
-    assert.ok(BROWSER.includes("opdsFetch({ url: link.href, responseType: 'arraybuffer' })"), 'binary fetch yok');
+    assert.ok(BROWSER.includes("responseType: 'arraybuffer'"), 'binary fetch yok');
     assert.ok(BROWSER.includes('loadBookFromBuffer(res.buffer, fileName, format)'), 'kitaplığa ekleme yok');
     assert.ok(BROWSER.includes("localStorage.getItem(STORAGE_KEY)") || BROWSER.includes('STORAGE_KEY'), 'katalog kalıcılığı yok');
     assert.ok(STYLE.includes('.opds-modal'), 'modal CSS yok');

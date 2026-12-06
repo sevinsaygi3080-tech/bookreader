@@ -304,6 +304,27 @@
         }
     }
 
+    // Entry için sıradaki eylem kararı (saf, davranış testi): 'browse' | 'download' | 'unsupported' | 'none'
+    function nextAction(entry) {
+        const kind = entryKind(entry);
+        if (kind === 'feed') {
+            const l = feedLink(entry);
+            return l ? { action: 'browse', url: l.href, title: entry.title || '' } : { action: 'none' };
+        }
+        if (kind !== 'book') return { action: 'none' };
+        const link = acquisitionLink(entry);
+        if (!link) return { action: 'none' };
+        let format = formatFromLink(link);
+        if (!format) {
+            const href = String(link.href || '').toLowerCase().split('?')[0];
+            if (href.endsWith('.epub')) format = 'epub';
+            else if (href.endsWith('.pdf')) format = 'pdf';
+        }
+        if (!format) return { action: 'unsupported', url: link.href };
+        const fallback = String(entry.title || '').replace(/\s+/g, '-').slice(0, 40) || 'kitap';
+        return { action: 'download', url: link.href, format, fileName: fileNameFromUrl(link.href, fallback) };
+    }
+
     // ---------- kayıtlı katalog listesi ----------
     function sanitizeCatalog(entry) {
         if (!entry || typeof entry !== 'object') return null;
@@ -345,7 +366,7 @@
         MAX_CATALOGS, MAX_FEED_BYTES, MAX_BOOK_BYTES,
         decodeEntities, parseXml, localName, children, childText,
         resolveUrl, normalizeIPv4, isBlockedHost, validateFetchUrl,
-        parseFeed, entryKind, acquisitionLink, feedLink, formatFromLink, fileNameFromUrl,
+        parseFeed, entryKind, acquisitionLink, feedLink, formatFromLink, fileNameFromUrl, nextAction,
         sanitizeCatalog, parseCatalogs, addCatalog, removeCatalog,
     };
 });
