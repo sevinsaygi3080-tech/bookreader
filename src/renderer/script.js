@@ -32,6 +32,15 @@ function activateSidebarTab(tabName) {
     SharedTabs.activateTab(document, tabName);
 }
 
+// Programatik sekme açılışı (vurgu/not tıklaması): sekme seçilirken kapalı kenar menüsü de açılır.
+function openSidebarTab(tabName) {
+    activateSidebarTab(tabName);
+    const wrapper = document.querySelector('.sidebar-wrapper');
+    if (!wrapper || !wrapper.classList.contains('out')) return;
+    wrapper.classList.remove('out');
+    window.bookReaderApp?.prepareSidebar?.(tabName);
+}
+
 // Vurgu metnini okurken sağ üstteki not rozetini dahil etme (sayfa metni bozulmasın)
 function highlightTextContent(el) {
     return SharedHighlightRestore.highlightTextContent(el);
@@ -1540,7 +1549,7 @@ class PdfViewer {
             confirm,
             onDelete: (groupId, page) => this.#deleteHighlightGroup(groupId, page),
             onOpen: (groupId) => {
-                activateSidebarTab('notes');
+                openSidebarTab('notes');
                 this.#openNoteEditor(groupId);
             },
         }, pageNum);
@@ -2304,7 +2313,7 @@ class PdfViewer {
                     e.stopPropagation();
                     const stored = this.#highlights.find(h => h.groupId === groupId);
                     if (stored?.note) {
-                        activateSidebarTab('notes');
+                        openSidebarTab('notes');
                         this.#openNoteEditor(groupId);
                     } else if (confirm('Bu vurguyu silmek istiyor musunuz?')) {
                         this.#deleteHighlightGroup(groupId, pageNum);
@@ -2321,7 +2330,7 @@ class PdfViewer {
             this.#saveHighlights();
             diagAction('highlight', { page: pageNum, color, chars: wrappedText.length });
             // Yeni vurgu için not düzenleyicisini aç
-            activateSidebarTab('notes');
+            openSidebarTab('notes');
             this.#openNoteEditor(groupId, true);
             console.log(`[PDFViewer] Highlighted: "${wrappedText}" on page ${pageNum}`);
 
@@ -2335,6 +2344,10 @@ class PdfViewer {
     #openNoteEditor(groupId, isNew = false) {
         this.#editingNoteGroup = groupId;
         const stored = SharedNotes.findByGroup(this.#highlights, groupId) || {};
+        // Not listesinden veya sayfadaki vurgudan açıldığında vurgunun sayfasına git
+        if (!isNew && stored.page && stored.page !== this.#currentPage) {
+            this.goToPage(stored.page);
+        }
         const input = document.getElementById('note-input');
         if (input) {
             input.value = isNew ? '' : (stored.note || '');
@@ -2613,7 +2626,16 @@ class PdfViewer {
     #loadHighlights() {
         try {
             const data = localStorage.getItem(`pdf-highlights-${this.#bookId}`);
-            this.#highlights = data ? JSON.parse(data) : [];
+            const parsed = data ? JSON.parse(data) : [];
+            const list = Array.isArray(parsed) ? parsed : [];
+            // Eski kayıtlarda groupId yoktu; not düzenleyici/silme grup kimliğiyle çalıştığı için tamamla.
+            let changed = false;
+            this.#highlights = list.map((h, i) => {
+                if (h?.groupId) return h;
+                changed = true;
+                return { ...h, groupId: `h-legacy-${i}-${Date.now()}` };
+            });
+            if (changed) this.#saveHighlights();
         } catch (e) {
             this.#highlights = [];
         }

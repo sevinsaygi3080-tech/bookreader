@@ -41,19 +41,24 @@ const app = {
     setAsDefaultProtocolClient: () => {},
     requestSingleInstanceLock: () => true,
     quit: () => {},
+    exit: (code) => { exitCode = code; },
     focus: () => {},
     // Hazır olma anını test kontrol eder; handler'lar yükleme anında kaydedilir.
     whenReady: () => new Promise(r => { resolveReady = r; }),
     on: (name, fn) => appEvents.set(name, fn),
 };
 let resolveReady;
+const sentChannels = [];        // webContents.send ile gönderilen kanallar
+const wcOnceHandlers = {};      // webContents.once ile kayıtlanan dinleyiciler
+let exitCode = null;            // app.exit çağrıları
 class BrowserWindow {
     constructor() {
         this.webContents = {
-            on: () => {}, send: () => {}, setWindowOpenHandler: () => {},
+            on: () => {}, send: (ch) => { sentChannels.push(ch); }, once: (n, fn) => { wcOnceHandlers[n] = fn; }, setWindowOpenHandler: () => {},
             print: () => {}, isLoading: () => false,
         };
     }
+    isDestroyed() { return false; }
     static getFocusedWindow() { return null; }
     static getAllWindows() { return []; }
     once() {}
@@ -379,6 +384,18 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     permissionHandlers[0]({}, 'clipboard-read', (v) => { granted = v; });
     assert.strictEqual(granted, true, 'pano izni verilmedi');
     console.log('ok  izin işleyicisi: kamera reddedildi, pano izin verildi');
+
+    // 8b) before-quit flush: renderer'a istek gider, yanıtta app.exit(0); event engellenir
+    const beforeQuit = appEvents.get('before-quit');
+    assert.ok(beforeQuit, 'before-quit dinleyicisi kayıtlı değil');
+    const quitEvent = { prevented: false, preventDefault() { this.prevented = true; } };
+    beforeQuit(quitEvent);
+    assert.strictEqual(quitEvent.prevented, true, 'before-quit flush için engellenmeli');
+    assert.ok(sentChannels.includes('flush-before-quit'), "renderer'a 'flush-before-quit' gönderilmedi");
+    assert.ok(wcOnceHandlers['flush-before-quit-done'], 'flush-before-quit-done dinleyicisi yok');
+    wcOnceHandlers['flush-before-quit-done']();
+    assert.strictEqual(exitCode, 0, 'yanıt sonrası app.exit(0) çağrılmalı');
+    console.log('ok  before-quit: flush-before-quit gönderildi, yanıtta app.exit(0)');
 
     // 9) Kurtarma: eksik library.toml açılışta .bak dosyasından geri yüklenir
     const backupFile = metadataFile + '.bak';

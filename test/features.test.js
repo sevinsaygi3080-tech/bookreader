@@ -337,14 +337,12 @@ test('Kilitlenme kurtarma: periyodik kayıt + beforeunload + before-quit flush t
     // beforeunload / visibilitychange en iyi çaba flush
     assert.ok(SCRIPT.includes("window.addEventListener('beforeunload'"), 'beforeunload flush yok');
     assert.ok(SCRIPT.includes("document.addEventListener('visibilitychange'"), 'visibilitychange flush yok');
-    // ana süreç kapanışta flush ister, renderer yanıt verir
+    // ana süreç kapanışta flush ister, renderer yanıt verir — runtime kapsamı test_main.js 8b'de
     assert.ok(SCRIPT.includes("onFlushBeforeQuit?.("), 'renderer flush listener yok');
     assert.ok(SCRIPT.includes('flushBeforeQuitDone?.()'), 'flush done yanıtı yok');
+    assert.ok(read('test/test_main.js').includes("appEvents.get('before-quit')"), 'before-quit runtime testi yok');
     assert.ok(PRELOAD.includes("ipcRenderer.on('flush-before-quit'"), 'preload flush kanalı yok');
     assert.ok(PRELOAD.includes("ipcRenderer.send('flush-before-quit-done')"), 'preload done kanalı yok');
-    assert.ok(MAIN.includes("app.on('before-quit'"), 'main before-quit handler yok');
-    assert.ok(MAIN.includes("win.webContents.send('flush-before-quit')"), 'main flush isteği yok');
-    assert.ok(MAIN.includes('1500'), 'main zaman aşımı yok');
 });
 
 test('Derin bağlantı (deep link): epubviewer://open protokolü uçtan uca tanımlı', () => {
@@ -523,13 +521,12 @@ test('Arama günlüğü: sayısal doğrulama, kırpma, saklama sınırı ve gizl
 });
 
 test('HR-02: arama günlüğü Türkçe duyarlı küçültme kullanıyor', () => {
-    assert.ok(MAIN.includes("require('../shared/text.js')"));
-    assert.ok(MAIN.includes("require('../shared/search-validation.js')"));
-    const validation = read('src/shared/search-validation.js');
-    assert.ok(validation.includes('const queryLower = trLower(query)'));
-    assert.ok(validation.includes('trLower(result?.text).includes(queryLower)'));
-    assert.ok(MAIN.includes('trLower(data.query)'));
-    assert.ok(!MAIN.includes('result.text.toLowerCase().includes(data.query.toLowerCase())'));
+    // Davranış kapsamı test/search-validation.test.js içinde (Türkçe I/İ duyarsız eşleştirme);
+    // burada yalnızca kablo (main -> shared doğrulama) kontrol edilir.
+    const sv = read('test/search-validation.test.js');
+    assert.ok(sv.includes('validateSearchResults') && sv.includes('İstanbul'), 'Türkçe duyarlı davranış testi yok');
+    assert.ok(MAIN.includes("require('../shared/search-validation.js')"), 'main shared require yok');
+    assert.ok(MAIN.includes('validateSearchResults(data.query'), 'main doğrulama çağrısı yok');
 });
 
 test('CSP: satır içi betik/stil kalmadı', () => {
