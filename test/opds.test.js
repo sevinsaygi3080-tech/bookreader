@@ -233,10 +233,10 @@ test("opds: kablo — IPC handler, preload, CSP, UI ve i18n tanımlı", () => {
     assert.ok(HTML.includes('opds-browser.js'), 'opds-browser script etiketi yok');
     assert.ok(LIB.includes('id="opds-open-btn"'), 'kitaplık OPDS butonu yok');
     assert.ok(BROWSER.includes("window.OpdsBrowser"), 'OpdsBrowser export yok');
-    assert.ok(BROWSER.includes("opdsFetch({ url, responseType: 'text' })"), 'feed fetch yok');
-    assert.ok(BROWSER.includes("responseType: 'arraybuffer'"), 'binary fetch yok');
-    assert.ok(BROWSER.includes('loadBookFromBuffer(res.buffer, fileName, format)'), 'kitaplığa ekleme yok');
-    assert.ok(BROWSER.includes("localStorage.getItem(STORAGE_KEY)") || BROWSER.includes('STORAGE_KEY'), 'katalog kalıcılığı yok');
+    // Katalog ekle -> feed -> indir -> kitaplığa ekle akışı artık gerçek modül +
+    // sahte opdsFetch ile koşturuluyor (test/opds-flow.test.js); kaynak-metin iddiaları kaldırıldı.
+    const flow = fs.readFileSync(path.join(__dirname, 'opds-flow.test.js'), 'utf8');
+    assert.ok(flow.includes('opdsFetch') && flow.includes('loadBookFromBuffer') && flow.includes('opds-catalog-name'), 'OPDS akış davranış testi yok');
     assert.ok(STYLE.includes('.opds-modal'), 'modal CSS yok');
     assert.ok(STYLE.includes('.opds-entry-book'), 'entry CSS yok');
     // i18n anahtarları her iki dilde

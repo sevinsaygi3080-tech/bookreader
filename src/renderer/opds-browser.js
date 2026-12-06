@@ -8,6 +8,7 @@
     const O = () => window.SharedOpds;
 
     let modal = null;
+    let els = null;        // modal içindeki elemanlara doğrudan referanslar (querySelector yok — vm testleri için)
     let stack = [];      // [{ url, title }] — geri gezinme için
     let catalogs = [];
 
@@ -34,59 +35,82 @@
     }
 
     function setStatus(text) {
-        const s = modal?.querySelector('.opds-status');
-        if (s) s.textContent = text || '';
+        if (els) els.status.textContent = text || '';
     }
 
     // ---------- modal iskelet ----------
+    // NOT: iskelet innerHTML şablonuyla değil, createElement ile kuruluyor; böylece
+    // test/opds-flow.test.js içinde querySelector motoru olmayan sahte DOM ile de koşturulabilir.
     function buildModal() {
         modal = el('div', 'opds-modal');
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('aria-label', t('opds.title'));
         const panel = el('div', 'opds-panel');
-        panel.innerHTML = `
-            <div class="opds-header">
-                <h2 class="opds-title"></h2>
-                <button type="button" class="opds-close link-button" aria-label="${t('opds.close')}">✕</button>
-            </div>
-            <div class="opds-catalogs">
-                <div class="opds-section-label"></div>
-                <div class="opds-add-row">
-                    <input type="url" class="opds-url-input" autocomplete="off" spellcheck="false">
-                    <button type="button" class="library-add-btn opds-add-btn"></button>
-                </div>
-                <div class="opds-catalog-list" role="list"></div>
-            </div>
-            <div class="opds-feed hidden">
-                <div class="opds-breadcrumb">
-                    <button type="button" class="link-button opds-back-btn"></button>
-                    <span class="opds-feed-title"></span>
-                </div>
-                <div class="opds-entries" role="list" aria-live="polite"></div>
-            </div>
-            <div class="opds-status" role="status" aria-live="polite"></div>
-        `;
-        panel.querySelector('.opds-title').textContent = t('opds.title');
-        panel.querySelector('.opds-section-label').textContent = t('opds.catalogs');
-        const input = panel.querySelector('.opds-url-input');
+
+        const header = el('div', 'opds-header');
+        const title = el('h2', 'opds-title', t('opds.title'));
+        const closeBtn = el('button', 'opds-close link-button', '✕');
+        closeBtn.type = 'button';
+        closeBtn.setAttribute('aria-label', t('opds.close'));
+        header.appendChild(title);
+        header.appendChild(closeBtn);
+
+        const catBox = el('div', 'opds-catalogs');
+        const sectionLabel = el('div', 'opds-section-label', t('opds.catalogs'));
+        const addRow = el('div', 'opds-add-row');
+        const input = el('input', 'opds-url-input');
+        input.type = 'url';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
         input.placeholder = t('opds.addPlaceholder');
         input.setAttribute('aria-label', t('opds.addPlaceholder'));
-        panel.querySelector('.opds-add-btn').textContent = t('opds.add');
-        panel.querySelector('.opds-back-btn').textContent = `← ${t('opds.back')}`;
+        const addBtn = el('button', 'library-add-btn opds-add-btn', t('opds.add'));
+        addBtn.type = 'button';
+        addRow.appendChild(input);
+        addRow.appendChild(addBtn);
+        const catalogList = el('div', 'opds-catalog-list');
+        catalogList.setAttribute('role', 'list');
+        catBox.appendChild(sectionLabel);
+        catBox.appendChild(addRow);
+        catBox.appendChild(catalogList);
 
-        panel.querySelector('.opds-close').addEventListener('click', closeModal);
-        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
-        panel.querySelector('.opds-add-btn').addEventListener('click', addCatalogFromInput);
-        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') addCatalogFromInput(); });
-        panel.querySelector('.opds-back-btn').addEventListener('click', goBack);
+        const feedBox = el('div', 'opds-feed hidden');
+        const breadcrumb = el('div', 'opds-breadcrumb');
+        const backBtn = el('button', 'link-button opds-back-btn', `← ${t('opds.back')}`);
+        backBtn.type = 'button';
+        const feedTitle = el('span', 'opds-feed-title');
+        breadcrumb.appendChild(backBtn);
+        breadcrumb.appendChild(feedTitle);
+        const entries = el('div', 'opds-entries');
+        entries.setAttribute('role', 'list');
+        entries.setAttribute('aria-live', 'polite');
+        feedBox.appendChild(breadcrumb);
+        feedBox.appendChild(entries);
+
+        const status = el('div', 'opds-status');
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+
+        panel.appendChild(header);
+        panel.appendChild(catBox);
+        panel.appendChild(feedBox);
+        panel.appendChild(status);
         modal.appendChild(panel);
         document.body.appendChild(modal);
+
+        els = { panel, title, closeBtn, catBox, sectionLabel, addRow, input, addBtn, catalogList, feedBox, backBtn, feedTitle, entries, status };
+
+        closeBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        addBtn.addEventListener('click', addCatalogFromInput);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') addCatalogFromInput(); });
+        backBtn.addEventListener('click', goBack);
         return panel;
     }
 
     function addCatalogFromInput() {
-        const input = modal.querySelector('.opds-url-input');
+        const input = els.input;
         const url = input.value.trim();
         const res = O().addCatalog(catalogs, '', url);
         if (!res.added) { setStatus(t(res.error === 'Bu katalog zaten kayıtlı' ? 'opds.alreadyAdded' : 'opds.invalidUrl')); return; }
@@ -98,7 +122,7 @@
     }
 
     function renderCatalogList() {
-        const listEl = modal.querySelector('.opds-catalog-list');
+        const listEl = els.catalogList;
         listEl.replaceChildren();
         if (!catalogs.length) {
             listEl.appendChild(el('div', 'opds-empty', t('opds.empty')));
@@ -139,19 +163,19 @@
 
     function showCatalogs() {
         stack = [];
-        modal.querySelector('.opds-feed').classList.add('hidden');
-        modal.querySelector('.opds-catalogs').classList.remove('hidden');
+        els.feedBox.classList.add('hidden');
+        els.catBox.classList.remove('hidden');
         renderCatalogList();
         setStatus('');
     }
 
     async function loadFeed(url, isBack = false) {
-        const feedBox = modal.querySelector('.opds-feed');
-        const catBox = modal.querySelector('.opds-catalogs');
+        const feedBox = els.feedBox;
+        const catBox = els.catBox;
         catBox.classList.add('hidden');
         feedBox.classList.remove('hidden');
-        const titleEl = modal.querySelector('.opds-feed-title');
-        const entriesEl = modal.querySelector('.opds-entries');
+        const titleEl = els.feedTitle;
+        const entriesEl = els.entries;
         entriesEl.replaceChildren();
         titleEl.textContent = stack[stack.length - 1]?.title || url;
         setStatus(t('opds.loading'));
@@ -241,7 +265,7 @@
         catalogs = loadCatalogs();
         showCatalogs();
         modal.classList.remove('hidden');
-        modal.querySelector('.opds-url-input')?.focus();
+        els?.input?.focus();
     }
 
     function closeModal() {

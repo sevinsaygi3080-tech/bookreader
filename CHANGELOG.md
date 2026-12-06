@@ -128,6 +128,13 @@
   davranış testli hale geldi; `features.test.js`'te HR-02 / before-quit / OCR kaynak-metin
   iddiaları artık davranış testlerine (`search-validation`, `ocr.test.js`, `test_main.js`)
   bağlandı.
+- **İş 8 — OPDS tarayıcısı uçtan uca davranış testi**: `test/opds-flow.test.js` modülü
+  vm sandbox'ında sahte DOM + sahte `opdsFetch` ile koşturuyor: katalog ekle (Enter dahil)
+  → kalıcılık → feed listele → alt katalog → geri → ikili indirme → `loadBookFromBuffer`
+  → hata/tekrar/Escape durumları. jsdom yerine sahte DOM kullanıldı (Node 20 uyumu).
+  `opds-browser.js` artık `innerHTML` şablonu + `querySelector` yerine `createElement` ve
+  doğrudan eleman referansları kuruyor (sınıf adları/CSS aynı); `test/opds.test.js`'teki
+  kaynak-metin kablo iddiaları bu akış testine bağlandı.
 - **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
   770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
   toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara
