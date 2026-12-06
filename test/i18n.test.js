@@ -9,6 +9,7 @@ const ROOT = path.join(__dirname, '..');
 const I18N_SRC = fs.readFileSync(path.join(ROOT, 'src/shared/i18n.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
+const LIB = fs.readFileSync(path.join(ROOT, 'src/renderer/library.js'), 'utf8');
 
 // i18n.js'yi izole bir bağlamda yükle; localStorage ve window taklidi sağlar.
 function loadI18n(storageData = {}) {
@@ -109,4 +110,46 @@ test('i18n: script.js dil uygulama ve seçici bağlama tanımlı', () => {
     assert.ok(SCRIPT.includes('.lang-chip'), 'dil çipi yok');
     assert.ok(SCRIPT.includes('window.I18n.set(chip.dataset.value)'), 'dil kaydı yok');
     assert.ok(SCRIPT.includes("diagAction('language-change'"), 'dil log kaydı yok');
+});
+
+test('i18n: kitaplık ekranı (library.js) sözlüğe bağlı — statik şablon + dinamik metinler', () => {
+    // statik şablon data-i18n öznitelikleri
+    for (const attr of [
+        'data-i18n="lib.title"', 'data-i18n-placeholder="lib.search.placeholder"',
+        'data-i18n="lib.sort.added"', 'data-i18n="lib.sort.recent"', 'data-i18n="lib.sort.titleOption"',
+        'data-i18n="lib.filter.all"', 'data-i18n="lib.add"', 'data-i18n="lib.backup.export"',
+        'data-i18n="lib.backup.full"', 'data-i18n="lib.backup.import"', 'data-i18n="lib.backup.encrypt"',
+        'data-i18n="lib.deleteSelected"', 'data-i18n="lib.diagnostics"', 'data-i18n="lib.empty"',
+        'data-i18n="lib.globalSearch.btn"', 'data-i18n="lib.globalSearch.cancel"',
+        'data-i18n="lib.edit.save"', 'data-i18n="lib.edit.cancel"',
+        'data-i18n-placeholder="lib.edit.title.placeholder"', 'data-i18n-placeholder="lib.globalSearch.placeholder"',
+    ]) {
+        assert.ok(LIB.includes(attr), `kitaplık şablonunda yok: ${attr}`);
+    }
+    // şablon kurulduktan sonra çeviri uygulanır
+    assert.ok(LIB.includes('window.I18n?.applyDom(this.#containerEl)'), 'kitaplık applyDom çağrısı yok');
+    // #t yardımcısı tanımlı ve kullanılıyor
+    assert.ok(LIB.includes('#t(key, vars)'), '#t yardımcısı yok');
+    // tüm dinamik kullanıcıya açık metinler sözlük anahtarı üzerinden
+    for (const key of [
+        'lib.delete.confirm', 'lib.add.error', 'lib.unsupportedFormat',
+        'lib.search.noBooks', 'lib.search.searching', 'lib.search.done', 'lib.search.cancelled',
+        'lib.search.error', 'lib.search.noResults', 'lib.recent', 'lib.emptySearch', 'lib.empty',
+        'lib.delete.one.confirm', 'lib.neverRead', 'lib.progress.title',
+        'lib.card.select.title', 'lib.card.select.aria', 'lib.card.edit.title', 'lib.card.delete.title',
+        'lib.card.needsFile', 'lib.card.needsFile.title', 'lib.needsFile.confirm', 'lib.attach.error',
+        'lib.edit.save.error', 'lib.delete.error',
+    ]) {
+        assert.ok(LIB.includes(`'${key}'`), `dinamik anahtar kullanılmıyor: ${key}`);
+    }
+    // dil değişince kitaplık yeniden çiziliyor (dinamik metinler güncellenir)
+    assert.ok(SCRIPT.includes('getLibrary?.()?.renderLibrary?.()'), 'dil değişiminde kitaplık yenileme yok');
+    // tüm lib.* anahtarları iki dilde de var ve gerçekten çevrilmiş
+    const { I18n } = loadI18n();
+    const libKeys = Object.keys(I18n.DICTS.tr).filter(k => k.startsWith('lib.'));
+    assert.ok(libKeys.length >= 50, `yeterli lib.* anahtarı yok: ${libKeys.length}`);
+    for (const k of libKeys) {
+        assert.ok(I18n.DICTS.en[k] !== undefined, `en karşılığı yok: ${k}`);
+        assert.notStrictEqual(I18n.DICTS.tr[k], I18n.DICTS.en[k], `tr/en aynı: ${k}`);
+    }
 });

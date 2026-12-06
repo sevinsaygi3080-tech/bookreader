@@ -110,6 +110,12 @@
   güncellendi).
 - **Belge test sayıları senkronlandı**: README ve CHANGELOG artık CI gerçek sayısını
   (364 test, Node 22) bildiriyor.
+- **i18n kitaplık ekranına yayıldı**: `library.js` şablonu `data-i18n*` öznitelikleriyle
+  kuruluyor ve kurulumdan sonra `I18n.applyDom` uygulanıyor; tüm dinamik metinler
+  (durum satırı, boş durum, kart başlıkları, onay/alert diyalogları) `lib.*` sözlük
+  anahtarları üzerinden (`#t` yardımcısı, `{degisken}` yer tutuculu). 55 yeni anahtar
+  × tr/en. Dil değişince kitaplık `renderLibrary` ile yeniden çiziliyor, böylece
+  İngilizce seçiminde kitaplık ekranı da İngilizce oluyor.
 
 ### Veri ve performans
 

@@ -26,6 +26,13 @@ class BookLibrary {
         this.#onBookOpen = onBookOpen;
     }
 
+    // i18n yardımcısı: sözlükten çevirir, {degisken} yer tutucularını doldurur.
+    #t(key, vars) {
+        let s = window.I18n?.t?.(key) || key;
+        if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+        return s;
+    }
+
     async init() {
         await this.#openDB();
         this.#setupLibraryUI();
@@ -84,64 +91,66 @@ class BookLibrary {
 
         this.#containerEl.innerHTML = `
             <div class="library-header">
-                <h1 class="library-title">Kitaplık</h1>
+                <h1 class="library-title" data-i18n="lib.title">Kitaplık</h1>
                 <div class="library-controls">
-                    <input type="search" id="library-search" class="library-search" placeholder="Kitap ara..." autocomplete="off">
-                    <select id="library-sort" class="library-sort" title="Sıralama">
-                        <option value="added">Eklenme tarihi</option>
-                        <option value="recent">Son okunan</option>
-                        <option value="title">Başlık (A-Z)</option>
+                    <input type="search" id="library-search" class="library-search" placeholder="Kitap ara..." autocomplete="off" data-i18n-placeholder="lib.search.placeholder" data-i18n-aria="lib.search.aria">
+                    <select id="library-sort" class="library-sort" title="Sıralama" data-i18n-title="lib.sort.title" data-i18n-aria="lib.sort.title">
+                        <option value="added" data-i18n="lib.sort.added">Eklenme tarihi</option>
+                        <option value="recent" data-i18n="lib.sort.recent">Son okunan</option>
+                        <option value="title" data-i18n="lib.sort.titleOption">Başlık (A-Z)</option>
                     </select>
-                    <select id="library-format-filter" class="library-sort" title="Biçime göre filtrele" aria-label="Biçime göre filtrele">
-                        <option value="all">Tümü</option>
+                    <select id="library-format-filter" class="library-sort" title="Biçime göre filtrele" aria-label="Biçime göre filtrele" data-i18n-title="lib.filter.title" data-i18n-aria="lib.filter.aria">
+                        <option value="all" data-i18n="lib.filter.all">Tümü</option>
                         <option value="pdf">PDF</option>
                         <option value="epub">EPUB</option>
                     </select>
                     <button class="library-add-btn" id="library-add-btn">
                         <i class="material-icons-outlined">add</i>
-                        <span>Kitap Ekle</span>
+                        <span data-i18n="lib.add">Kitap Ekle</span>
                     </button>
                     <button class="library-add-btn" id="opds-open-btn" data-i18n="opds.button" data-i18n-title="opds.button" title="OPDS Katalogları">
                         <i class="material-icons-outlined">rss_feed</i>
                         <span data-i18n="opds.button">OPDS Katalogları</span>
                     </button>
-                    <button class="library-add-btn" id="backup-export-btn">Yedek Al</button>
-                    <button class="library-add-btn" id="backup-full-btn" title="Kitap dosyalarını da içeren yedek">Tam Yedek Al</button>
+                    <button class="library-add-btn" id="backup-export-btn" data-i18n="lib.backup.export">Yedek Al</button>
+                    <button class="library-add-btn" id="backup-full-btn" title="Kitap dosyalarını da içeren yedek" data-i18n="lib.backup.full" data-i18n-title="lib.backup.full.title">Tam Yedek Al</button>
                     <label class="backup-encrypt-label">
-                        <input type="checkbox" id="backup-encrypt-check"> Parola ile şifrele
+                        <input type="checkbox" id="backup-encrypt-check"> <span data-i18n="lib.backup.encrypt">Parola ile şifrele</span>
                     </label>
-                    <input type="password" id="backup-password" class="backup-password" placeholder="Parola" aria-label="Yedek parolası" autocomplete="off" hidden>
-                    <button class="library-add-btn" id="backup-import-btn">Yedeği Yükle</button>
+                    <input type="password" id="backup-password" class="backup-password" placeholder="Parola" aria-label="Yedek parolası" autocomplete="off" hidden data-i18n-placeholder="lib.backup.password.placeholder" data-i18n-aria="lib.backup.password.aria">
+                    <button class="library-add-btn" id="backup-import-btn" data-i18n="lib.backup.import">Yedeği Yükle</button>
                     <button class="library-add-btn danger" id="library-delete-selected" hidden>
-                        Seçilenleri Sil (<span id="library-selected-count">0</span>)
+                        <span data-i18n="lib.deleteSelected">Seçilenleri Sil</span> (<span id="library-selected-count">0</span>)
                     </button>
                     <input type="file" id="backup-file-input" accept="application/json,.json" hidden>
-                    <button class="library-add-btn" id="btn-export-diagnostics" title="Hata bildirimine eklemek için log + sürüm + kitaplık özeti JSON">Tanılama Raporu</button>
+                    <button class="library-add-btn" id="btn-export-diagnostics" title="Hata bildirimine eklemek için log + sürüm + kitaplık özeti JSON" data-i18n="lib.diagnostics" data-i18n-title="lib.diagnostics.title">Tanılama Raporu</button>
                     <span id="backup-status" class="library-backup-status"></span>
                     <span id="diagnostics-status" class="library-backup-status"></span>
                 </div>
             </div>
             <div class="library-global-search" id="library-global-search-panel">
-                <input type="search" id="library-global-search" class="library-search" placeholder="Tüm kitaplarda ara..." aria-label="Tüm kitaplarda metin ara" autocomplete="off">
-                <button type="button" id="library-global-search-btn" class="library-add-btn">Kitaplarda Ara</button>
-                <button type="button" id="library-global-search-cancel" class="library-add-btn danger" hidden>İptal</button>
-                <button type="button" id="library-global-search-close" class="link-button" hidden>Kapat</button>
+                <input type="search" id="library-global-search" class="library-search" placeholder="Tüm kitaplarda ara..." aria-label="Tüm kitaplarda metin ara" autocomplete="off" data-i18n-placeholder="lib.globalSearch.placeholder" data-i18n-aria="lib.globalSearch.aria">
+                <button type="button" id="library-global-search-btn" class="library-add-btn" data-i18n="lib.globalSearch.btn">Kitaplarda Ara</button>
+                <button type="button" id="library-global-search-cancel" class="library-add-btn danger" hidden data-i18n="lib.globalSearch.cancel">İptal</button>
+                <button type="button" id="library-global-search-close" class="link-button" hidden data-i18n="lib.globalSearch.close">Kapat</button>
                 <span id="library-global-status" class="library-backup-status" aria-live="polite"></span>
                 <div id="library-global-results" class="library-global-results" hidden></div>
             </div>
             <div class="book-edit-panel" id="book-edit-panel" hidden>
-                <input type="text" id="book-edit-title" class="book-edit-input" placeholder="Kitap başlığı" aria-label="Kitap başlığı" autocomplete="off">
-                <input type="text" id="book-edit-author" class="book-edit-input" placeholder="Yazar" aria-label="Yazar" autocomplete="off">
-                <input type="text" id="book-edit-tags" class="book-edit-input" placeholder="Etiketler (virgülle)" aria-label="Etiketler" autocomplete="off">
-                <button type="button" class="library-add-btn" id="book-edit-save">Kaydet</button>
-                <button type="button" class="library-add-btn" id="book-edit-cancel">Vazgeç</button>
+                <input type="text" id="book-edit-title" class="book-edit-input" placeholder="Kitap başlığı" aria-label="Kitap başlığı" autocomplete="off" data-i18n-placeholder="lib.edit.title.placeholder" data-i18n-aria="lib.edit.title.aria">
+                <input type="text" id="book-edit-author" class="book-edit-input" placeholder="Yazar" aria-label="Yazar" autocomplete="off" data-i18n-placeholder="lib.edit.author.placeholder" data-i18n-aria="lib.edit.author.aria">
+                <input type="text" id="book-edit-tags" class="book-edit-input" placeholder="Etiketler (virgülle)" aria-label="Etiketler" autocomplete="off" data-i18n-placeholder="lib.edit.tags.placeholder" data-i18n-aria="lib.edit.tags.aria">
+                <button type="button" class="library-add-btn" id="book-edit-save" data-i18n="lib.edit.save">Kaydet</button>
+                <button type="button" class="library-add-btn" id="book-edit-cancel" data-i18n="lib.edit.cancel">Vazgeç</button>
             </div>
             <div class="library-grid" id="library-grid"></div>
             <div class="library-empty" id="library-empty">
                 <i class="material-icons-outlined">menu_book</i>
-                <p>Kitaplık boş. Kitap eklemek için yukarıdaki butona tıklayın.</p>
+                <p data-i18n="lib.empty">Kitaplık boş. Kitap eklemek için yukarıdaki butona tıklayın.</p>
             </div>
         `;
+        // Kitaplık şablonu JS ile kurulduğu için çeviriyi şablona uygula
+        window.I18n?.applyDom(this.#containerEl);
 
         const addBtn = this.#containerEl.querySelector('#library-add-btn');
         addBtn?.addEventListener('click', () => this.#handleAddBook());
@@ -166,7 +175,7 @@ class BookLibrary {
             const ids = [...this.#containerEl.querySelectorAll('.book-select:checked')]
                 .map(box => this.#normalizeId(box.dataset.id));
             if (!ids.length) return;
-            if (!confirm(`${ids.length} kitap silinsin mi? Bu işlem geri alınamaz.`)) return;
+            if (!confirm(this.#t('lib.delete.confirm', { count: ids.length }))) return;
             for (const id of ids) {
                 try { await this.deleteBook(id); } catch (err) { console.error('[Library] Toplu silme hatası:', err); }
             }
@@ -202,7 +211,7 @@ class BookLibrary {
                     await this.#processAndSaveBook(file);
                 } catch (err) {
                     console.error('Error processing dropped book:', file.name, err);
-                    alert(`"${file.name}" işlenirken hata oluştu: ${err.message}`);
+                    alert(this.#t('lib.add.error', { file: file.name, error: err.message }));
                 }
             }
             await this.renderLibrary();
@@ -229,7 +238,7 @@ class BookLibrary {
                         await this.#processAndSaveBookFromBuffer(buffer, fileName);
                     } catch (err) {
                         console.error('Error processing book:', filePath, err);
-                        alert(`"${filePath}" işlenirken hata oluştu: ${err.message}`);
+                        alert(this.#t('lib.add.error', { file: filePath, error: err.message }));
                     }
                 }
                 await this.renderLibrary();
@@ -254,7 +263,7 @@ class BookLibrary {
                     await this.#processAndSaveBook(file);
                 } catch (err) {
                     console.error('Error processing book:', file.name, err);
-                    alert(`"${file.name}" işlenirken hata oluştu: ${err.message}`);
+                    alert(this.#t('lib.add.error', { file: file.name, error: err.message }));
                 }
             }
             await this.renderLibrary();
@@ -290,7 +299,7 @@ class BookLibrary {
             metadata = result.metadata;
             coverBlob = result.coverBlob;
         } else {
-            throw new Error('Desteklenmeyen dosya formatı. Sadece EPUB ve PDF dosyaları kabul edilir.');
+            throw new Error(this.#t('lib.unsupportedFormat'));
         }
 
         const book = {
@@ -635,14 +644,14 @@ class BookLibrary {
         const books = allBooks.filter(b => !b.needsFile && b.format);
         this.#globalSearchBooks = new Map(books.map(b => [b.id, b]));
         if (!books.length) {
-            if (status) status.textContent = 'Aranabilir kitap yok';
+            if (status) status.textContent = this.#t('lib.search.noBooks');
             return;
         }
 
         if (panel) panel.hidden = false;
         resultsEl.replaceChildren();
         resultsEl.hidden = false;
-        if (status) status.textContent = `Aranıyor: 0/${books.length}`;
+        if (status) status.textContent = this.#t('lib.search.searching', { done: 0, total: books.length, found: 0 });
         if (searchBtn) searchBtn.disabled = true;
         if (cancelBtn) cancelBtn.hidden = false;
         if (closeBtn) closeBtn.hidden = true;
@@ -716,16 +725,16 @@ class BookLibrary {
                     else res?.epub?.destroy?.();
                 },
                 onProgress: ({ done, total, found }) => {
-                    if (status) status.textContent = `Aranıyor: ${done}/${total} · ${found} sonuç`;
+                    if (status) status.textContent = this.#t('lib.search.searching', { done, total, found });
                 },
             });
             this.#renderGlobalResults(resultsEl, results, query);
-            if (status) status.textContent = `${results.length} sonuç`;
+            if (status) status.textContent = this.#t('lib.search.done', { count: results.length });
         } catch (err) {
             if (err?.name === 'AbortError') {
-                if (status) status.textContent = 'Arama iptal edildi';
+                if (status) status.textContent = this.#t('lib.search.cancelled');
             } else {
-                if (status) status.textContent = `Arama hatası: ${err?.message || err}`;
+                if (status) status.textContent = this.#t('lib.search.error', { error: err?.message || err });
                 console.error('[Library] Kitaplık arama hatası:', err);
             }
         } finally {
@@ -744,7 +753,7 @@ class BookLibrary {
         container.replaceChildren();
         if (!results.length) {
             const empty = document.createElement('p');
-            empty.textContent = `“${query}” için sonuç bulunamadı.`;
+            empty.textContent = this.#t('lib.search.noResults', { query });
             container.appendChild(empty);
             return;
         }
@@ -813,7 +822,7 @@ class BookLibrary {
             this.#editingBookId = null;
             await this.renderLibrary();
         } catch (err) {
-            alert(`Kitap bilgileri kaydedilemedi: ${err?.message || err}`);
+            alert(this.#t('lib.edit.save.error', { error: err?.message || err }));
         }
     }
 
@@ -1051,7 +1060,7 @@ class BookLibrary {
             const recentIds = JSON.parse(localStorage.getItem('recent-books') || '[]');
             const recentBooks = recentIds.map(id => allBooks.find(b => b.id === id)).filter(Boolean);
             recentStrip.innerHTML = recentBooks.length
-                ? `<span class="recent-label">Son açılanlar:</span> ` +
+                ? `<span class="recent-label">${this.#t('lib.recent')}</span> ` +
                   recentBooks.map(b => `<button class="recent-btn" data-id="${b.id}">${libEscapeHtml(b.title)}</button>`).join('')
                 : '';
             recentStrip.querySelectorAll('.recent-btn').forEach(btn => {
@@ -1090,8 +1099,8 @@ class BookLibrary {
             if (empty) {
                 empty.classList.remove('hidden');
                 empty.querySelector('p').textContent = query
-                    ? 'Aramaya uygun kitap bulunamadı.'
-                    : 'Kitaplık boş. Kitap eklemek için yukarıdaki butona tıklayın.';
+                    ? this.#t('lib.emptySearch')
+                    : this.#t('lib.empty');
             }
             return;
         }
@@ -1129,14 +1138,14 @@ class BookLibrary {
             btn.addEventListener('click', async (e) => {
                 e.stopPropagation();
                 const id = this.#normalizeId(btn.dataset.id);
-                if (confirm('Bu kitabı silmek istediğinize emin misiniz?')) {
+                if (!confirm(this.#t('lib.delete.one.confirm'))) {
                     try {
                         const result = await this.deleteBook(id);
                         if (result?.success === false) {
                             throw new Error(result.error || 'Silme başarısız');
                         }
                     } catch (err) {
-                        alert(`Kitap silinemedi: ${err?.message || err}`);
+                        alert(this.#t('lib.delete.error', { error: err?.message || err }));
                     }
                     await this.renderLibrary();
                 }
@@ -1173,12 +1182,12 @@ class BookLibrary {
         const formatIcon = book.format === 'epub' ? 'menu_book' : 'picture_as_pdf';
         const lastRead = book.lastReadAt
             ? new Date(book.lastReadAt).toLocaleDateString('tr-TR')
-            : 'Hiç okunmadı';
+            : this.#t('lib.neverRead');
 
         // F5: okuma ilerlemesi (PDF sayfa / EPUB CFI yüzdesi)
         const progressPct = SharedReadingProgress.percentFromPosition(book.lastPosition, book.totalPages);
         const progressHtml = progressPct > 0
-            ? `<div class="book-progress" title="%${progressPct}"><div class="book-progress-bar" style="width:${progressPct}%"></div></div>`
+            ? `<div class="book-progress" title="${this.#t('lib.progress.title', { pct: progressPct })}"><div class="book-progress-bar" style="width:${progressPct}%"></div></div>`
             : '';
 
         return `
@@ -1189,11 +1198,11 @@ class BookLibrary {
                         : `<div class="book-cover-placeholder"><i class="material-icons-outlined">${formatIcon}</i></div>`
                     }
                     <div class="book-format-badge">${book.format.toUpperCase()}</div>
-                    <input type="checkbox" class="book-select" data-id="${book.id}" title="Toplu silme için seç" aria-label="Kitabı seç">
-                    <button class="book-edit" data-id="${book.id}" title="Düzenle">
+                    <input type="checkbox" class="book-select" data-id="${book.id}" title="${this.#t('lib.card.select.title')}" aria-label="${this.#t('lib.card.select.aria')}">
+                    <button class="book-edit" data-id="${book.id}" title="${this.#t('lib.card.edit.title')}">
                         <i class="material-icons-outlined">edit</i>
                     </button>
-                    <button class="book-delete" data-id="${book.id}" title="Sil">
+                    <button class="book-delete" data-id="${book.id}" title="${this.#t('lib.card.delete.title')}">
                         <i class="material-icons-outlined">delete</i>
                     </button>
                 </div>
@@ -1202,7 +1211,7 @@ class BookLibrary {
                     <div class="book-author" title="${libEscapeHtml(book.author)}">${libEscapeHtml(book.author)}</div>
                     ${(book.tags || []).map(tag => `<span class="book-tag">${libEscapeHtml(tag)}</span>`).join('')}
                     ${progressHtml}
-                    ${book.needsFile ? '<div class="book-needs-file" title="Kitap dosyası yedeğe dahil değil">Dosya eksik</div>' : ''}
+                    ${book.needsFile ? `<div class="book-needs-file" title="${this.#t('lib.card.needsFile.title')}">${this.#t('lib.card.needsFile')}</div>` : ''}
                     <div class="book-meta">${lastRead}</div>
                 </div>
             </div>
@@ -1215,7 +1224,7 @@ class BookLibrary {
 
         // Yedek kitap dosyasını içermez: kullanıcıdan dosyayı yeniden seçmesini iste.
         if (book.needsFile || !book.data) {
-            if (!confirm('Bu kitabın dosyası yedekte yok. Dosyayı seçip yeniden bağlamak ister misiniz?')) return;
+            if (!confirm(this.#t('lib.needsFile.confirm'))) return;
             try {
                 const paths = await window.electronAPI?.openBookDialog?.();
                 if (!paths?.length) return;
@@ -1225,7 +1234,7 @@ class BookLibrary {
                 const restored = await this.getBook(book.id);
                 if (restored) this.#onBookOpen?.(restored);
             } catch (err) {
-                alert(`Kitap dosyası bağlanamadı: ${err?.message || err}`);
+                alert(this.#t('lib.attach.error', { error: err?.message || err }));
             }
             return;
         }

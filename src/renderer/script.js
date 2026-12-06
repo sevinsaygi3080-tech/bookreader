@@ -4788,6 +4788,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const lang = window.I18n.set(chip.dataset.value);
                     window.I18n.applyDom(document, lang);
                     document.querySelectorAll('.lang-chip').forEach(c => c.classList.toggle('active', c.dataset.value === lang));
+                    // Kitaplık ekranı JS ile çizildiği için dinamik metinleri de yenile
+                    window.bookReaderApp?.getLibrary?.()?.renderLibrary?.();
                     diagAction('language-change', { lang });
                 });
             });
