@@ -50,7 +50,7 @@ Node.js 22+ ve npm gerekir.
 ```bash
 npm install
 npm start          # geliştirme (Electron)
-npm test           # tüm testler (297 test)
+npm test           # tüm testler (364 test, CI / Node 22)
 npm run coverage   # kapsam raporu (text + HTML)
 npm run lint       # ESLint
 node test/smoke-appimage.js dist/ePubViewer-4.0.0.AppImage  # paketlenmiş AppImage duman testi
@@ -65,7 +65,7 @@ npm run dist       # AppImage -> dist/ePubViewer-4.0.0.AppImage
 Derlenen AppImage'ı çalıştırmak için:
 
 ```bash
-./dist-v4/ePubViewer-4.0.0.AppImage
+./dist/ePubViewer-4.0.0.AppImage   # veya: APPIMAGE=/yol/baska.AppImage npm run perf:large-pdf
 ```
 
 > `electron` binary'si `node_modules/electron/dist/electron` altında olmalı.

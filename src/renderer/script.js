@@ -4853,15 +4853,22 @@ window.ePubViewer = {
         });
     },
 
-    // Hata raporu oluşturur ve GitHub issue taslağı için hazırlar
+    // Hata raporu oluşturur; yapılandırılmış bir issue hedefi varsa (BOOKREADER_ISSUE_URL)
+    // tarayıcıda taslak açılır, aksi halde rapor panoya kopyalanır (PRIVACY.md uyumlu varsayılan).
     reportError: async (report, save) => {
         const name = `BookReader - Hata Bildirimi: ${report.name}`;
         const content = `**KitapReader Hata Raporu**\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n\nLütfen bu hatayı yeniden üretmek için adımları belirtin. Bu rapor, uygulamanın durumu, loglar ve son 20 kullanıcı eylemini içerir.`;
         const result = await save(content, 'bookreader-diagnostics.json');
 
         if (result?.success) {
-            // IPC üzerinden ana sürece, GitHub issue açmasını iste
-            window.electronAPI?.reportDiagnostics(name, result.filePath);
+            const reportResult = await window.electronAPI?.reportDiagnostics?.(name, result.filePath);
+            if (reportResult?.skipped) {
+                // Hedef yapılandırılmamış: raporu panoya kopyala, hiçbir dış adres açılmaz.
+                if (window.electronAPI?.copyText) window.electronAPI.copyText(content);
+                else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(content).catch(() => {});
+                return { ...result, skipped: true, copiedToClipboard: true };
+            }
+            return { ...result, report: reportResult };
         }
         return result;
     },

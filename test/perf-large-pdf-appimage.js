@@ -20,9 +20,9 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const APP = path.resolve(process.argv[2] || 'dist-v4/ePubViewer-4.0.0.AppImage');
+const APP = path.resolve(process.argv[2] || process.env.APPIMAGE || 'dist/ePubViewer-4.0.0.AppImage');
 const PDF = path.resolve(process.argv[3] || path.join(__dirname, 'fixtures', 'real-ocr', 'taranmıs-ingilizce.pdf'));
-const OUTPUT = path.resolve(process.argv[4] || 'dist-v4/perf-large-pdf.json');
+const OUTPUT = path.resolve(process.argv[4] || 'dist/perf-large-pdf.json');
 const BASELINE = path.resolve(process.argv[5] || '');
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-perf-'));
 const PORT = 9700 + Math.floor(Math.random() * 200);

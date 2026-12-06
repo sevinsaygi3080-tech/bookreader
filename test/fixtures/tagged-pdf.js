@@ -5,6 +5,17 @@
 // Çıktı: Uint8Array (xref tablosu doğru hesaplanmış).
 'use strict';
 
+// Sayfa geometrisi ve metin yerleşimi tek yerde tutulur; testler beklenen metin katmanı
+// konumlarını bu sabitlerden türetir (uydurma yüzde değerleri yok).
+const TAGGED_PDF_LAYOUT = Object.freeze({
+    pageWidth: 612,
+    pageHeight: 792,
+    x: 72,
+    firstBaselineY: 720,
+    lineGap: 30,
+    fontSize: 18,
+});
+
 // WinAnsi (CP1254) kodlamasında >255 olan Türkçe karakterlerin bayt karşılığı.
 const WINANSI_TURKISH = {
     'İ': 0xDD, 'ı': 0xFD, 'ğ': 0xF0, 'Ğ': 0xD0, 'ü': 0xFC, 'Ü': 0xDC,
@@ -26,9 +37,10 @@ function pdfEscape(s) {
 }
 
 function buildTaggedPdf(lines = ['Merhaba dünya', 'Ikinci satir etiketli']) {
+    const { x, firstBaselineY, lineGap, fontSize } = TAGGED_PDF_LAYOUT;
     const textOps = lines.map((line, i) => {
-        const y = 720 - i * 30;
-        return `BT /F1 18 Tf 72 ${y} Td /P <</MCID ${i}>> BDC (${pdfEscape(line)}) Tj EMC ET`;
+        const y = firstBaselineY - i * lineGap;
+        return `BT /F1 ${fontSize} Tf ${x} ${y} Td /P <</MCID ${i}>> BDC (${pdfEscape(line)}) Tj EMC ET`;
     }).join('\n');
     const content = `${textOps}\n`;
 
@@ -39,7 +51,7 @@ function buildTaggedPdf(lines = ['Merhaba dünya', 'Ikinci satir etiketli']) {
     const objects = {
         1: '<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 5 0 R /Lang (tr) >>',
         2: '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        3: '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R /StructParents 0 >>',
+        3: `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${TAGGED_PDF_LAYOUT.pageWidth} ${TAGGED_PDF_LAYOUT.pageHeight}] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R /StructParents 0 >>`,
         4: '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
         5: `<< /Type /StructTreeRoot /K [7 0 R] /ParentTree 8 0 R /RoleMap << /P /P >> >>`,
         6: `<< /Length ${Buffer.byteLength(content, 'latin1')} >>\nstream\n${content}endstream`,
@@ -69,4 +81,4 @@ function buildTaggedPdf(lines = ['Merhaba dünya', 'Ikinci satir etiketli']) {
     return new Uint8Array(Buffer.from(pdf, 'latin1'));
 }
 
-module.exports = { buildTaggedPdf };
+module.exports = { buildTaggedPdf, TAGGED_PDF_LAYOUT };

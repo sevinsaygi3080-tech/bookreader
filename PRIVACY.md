@@ -31,6 +31,21 @@ arama günlüklerini içermez. Yedek dosyası cihazınızdan çıkarılırsa bu 
 - Harici bağlantılar yalnızca siz tıkladığınızda, http/https şemalarıyla sistem tarayıcısında açılır.
 - PDF içindeki bağlantılar aynı güvenli açma kuralına tabidir.
 - İzin istekleri (kamera, mikrofon, bildirim vb.) reddedilir; yalnızca pano izinleri kullanılır.
+- OPDS katalogları: katalog/feed istekleri yalnızca siz bir kataloga göz attığınızda veya kitap
+  indirdiğinizde, ana süreçten http/https üzerinden yapılır. Yerel/ağ içi adresler (loopback,
+  özel IP aralıkları, cloud metadata) SSRF korumasıyla engellenir; renderer tarafı dış ağa
+  erişmez (CSP `connect-src` yalnızca yerel şemaları kapsar).
+
+## Hata bildirimi (tanılama raporu)
+
+"Tanılama Raporu" düğmesi yalnızca cihazınıza bir JSON dosyası yazar; bu dosya hiçbir yere
+gönderilmez. Dosya kaydedildikten sonra:
+
+- Derleme sırasında `BOOKREADER_ISSUE_URL` ortam değişkeniyle bir rapor hedefi yapılandırılmışsa
+  (ör. kendi issue takipçiniz), bu adres varsayılan tarayıcınızda **taslak** olarak açılır;
+  siz göndermeden hiçbir veri çıkmaz. Bu değişken ayarlı değilse (varsayılan) hiçbir dış adres
+  açılmaz ve rapor panoya kopyalanır.
+- Rapor içindeki mutlak dosya yolları yalnızca dosya adına indirilir.
 
 ## Verilerin silinmesi
 

@@ -47,7 +47,7 @@
   doğrulama (lint, kapsam, derleme, duman testi) + `latest-linux.yml`/`SHA512SUMS` üretimi
   (`src/shared/ota-feed.js` + `test/make-ota-feed.js`, `npm run ota:feed`) + GitHub Release.
   İmzalama (#1) yoksa release otomatik **taslak** açılır. `test/ota-feed.test.js` eklendi;
-  docs/RELEASE.md §4b eklendi; test sayısı 297.
+  docs/RELEASE.md §4b eklendi.
 - **#5 gerçek taranmış PDF ile OCR doğrulaması**: `test/ocr-real-appimage.js` (`npm run ocr:check-real`)
   gerçek taranmış PDF'yi (770 sayfa, 139 MB) AppImage ile açıp Tesseract `eng` ile ilk sayfayı
   tanır; fixture repo'da tutulmaz, yoksa zarifçe atlanır. Yerelde doğrulandı: sayfa 1'den 40 kelime
@@ -93,6 +93,23 @@
   Ağ erişimi main süreçte `opds-fetch` IPC ile yapılır (renderer CSP `connect-src`
   değişmez); SSRF koruması: loopback/özel aralıklar/cloud metadata engellenir, redirect
   sonrası son URL de doğrulanır, boyut sınırı + 30 sn timeout. `src/shared/opds.js`.
+- **Hata bildirimi gizlilik vaadiyle hizalandı**: `report-diagnostics` artık sabit bir depo
+  adresi içermiyor. Issue hedefi yalnızca derleme anında `BOOKREADER_ISSUE_URL` ortam
+  değişkeniyle yapılandırılır (`{title}`/`{body}` şablonu, http/https + SSRF doğrulamalı);
+  ayarlanmamışsa (varsayılan) hiçbir dış adres açılmaz, rapor panoya kopyalanır.
+  `PRIVACY.md`'ye "Hata bildirimi" bölümü eklendi; "GitHub bağlantıları kaldırıldı" testi
+  tekrar yeşil.
+- **`test/test_main.js` require allowlist kalıcılaştı**: `../shared/*.js` istekleri gerçek
+  modüle çözülüyor; ana süreçte yeni bir shared modülü eklendiğinde davranış testleri
+  artık sessizce atlanmıyor. `opds-fetch` (SSRF reddi + geçerli istek) ve
+  `report-diagnostics` (varsayılan kapalı / env şablonu / geçersiz hedef reddi) için
+  yeni runtime assert'leri eklendi.
+- **AppImage çıktı yolu tekilleşti**: tüm AppImage betikleri (`benchmark`, `perf:large-pdf`,
+  `ocr:check-real` vb.) artık `APPIMAGE` ortam değişkenine bağlı; varsayılan
+  `dist/ePubViewer-4.0.0.AppImage`. Eski `dist-v4` yolları kaldırıldı (README/CONTRIBUTING
+  güncellendi).
+- **Belge test sayıları senkronlandı**: README ve CHANGELOG artık CI gerçek sayısını
+  (364 test, Node 22) bildiriyor.
 
 ### Veri ve performans
 
@@ -322,6 +339,6 @@ not kutusuna tıkladığında tarayıcı seçimi kaldırıyor, vurgu düğmesi �
 Vurgu düğmesindeki yanlış `Ctrl+H` ipucu kaldırıldı (kısayol tam ekran). Ayrıca `X` kısayolunun
 çağırdığı `BookReaderApp.clearSearchHighlights()` metodu eksikti; ortak metot eklenip hata
 giderildi.
-`npm test` 297 testi çalıştırıyor (gerçek
-Tesseract ile uçtan uca tanıma ve düzeltme dahil).
+`npm test` 364 testi çalıştırıyor (CI / Node 22; yerel Node 20 koşusunda jsdom/undici zstd
+hatası alan dosyalar sayılmaz).
 - AppImage derlemesi `dist-v4` altına alınıyor; lisans bildirimleri (NOTICE, LICENSE) pakete dahil.

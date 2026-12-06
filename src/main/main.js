@@ -943,17 +943,24 @@ ipcMain.handle('export-diagnostics', async (event, { content, defaultName } = {}
     }
 });
 
-// Hata raporu: GitHub issue oluşturma sayfasını varsayılan tarayıcıda açar (draft).
+// Hata raporu: yalnızca BOOKREADER_ISSUE_URL ortam değişkeni ayarlıysa tarayıcıda taslak açar.
+// Varsayılan kapalıdır (PRIVACY.md ile uyumlu: uygulama hiçbir yere veri göndermez).
+// Şablon {title} ve {body} yer tutucuları içerir; yalnızca http/https + engellenmeyen host kabul edilir.
 ipcMain.handle('report-diagnostics', async (event, { title, filePath } = {}) => {
     try {
-        const owner = 'sevinsaygi3080-tech';
-        const repo = 'bookreader';
-        const body = encodeURIComponent(
-            `**BookReader Hata Raporu**\n\nTanılama raporu dosyası: \`${filePath}\`\n\nLütfen bu hatayı yeniden üretmek için adımları belirtin.`
-        );
-        const url = `https://github.com/${owner}/${repo}/issues/new?title=${encodeURIComponent(title)}&body=${body}`;
-        await shell.openExternal(url);
-        return { success: true, url };
+        const template = String(process.env.BOOKREADER_ISSUE_URL || '').trim();
+        if (!template) {
+            // Yapılandırılmamış: hiçbir dış adres açılmaz; renderer panoya kopyalar.
+            return { success: true, skipped: true, reason: 'BOOKREADER_ISSUE_URL ayarlı değil' };
+        }
+        const body = `**BookReader Hata Raporu**\n\nTanılama raporu dosyası: \`${filePath || ''}\`\n\nLütfen bu hatayı yeniden üretmek için adımları belirtin.`;
+        const candidate = template
+            .replaceAll('{title}', encodeURIComponent(String(title || 'BookReader Hata Bildirimi')))
+            .replaceAll('{body}', encodeURIComponent(body));
+        const check = SharedOpds.validateFetchUrl(candidate);
+        if (!check.ok) return { success: false, error: `Issue URL reddedildi: ${check.error}` };
+        await shell.openExternal(check.url);
+        return { success: true, url: check.url };
     } catch (error) {
         return { success: false, error: error.message };
     }

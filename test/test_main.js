@@ -109,6 +109,11 @@ const ctx = {
         if (name === 'path') return path;
         if (name === 'fs') return fs;
         if (name === 'os') return os;
+        // Kalıcı çözüm: main.js'in içe aktardığı her ../shared/*.js modülü gerçek dosyadan
+        // çözülür; yeni bir shared modülü eklendiğinde bu test dosyası sessizce atlanmaz.
+        if (name.startsWith('../shared/') && name.endsWith('.js')) {
+            return require(path.join(mainDir, name));
+        }
         throw new Error('Beklenmeyen require: ' + name);
     },
     __dirname: mainDir,
@@ -123,6 +128,8 @@ const ctx = {
     Buffer,
     URL,
     Response: class {},
+    // opds-fetch handler'ı bunları kullanır
+    setTimeout, clearTimeout, AbortController,
 };
 vm.createContext(ctx);
 vm.runInContext(code, ctx, { filename: SRC });
@@ -410,6 +417,51 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(singleRead.success, false, 'bozuk TOML sessizce boş sonuç döndürdü');
     fs.writeFileSync(metadataFile, backupContent);
     console.log('ok  load-book-metadata: bozuk TOML hata olarak döndürüldü');
+
+    // 10) OPDS: opds-fetch handler kayıtlı; SSRF adresleri reddedilir, geçerli adres denenir
+    assert.ok(handlers.has('opds-fetch'), 'opds-fetch handler kayıtlı değil');
+    const ssrf = await call('opds-fetch', { url: 'http://127.0.0.1/opds' });
+    assert.strictEqual(ssrf.success, false, 'loopback SSRF engellenmeli');
+    const ssrfMeta = await call('opds-fetch', { url: 'http://169.254.169.254/latest' });
+    assert.strictEqual(ssrfMeta.success, false, 'metadata endpoint engellenmeli');
+    const badProto = await call('opds-fetch', { url: 'file:///etc/passwd' });
+    assert.strictEqual(badProto.success, false, 'file:// protokolü reddedilmeli');
+    let fetchedUrl = null;
+    electron.net.fetch = async (url) => {
+        fetchedUrl = url;
+        return {
+            ok: true, status: 200, url,
+            headers: { get: () => 'application/atom+xml' },
+            text: async () => '<feed xmlns="http://www.w3.org/2005/Atom"></feed>',
+        };
+    };
+    const okFetch = await call('opds-fetch', { url: 'https://catalog.example.com/opds.xml' });
+    assert.strictEqual(okFetch.success, true, 'geçerli katalog URL denenmeli');
+    assert.strictEqual(fetchedUrl, 'https://catalog.example.com/opds.xml');
+    assert.ok(okFetch.text.includes('<feed'), 'feed metni dönmeli');
+    console.log('ok  opds-fetch: SSRF reddi + geçerli istek metin olarak döndü');
+
+    // 11) report-diagnostics: varsayılan kapalı (PRIVACY uyumu); env şablonuyla açılır, geçersiz env reddedilir
+    assert.ok(handlers.has('report-diagnostics'), 'report-diagnostics handler kayıtlı değil');
+    delete env.BOOKREADER_ISSUE_URL;
+    const skippedReport = await call('report-diagnostics', { title: 'T', filePath: '/tmp/x.json' });
+    assert.strictEqual(skippedReport.success, true);
+    assert.strictEqual(skippedReport.skipped, true, 'env yokken taslak açılmamalı (skipped)');
+    let openedUrl = null;
+    electron.shell.openExternal = async (url) => { openedUrl = url; };
+    env.BOOKREADER_ISSUE_URL = 'https://issues.example.com/new?title={title}&body={body}';
+    const opened = await call('report-diagnostics', { title: 'Hata X', filePath: '/tmp/x.json' });
+    assert.strictEqual(opened.success, true);
+    assert.ok(openedUrl && openedUrl.startsWith('https://issues.example.com/new?title='), 'env şablonu açılmalı');
+    assert.ok(openedUrl.includes(encodeURIComponent('Hata X')), 'başlık şablona işlenmeli');
+    env.BOOKREADER_ISSUE_URL = 'file:///etc/passwd?title={title}';
+    const badReport = await call('report-diagnostics', { title: 'T', filePath: '/tmp/x.json' });
+    assert.strictEqual(badReport.success, false, 'http/https dışı issue URL reddedilmeli');
+    env.BOOKREADER_ISSUE_URL = 'https://127.0.0.1/x?title={title}';
+    const localReport = await call('report-diagnostics', { title: 'T', filePath: '/tmp/x.json' });
+    assert.strictEqual(localReport.success, false, 'loopback issue URL reddedilmeli (SSRF)');
+    delete env.BOOKREADER_ISSUE_URL;
+    console.log('ok  report-diagnostics: varsayılan kapalı, env şablonu doğrulandı, geçersiz hedef reddedildi');
 
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');
