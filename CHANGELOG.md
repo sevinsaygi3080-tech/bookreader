@@ -153,6 +153,11 @@
   `node test/make-ota-feed.js ...` sürümü çözemeyip sessizce başarısız oluyordu; script artık
   sürümü `package.json`'dan okuyup argüman olarak geçiyor. İmzalı AppImage'dan feed + SHA512SUMS
   üretimi yerinde doğrulandı (`features.test.js` kablo testi eklendi).
+- **#4 OTA kanalı açıldı**: `check-for-updates` artık `UPDATE_FEED_URL` yoksa paketlenmiş
+  `resources/app-update.yml` (electron-builder GitHub provider) üzerinden GitHub Release
+  `latest-linux.yml`'ini kullanıyor; env hâlâ fork/local test için generic override. Geliştirme
+  ortamında feed dosyası yoksa kanal kapalı kalıyor. `test/test_main.js` her iki yolu da sahte
+  `electron-updater` ile davranışsal olarak test ediyor.
 - **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
   770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
   toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara

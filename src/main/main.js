@@ -981,15 +981,17 @@ ipcMain.handle('export-annotated-pdf', async (event, { data, fileName, annotatio
     }
 });
 
-// Otomatik güncelleme: yalnızca UPDATE_FEED_URL tanımlıysa etkin.
-// İmzalama için electron-builder CSC_LINK / CSC_KEY_PASSWORD (Win) ve
-// CSC_LINK + CSC_IDENTITY_AUTO_DISCOVERY (macOS) ortam değişkenlerini kullanır.
+// Otomatik güncelleme: env UPDATE_FEED_URL varsa o adres (fork/test için), yoksa
+// electron-builder'ın pakete koyduğu app-update.yml (GitHub Releases) kullanılır.
+// Geliştirme ortamında app-update.yml yoksa kanal kapalıdır (güvenli varsayılan).
 ipcMain.handle('check-for-updates', async () => {
     const url = process.env.UPDATE_FEED_URL;
-    if (!url) return { available: false, configured: false, reason: 'Güncelleme kanalı yapılandırılmadı' };
+    const updateFile = path.join(process.resourcesPath || '', 'app-update.yml');
+    const configured = !!url || fs.existsSync(updateFile);
+    if (!configured) return { available: false, configured: false, reason: 'Güncelleme kanalı yapılandırılmadı' };
     try {
         const { autoUpdater } = require('electron-updater');
-        autoUpdater.setFeedURL({ provider: 'generic', url });
+        if (url) autoUpdater.setFeedURL({ provider: 'generic', url });
         const result = await autoUpdater.checkForUpdates();
         return {
             available: !!result?.updateInfo?.version,

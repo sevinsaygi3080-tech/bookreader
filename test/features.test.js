@@ -677,10 +677,12 @@ test('Vurgu notları: rozet, düzenleyici ve sidebar listesi', () => {
     assert.ok(STYLE.includes('.highlight-note-badge'));
 });
 
-test('Güncelleme iskeleti: kapalı varsayılan, platform hedefleri', () => {
+test('Güncelleme kanalı: env override veya paketlenmiş app-update.yml (GitHub)', () => {
     assert.ok(MAIN.includes("ipcMain.handle('check-for-updates'"));
     assert.ok(MAIN.includes("ipcMain.handle('install-update'"));
     assert.ok(MAIN.includes('process.env.UPDATE_FEED_URL'));
+    assert.ok(MAIN.includes("'app-update.yml'"), 'paket feed dosyası kontrolü yok');
+    assert.ok(read('test/test_main.js').includes('env override + app-update.yml'), 'OTA davranış testi yok');
     assert.ok(PRELOAD.includes('checkForUpdates:'));
     assert.ok(HTML.includes('check-updates-btn'));
     assert.ok(SCRIPT.includes('#bindUpdateButtons()'));

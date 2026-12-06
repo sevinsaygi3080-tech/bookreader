@@ -57,8 +57,12 @@ yapılmadığında kullanıcılar "geliştirici doğrulanamadı" uyarısı gör�
 
 ## 4. Otomatik güncelleme beslemesi
 
-`UPDATE_FEED_URL` tanımlı değilse güncelleme devre dışıdır (güvenli varsayılan). Generic provider
-şu yapıyı bekler:
+Paketlenmiş uygulamada electron-builder `resources/app-update.yml` dosyasını üretir
+(owner/repo GitHub provider) — yani `UPDATE_FEED_URL` tanımlanmasa bile GitHub Release asset'lerindeki
+`latest-linux.yml` üzerinden OTA çalışır. Geliştirme ortamında bu dosya yoksa kanal kapalıdır
+(güvenli varsayılan).
+
+Fork'lar ve yerel test için generic provider override kullanılabilir:
 
 ```bash
 export UPDATE_FEED_URL=https://example.com/updates/

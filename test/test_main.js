@@ -28,6 +28,14 @@ const handlers = new Map();
 const appEvents = new Map();
 const registeredSchemes = [];
 const permissionHandlers = [];
+const updaterCalls = [];
+const fakeUpdater = {
+    autoUpdater: {
+        setFeedURL: (cfg) => updaterCalls.push({ setFeedURL: cfg }),
+        checkForUpdates: async () => ({ updateInfo: { version: '4.9.9' } }),
+        quitAndInstall: () => updaterCalls.push({ quit: true }),
+    },
+};
 const ipcMain = {
     handle: (channel, fn) => handlers.set(channel, fn),
     on: () => {},
@@ -110,6 +118,7 @@ const ctx = {
         if (name === './toml.js') return require('../src/main/toml.js');
         if (name === './recovery.js') return require('../src/main/recovery.js');
         if (name === './annotated-pdf.js') return require('../src/main/annotated-pdf.js');
+        if (name === 'electron-updater') return fakeUpdater;
         if (name === 'url') return require('url');
         if (name === 'path') return path;
         if (name === 'fs') return fs;
@@ -328,6 +337,30 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(updateCheck.available, false);
     assert.ok(updateCheck.reason.includes('yapılandırılmadı'));
     console.log('ok  güncelleme: kanal yoksa devre dışı');
+
+    // 7f2) UPDATE_FEED_URL override -> generic provider (fork/local test için)
+    env.UPDATE_FEED_URL = 'https://updates.example.com/';
+    const override = await call('check-for-updates');
+    assert.strictEqual(override.configured, true, 'env ile kanal açılmadı');
+    assert.strictEqual(override.available, true, 'yeni sürüm bildirilmedi');
+    assert.strictEqual(override.version, '4.9.9');
+    const feedCfg = updaterCalls.find(c => c.setFeedURL)?.setFeedURL;
+    assert.strictEqual(feedCfg?.provider, 'generic');
+    assert.strictEqual(feedCfg?.url, 'https://updates.example.com/');
+    delete env.UPDATE_FEED_URL;
+
+    // 7f3) Paketlenmiş uygulama: app-update.yml (GitHub provider) otomatik kullanılır
+    ctx.process.resourcesPath = path.join(sandboxDir, 'resources');
+    fs.mkdirSync(ctx.process.resourcesPath, { recursive: true });
+    fs.writeFileSync(path.join(ctx.process.resourcesPath, 'app-update.yml'),
+        'provider: github\nowner: sevinsaygi3080-tech\nrepo: bookreader\n');
+    updaterCalls.length = 0;
+    const packaged = await call('check-for-updates');
+    assert.strictEqual(packaged.configured, true, 'app-update.yml ile kanal açılmadı');
+    assert.strictEqual(packaged.available, true);
+    assert.ok(!updaterCalls.some(c => c.setFeedURL), 'app-update.yml varken setFeedURL çağrılmamalı');
+    delete ctx.process.resourcesPath;
+    console.log('ok  güncelleme: env override + app-update.yml (GitHub) yolları doğrulandı');
 
     // 7g) Arama sonucu dışa aktarma dosyaya yazılıyor
     const exportPath = path.join(sandboxDir, 'arama.md');
