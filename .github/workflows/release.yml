@@ -1,8 +1,8 @@
 name: Release
 
 # Tag tabanlı yayın (#2/#4): v* tag atılınca tam doğrulama + AppImage + OTA feed + GitHub Release.
-# Linux AppImage, APPIMAGE_SIGNING_KEY secret'ı (base64 GPG özel anahtarı) sağlandığında
-# appimagetool tarafından imzalanır ve release herkese açık yayınlanır.
+# Linux AppImage, APPIMAGE_SIGNING_KEY secret'ı (parolasız GPG özel anahtarının base64'ü)
+# sağlandığında appimagetool --sign ile imzalanır ve release herkese açık yayınlanır.
 # Secret yoksa release TASLAK (draft) açılır — kullanıcıya imzasız paket düşmez.
 # macOS/Windows bu iş akışında imzalanmaz (bkz. docs/RELEASE.md, "Sadece Linux" bölümü).
 on:
@@ -41,11 +41,30 @@ jobs:
         run: npm run lint
       - name: Test + kapsam eşiği
         run: npm run coverage:check
-      - name: Build AppImage (gerekirse imzalı)
-        env:
-          # appimagetool bu env'i görünce anahtarı içe aktarıp AppImage'a gömülü imza atar.
-          APPIMAGE_SIGNING_KEY: ${{ secrets.APPIMAGE_SIGNING_KEY }}
+      - name: Build AppImage
         run: npm run dist -- --linux --publish never -c.directories.output=dist-release
+
+      - name: AppImage'ı GPG ile imzala (secret varsa)
+        env:
+          SIGNING_KEY: ${{ secrets.APPIMAGE_SIGNING_KEY }}
+        run: |
+          set -e
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::notice::APPIMAGE_SIGNING_KEY yok — AppImage imzasız kalacak (release taslak)."
+            exit 0
+          fi
+          # electron-builder 26 (appimage-12) imzalamıyor: anahtarı içe aktar,
+          # AppImage'ı AppDir'a aç ve güncel appimagetool --sign ile yeniden üret.
+          echo "$SIGNING_KEY" | base64 -d | gpg --batch --import
+          FPR=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
+          curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          APP="dist-release/ePubViewer-${APP_VERSION}.AppImage"
+          "$APP" --appimage-extract >/dev/null
+          chmod -R a+rX squashfs-root
+          /tmp/appimagetool --sign --sign-key "$FPR" squashfs-root "$APP"
+          rm -rf squashfs-root
+          echo "AppImage imzalandı: $FPR"
       - name: Install xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
       - name: AppImage duman testi

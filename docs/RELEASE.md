@@ -114,16 +114,20 @@ Windows/macOS sertifikası almadan, yalnızca Linux AppImage'ı imzalayıp herke
 için tek bir GPG anahtarı yeterlidir. macOS/Windows derlemeleri imzasız ve test amaçlı kalır;
 release iş akışı zaten yalnızca Linux AppImage üretir.
 
-**1) Anahtarı üret** (CI'da parola sorulamayacağı için parolasız):
+**1) Anahtarı üret** (CI'da parola sorulamayacağı için **parolasız** — `--passphrase ''` şart):
 
 ```bash
-gpg --batch --quick-generate-key "BookReader Release <release@ornek.com>" rsa3072 sign never
+gpg --batch --yes --pinentry-mode loopback --passphrase '' \
+  --quick-generate-key "BookReader Release CI <release@ornek.com>" rsa3072 sign never
 ```
+
+Parolalı anahtar CI'da gpgme/pinentry'de takılır; imzalama zaman aşımına uğrar.
 
 **2) Özel anahtarı GitHub secret'ına ekle** (bana/depoya yapıştırılmaz; doğrudan secret olarak):
 
 ```bash
-gpg --batch --pinentry-mode loopback --export-secret-keys --armor "BookReader Release" \
+FPR=$(gpg --list-secret-keys --with-colons 'BookReader Release CI' | awk -F: '/^fpr/{print $10; exit}')
+gpg --batch --yes --pinentry-mode loopback --passphrase '' --armor --export-secret-keys "$FPR" \
   | base64 -w0 > /tmp/appimage-signing-key.b64
 # GitHub → Settings → Secrets and variables → Actions → New repository secret:
 #   Name:  APPIMAGE_SIGNING_KEY
@@ -132,16 +136,22 @@ gpg --batch --pinentry-mode loopback --export-secret-keys --armor "BookReader Re
 ```
 
 **3) Genel anahtar depoda yayımlanır**: `docs/bookreader-release.asc` (bu dosya gizli değildir).
-Parmak izi: `6F76 66A4 AC EC 41 80 F7 BB 4E D3 C1 3E A4 F6 4E DC 0E 15`.
+Parmak izi: `861B 2B43 8D1E 7F0F FB2C C046 79A9 4438 9870 62`.
 
 **4) Etkisi**: secret eklenir eklenmez kod değişikliği gerekmeden `v*` tag'leri imzalı AppImage
 + feed ile **herkese açık** release üretir. Secret yoksa eskisi gibi taslak açılır.
+Not: electron-builder 26 (appimage-12) kendiliğinden imzalamaz; workflow anahtarı içe aktarıp
+AppImage'ı AppDir'a açar ve güncel `appimagetool --sign` ile imzalı yeniden üretir. Bu yüzden
+imzalama adımı duman testi ve OTA feed üretiminden **önce** çalışır (feed imzalı dosyanın
+SHA-512'sini içerir).
 
 **5) Kullanıcı doğrulaması**:
 
 ```bash
 gpg --import docs/bookreader-release.asc
-./ePubViewer-4.1.0.AppImage --appimage-signature
+./ePubViewer-4.1.0.AppImage --appimage-signature   # gömülü imzayı yazdırır
+# Gerçek doğrulama için AppImageKit 'validate' aracı:
+# validate ePubViewer-4.1.0.AppImage
 ```
 
 **Sınır**: bu adım yayını açar, **OTA'yı açmaz**. Uygulama içi güncelleme için ayrıca gerçek bir

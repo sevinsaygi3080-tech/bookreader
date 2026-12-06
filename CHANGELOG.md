@@ -141,12 +141,14 @@
 - **Belge test sayısı yeniden senkronlandı**: yeni davranış testleriyle CI (Node 22)
   toplamı 375 test; README ve CHANGELOG aynı sayıyı bildiriyor. (Yerel Node 20 koşusunda
   jsdom/zstd nedeniyle 7 dosya dosya düzeyinde fail, 356 test görünür.)
-- **#4 — Linux imzalama akışı hazır**: `.github/workflows/release.yml` `APPIMAGE_SIGNING_KEY`
-  secret'ını build adımına env olarak geçiriyor (appimagetool gömülü imza atıyor); secret varsa
-  release artık `--draft` **olmadan** herkese açık yayınlanıyor, yoksa taslak + uyarı korunuyor.
-  `TODO(#1)` kaldırıldı. Genel anahtar `docs/bookreader-release.asc` olarak depoda;
-  `docs/RELEASE.md` "Sadece Linux: tek GPG anahtarıyla imzalı yayın" tarifini içeriyor.
-  macOS/Windows imzasız kalır; OTA için ayrıca HTTPS `UPDATE_FEED_URL` gerekir.
+- **#4 — Linux AppImage imzalama akışı hazır (yerinde doğrulandı)**: electron-builder 26
+  (appimage-12) `APPIMAGE_SIGNING_KEY` env'i ile kendiliğinden imzalamıyor; bu yüzden
+  `release.yml` anahtarı içe aktarıp AppImage'ı `--appimage-extract` ile AppDir'a açıyor ve
+  güncel `appimagetool --sign` ile imzalı yeniden üretiyor (duman testi ve OTA feed'inden önce).
+  Secret varsa release `--draft` olmadan herkese açık, yoksa taslak + uyarı. Parolasız CI
+  anahtarı `docs/bookreader-release.asc` (parmak izi `861B2B43…876062`); `docs/RELEASE.md`
+  tarif ve `--appimage-signature` doğrulamasını içeriyor. macOS/Windows imzasız kalır; OTA için
+  ayrıca HTTPS `UPDATE_FEED_URL` gerekir.
 - **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
   770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
   toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara
