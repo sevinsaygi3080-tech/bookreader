@@ -1,0 +1,72 @@
+// SharedDictionary: kelime çıkarma, geçerlilik, sözlük URL'si (TDK/Wiktionary)
+const assert = require('assert');
+const test = require('node:test');
+const fs = require('fs');
+const path = require('path');
+const D = require('../src/shared/dictionary.js');
+
+const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
+const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+const STYLE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/style.css'), 'utf8');
+
+test('dictionary: extractWord tek kelime çıkarır, noktalama temizler', () => {
+    assert.strictEqual(D.extractWord('merhaba'), 'merhaba');
+    assert.strictEqual(D.extractWord('"merhaba,"'), 'merhaba');
+    assert.strictEqual(D.extractWord('merhaba dünya'), 'merhaba', 'çok kelimeden ilkini alır');
+    assert.strictEqual(D.extractWord('  (test)  '), 'test');
+    assert.strictEqual(D.extractWord(''), '');
+    assert.strictEqual(D.extractWord('   '), '');
+    assert.strictEqual(D.extractWord('...'), '');
+});
+
+test('dictionary: isValidWord sınırları', () => {
+    assert.ok(D.isValidWord('kitap'));
+    assert.ok(!D.isValidWord(''));
+    assert.ok(!D.isValidWord('123'), 'sadece rakam geçersiz');
+    assert.ok(!D.isValidWord('x'.repeat(61)), '60+ karakter geçersiz');
+    assert.ok(D.isValidWord('x'.repeat(60)));
+});
+
+test('dictionary: dictionaryUrl tr -> TDK, en -> Wiktionary', () => {
+    const tr = D.dictionaryUrl('kitap', 'tr');
+    assert.ok(tr.startsWith('https://sozluk.gov.tr/?kelime='), `TDK URL: ${tr}`);
+    assert.ok(tr.includes(encodeURIComponent('kitap')));
+
+    const en = D.dictionaryUrl('book', 'en');
+    assert.ok(en.startsWith('https://en.wiktionary.org/wiki/'), `Wiktionary URL: ${en}`);
+
+    // Türkçe karakter kodlaması doğru
+    const trChar = D.dictionaryUrl('şeker', 'tr');
+    assert.ok(trChar.includes(encodeURIComponent('şeker')));
+
+    // geçersiz kelime null
+    assert.strictEqual(D.dictionaryUrl('', 'tr'), null);
+    assert.strictEqual(D.dictionaryUrl('123', 'tr'), null);
+});
+
+test('dictionary: lookup seçim + dilden sorgu nesnesi', () => {
+    const r = D.lookup('"merhaba," dünya', 'tr');
+    assert.strictEqual(r.word, 'merhaba');
+    assert.ok(r.valid);
+    assert.ok(r.url.includes('sozluk.gov.tr'));
+
+    const r2 = D.lookup('hello world', 'en');
+    assert.strictEqual(r2.word, 'hello');
+    assert.ok(r2.url.includes('wiktionary.org'));
+
+    const r3 = D.lookup('', 'tr');
+    assert.strictEqual(r3.valid, false);
+    assert.strictEqual(r3.url, null);
+});
+
+test("dictionary: kablo — script etiketi, popup HTML, dblclick bağlama tanımlı", () => {
+    assert.ok(HTML.includes('../shared/dictionary.js'), 'index.html script etiketi yok');
+    assert.ok(HTML.includes('dictionary-lookup-btn'), 'popup lookup düğmesi yok');
+    assert.ok(HTML.includes('dictionary-word'), 'popup kelime alanı yok');
+    assert.ok(SCRIPT.includes('setupDictionaryPopup'), 'popup kurulum fonksiyonu yok');
+    assert.ok(SCRIPT.includes("addEventListener('dblclick'"), 'dblclick handler yok');
+    assert.ok(SCRIPT.includes('SharedDictionary.lookup'), 'lookup çağrısı yok');
+    assert.ok(SCRIPT.includes('setupDictionaryPopup(contents.document)'), 'EPUB iframe bağlama yok');
+    assert.ok(SCRIPT.includes("diagAction('dictionary-lookup'"), 'log kaydı yok');
+    assert.ok(STYLE.includes('.dictionary-word'), 'popup CSS yok');
+});

@@ -1,0 +1,47 @@
+// Sözlük bağlantısı: seçili kelime için TDK (Türkçe) veya Wiktionary (İngilizce) URL'si üretir.
+// Dış tarayıcıda açılır (openExternalSafe) — CSP connect-src'i gevşetmez.
+// Saf mantık: test edilebilir, DOM yok.
+(function (root, factory) {
+    const node = typeof module !== 'undefined' && module.exports;
+    const api = factory();
+    if (node) module.exports = api;
+    if (root) root.SharedDictionary = api;
+})(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : this, function () {
+    'use strict';
+
+    // Seçim metninden tek kelime çıkarır (boşluk/noktalama temizler).
+    function extractWord(selectionText) {
+        const raw = String(selectionText || '').trim();
+        if (!raw) return '';
+        // Birden fazla kelime seçildiyse ilk kelimeyi al (sözlük tek kelime arar)
+        const first = raw.split(/\s+/)[0];
+        // Baştaki/sondaki noktalama işaretlerini temizle
+        return first.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+    }
+
+    // Kelime geçerli mi (en az 1 harf, en fazla 60 karakter)
+    function isValidWord(word) {
+        if (!word) return false;
+        if (word.length > 60) return false;
+        return /[\p{L}]/u.test(word);
+    }
+
+    // Sözlük URL'si üretir. lang: 'tr' -> TDK, 'en' -> Wiktionary.
+    function dictionaryUrl(word, lang) {
+        const w = String(word || '');
+        if (!isValidWord(w)) return null;
+        if (String(lang).toLowerCase() === 'en') {
+            return `https://en.wiktionary.org/wiki/${encodeURIComponent(w)}`;
+        }
+        return `https://sozluk.gov.tr/?kelime=${encodeURIComponent(w)}`;
+    }
+
+    // Seçim + dilden hazır sorgu nesnesi: { word, url, valid }
+    function lookup(selectionText, lang) {
+        const word = extractWord(selectionText);
+        const valid = isValidWord(word);
+        return { word, url: valid ? dictionaryUrl(word, lang) : null, valid };
+    }
+
+    return { extractWord, isValidWord, dictionaryUrl, lookup };
+});

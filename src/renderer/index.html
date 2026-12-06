@@ -28,7 +28,11 @@
         <!-- Reader View -->
         <div class="reader-view hidden" id="reader-view">
         <div class="dictionary-wrapper hidden">
-            <div class="dictionary"></div>
+            <div class="dictionary" role="dialog" aria-label="Sözlük" aria-live="polite">
+                <div class="dictionary-word"></div>
+                <button type="button" class="link-button dictionary-lookup-btn">Sözlükte ara</button>
+                <button type="button" class="link-button dictionary-close-btn" aria-label="Kapat">✕</button>
+            </div>
         </div>
         <div class="sidebar-wrapper out">
             <div class="sidebar">
@@ -384,6 +388,7 @@
     <script src="../shared/search-history.js"></script>
     <script src="../shared/highlight-export.js"></script>
     <script src="../shared/diagnostics.js"></script>
+    <script src="../shared/dictionary.js"></script>
 
     <!-- OCR (Taranmış PDF) — motor yalnızca kullanıcı isterse başlar -->
     <script src="../shared/ocr-languages.js"></script>
