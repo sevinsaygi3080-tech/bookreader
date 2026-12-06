@@ -19,7 +19,7 @@
         return true;
     }
 
-    function createBackup({ books = [], highlights = {}, epubHighlights = {}, ocrTexts = {}, files = {}, fileHashes = {}, bookmarks = {} } = {}) {
+    function createBackup({ books = [], highlights = {}, epubHighlights = {}, ocrTexts = {}, files = {}, fileHashes = {}, bookmarks = {}, readingStats = {} } = {}) {
         const backup = {
             format: FORMAT,
             version: VERSION,
@@ -29,6 +29,7 @@
             epubHighlights: epubHighlights && typeof epubHighlights === 'object' ? epubHighlights : {},
             ocrTexts: ocrTexts && typeof ocrTexts === 'object' ? ocrTexts : {},
             bookmarks: bookmarks && typeof bookmarks === 'object' ? bookmarks : {},
+            readingStats: readingStats && typeof readingStats === 'object' ? readingStats : {},
         };
         // Tam yedek: kitap dosyaları ve SHA-256 özetleri opsiyonel alanlar olarak eklenir.
         if (files && typeof files === 'object' && Object.keys(files).length) backup.files = files;
@@ -108,6 +109,7 @@
             epubHighlights: (data.epubHighlights && typeof data.epubHighlights === 'object') ? data.epubHighlights : {},
             ocrTexts: (data.ocrTexts && typeof data.ocrTexts === 'object') ? data.ocrTexts : {},
             bookmarks: (data.bookmarks && typeof data.bookmarks === 'object') ? data.bookmarks : {},
+            readingStats: (data.readingStats && typeof data.readingStats === 'object') ? data.readingStats : {},
             files: (data.files && typeof data.files === 'object') ? data.files : {},
             fileHashes: (data.fileHashes && typeof data.fileHashes === 'object') ? data.fileHashes : {},
         };

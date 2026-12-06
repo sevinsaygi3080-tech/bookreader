@@ -473,6 +473,42 @@
 
 .bookmark-toggle-btn.active .icon { color: var(--color-accent); }
 
+/* Okuma istatistikleri paneli */
+.app .sidebar .stats-list {
+    padding: 8px;
+    overflow-y: auto;
+}
+
+.stat-section {
+    padding: 10px 12px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: .75;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.stat-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 12px;
+    border-radius: var(--border-radius);
+    font-size: 13px;
+}
+
+.stat-row:hover { background: var(--color-hover); }
+
+.stat-label { opacity: .8; }
+.stat-value { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.stat-empty {
+    padding: 6px 12px;
+    font-size: 12px;
+    opacity: .6;
+}
+
 .app .sidebar .search-bar {
     display: flex;
     flex-direction: row;

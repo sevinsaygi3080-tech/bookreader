@@ -1,0 +1,185 @@
+// SharedReadingStats: süre biriktirme, oturum, gün serisi, özet, süre formatı, yedek
+const assert = require('assert');
+const test = require('node:test');
+const fs = require('fs');
+const path = require('path');
+const S = require('../src/shared/reading-stats.js');
+const Backup = require('../src/shared/backup.js');
+
+function memStorage() {
+    const m = new Map();
+    return {
+        get: (k) => (m.has(k) ? m.get(k) : null),
+        set: (k, v) => m.set(k, String(v)),
+        remove: (k) => m.delete(k),
+        _map: m,
+    };
+}
+
+const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
+const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+const STYLE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/style.css'), 'utf8');
+const I18N = fs.readFileSync(path.join(__dirname, '..', 'src/shared/i18n.js'), 'utf8');
+const BACKUP = fs.readFileSync(path.join(__dirname, '..', 'src/shared/backup.js'), 'utf8');
+
+test('stats: dayKey yerel YYYY-MM-DD üretir', () => {
+    assert.match(S.dayKey(new Date(2026, 0, 5)), /^2026-01-05$/);
+    assert.match(S.dayKey(new Date(2026, 11, 31)), /^2026-12-31$/);
+});
+
+test('stats: addTime süre ve gün biriktirir, lastReadAt günceller', () => {
+    const s = memStorage();
+    const at = new Date(2026, 5, 10, 12, 0, 0);
+    S.addTime(s, 'b', 65, at);
+    S.addTime(s, 'b', 60, new Date(2026, 5, 10, 13, 0, 0));
+    const st = S.load(s, 'b');
+    assert.strictEqual(st.totalSeconds, 125);
+    assert.strictEqual(st.days['2026-06-10'], 125);
+    assert.ok(st.lastReadAt);
+    // Negatif/sıfır süre eklemez
+    S.addTime(s, 'b', -5, at);
+    S.addTime(s, 'b', 0, at);
+    assert.strictEqual(S.load(s, 'b').totalSeconds, 125);
+});
+
+test('stats: beginSession oturum sayısını artırır', () => {
+    const s = memStorage();
+    S.beginSession(s, 'b');
+    S.beginSession(s, 'b');
+    const st = S.load(s, 'b');
+    assert.strictEqual(st.sessions, 2);
+    assert.strictEqual(st.totalSeconds, 0);
+});
+
+test('stats: record sessionStart ile ikisini birden yapar', () => {
+    const s = memStorage();
+    S.record(s, 'b', 30, new Date(), { sessionStart: true });
+    const st = S.load(s, 'b');
+    assert.strictEqual(st.sessions, 1);
+    assert.strictEqual(st.totalSeconds, 30);
+});
+
+test('stats: bozuk JSON karşısında null döner (güvenli)', () => {
+    const s = memStorage();
+    s.set(S.storageKey('b'), '{bozuk');
+    assert.strictEqual(S.load(s, 'b'), null);
+    // geçersiz gün anahtarları temizlenir
+    s.set(S.storageKey('b'), JSON.stringify({ totalSeconds: 10, sessions: 1, days: { 'bad-key': 5, '2026-01-01': 10, '2026-13-99': 3 } }));
+    const st = S.load(s, 'b');
+    assert.deepStrictEqual(Object.keys(st.days), ['2026-01-01']);
+});
+
+test('stats: gün haritası MAX_DAYS ile bounded (en eski kırpılır)', () => {
+    const s = memStorage();
+    const st0 = S.empty();
+    for (let i = 0; i < S.MAX_DAYS + 50; i++) {
+        const d = new Date(2025, 0, 1 + i);
+        st0.days[S.dayKey(d)] = 10;
+    }
+    st0.days = S.pruneDays(st0.days);
+    assert.strictEqual(Object.keys(st0.days).length, S.MAX_DAYS);
+    // en yenisi (en son gün) korunur
+    const last = S.dayKey(new Date(2025, 0, 1 + S.MAX_DAYS + 49));
+    assert.ok(st0.days[last]);
+});
+
+test('stats: streakDays ardışık günleri sayar (bugün yoksa dün başlar)', () => {
+    const today = new Date(2026, 5, 15); // 2026-06-15
+    const days = {};
+    const d = (offset) => { const x = new Date(today); x.setDate(x.getDate() - offset); return S.dayKey(x); };
+    days[d(0)] = 10; days[d(1)] = 20; days[d(2)] = 30; // 3 ardışık gün
+    assert.strictEqual(S.streakDays(days, today), 3);
+    // Bugün yoksa ama dün varsa seri dünle başlar
+    const days2 = { [d(1)]: 20, [d(2)]: 30 };
+    assert.strictEqual(S.streakDays(days2, today), 2);
+    // Boşluk varsa seri kırılır
+    const days3 = { [d(0)]: 10, [d(3)]: 30 };
+    assert.strictEqual(S.streakDays(days3, today), 1);
+    assert.strictEqual(S.streakDays({}, today), 0);
+});
+
+test('stats: summarize tüm kitapları toplar', () => {
+    const s = memStorage();
+    const today = new Date();
+    const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+    S.addTime(s, 'a', 600, yesterday);
+    S.beginSession(s, 'a', yesterday);
+    S.addTime(s, 'b', 1200, today);
+    S.beginSession(s, 'b', today);
+    S.beginSession(s, 'b', today);
+    const all = S.loadAll(s, ['a', 'b', 'yok']);
+    const sum = S.summarize(all);
+    assert.strictEqual(sum.bookCount, 2);
+    assert.strictEqual(sum.totalSeconds, 1800);
+    assert.strictEqual(sum.totalSessions, 3);
+    assert.strictEqual(sum.activeDays, 2);
+    assert.strictEqual(sum.todaySeconds, 1200);
+    assert.strictEqual(sum.longestDaySeconds, 1200);
+    assert.ok(sum.currentStreakDays >= 1, 'seri en az 1 olmalı');
+    assert.ok(sum.lastReadAt);
+    // Boş özet
+    const empty = S.summarize({});
+    assert.strictEqual(empty.bookCount, 0);
+    assert.strictEqual(empty.totalSeconds, 0);
+});
+
+test('stats: formatDuration tr/en formatlar', () => {
+    assert.strictEqual(S.formatDuration(0, 'tr'), '—');
+    assert.strictEqual(S.formatDuration(45, 'tr'), '45 sn');
+    assert.strictEqual(S.formatDuration(45, 'en'), '45 sec');
+    assert.strictEqual(S.formatDuration(300, 'tr'), '5 dk');
+    assert.strictEqual(S.formatDuration(300, 'en'), '5 min');
+    assert.strictEqual(S.formatDuration(3600, 'tr'), '1 sa');
+    assert.strictEqual(S.formatDuration(3600, 'en'), '1 h');
+    assert.strictEqual(S.formatDuration(5400, 'tr'), '1 sa 30 dk');
+    assert.strictEqual(S.formatDuration(5400, 'en'), '1 h 30 min');
+});
+
+test('stats: exportAll/importAll yedek aktarımı (toplama ile merge)', () => {
+    const s1 = memStorage();
+    S.addTime(s1, 'a', 100, new Date(2026, 5, 10));
+    S.beginSession(s1, 'a');
+    const data = S.exportAll(s1, ['a', 'yok']);
+    assert.ok(data.a);
+
+    const s2 = memStorage();
+    S.addTime(s2, 'a', 50, new Date(2026, 5, 10));
+    const count = S.importAll(s2, data);
+    assert.strictEqual(count, 1);
+    const st = S.load(s2, 'a');
+    assert.strictEqual(st.totalSeconds, 150, 'süreler toplanır');
+    assert.strictEqual(st.sessions, 1);
+    assert.strictEqual(st.days['2026-06-10'], 150);
+    // Tekrar import: süreler ikiye katlanır (toplama merge) — kabul edilen davranış
+    S.importAll(s2, data);
+    assert.strictEqual(S.load(s2, 'a').totalSeconds, 250);
+});
+
+test("stats: kablo — script etiketi, sekme, panel, takip ve yedek bağlamaları tanımlı", () => {
+    assert.ok(HTML.includes('../shared/reading-stats.js'), 'index.html script etiketi yok');
+    assert.ok(HTML.includes('data-tab="stats"'), 'istatistik sekmesi yok');
+    assert.ok(HTML.includes('id="panel-stats"'), 'istatistik paneli yok');
+    assert.ok(HTML.includes('stats-list'), 'istatistik listesi yok');
+    assert.ok(SCRIPT.includes('#startReadingStats(book.id)'), 'oturum başlatma yok');
+    assert.ok(SCRIPT.includes('#stopReadingStats()'), 'oturum durdurma yok');
+    assert.ok(SCRIPT.includes('#tickReadingStats()'), 'süre tick yok');
+    assert.ok(SCRIPT.includes("document.visibilityState !== 'visible'"), 'görünürlük kontrolü yok');
+    assert.ok(SCRIPT.includes('SharedReadingStats.beginSession(Storage, bookId)'), 'oturum kaydı yok');
+    assert.ok(SCRIPT.includes('SharedReadingStats.addTime(Storage, this.#statsBookId'), 'süre kaydı yok');
+    assert.ok(SCRIPT.includes("activeTab === 'stats') this.#renderStats()"), 'sekme render hook yok');
+    assert.ok(SCRIPT.includes('SharedReadingStats.summarize'), 'özet çağrısı yok');
+    assert.ok(SCRIPT.includes('SharedReadingStats.importAll(Storage, backupData.readingStats)'), 'içe aktarma yok');
+    assert.ok(SCRIPT.includes('SharedReadingStats.load(Storage, book.id)'), 'dışa aktarma yok');
+    assert.ok(STYLE.includes('.stat-row'), 'istatistik CSS yok');
+    // i18n anahtarları her iki dilde
+    for (const key of ['tab.stats', 'stats.overall', 'stats.totalTime', 'stats.streak', 'stats.timeSpent', 'stats.noBook']) {
+        const n = I18N.split(`'${key}'`).length - 1;
+        assert.strictEqual(n, 2, `i18n anahtarı her iki dilde olmalı: ${key}`);
+    }
+    // yedek alanı
+    assert.ok(BACKUP.includes('readingStats'), 'backup.js readingStats alanı yok');
+    const backup = Backup.createBackup({ books: [{ id: 'x' }], readingStats: { x: S.empty() } });
+    assert.ok(backup.readingStats.x);
+    const norm = Backup.normalizeBackup({ format: Backup.FORMAT, version: Backup.VERSION, books: [] });
+    assert.deepStrictEqual(norm.readingStats, {}, 'eski yedek geriye dönük uyumlu');
+});

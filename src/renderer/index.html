@@ -49,6 +49,9 @@
                     <a data-tab="info" class="item" role="tab" aria-selected="false" aria-controls="panel-info" id="tab-info" tabindex="-1" aria-label="Bilgi" data-i18n-aria="tab.info">
                         <i class="icon material-icons-outlined">info</i>
                     </a>
+                    <a data-tab="stats" class="item" role="tab" aria-selected="false" aria-controls="panel-stats" id="tab-stats" tabindex="-1" aria-label="İstatistikler" data-i18n-aria="tab.stats">
+                        <i class="icon material-icons-outlined">insights</i>
+                    </a>
                     <a data-tab="settings" class="item" role="tab" aria-selected="false" aria-controls="panel-settings" id="tab-settings" tabindex="-1" aria-label="Ayarlar" data-i18n-aria="tab.settings">
                         <i class="icon material-icons-outlined">settings</i>
                     </a>
@@ -163,6 +166,9 @@
                             </ul>
                             </small>
                         </div>
+                    </div>
+                    <div class="tab stats hidden" data-tab="stats" role="tabpanel" id="panel-stats" aria-labelledby="tab-stats" aria-hidden="true" hidden>
+                        <div class="stats-list" aria-live="polite"></div>
                     </div>
                     <div class="tab settings hidden" data-tab="settings" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" aria-hidden="true" hidden>
                         <div class="setting">
@@ -397,6 +403,7 @@
     <script src="../shared/diagnostics.js"></script>
     <script src="../shared/dictionary.js"></script>
     <script src="../shared/bookmarks.js"></script>
+    <script src="../shared/reading-stats.js"></script>
 
     <!-- OCR (Taranmış PDF) — motor yalnızca kullanıcı isterse başlar -->
     <script src="../shared/ocr-languages.js"></script>
