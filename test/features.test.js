@@ -1356,6 +1356,12 @@ test('tag-tabanlı release workflow ve OTA feed aracı tanımlı (#2)', () => {
     assert.ok(rel.includes('latest-linux.yml') && rel.includes('SHA512SUMS'));
     assert.ok(rel.includes('--draft'), 'imzasız durumda taslak zorunlu değil');
     assert.ok(rel.includes('APPIMAGE_SIGNING_KEY'), 'imzalama secret kapısı yok');
+    // #4: secret varsa build adımı env ile imzalar, release herkese açık; secret yoksa taslak
+    assert.ok(/APPIMAGE_SIGNING_KEY:\s*\$\{\{\s*secrets\.APPIMAGE_SIGNING_KEY\s*\}\}/.test(rel), 'build imzalama env bağlantısı yok');
+    assert.ok(!/TODO\(#1\)/.test(rel), 'imzalama TODO kalmış');
+    assert.ok(!/if \[ -z .*secrets\.APPIMAGE_SIGNING_KEY/.test(rel), 'eski secret kontrolesi kalmış');
+    assert.ok(fs.existsSync(path.join(ROOT, 'docs', 'bookreader-release.asc')), 'genel GPG anahtarı depoda yok');
+    assert.ok(read('docs/RELEASE.md').includes('Sadece Linux'), 'Linux imzalama tarifi yok');
     assert.ok(/permissions:\s*\n\s*contents: write/.test(rel), 'release için contents:write izni yok');
     assert.ok(read('src/shared/ota-feed.js').includes('function buildLatestLinuxYml'));
     assert.ok(PKG.scripts['ota:feed'].includes('make-ota-feed.js'));

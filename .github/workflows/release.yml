@@ -1,9 +1,10 @@
 name: Release
 
-# Tag tabanlı yayın (#2): v* tag atılınca tam doğrulama + AppImage + OTA feed + GitHub Release.
-# İmzalama (#1) henüz kararlaştırılmadığı için: APPIMAGE_SIGNING_KEY secret'ı yoksa release
-# TASLAK (draft) olarak açılır — kullanıcıya bir şey düşmez. Secret eklendiğinde
-# imzalama adımı devreye girer ve release yayınlanır (bkz. docs/RELEASE.md).
+# Tag tabanlı yayın (#2/#4): v* tag atılınca tam doğrulama + AppImage + OTA feed + GitHub Release.
+# Linux AppImage, APPIMAGE_SIGNING_KEY secret'ı (base64 GPG özel anahtarı) sağlandığında
+# appimagetool tarafından imzalanır ve release herkese açık yayınlanır.
+# Secret yoksa release TASLAK (draft) açılır — kullanıcıya imzasız paket düşmez.
+# macOS/Windows bu iş akışında imzalanmaz (bkz. docs/RELEASE.md, "Sadece Linux" bölümü).
 on:
   push:
     tags:
@@ -40,7 +41,10 @@ jobs:
         run: npm run lint
       - name: Test + kapsam eşiği
         run: npm run coverage:check
-      - name: Build AppImage
+      - name: Build AppImage (gerekirse imzalı)
+        env:
+          # appimagetool bu env'i görünce anahtarı içe aktarıp AppImage'a gömülü imza atar.
+          APPIMAGE_SIGNING_KEY: ${{ secrets.APPIMAGE_SIGNING_KEY }}
         run: npm run dist -- --linux --publish never -c.directories.output=dist-release
       - name: Install xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
@@ -53,19 +57,20 @@ jobs:
       - name: GitHub Release oluştur (imzasızsa taslak)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SIGNING_KEY: ${{ secrets.APPIMAGE_SIGNING_KEY }}
         run: |
           set -e
           TAG="${GITHUB_REF_NAME}"
-          NOTES="Otomatik yayın — ${TAG}. Doğrulama: lint, tam test paketi, AppImage duman testi. İmzalama (#1) bekliyor; bu sürüm imzasızdır. Detaylar: docs/RELEASE.md"
-          ARGS=(--title "$TAG" --notes "$NOTES")
-          if [ -z "${{ secrets.APPIMAGE_SIGNING_KEY }}" ]; then
-            ARGS+=(--draft)
-            echo "::warning::APPIMAGE_SIGNING_KEY yok — release taslak (draft) olarak açıldı (#1 bekliyor)"
+          ARGS=(--title "$TAG")
+          if [ -n "$SIGNING_KEY" ]; then
+            NOTES="Otomatik yayın — ${TAG}. Doğrulama: lint, tam test paketi, AppImage duman testi. Linux AppImage GPG ile imzalıdır; doğrulama: docs/RELEASE.md"
+            echo "APPIMAGE_SIGNING_KEY mevcut — imzalı AppImage herkese açık yayınlanıyor."
           else
-            # TODO(#1): burada AppImage imzalama + feed'in imzalı artefaktla güncellenmesi yapılacak.
-            echo "::warning::İmzalama anahtarı mevcut ama imzalama adımı henüz eklenmedi (#1)"
+            NOTES="Otomatik yayın — ${TAG}. Doğrulama: lint, tam test paketi, AppImage duman testi. İmzalama anahtarı yok; bu sürüm imzasızdır ve taslak olarak açıldı."
             ARGS+=(--draft)
+            echo "::warning::APPIMAGE_SIGNING_KEY yok — release taslak (draft) olarak açıldı"
           fi
+          ARGS+=(--notes "$NOTES")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist-release/*.AppImage dist-release/latest-linux.yml dist-release/SHA512SUMS --clobber
           else

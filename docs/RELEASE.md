@@ -97,9 +97,9 @@ ve `GH_TOKEN` gerekir. Token yalnızca GitHub Secrets'ta tutulmalıdır.
    → `latest-linux.yml` + `SHA512SUMS` (`src/shared/ota-feed.js`, test: `test/ota-feed.test.js`).
 3. GitHub Release: `gh release create` ile AppImage + feed dosyaları yüklenir.
 
-**İmzalama (#1) henüz yoksa release otomatik olarak TASLAK (draft) açılır** — herkese açık hiçbir şey yayınlanmaz.
-`APPIMAGE_SIGNING_KEY` secret'ı eklendiğinde imzalama adımı devreye girecek ve release
-yayınlanacak (workflow içinde TODO(#1) ile işaretli). Yerelde feed üretimi:
+`APPIMAGE_SIGNING_KEY` secret'ı **yoksa** release otomatik olarak TASLAK (draft) açılır —
+herkese açık imzasız paket yayınlanmaz. Secret **varsa** AppImage imzalanır ve release
+herkese açık yayınlanır. Yerelde feed üretimi:
 
 ```bash
 npm run ota:feed   # dist/ePubViewer-4.0.0.AppImage için latest-linux.yml + SHA512SUMS üretir
@@ -107,6 +107,45 @@ npm run ota:feed   # dist/ePubViewer-4.0.0.AppImage için latest-linux.yml + SHA
 
 Doğrulama: `npm run update:check` yerel bir feed ile `check-for-updates` yolunu test eder;
 `UPDATE_FEED_URL` tanımlıysa yeni sürüm bilgisi döner.
+
+## 4c. Sadece Linux: tek GPG anahtarıyla imzalı yayın (en düşük maliyet)
+
+Windows/macOS sertifikası almadan, yalnızca Linux AppImage'ı imzalayıp herkese açık yayınlamak
+için tek bir GPG anahtarı yeterlidir. macOS/Windows derlemeleri imzasız ve test amaçlı kalır;
+release iş akışı zaten yalnızca Linux AppImage üretir.
+
+**1) Anahtarı üret** (CI'da parola sorulamayacağı için parolasız):
+
+```bash
+gpg --batch --quick-generate-key "BookReader Release <release@ornek.com>" rsa3072 sign never
+```
+
+**2) Özel anahtarı GitHub secret'ına ekle** (bana/depoya yapıştırılmaz; doğrudan secret olarak):
+
+```bash
+gpg --batch --pinentry-mode loopback --export-secret-keys --armor "BookReader Release" \
+  | base64 -w0 > /tmp/appimage-signing-key.b64
+# GitHub → Settings → Secrets and variables → Actions → New repository secret:
+#   Name:  APPIMAGE_SIGNING_KEY
+#   Value: /tmp/appimage-signing-key.b64 içeriği (tek satır base64)
+# gh CLI kullanılıyorsa: gh secret set APPIMAGE_SIGNING_KEY < /tmp/appimage-signing-key.b64
+```
+
+**3) Genel anahtar depoda yayımlanır**: `docs/bookreader-release.asc` (bu dosya gizli değildir).
+Parmak izi: `6F76 66A4 AC EC 41 80 F7 BB 4E D3 C1 3E A4 F6 4E DC 0E 15`.
+
+**4) Etkisi**: secret eklenir eklenmez kod değişikliği gerekmeden `v*` tag'leri imzalı AppImage
++ feed ile **herkese açık** release üretir. Secret yoksa eskisi gibi taslak açılır.
+
+**5) Kullanıcı doğrulaması**:
+
+```bash
+gpg --import docs/bookreader-release.asc
+./ePubViewer-4.1.0.AppImage --appimage-signature
+```
+
+**Sınır**: bu adım yayını açar, **OTA'yı açmaz**. Uygulama içi güncelleme için ayrıca gerçek bir
+HTTPS feed adresi (`UPDATE_FEED_URL`, örn. GitHub Pages) gerekir — bkz. bölüm 4.
 
 ## 5. Güvenlik notları
 
