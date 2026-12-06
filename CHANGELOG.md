@@ -109,7 +109,7 @@
   `dist/ePubViewer-4.0.0.AppImage`. Eski `dist-v4` yolları kaldırıldı (README/CONTRIBUTING
   güncellendi).
 - **Belge test sayıları senkronlandı**: README ve CHANGELOG artık CI gerçek sayısını
-  (364 test, Node 22) bildiriyor.
+  (375 test, Node 22) bildiriyor.
 - **Test refactor (#8, kademeli)**: OPDS akışının "sonraki eylem" kararı artık saf ve
   davranışsal test edilen `SharedOpds.nextAction(entry)` (`browse`/`download`/
   `unsupported`/`none`) — `opds-browser.js` bu karara bağlandı; `test/opds.test.js`
@@ -138,6 +138,9 @@
 - **İş 8 ratchet**: `features.test.js` artık kırılgan kaynak-metin iddialarının sayısını
   (şu an 167, üst sınır 167) denetliyor; yeni bir `includes('...implementation...')` eklendiğinde
   test kırmızıya düşer — davranış testi yazıp eşiği düşürmek gerekir.
+- **Belge test sayısı yeniden senkronlandı**: yeni davranış testleriyle CI (Node 22)
+  toplamı 375 test; README ve CHANGELOG aynı sayıyı bildiriyor. (Yerel Node 20 koşusunda
+  jsdom/zstd nedeniyle 7 dosya dosya düzeyinde fail, 356 test görünür.)
 - **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
   770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
   toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara
