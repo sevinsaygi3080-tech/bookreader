@@ -4287,12 +4287,7 @@ class BookReaderApp {
     currentDeepLink() {
         const book = this.#currentBook;
         if (!book?.id) return null;
-        const pos = book.lastPosition || {};
-        const params = new URLSearchParams();
-        if (pos.page) params.set('page', String(pos.page));
-        if (pos.cfi) params.set('cfi', pos.cfi);
-        const qs = params.toString();
-        return `epubviewer://open/${encodeURIComponent(book.id)}${qs ? '?' + qs : ''}`;
+        return SharedDeepLink.build(book.id, book.lastPosition || {});
     }
 
     // ---- Yer imleri (bookmarks) ----

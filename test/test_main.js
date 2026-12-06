@@ -112,7 +112,7 @@ const ctx = {
         // Kalıcı çözüm: main.js'in içe aktardığı her ../shared/*.js modülü gerçek dosyadan
         // çözülür; yeni bir shared modülü eklendiğinde bu test dosyası sessizce atlanmaz.
         if (name.startsWith('../shared/') && name.endsWith('.js')) {
-            return require(path.join(mainDir, name));
+            return require(path.join(__dirname, '..', 'src', 'main', name));
         }
         throw new Error('Beklenmeyen require: ' + name);
     },

@@ -1,0 +1,88 @@
+// SharedDeepLink: epubviewer://open/<bookId>?page=&cfi= ayrıştırma + üretim (davranış testleri, #8)
+const assert = require('assert');
+const test = require('node:test');
+const fs = require('fs');
+const path = require('path');
+const D = require('../src/shared/deep-link.js');
+
+const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
+const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+const MAIN = fs.readFileSync(path.join(__dirname, '..', 'src/main/main.js'), 'utf8');
+const ESLINT = fs.readFileSync(path.join(__dirname, '..', 'eslint.config.mjs'), 'utf8');
+
+test('deep-link: parse — geçerli bağlantılar', () => {
+    assert.deepStrictEqual(D.parse('epubviewer://open/abc123'), { bookId: 'abc123', page: null, cfi: null });
+    assert.deepStrictEqual(D.parse('epubviewer://open/abc123?page=42'), { bookId: 'abc123', page: 42, cfi: null });
+    assert.deepStrictEqual(D.parse('epubviewer://open/abc123?cfi=epubcfi(/6/4!/2)'), { bookId: 'abc123', page: null, cfi: 'epubcfi(/6/4!/2)' });
+    const both = D.parse('epubviewer://open/b1?page=7&cfi=epubcfi(/6/2)');
+    assert.strictEqual(both.bookId, 'b1');
+    assert.strictEqual(both.page, 7);
+    assert.strictEqual(both.cfi, 'epubcfi(/6/2)');
+    // bookId URL-encoded olabilir
+    assert.strictEqual(D.parse('epubviewer://open/my%20book%20id').bookId, 'my book id');
+    // sayısal olmayan page -> null (NaN değil)
+    assert.strictEqual(D.parse('epubviewer://open/abc?page=xyz').page, null);
+    assert.strictEqual(D.parse('epubviewer://open/abc?page=0').page, 0); // '0' geçerli bir Number
+});
+
+test('deep-link: parse — geçersizler null döner', () => {
+    assert.strictEqual(D.parse(''), null);
+    assert.strictEqual(D.parse(null), null);
+    assert.strictEqual(D.parse(undefined), null);
+    assert.strictEqual(D.parse('https://example.com/open/x'), null); // yanlış protokol
+    assert.strictEqual(D.parse('epubviewer://'), null);
+    assert.strictEqual(D.parse('epubviewer://close/abc'), null); // bilinmeyen eylem
+    assert.strictEqual(D.parse('epubviewer://open/'), null); // bookId yok
+    assert.strictEqual(D.parse('epubviewer://open'), null);
+    assert.strictEqual(D.parse('bozuk url ::'), null);
+});
+
+test('deep-link: build — üretim ve parse ile gidiş-dönüş (round-trip)', () => {
+    assert.strictEqual(D.build('abc123'), 'epubviewer://open/abc123');
+    assert.strictEqual(D.build('abc123', { page: 42 }), 'epubviewer://open/abc123?page=42');
+    // cfi URLSearchParams ile encode edilir; birebir metin değil, round-trip önemli (aşağıda)
+    const cfiLink = D.build('abc123', { cfi: 'epubcfi(/6/4!/2)' });
+    assert.ok(cfiLink.startsWith('epubviewer://open/abc123?cfi='));
+    assert.strictEqual(D.parse(cfiLink).cfi, 'epubcfi(/6/4!/2)');
+    // round-trip: build -> parse aynı değerleri verir
+    for (const [id, pos] of [
+        ['abc123', {}],
+        ['abc123', { page: 42 }],
+        ['abc123', { cfi: 'epubcfi(/6/4!/2)' }],
+        ['my book id', { page: 3, cfi: 'epubcfi(/6/2)' }],
+    ]) {
+        const link = D.build(id, pos);
+        assert.ok(link.startsWith('epubviewer://open/'));
+        const back = D.parse(link);
+        assert.strictEqual(back.bookId, id);
+        assert.strictEqual(back.page, pos.page ? Number(pos.page) : null);
+        assert.strictEqual(back.cfi, pos.cfi || null);
+    }
+    // boş id -> null
+    assert.strictEqual(D.build(''), null);
+    assert.strictEqual(D.build(null), null);
+    assert.strictEqual(D.build(undefined), null);
+    // boş pos -> parametresiz link
+    assert.strictEqual(D.build('x', {}), 'epubviewer://open/x');
+    assert.strictEqual(D.build('x', { page: 0, cfi: '' }), 'epubviewer://open/x');
+});
+
+test('deep-link: isDeepLinkUrl', () => {
+    assert.ok(D.isDeepLinkUrl('epubviewer://open/abc'));
+    assert.ok(!D.isDeepLinkUrl('https://x.com'));
+    assert.ok(!D.isDeepLinkUrl(''));
+    assert.ok(!D.isDeepLinkUrl(null));
+});
+
+test("deep-link: kablo — #8 refactor sonrası kablo kontrolleri", () => {
+    assert.ok(HTML.includes('../shared/deep-link.js'), 'index.html script etiketi yok');
+    assert.ok(ESLINT.includes("SharedDeepLink: 'readonly'"), 'eslint global yok');
+    // main süreç paylaşılan modülü kullanıyor (yerel parseDeepLink gövdesi kalkmış olmalı)
+    assert.ok(MAIN.includes("require('../shared/deep-link.js')"), 'main require yok');
+    assert.ok(!MAIN.includes('function parseDeepLink(url) {'), 'main.js içinde gömülü parse kalmış');
+    assert.ok(MAIN.includes('parseSharedDeepLink(url)'), 'main parse shared çağrısı yok');
+    assert.ok(MAIN.includes('isSharedDeepLinkUrl('), "argv/open-url filtresi shared modüle bağlı değil");
+    // renderer link üretimi shared build'e bağlı
+    assert.ok(SCRIPT.includes('SharedDeepLink.build('), 'currentDeepLink shared build kullanmıyor');
+    assert.ok(!SCRIPT.includes('epubviewer://open/${encodeURIComponent'), 'renderer içinde gömülü link üretimi kalmış');
+});

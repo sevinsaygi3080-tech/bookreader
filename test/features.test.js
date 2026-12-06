@@ -348,21 +348,23 @@ test('Kilitlenme kurtarma: periyodik kayıt + beforeunload + before-quit flush t
 });
 
 test('Derin bağlantı (deep link): epubviewer://open protokolü uçtan uca tanımlı', () => {
-    assert.ok(MAIN.includes('function parseDeepLink'), 'parseDeepLink yok');
-    assert.ok(MAIN.includes("u.protocol !== 'epubviewer:'"), 'protokol kontrolü yok');
+    // ayrıştırma/üretim artık shared modülde (davranış testleri: test/deep-link.test.js)
+    assert.ok(MAIN.includes("require('../shared/deep-link.js')"), 'main shared deep-link require yok');
+    assert.ok(MAIN.includes('parseSharedDeepLink'), 'main parse çağrısı yok');
     assert.ok(MAIN.includes('handleDeepLinkUrl'), 'deep link handler yok');
     assert.ok(MAIN.includes("webContents.send('open-deep-link'"), 'renderer deep link kanalı yok');
-    assert.ok(MAIN.includes("startsWith('epubviewer://')"), 'argv protokol yakalama yok');
+    assert.ok(MAIN.includes('isSharedDeepLinkUrl('), 'argv protokol filtresi yok');
     assert.ok(MAIN.includes("app.on('open-url'"), 'macOS open-url yok');
     assert.ok(MAIN.includes('flushPendingDeepLinks();'), 'did-finish-load flush yok');
     // preload
     assert.ok(PRELOAD.includes("ipcRenderer.on('open-deep-link'"), 'preload deep link kanalı yok');
     assert.ok(PRELOAD.includes("'open-deep-link'"), 'allow-list yok');
-    // renderer: handler + public API + link üretimi
+    // renderer: handler + public API + link üretimi (shared build üzerinden)
     assert.ok(SCRIPT.includes('onOpenDeepLink?.('), 'renderer deep link listener yok');
     assert.ok(SCRIPT.includes('openBookById(bookId'), 'public openBookById yok');
     assert.ok(SCRIPT.includes('currentDeepLink()'), 'link üretimi yok');
-    assert.ok(SCRIPT.includes('epubviewer://open/'), 'link formatı yok');
+    assert.ok(SCRIPT.includes('SharedDeepLink.build('), 'link üretimi shared değil');
+    assert.ok(read('src/shared/deep-link.js').includes('epubviewer://open/') || read('src/shared/deep-link.js').includes("'epubviewer:'"), 'link formatı shared modülde yok');
     assert.ok(SCRIPT.includes("target?.cfi && book.format === 'epub'"), 'EPUB CFI hedefi yok');
     // UI: kopyala düğmesi
     assert.ok(HTML.includes('id="btn-copy-deeplink"'), 'HTML düğmesi yok');

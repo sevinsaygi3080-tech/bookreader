@@ -3,6 +3,9 @@ const { pathToFileURL } = require('url');
 const { trLower } = require('../shared/text.js');
 const { validateSearchResults } = require('../shared/search-validation.js');
 const SharedOpds = require('../shared/opds.js');
+
+// Derin bağlantı yardımcıları (global adla çakışmaması için destructure)
+const { parse: parseSharedDeepLink, isDeepLinkUrl: isSharedDeepLinkUrl } = require('../shared/deep-link.js');
 const WindowState = require('../shared/window-state.js');
 const { escapeTomlString, unescapeTomlString, parseBooksToml, validateBooksToml } = require('./toml.js');
 const { recoverLibraryToml } = require('./recovery.js');
@@ -661,26 +664,9 @@ const handleOpenFile = (filePath) => {
 };
 
 // Derin bağlantı: epubviewer://open/<bookId>?page=<n> veya ?cfi=<cfi>
-// Protokol URL'sini ayrıştırıp renderer'a gönderir.
+// Ayrıştırma kuralları src/shared/deep-link.js içinde (renderer ile aynı).
 const pendingDeepLinks = [];
-function parseDeepLink(url) {
-    try {
-        const u = new URL(String(url || ''));
-        if (u.protocol !== 'epubviewer:') return null;
-        const parts = u.hostname.split('/').filter(Boolean); // open/<bookId>
-        if (parts[0] !== 'open' || !parts[1]) return null;
-        const bookId = decodeURIComponent(parts[1]);
-        const page = u.searchParams.get('page');
-        const cfi = u.searchParams.get('cfi');
-        return {
-            bookId,
-            page: page ? Number(page) : null,
-            cfi: cfi ? decodeURIComponent(cfi) : null,
-        };
-    } catch (e) {
-        return null;
-    }
-}
+const parseDeepLink = (url) => parseSharedDeepLink(url);
 
 function handleDeepLinkUrl(url) {
     const parsed = parseDeepLink(url);
@@ -715,7 +701,7 @@ if (!app.requestSingleInstanceLock()) {
             mainWindow.focus();
         }
         argv.forEach(arg => {
-            if (String(arg).startsWith('epubviewer://')) handleDeepLinkUrl(arg);
+            if (isSharedDeepLinkUrl(arg)) handleDeepLinkUrl(arg);
             else handleOpenFile(arg);
         });
     });
@@ -724,7 +710,7 @@ if (!app.requestSingleInstanceLock()) {
 // macOS: protokol URL'si open-url olayında gelir
 app.on('open-url', (event, url) => {
     event.preventDefault();
-    if (String(url).startsWith('epubviewer://')) handleDeepLinkUrl(url);
+    if (isSharedDeepLinkUrl(url)) handleDeepLinkUrl(url);
 });
 
 // Handle file open on macOS
@@ -736,7 +722,7 @@ app.on('open-file', (event, filePath) => {
 
 // Handle command line arguments
 process.argv.forEach((arg) => {
-    if (String(arg).startsWith('epubviewer://')) {
+    if (isSharedDeepLinkUrl(arg)) {
         handleDeepLinkUrl(arg);
         return;
     }

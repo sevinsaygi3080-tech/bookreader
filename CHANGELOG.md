@@ -114,6 +114,14 @@
   davranışsal test edilen `SharedOpds.nextAction(entry)` (`browse`/`download`/
   `unsupported`/`none`) — `opds-browser.js` bu karara bağlandı; `test/opds.test.js`
   1 yeni davranış testi (feed/epub/pdf/desteklenmeyen/uzantıdan-tahmin/boş başlık).
+- **Test refactor (#8, kademeli) — deep link**: `epubviewer://open/<bookId>` ayrıştırma
+  ve link üretimi artık `src/shared/deep-link.js` (`parse`/`build`/`isDeepLinkUrl`) üzerinden
+  paylaşılıyor; main.js ve renderer aynı kuralları kullanıyor. Davranış testleri (`test/deep-link.test.js`)
+  eski gömülü ayrıştırıcıdaki **gerçek bir hatayı da ortaya çıkardı**: özel şemada bookId
+  `pathname`'deyken eski kod yalnızca `hostname`'e bakıp her zaman `null` dönüyordu —
+  düzeltildi (`hostname/pathname` birleşimi), sayısal olmayan `page` artık `null`.
+  `test/test_main.js` generic `../shared/*.js` require çözümü gerçek repo yoluna bağlandı
+  (önceden geçici dizine gidiyordu).
 - **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
   770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
   toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara
