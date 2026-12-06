@@ -1,6 +1,8 @@
 // Tanılama (diagnostics) modülü: log halkası, global yakalama, gizlilikli rapor kurma.
 const assert = require('assert');
 const test = require('node:test');
+const fs = require('fs');
+const path = require('path');
 const D = require('../src/shared/diagnostics.js');
 
 test('log toplayıcısı halka arabelleği sınırını korur', () => {
@@ -110,4 +112,12 @@ test('buildDiagnostics recentActions: action seviyesindeki logları ayırır, 20
     assert.strictEqual(report.logs.length, 32, 'logların tamamı korunmalı');
     // eylem yoksa boş dizi
     assert.deepStrictEqual(D.buildDiagnostics({ logs: [{ t: 't', level: 'error', text: 'x' }] }).recentActions, []);
+});
+
+test('renderer exportDiagnostics: var olmayan SharedDiagnostics.collectDiagnostics çağrılmasın', () => {
+    // AppImage duman testi bunu yakaladı: SharedDiagnostics sadece buildDiagnostics sağlar.
+    assert.strictEqual(D.collectDiagnostics, undefined, 'SharedDiagnostics.collectDiagnostics mevcut olmamalı');
+    const script = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+    assert.ok(!script.includes('SharedDiagnostics.collectDiagnostics('), 'var olmayan API çağrısı kaldı');
+    assert.ok(script.includes('window.bookReaderApp?.collectDiagnostics?.()'), 'rapor üretimi app metoduna bağlı değil');
 });

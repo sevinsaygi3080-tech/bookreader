@@ -102,6 +102,7 @@ test("pdf-load: kablo — #11 optimizasyonları script.js'te tanımlı", () => {
     assert.ok(SCRIPT.includes('#renderOneThumb(btn)'), 'tek minyatür render yok');
     assert.ok(SCRIPT.includes("rootMargin: '400px 0px'"), 'IO tamponu yok');
     assert.ok(SCRIPT.includes('io.unobserve(btn)'), 'IO unobserve yok');
+    assert.ok(SCRIPT.includes('thumbs.slice(0, 12)'), 'ilk minyatürlerin hemen çizimi yok');
     assert.ok(SCRIPT.includes('#thumbObserver?.disconnect()'), 'observer temizliği yok');
     // taranmış sayfa: boş metinde TextLayer render atlanır, OCR div'i korunur
     assert.ok(SCRIPT.includes('if (!textContent.items.length)'), 'boş metin atlaması yok');

@@ -158,6 +158,13 @@
   `latest-linux.yml`'ini kullanıyor; env hâlâ fork/local test için generic override. Geliştirme
   ortamında feed dosyası yoksa kanal kapalı kalıyor. `test/test_main.js` her iki yolu da sahte
   `electron-updater` ile davranışsal olarak test ediyor.
+- **AppImage duman testi üç gerçek hata yakaladı** (Node 20'de `undici.WebSocket` polyfill'iyle
+  çalıştırıldı): (1) `window.ePubViewer.exportDiagnostics` var olmayan
+  `SharedDiagnostics.collectDiagnostics` çağırıyordu — artık `BookReaderApp.collectDiagnostics`'e
+  delegasyon; (2) `reportError` `.json` dosyasına markdown yazıyordu — artık geçerli JSON kaydedilir,
+  markdown yalnızca panoya/issue gövdesine gider; (3) tembel minyatürler panel açılınca boş
+  görünüyordu — ilk 12 minyatür hemen çiziliyor, kalanlar `IntersectionObserver` ile.
+  `test/diagnostics.test.js` ve `test/pdf-load.test.js` kablo testleri eklendi.
 - **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
   770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
   toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara

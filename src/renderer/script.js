@@ -1855,10 +1855,17 @@ class PdfViewer {
         panel.appendChild(frag);
         this.#updateThumbActive();
 
+        // İlk minyatürleri hemen çiz (küçük belgelerde tümü, büyük belgede ilk 12);
+        // kalanlar IntersectionObserver ile görünürken çizilir. Böylece panel açılınca
+        // kullanıcı boş kutucuklar görmez, 770 sayfalık belgede de 770 canvas çizilmez.
+        const thumbs = [...panel.querySelectorAll('.pdf-thumb')];
+        for (const btn of thumbs.slice(0, 12)) {
+            this.#renderOneThumb(btn).catch(() => { /* etiket kalır */ });
+        }
+
         if (!('IntersectionObserver' in window)) {
-            // Fallback: eski davranış — hepsini sırayla çiz
-            const thumbs = [...panel.querySelectorAll('.pdf-thumb')];
-            for (const btn of thumbs) await this.#renderOneThumb(btn);
+            // Fallback: eski davranış — kalanlarını sırayla çiz
+            for (const btn of thumbs.slice(12)) await this.#renderOneThumb(btn);
             return;
         }
         const io = new IntersectionObserver((entries) => {
@@ -1870,7 +1877,7 @@ class PdfViewer {
             }
         }, { root: panel, rootMargin: '400px 0px' });
         this.#thumbObserver = io;
-        panel.querySelectorAll('.pdf-thumb').forEach(btn => io.observe(btn));
+        thumbs.forEach(btn => io.observe(btn));
     }
 
     // Tek bir minyatürün canvas'ını çizer (IntersectionObserver veya fallback tarafından çağrılır)
@@ -4898,15 +4905,22 @@ window.ePubViewer = {
     clearSearchHighlights: () => EpubViewer.instance?.clearSearchHighlights(),
     collectDiagnostics: () => window.bookReaderApp?.collectDiagnostics?.(),
     exportDiagnostics: async (opts) => {
-        const report = await SharedDiagnostics.collectDiagnostics(window);
+        // Rapor üretimi BookReaderApp.collectDiagnostics içinde (SharedDiagnostics.buildDiagnostics
+        // kullanılır); SharedDiagnostics.collectDiagnostics diye bir API yok — duman testi yakaladı.
+        const report = await window.bookReaderApp?.collectDiagnostics?.();
         if (!report) return JSON.stringify({ error: 'rapor üretilemedi' });
 
         // Tanılama raporu için kullanıcı eylemlerini log halkasına yazar (raporun recentActions bölümü).
         // Burası sadece logları doldurur; raporu kaydetme/dışa aktarma işi save callback'te yapılır.
 
-        // Yeni özellik: Hata raporu için çağrı
-        if (window.ePubViewer.reportError) {
-            window.ePubViewer.reportError(report, opts?.save);
+        // Hata raporu: yapılandırılmış issue hedefi varsa taslak, yoksa panoya kopya (PRIVACY.md).
+        const saver = opts?.save || ((content, name) => window.electronAPI?.exportDiagnostics?.(content, name));
+        const saved = await window.ePubViewer.reportError(report, saver);
+        const status = document.getElementById('diagnostics-status');
+        if (status) {
+            status.textContent = saved?.canceled ? 'İptal edildi'
+                : saved?.success ? `Kaydedildi: ${saved.filePath || 'bookreader-diagnostics.json'}`
+                : `Hata: ${saved?.error || 'bilinmiyor'}`;
         }
         return JSON.stringify({
             name: report.name,
@@ -4924,8 +4938,11 @@ window.ePubViewer = {
     // tarayıcıda taslak açılır, aksi halde rapor panoya kopyalanır (PRIVACY.md uyumlu varsayılan).
     reportError: async (report, save) => {
         const name = `BookReader - Hata Bildirimi: ${report.name}`;
-        const content = `**KitapReader Hata Raporu**\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n\nLütfen bu hatayı yeniden üretmek için adımları belirtin. Bu rapor, uygulamanın durumu, loglar ve son 20 kullanıcı eylemini içerir.`;
-        const result = await save(content, 'bookreader-diagnostics.json');
+        const payload = JSON.stringify(report, null, 2);
+        // Kaydedilen .json dosyası geçerli JSON olmalı (duman testi alanları doğrular);
+        // markdown yalnızca panoya/issue gövdesi içindir.
+        const content = `**KitapReader Hata Raporu**\n\n\`\`\`json\n${payload}\n\`\`\`\n\nLütfen bu hatayı yeniden üretmek için adımları belirtin. Bu rapor, uygulamanın durumu, loglar ve son 20 kullanıcı eylemini içerir.`;
+        const result = await save(payload, 'bookreader-diagnostics.json');
 
         if (result?.success) {
             const reportResult = await window.electronAPI?.reportDiagnostics?.(name, result.filePath);
