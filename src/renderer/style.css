@@ -509,6 +509,13 @@
     opacity: .6;
 }
 
+/* TTS senkron vurgusu (EPUB iframe içine de enjekte edilen stil aynı sınıfı kullanır) */
+.tts-sync-highlight {
+    background: rgba(59, 130, 246, .38);
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(59, 130, 246, .45);
+}
+
 .app .sidebar .search-bar {
     display: flex;
     flex-direction: row;

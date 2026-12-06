@@ -778,6 +778,8 @@ class EpubViewer {
                     this.#bindEpubSelection(contents);
                     // Sözlük popup'ı EPUB iframe içinde de çalışır (çift tıkla kelime ara)
                     if (contents?.document) setupDictionaryPopup(contents.document);
+                    // TTS senkron vurgusu için stil her yeni EPUB sayfasında enjekte edilir
+                    if (contents?.document && window.SharedTtsSync) SharedTtsSync.ensureStyle(contents.document);
                 });
 
                 // Update page indicator on page change
@@ -3423,6 +3425,7 @@ class BookReaderApp {
             utterance.rate = this.#ttsRate;
             utterance.onstart = () => {
                 if (this.#currentFormat === 'pdf') this.#pdfViewer?.highlightSpokenText?.(chunk);
+                else this.#highlightEpubSpoken(chunk); // EPUB: okunan chunk'ı iframe içinde vurgula
             };
             utterance.onend = () => {
                 completed += 1;
@@ -3489,7 +3492,28 @@ class BookReaderApp {
         this.#ttsState = 'idle';
         this.#updateTtsButtons();
         this.#pdfViewer?.clearSearchHighlights?.();
+        this.#clearEpubSpoken(); // EPUB TTS vurgularını temizle
         if (!quiet) this.#setTtsStatus('Durduruldu');
+    }
+
+    // EPUB iframe dokümanı (mevcut sayfa)
+    #epubDoc() {
+        return document.querySelector('#epub-container iframe')?.contentDocument || null;
+    }
+
+    // TTS: okunan chunk'ı EPUB iframe içinde senkron vurgular (Media Overlays benzeri)
+    #highlightEpubSpoken(chunk) {
+        const doc = this.#epubDoc();
+        if (!doc || !window.SharedTtsSync) return;
+        SharedTtsSync.ensureStyle(doc);
+        const ok = SharedTtsSync.highlightInDocument(doc, chunk);
+        if (ok) diagAction('tts-sync-highlight', { format: 'epub', len: String(chunk || '').length });
+    }
+
+    // EPUB TTS vurgularını temizle
+    #clearEpubSpoken() {
+        const doc = this.#epubDoc();
+        if (doc && window.SharedTtsSync) SharedTtsSync.clearHighlights(doc);
     }
 
     // PDF Bilgi sekmesini pdf.js metadata'sıyla doldur (eksik alanlar "—")
