@@ -460,7 +460,8 @@ test('R2: uzak sayfaların canvas belleği serbest bırakılıyor', () => {
 });
 
 test('R3/R4/R5: DPR, gerçek placeholder ve text layer boyutu', () => {
-    assert.ok(SCRIPT.includes('Math.min(window.devicePixelRatio || 1, 2)'));
+    // DPR ölçeği davranışsal olarak test/pdf-load.test.js'te (outputScale); burada kablo:
+    assert.ok(SCRIPT.includes('SharedPdfLoad.outputScale(window.devicePixelRatio)'));
     assert.ok(SCRIPT.includes('canvas.width = Math.floor(viewport.width * outputScale)'));
     assert.ok(!SCRIPT.includes('min-height: 500px'));
     assert.ok(SCRIPT.includes('textLayerDiv.style.width = `${viewport.width}px`'));

@@ -53,5 +53,13 @@
         return sizes;
     }
 
-    return { range, mapWithConcurrency, collectPageSizes };
+    // Ekran yoğunluğu render ölçeği: Retina'da keskin, en fazla 2x (bellek sınırı).
+    // Geçersiz/eksik dpr -> 1.
+    function outputScale(dpr) {
+        const d = Number(dpr);
+        if (!Number.isFinite(d) || d <= 0) return 1;
+        return Math.min(d, 2);
+    }
+
+    return { range, mapWithConcurrency, collectPageSizes, outputScale };
 });

@@ -77,10 +77,23 @@ test('pdf-load: collectPageSizes boyutları dizer, hata olan sayfaya null koyar,
     assert.deepStrictEqual(await P.collectPageSizes(0, 8, async () => ({})), []);
 });
 
+test('pdf-load: outputScale — DPR ölçek sınırı (Retina keskin, en fazla 2x)', () => {
+    assert.strictEqual(P.outputScale(1), 1);
+    assert.strictEqual(P.outputScale(2), 2);
+    assert.strictEqual(P.outputScale(3), 2);      // 3x ekran bile 2x render
+    assert.strictEqual(P.outputScale(1.5), 1.5);
+    assert.strictEqual(P.outputScale(undefined), 1);
+    assert.strictEqual(P.outputScale(0), 1);
+    assert.strictEqual(P.outputScale(-1), 1);
+    assert.strictEqual(P.outputScale(NaN), 1);
+    assert.strictEqual(P.outputScale('2'), 2);
+});
+
 test("pdf-load: kablo — #11 optimizasyonları script.js'te tanımlı", () => {
     assert.ok(HTML.includes('../shared/pdf-load.js'), 'index.html script etiketi yok');
     assert.ok(ESLINT.includes("SharedPdfLoad: 'readonly'"), 'eslint global yok');
     // sayfa boyutları havuzla toplanıyor (ardışık await yok)
+    assert.ok(SCRIPT.includes('SharedPdfLoad.outputScale(window.devicePixelRatio)'), 'DPR ölçeği shared değil');
     assert.ok(SCRIPT.includes('SharedPdfLoad.collectPageSizes('), 'collectPageSizes çağrısı yok');
     assert.ok(SCRIPT.includes('() => loadToken === this.#loadToken'), 'iptal kontrolü yok');
     assert.ok(SCRIPT.includes('|| { height: 842, width: 595 }'), 'null boyut yer tutucusu yok');

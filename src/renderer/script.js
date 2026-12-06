@@ -1576,7 +1576,7 @@ class PdfViewer {
             canvas.style.display = 'block';
             const ctx = canvas.getContext('2d');
             // R3: ekran yoğunluğuna göre render (Retina'da keskin; en fazla 2x)
-            const outputScale = Math.min(window.devicePixelRatio || 1, 2);
+            const outputScale = SharedPdfLoad.outputScale(window.devicePixelRatio);
             canvas.width = Math.floor(viewport.width * outputScale);
             canvas.height = Math.floor(viewport.height * outputScale);
             canvas.style.width = `${Math.floor(viewport.width)}px`;
