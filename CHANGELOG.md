@@ -135,6 +135,9 @@
   `opds-browser.js` artık `innerHTML` şablonu + `querySelector` yerine `createElement` ve
   doğrudan eleman referansları kuruyor (sınıf adları/CSS aynı); `test/opds.test.js`'teki
   kaynak-metin kablo iddiaları bu akış testine bağlandı.
+- **İş 8 ratchet**: `features.test.js` artık kırılgan kaynak-metin iddialarının sayısını
+  (şu an 167, üst sınır 167) denetliyor; yeni bir `includes('...implementation...')` eklendiğinde
+  test kırmızıya düşer — davranış testi yazıp eşiği düşürmek gerekir.
 - **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
   770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
   toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara

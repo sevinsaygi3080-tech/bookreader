@@ -1444,3 +1444,15 @@ test('CI publish girişimi kapalı ve macOS simgesi yeterli', () => {
     const height = icon.readUInt32BE(20);
     assert.ok(width >= 512 && height >= 512, `macOS simgesi çok küçük: ${width}x${height}`);
 });
+
+test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
+    // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
+    // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
+    // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
+    const MAX = 167;
+    const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
+    const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
+        .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
+    assert.ok(brittle.length <= MAX,
+        `kırılgan kaynak-metin iddiası ${brittle.length} (max ${MAX}) — davranış testi ekleyip MAX'i düşürün`);
+});
