@@ -130,6 +130,7 @@ async function boot() {
     require('../src/shared/tabs.js');
     require('../src/shared/highlight-colors.js');
     require('../src/shared/notes.js');
+    require('../src/shared/highlight-store.js');
     require('../src/shared/highlight-restore.js');
 
     const ctx = dom.getInternalVMContext();

@@ -16,6 +16,10 @@
 - **Notlar panelinde artık tüm vurgular görünüyor** (notu olmayanlar da); boş durum
   yalnızca hiç vurgu yokken gösteriliyor. Her satırda tek tek silme düğmesi (`×`) var.
 - **Sayfadaki notlu vurguya tıklayınca aç/sil menüsü** açılıyor ("Notu aç" / "Vurguyu sil").
+- Test düzeltmeleri: `pdf-tagged-highlight.test.js` jsdom iskeletine `highlight-store` de
+  bağlandı (vm/iskelet waarin `SharedHighlightStore` eksikliği `ReferenceError` üretiyordu);
+  duman testindeki toplu silme adımı kitaplık listesi yeniden çizilirse kutuları tazeleyecek
+  şekilde güçlendirildi.
 - Eski kayıtların `groupId` migration'ı artık deterministik (`h-legacy-<sayfa>-<sıra>`);
   yazma başarısız olursa kimlik her yüklemede değişmiyordu. Silme sonrasındaki çalışmayan
   `span.parentNode?.normalize?.()` yerine `container.normalize()` çağrılıyor; grup silme

@@ -1692,24 +1692,24 @@ async function waitForTarget() {
     // Toplu silme: iki kart seçilip "Seçilenleri Sil" düğmesiyle silinmeli.
     const bulkState = await evaluate(`(async () => {
       Object.defineProperty(window, 'confirm', { value: () => true, configurable: true });
-      const boxes = [...document.querySelectorAll('.book-select')].slice(0, 2);
-      const ids = boxes.map(b => b.dataset.id);
-      boxes.forEach(b => { b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); });
-      // Liste yeniden çizilebilir; sayaç "2"olana kadar bekle (en fazla ~5 sn).
+      // Liste yeniden çizilebilir (kitap ekleme sonrası gecikmiş render olabilir):
+      // her denemede kutuları tazele, change gönder ve sayaç "2" olunca aynı anda tıkla.
       let label = '';
-      let btn = document.getElementById('library-delete-selected');
-      for (let i = 0; i < 20; i++) {
-        await new Promise(r => setTimeout(r, 250));
-        btn = document.getElementById('library-delete-selected');
+      let ids = [];
+      let clicked = false;
+      for (let i = 0; i < 20 && !clicked; i++) {
+        const boxes = [...document.querySelectorAll('.book-select')].slice(0, 2);
+        ids = boxes.map(b => b.dataset.id);
+        boxes.forEach(b => { b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); });
+        const btn = document.getElementById('library-delete-selected');
         label = document.getElementById('library-selected-count')?.textContent || '';
-        if (label === '2' && btn && !btn.hidden) break;
+        if (label === '2' && btn && !btn.hidden && ids.length === 2) { btn.click(); clicked = true; }
+        else await new Promise(r => setTimeout(r, 250));
       }
-      const visible = !!btn && !btn.hidden;
-      btn?.click();
       await new Promise(r => setTimeout(r, 1500));
       const books = await window.bookReaderApp.getLibrary().getAllBooks();
       const remaining = ids.filter(id => books.some(b => b.id === id)).length;
-      return JSON.stringify({ count: ids.length, visible, label, remaining });
+      return JSON.stringify({ count: ids.length, visible: clicked, label, remaining });
     })()`, true);
     const bulk = JSON.parse(bulkState);
     assert(bulk.count === 2 && bulk.visible && bulk.label === '2',
