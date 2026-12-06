@@ -2713,6 +2713,7 @@ class BookReaderApp {
         this.#bindUpdateButtons();
         this.#bindDiagnosticsButton();
         this.#bindDeepLinkButton();
+        this.#bindBookmarkButton();
 
         // OCR yöneticisi: sonuçlar dil + kitap bazında IndexedDB'de önbelleğe alınır.
         // Motor yalnızca kullanıcı bir sayfa için OCR başlattığında oluşturulur.
@@ -2963,6 +2964,9 @@ class BookReaderApp {
         } else if (book.format === 'pdf') {
             await this.#loadPdf(book);
         }
+
+        // Yer imi düğmesini/listeyi güncelle
+        this.refreshBookmarksUI();
 
         // Kitaplık geneli arama sonucundan veya derin bağlantıdan gelen hedefe git
         if (target?.page) {
@@ -3829,6 +3833,8 @@ class BookReaderApp {
         this.#pendingSave = { bookId, position };
         clearTimeout(this._saveTimeout);
         this._saveTimeout = setTimeout(() => this.#flushPendingPositionSave(), 1000);
+        // Konum değişince yer imi düğmesinin durumunu güncelle (mevcut sayfa yer imli mi)
+        this.#updateBookmarkButton();
     }
 
     #flushPendingPositionSave() {
@@ -3910,6 +3916,19 @@ class BookReaderApp {
         });
     }
 
+    // Yer imi düğmesi: mevcut konumu ekler/siler
+    #bindBookmarkButton() {
+        document.getElementById('bookmark-toggle-btn')?.addEventListener('click', () => {
+            const r = this.toggleBookmark();
+            const btn = document.getElementById('bookmark-toggle-btn');
+            if (btn) {
+                const t = window.I18n?.t?.(r.added ? 'bookmark.toggle.on' : 'bookmark.toggle.off') || '';
+                btn.title = t;
+                setTimeout(() => { btn.title = window.I18n?.t?.('bookmark.toggle.title') || ''; }, 1500);
+            }
+        });
+    }
+
     #bindBackupButtons() {
         document.getElementById('backup-export-btn')?.addEventListener('click', () => this.#exportBackup());
         document.getElementById('backup-full-btn')?.addEventListener('click', () => this.#exportBackup(true));
@@ -3949,11 +3968,16 @@ class BookReaderApp {
             const books = meta.books;
             const highlights = {};
             const epubHighlights = {};
+            const bookmarks = {};
             books.forEach(book => {
                 try { highlights[book.id] = JSON.parse(Storage.get(`pdf-highlights-${book.id}`, '[]')); }
                 catch (e) { highlights[book.id] = []; }
                 try { epubHighlights[book.id] = JSON.parse(Storage.get(`epub-highlights-${book.id}`, '[]')); }
                 catch (e) { epubHighlights[book.id] = []; }
+                if (window.SharedBookmarks) {
+                    const bm = SharedBookmarks.load(Storage, book.id);
+                    if (bm.length) bookmarks[book.id] = bm;
+                }
             });
             const ocrTexts = await this.#library?.getAllOcrText?.() || {};
             const files = {};
@@ -3980,7 +4004,7 @@ class BookReaderApp {
                     fileHashes[id] = await this.#sha256(buffer);
                 }
             }
-            const backup = SharedBackup.createBackup({ books, highlights, epubHighlights, ocrTexts, files, fileHashes });
+            const backup = SharedBackup.createBackup({ books, highlights, epubHighlights, ocrTexts, files, fileHashes, bookmarks });
             const encrypt = !!document.getElementById('backup-encrypt-check')?.checked;
             const password = encrypt ? (document.getElementById('backup-password')?.value || '') : '';
             if (encrypt && !password.trim()) {
@@ -4058,6 +4082,13 @@ class BookReaderApp {
                     remove: (key) => { try { localStorage.removeItem(key); } catch (err) {} },
                 },
             });
+
+            // Yer imlerini yedekten geri yükle
+            if (result.success && window.SharedBookmarks && backupData.bookmarks) {
+                const imported = SharedBookmarks.importAll(Storage, backupData.bookmarks);
+                diagAction('bookmarks-import', { count: imported });
+            }
+            this.refreshBookmarksUI?.();
 
             if (status) {
                 if (result.success) {
@@ -4163,6 +4194,128 @@ class BookReaderApp {
         if (pos.cfi) params.set('cfi', pos.cfi);
         const qs = params.toString();
         return `epubviewer://open/${encodeURIComponent(book.id)}${qs ? '?' + qs : ''}`;
+    }
+
+    // ---- Yer imleri (bookmarks) ----
+    #bookmarkList() {
+        const book = this.#currentBook;
+        if (!book?.id || !window.SharedBookmarks) return [];
+        return SharedBookmarks.load(Storage, book.id);
+    }
+
+    // Mevcut konum yer imli mi kontrol eder
+    isBookmarked() {
+        const book = this.#currentBook;
+        if (!book?.id) return false;
+        const pos = book.lastPosition || {};
+        return this.#bookmarkList().some(b =>
+            (pos.page && b.page === pos.page) || (pos.cfi && b.cfi === pos.cfi));
+    }
+
+    // Mevcut konumu yer imine ekler veya varsa siler (toggle). Dönüş: { added: bool }
+    toggleBookmark() {
+        const book = this.#currentBook;
+        if (!book?.id || !window.SharedBookmarks) return { added: false };
+        const pos = book.lastPosition || {};
+        const list = SharedBookmarks.load(Storage, book.id);
+        const existing = list.find(b =>
+            (pos.page && b.page === pos.page) || (pos.cfi && b.cfi === pos.cfi));
+        if (existing) {
+            SharedBookmarks.remove(Storage, book.id, existing.id);
+            diagAction('bookmark-remove', { bookId: book.id });
+            this.#renderBookmarks();
+            this.#updateBookmarkButton();
+            return { added: false };
+        }
+        const entry = book.format === 'pdf'
+            ? { page: pos.page || 1, label: '' }
+            : { cfi: pos.cfi || '', label: '' };
+        SharedBookmarks.add(Storage, book.id, entry);
+        diagAction('bookmark-add', { bookId: book.id, page: entry.page || null, cfi: entry.cfi || null });
+        this.#renderBookmarks();
+        this.#updateBookmarkButton();
+        return { added: true };
+    }
+
+    #updateBookmarkButton() {
+        const btn = document.getElementById('bookmark-toggle-btn');
+        if (!btn) return;
+        const icon = btn.querySelector('.icon');
+        const bookmarked = this.isBookmarked();
+        if (icon) icon.textContent = bookmarked ? 'bookmark' : 'bookmark_border';
+        btn.classList.toggle('active', bookmarked);
+        btn.setAttribute('aria-pressed', String(bookmarked));
+    }
+
+    // Yer imleri listesini TOC sekmesindeki bölüme çizer
+    #renderBookmarks() {
+        const container = document.querySelector('.bookmarks-list');
+        if (!container) return;
+        const list = this.#bookmarkList();
+        const t = (k, vars) => {
+            let s = window.I18n?.t?.(k) || k;
+            if (vars) for (const [key, val] of Object.entries(vars)) s = s.replace(`{${key}}`, String(val));
+            return s;
+        };
+        container.replaceChildren();
+        if (!list.length) {
+            const empty = document.createElement('div');
+            empty.className = 'bookmark-empty';
+            empty.textContent = t('bookmarks.empty');
+            container.appendChild(empty);
+            return;
+        }
+        const frag = document.createDocumentFragment();
+        for (const bm of list) {
+            const item = document.createElement('div');
+            item.className = 'bookmark-item';
+            item.setAttribute('role', 'listitem');
+
+            const label = document.createElement('button');
+            label.type = 'button';
+            label.className = 'bookmark-label link-button';
+            const posText = bm.page ? t('bookmarks.page', { page: bm.page }) : t('bookmarks.chapter');
+            label.textContent = bm.label ? `${bm.label} — ${posText}` : posText;
+            label.title = bm.createdAt ? new Date(bm.createdAt).toLocaleString() : '';
+            label.addEventListener('click', () => this.#goToBookmark(bm));
+            item.appendChild(label);
+
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'bookmark-delete link-button danger';
+            del.textContent = '✕';
+            del.setAttribute('aria-label', t('bookmarks.delete'));
+            del.title = t('bookmarks.delete');
+            del.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!window.SharedBookmarks || !this.#currentBook?.id) return;
+                SharedBookmarks.remove(Storage, this.#currentBook.id, bm.id);
+                diagAction('bookmark-remove', { bookId: this.#currentBook.id, id: bm.id });
+                this.#renderBookmarks();
+                this.#updateBookmarkButton();
+            });
+            item.appendChild(del);
+            frag.appendChild(item);
+        }
+        container.appendChild(frag);
+    }
+
+    #goToBookmark(bm) {
+        const book = this.#currentBook;
+        if (!book) return;
+        if (book.format === 'pdf' && bm.page) {
+            this.#pdfViewer?.goToPage(bm.page);
+        } else if (book.format === 'epub' && bm.cfi) {
+            try { this.#epubViewer?.getRendition?.()?.display(bm.cfi); }
+            catch (e) { console.warn('[App] Yer imine gidilemedi:', e); }
+        }
+        diagAction('bookmark-go', { bookId: book.id, page: bm.page || null, cfi: bm.cfi || null });
+    }
+
+    // Kitap açıldığında yer imi düğmesini ve listeyi güncelle
+    refreshBookmarksUI() {
+        this.#updateBookmarkButton();
+        this.#renderBookmarks();
     }
 
     // Arama vurgularını iki okuyucuda da temizler (X kısayolu ve diğer çağrıcılar)

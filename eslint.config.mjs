@@ -38,6 +38,7 @@ const browserGlobals = {
     SharedBookIdentity: 'readonly',
     SharedBookTags: 'readonly',
     SharedDiagnostics: 'readonly',
+    SharedBookmarks: 'readonly',
     SearchHighlight: 'readonly',
     Tesseract: 'readonly',
     ePub: 'readonly',

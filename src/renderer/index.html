@@ -57,6 +57,10 @@
                     <div class="tab" data-tab="toc" role="tabpanel" id="panel-toc" aria-labelledby="tab-toc">
                         <input type="search" class="toc-filter" placeholder="İçindekilerde ara..." aria-label="İçindekilerde ara" autocomplete="off" data-i18n-placeholder="toc.filter.placeholder" data-i18n-aria="toc.filter.aria">
                         <div class="toc-list"></div>
+                        <div class="bookmarks-section">
+                            <div class="bookmarks-header" data-i18n="bookmarks.header">Yer imleri</div>
+                            <div class="bookmarks-list" role="list" aria-label="Yer imleri" data-i18n-aria="bookmarks.aria"></div>
+                        </div>
                     </div>
                     <div class="tab search hidden" data-tab="search" role="tabpanel" id="panel-search" aria-labelledby="tab-search" aria-hidden="true" hidden>
                         <div class="search-bar">
@@ -305,6 +309,9 @@
                 <span class="book-title"></span>
             </div>
             <div class="right">
+                <button class="bookmark-toggle-btn" id="bookmark-toggle-btn" title="Yer imi ekle/sil" aria-label="Yer imi ekle/sil" data-i18n-title="bookmark.toggle.title" data-i18n-aria="bookmark.toggle.aria">
+                    <i class="icon material-icons-outlined">bookmark_border</i>
+                </button>
                 <button class="sidebar-button" id="sidebar-toggle-btn" title="Menü" data-i18n-title="reader.sidebar.title">
                     <i class="icon material-icons-outlined">menu</i>
                 </button>
@@ -389,6 +396,7 @@
     <script src="../shared/highlight-export.js"></script>
     <script src="../shared/diagnostics.js"></script>
     <script src="../shared/dictionary.js"></script>
+    <script src="../shared/bookmarks.js"></script>
 
     <!-- OCR (Taranmış PDF) — motor yalnızca kullanıcı isterse başlar -->
     <script src="../shared/ocr-languages.js"></script>
