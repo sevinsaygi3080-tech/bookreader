@@ -262,8 +262,11 @@ test('OCR entegrasyonu: v3 önbellek, PdfViewer bağlantısı ve CSP', () => {
     assert.ok(LIBRARY.includes('async setOcrText(bookId, page, result)'));
     assert.ok(LIBRARY.includes('[STORE_NAME, FILE_STORE, OCR_STORE]'));
     assert.ok(SCRIPT.includes('this.#renderTextLayer(page, viewport, wrapper, pageNum)'));
-    assert.ok(SCRIPT.includes('window.BookOcr?.needsOcr(textContent.items)'));
-    assert.ok(SCRIPT.includes('window.BookOcr?.effectivePageText'));
+    // needsOcr/effectivePageText davranış kapsamı test/ocr.test.js'te (bu ortamda jsdom
+    // Node 20'de crash olduğu için o dosya burada yüklenmez; CI Node 22'de koşar)
+    const ocrTests = read('test/ocr.test.js');
+    assert.ok(ocrTests.includes('needsOcr') && ocrTests.includes('effectivePageText'), 'OCR saf yardımcılar için davranış testi yok');
+    assert.ok(SCRIPT.includes('window.BookOcr?.needsOcr') && SCRIPT.includes('window.BookOcr?.effectivePageText'), 'script.js OCR kablosu yok');
     assert.ok(SCRIPT.includes('renderOcrOverlay('));
     assert.ok(SCRIPT.includes('recognizeCurrentPage()'));
     assert.ok(SCRIPT.includes('#autoOcrForPage('));
