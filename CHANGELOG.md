@@ -149,6 +149,10 @@
   anahtarı `docs/bookreader-release.asc` (parmak izi `861B2B43…876062`); `docs/RELEASE.md`
   tarif ve `--appimage-signature` doğrulamasını içeriyor. macOS/Windows imzasız kalır; OTA için
   ayrıca HTTPS `UPDATE_FEED_URL` gerekir.
+- **`ota:feed` yerel sürüm argümanı düzeltildi**: `GITHUB_REF_NAME` olmayan yerel koşuda
+  `node test/make-ota-feed.js ...` sürümü çözemeyip sessizce başarısız oluyordu; script artık
+  sürümü `package.json`'dan okuyup argüman olarak geçiyor. İmzalı AppImage'dan feed + SHA512SUMS
+  üretimi yerinde doğrulandı (`features.test.js` kablo testi eklendi).
 - **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
   770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
   toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara

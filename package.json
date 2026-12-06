@@ -18,7 +18,7 @@
     "update:check": "node test/update-channel-appimage.js ${APPIMAGE:-dist/ePubViewer-4.0.0.AppImage}",
     "verify:assets": "node test/verify-assets.js",
     "tts:check": "node test/tts-real-appimage.js ${APPIMAGE:-dist/ePubViewer-4.0.0.AppImage}",
-    "ota:feed": "node test/make-ota-feed.js ${APPIMAGE:-dist/ePubViewer-4.0.0.AppImage}",
+    "ota:feed": "node test/make-ota-feed.js ${APPIMAGE:-dist/ePubViewer-4.0.0.AppImage} $(node -p \"require('./package.json').version\")",
     "ocr:check-real": "node test/ocr-real-appimage.js ${APPIMAGE:-dist/ePubViewer-4.0.0.AppImage}",
     "perf:large-pdf": "node test/perf-large-pdf-appimage.js ${APPIMAGE:-dist/ePubViewer-4.0.0.AppImage}"
   },

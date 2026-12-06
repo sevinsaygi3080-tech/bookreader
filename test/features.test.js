@@ -1367,6 +1367,8 @@ test('tag-tabanlı release workflow ve OTA feed aracı tanımlı (#2)', () => {
     assert.ok(/permissions:\s*\n\s*contents: write/.test(rel), 'release için contents:write izni yok');
     assert.ok(read('src/shared/ota-feed.js').includes('function buildLatestLinuxYml'));
     assert.ok(PKG.scripts['ota:feed'].includes('make-ota-feed.js'));
+    // Yerelde GITHUB_REF_NAME yok: sürüm package.json'dan geçilmezse feed üretimi sessizce başarısız olur
+    assert.ok(PKG.scripts['ota:feed'].includes("require('./package.json').version"), 'ota:feed sürüm argümanı yok');
     assert.ok(PKG.scripts.test.includes('test/ota-feed.test.js'));
 });
 
