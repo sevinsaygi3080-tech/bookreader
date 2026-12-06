@@ -533,10 +533,13 @@ test('HR-02: arama günlüğü Türkçe duyarlı küçültme kullanıyor', () =>
     assert.ok(MAIN.includes('validateSearchResults(data.query'), 'main doğrulama çağrısı yok');
 });
 
-test('CSP: satır içi betik/stil kalmadı', () => {
+test('CSP: satır içi betik kalmadı; stil inline EPUB için kasıtlı (#11)', () => {
+    // #11 denendi: iki stil directive'i kaldırılınca AppImage duman testi EPUB gömülü CSS'i
+    // (rgb(1,2,3)/bold) kaybetti. srcdoc iframe ebeveyn CSP'yi devraldığı için kitap içeriği
+    // ancak vendor epub.js değişikliğiyle (nonce/enjeksiyon) sıkı CSP'ye geçirilebilir.
     assert.ok(!HTML.includes("script-src 'self' 'unsafe-inline'"));
-    assert.ok(HTML.includes("style-src-attr 'unsafe-inline'"));
-    assert.ok(HTML.includes("style-src-elem 'self' app:"));
+    assert.ok(HTML.includes("style-src-attr 'unsafe-inline'"), 'EPUB gömülü stiller için kasıtlı izin');
+    assert.ok(HTML.includes("style-src-elem 'self' app: 'unsafe-inline'"), 'EPUB <style> için kasıtlı izin');
     assert.ok(HTML.includes("base-uri 'self' app: blob:"));
     assert.ok(!HTML.includes('<script>'));
     assert.ok(!HTML.includes('<script type="module">'));

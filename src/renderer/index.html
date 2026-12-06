@@ -3,9 +3,9 @@
 
 <head>
     <meta charset="UTF-8">
-    <!-- Uygulama betikleri harici dosyalarda ve script-src sıkı. EPUB iframe'ini yerleştiren
-         epub.js satır içi stil öznitelikleri ve boş <style> öğeleri kullandığı için
-         style-src-elem/attr 'unsafe-inline' içerir. -->
+    <!-- Uygulama betikleri harici dosyalarda ve script-src sıkı. EPUB içeriği srcdoc iframe'de
+         ebeveyn CSP'yi devralır; kitapların gömülü <style> blokları ve style= öznitelikleri
+         nedeniyle style-src-elem/attr 'unsafe-inline' gerekir (bkz. #11 / smoke-appimage.js). -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self' app: data: blob:; script-src 'self' app: 'wasm-unsafe-eval'; style-src 'self' app:; style-src-elem 'self' app: 'unsafe-inline'; style-src-attr 'unsafe-inline'; font-src 'self' app: data:; img-src 'self' app: data: blob:; connect-src 'self' app: data: blob:; worker-src 'self' app: blob:; object-src 'none'; base-uri 'self' app: blob:; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#ffffff">

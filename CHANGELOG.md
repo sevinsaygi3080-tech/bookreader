@@ -165,6 +165,12 @@
   markdown yalnızca panoya/issue gövdesine gider; (3) tembel minyatürler panel açılınca boş
   görünüyordu — ilk 12 minyatür hemen çiziliyor, kalanlar `IntersectionObserver` ile.
   `test/diagnostics.test.js` ve `test/pdf-load.test.js` kablo testleri eklendi.
+- **#11 değerlendirildi ve bilinçli olarak kapatılmadı**: CSP'den `style-src-elem`/`style-src-attr`
+  `'unsafe-inline'` kaldırılarak imzalı AppImage ile duman testi çalıştırıldı; EPUB gömülü CSS
+  (`rgb(1,2,3)` / bold) kayboldu. `srcdoc` iframe ebeveyn CSP'yi devraldığından, kitapların kendi
+  `<style>` ve `style=` değerlerini sıkı CSP'ye geçirmek için vendor `libs/epub.js` değişikliği
+  (nonce/enjeksiyon) ve gerçek EPUB doğrulaması gerekir. Değişiklik geri alındı; `features.test.js`
+  CSP testi iznin kasıtlı olduğunu ve nedenini belgeliyor.
 - **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
   770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
   toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara
