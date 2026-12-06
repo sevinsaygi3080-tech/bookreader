@@ -448,7 +448,8 @@ test('Y12/Y13/Y15: sıfırlama, kilit ve iptal', () => {
 // ============================================================
 
 test('R1: açılışta lazy render, tüm sayfalar eager değil', () => {
-    assert.ok(SCRIPT.includes('this.#pageSizes = []'));
+    // sayfa boyutları havuzla önceden hesaplanır (ardışık await yerine), render yine lazy
+    assert.ok(SCRIPT.includes('SharedPdfLoad.collectPageSizes('));
     assert.ok(SCRIPT.includes('await this.#renderVisiblePages();'));
     assert.ok(!SCRIPT.includes('lazy rendering would be better but this is simpler'));
 });

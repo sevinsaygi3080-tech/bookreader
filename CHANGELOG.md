@@ -110,6 +110,17 @@
   güncellendi).
 - **Belge test sayıları senkronlandı**: README ve CHANGELOG artık CI gerçek sayısını
   (364 test, Node 22) bildiriyor.
+- **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
+  770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
+  toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara
+  A4 yer tutucu. Minyatür paneli artık tüm canvas'ları baştan çizmek yerine düğmeleri
+  anında kuruyor ve canvas'ları `IntersectionObserver` ile yalnızca görünürken
+  çiziyor (`#renderOneThumb`, 400px tampon, `IntersectionObserver` yoksa eski sırayla
+  çizme fallback'i; observer kitap değişiminde/`destroy`'da temizleniyor).
+  Taranmış (metinsiz) sayfalarda pdf.js `TextLayer.render()` + rAF atlanıyor (OCR için
+  `.textLayer` div'i korunuyor, önbellekteki OCR katmanı hâlâ uygulanıyor) ve
+  annotation içermeyen sayfalarda annotation katmanı hiç kurulmuyor.
+  `src/shared/pdf-load.js` + `test/pdf-load.test.js` (havuz sınırı/sıra/iptal testleri).
 - **i18n kitaplık ekranına yayıldı**: `library.js` şablonu `data-i18n*` öznitelikleriyle
   kuruluyor ve kurulumdan sonra `I18n.applyDom` uygulanıyor; tüm dinamik metinler
   (durum satırı, boş durum, kart başlıkları, onay/alert diyalogları) `lib.*` sözlük

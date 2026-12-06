@@ -41,6 +41,7 @@ const browserGlobals = {
     SharedBookmarks: 'readonly',
     SharedReadingStats: 'readonly',
     SharedTtsSync: 'readonly',
+    SharedPdfLoad: 'readonly',
     SearchHighlight: 'readonly',
     Tesseract: 'readonly',
     ePub: 'readonly',

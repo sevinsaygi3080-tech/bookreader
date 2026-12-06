@@ -1162,6 +1162,7 @@ class PdfViewer {
     #onOutline = null; // PDF içindekiler (outline) callback
     #pagesRendered = new Set();
     #pageSizes = [];       // R1: sayfa boyutları (render etmeden)
+    #thumbObserver = null; // minyatürler için IntersectionObserver (tembel çizim)
     #activeSearch = null;  // R6: aktif arama, sonradan render edilen sayfalara uygulanır
     #panMode = false;      // fare ile sayfa sürükleme (el işareti)
     #annotationLayers = new Map(); // sayfa bazlı annotation katmanları
@@ -1393,18 +1394,24 @@ class PdfViewer {
             pagesWrapper.style.cssText = 'display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%;';
             this.#container.appendChild(pagesWrapper);
 
-        // R1: sayfa boyutlarını render etmeden hesapla (190+ sayfada hızlı açılış)
-        this.#pageSizes = [];
-        for (let i = 1; i <= this.#totalPages; i++) {
-            const sizePage = await this.#pdf.getPage(i);
-            this.#pageSizes[i - 1] = sizePage.getViewport({ scale: this.#zoom, rotation: this.#rotation });
-            sizePage.cleanup();
-            if (loadToken !== this.#loadToken) return;
-        }
+        // R1: sayfa boyutlarını render etmeden hesapla (190+ sayfada hızlı açılış).
+        // #11: ardışık 770 await yerine sınırlı işçi havuzu (8) — worker round-trip'leri örtüşür.
+        this.#pageSizes = await SharedPdfLoad.collectPageSizes(
+            this.#totalPages,
+            8,
+            async (i) => {
+                const sizePage = await this.#pdf.getPage(i);
+                const vp = sizePage.getViewport({ scale: this.#zoom, rotation: this.#rotation });
+                sizePage.cleanup();
+                return vp;
+            },
+            () => loadToken === this.#loadToken
+        );
+        if (loadToken !== this.#loadToken) return;
 
         const pageContainers = [];
         for (let i = 1; i <= this.#totalPages; i++) {
-            const size = this.#pageSizes[i - 1];
+            const size = this.#pageSizes[i - 1] || { height: 842, width: 595 }; // A4 yer tutucu
             const pageContainer = document.createElement('div');
             pageContainer.className = 'pdf-page-container';
             pageContainer.dataset.page = i;
@@ -1419,6 +1426,8 @@ class PdfViewer {
         this.#currentPage = startPage;
         // Minyatür paneli açıksa yeni kitap için yeniden çiz
         this._thumbsRendered = false;
+        this.#thumbObserver?.disconnect();
+        this.#thumbObserver = null;
         if (!document.getElementById('pdf-thumbs')?.classList.contains('hidden')) this.#renderThumbs();
         if (startPage > 1) {
             // Scroll to the specific page container
@@ -1606,6 +1615,10 @@ class PdfViewer {
     async #renderAnnotationLayer(page, viewport, container, pageNum) {
         if (!window.pdfjsLib.AnnotationLayer) return;
 
+        // #11: annotation içermeyen sayfalarda (taranmış PDF'ler) katman kurma
+        const annotations = await page.getAnnotations({ intent: 'display' });
+        if (!annotations.length) return;
+
         const div = document.createElement('div');
         div.className = 'annotationLayer';
         container.appendChild(div);
@@ -1638,7 +1651,6 @@ class PdfViewer {
             annotationStorage: this.#pdf?.annotationStorage
         });
 
-        const annotations = await page.getAnnotations({ intent: 'display' });
         await layer.render({
             annotations,
             linkService,
@@ -1655,13 +1667,27 @@ class PdfViewer {
                 includeMarkedContent: true
             });
 
-            // Create text layer container
+            // Create text layer container (bu div'e OCR kelimeleri de yazılır — her zaman gerekli)
             const textLayerDiv = document.createElement('div');
             textLayerDiv.className = 'textLayer';
             // R5: metin katmanına açık sayfa boyutu (DPR render'da ölçek uyuşmazlığını önler)
             textLayerDiv.style.width = `${viewport.width}px`;
             textLayerDiv.style.height = `${viewport.height}px`;
             container.appendChild(textLayerDiv);
+
+            this.#ocrViewports.set(pageNum, { width: viewport.width, height: viewport.height });
+            // Taranmış sayfayı işaretle; seçildiğinde yalnızca bu sayfa için OCR istenecek
+            const scanned = !!(window.BookOcr?.needsOcr?.(textContent.items));
+            if (scanned) this.#ocrScannedPages.add(pageNum);
+
+            // #11: metin içermeyen (taranmış) sayfalarda pdf.js TextLayer render'ı atla;
+            // pahalı render + rAF yerine yalnızca önbellekteki OCR katmanı uygulanır.
+            if (!textContent.items.length) {
+                if (scanned && this.#ocr && this.#bookId) {
+                    await this.#applyCachedOcr(pageNum, textLayerDiv, { width: viewport.width, height: viewport.height });
+                }
+                return;
+            }
 
             // Wait for canvas to be laid out
             await new Promise(resolve => requestAnimationFrame(resolve));
@@ -1691,10 +1717,7 @@ class PdfViewer {
                 span.style.color = 'transparent';
             });
 
-            this.#ocrViewports.set(pageNum, { width: viewport.width, height: viewport.height });
-            // Taranmış sayfayı işaretle; seçildiğinde yalnızca bu sayfa için OCR istenecek
-            if (window.BookOcr?.needsOcr(textContent.items)) this.#ocrScannedPages.add(pageNum);
-            if (window.BookOcr?.needsOcr(textContent.items) && this.#ocr && this.#bookId) {
+            if (scanned && this.#ocr && this.#bookId) {
                 await this.#applyCachedOcr(pageNum, textLayerDiv, { width: viewport.width, height: viewport.height });
             }
         } catch (err) {
@@ -1797,11 +1820,14 @@ class PdfViewer {
         else this.#updateThumbActive();
     }
 
-    // Minyatürleri oluşturur: her sayfa için düğme + arka planda çizilen küçük canvas.
+    // Minyatürleri oluşturur: tüm sayfa düğmeleri hemen eklenir (ucuz DOM),
+    // canvas'lar yalnızca panele görünür girince IntersectionObserver ile çizilir (#11).
     async #renderThumbs() {
         const panel = document.getElementById('pdf-thumbs');
         if (!panel || !this.#pdf || this._thumbsRendered) return;
         this._thumbsRendered = true;
+        this.#thumbObserver?.disconnect();
+        this.#thumbObserver = null;
         panel.replaceChildren();
         const frag = document.createDocumentFragment();
         for (let i = 1; i <= this.#totalPages; i++) {
@@ -1818,23 +1844,43 @@ class PdfViewer {
             frag.appendChild(btn);
         }
         panel.appendChild(frag);
-        const thumbs = [...panel.querySelectorAll('.pdf-thumb')];
-        for (let i = 0; i < thumbs.length; i++) {
-            try {
-                const page = await this.#pdf.getPage(i + 1);
-                const base = page.getViewport({ scale: 1, rotation: this.#rotation });
-                const scale = 96 / Math.max(1, base.width);
-                const tvp = page.getViewport({ scale, rotation: this.#rotation });
-                const canvas = document.createElement('canvas');
-                canvas.className = 'pdf-thumb-canvas';
-                canvas.width = Math.max(1, Math.floor(tvp.width));
-                canvas.height = Math.max(1, Math.floor(tvp.height));
-                thumbs[i].prepend(canvas);
-                await page.render({ canvasContext: canvas.getContext('2d'), viewport: tvp }).promise;
-                page.cleanup();
-            } catch (e) { /* minyatür çizilemedi, etiket kalır */ }
-        }
         this.#updateThumbActive();
+
+        if (!('IntersectionObserver' in window)) {
+            // Fallback: eski davranış — hepsini sırayla çiz
+            const thumbs = [...panel.querySelectorAll('.pdf-thumb')];
+            for (const btn of thumbs) await this.#renderOneThumb(btn);
+            return;
+        }
+        const io = new IntersectionObserver((entries) => {
+            for (const en of entries) {
+                if (!en.isIntersecting) continue;
+                const btn = en.target;
+                io.unobserve(btn);
+                this.#renderOneThumb(btn).catch(() => { /* minyatür çizilemedi, etiket kalır */ });
+            }
+        }, { root: panel, rootMargin: '400px 0px' });
+        this.#thumbObserver = io;
+        panel.querySelectorAll('.pdf-thumb').forEach(btn => io.observe(btn));
+    }
+
+    // Tek bir minyatürün canvas'ını çizer (IntersectionObserver veya fallback tarafından çağrılır)
+    async #renderOneThumb(btn) {
+        const i = parseInt(btn?.dataset?.page, 10);
+        if (!i || !this.#pdf || btn.querySelector('canvas')) return;
+        try {
+            const page = await this.#pdf.getPage(i);
+            const base = page.getViewport({ scale: 1, rotation: this.#rotation });
+            const scale = 96 / Math.max(1, base.width);
+            const tvp = page.getViewport({ scale, rotation: this.#rotation });
+            const canvas = document.createElement('canvas');
+            canvas.className = 'pdf-thumb-canvas';
+            canvas.width = Math.max(1, Math.floor(tvp.width));
+            canvas.height = Math.max(1, Math.floor(tvp.height));
+            btn.prepend(canvas);
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport: tvp }).promise;
+            page.cleanup();
+        } catch (e) { /* minyatür çizilemedi, etiket kalır */ }
     }
 
     // Aktif sayfadaki minyatürü işaretle
@@ -2639,6 +2685,8 @@ class PdfViewer {
         this.#storedSelectionRange = null;
         this.#annotationLayers.forEach(layer => layer.remove?.());
         this.#annotationLayers.clear();
+        this.#thumbObserver?.disconnect();
+        this.#thumbObserver = null;
         this.#pdf?.destroy?.();
         this.#pdf = null;
         this.#pagesRendered.clear();
