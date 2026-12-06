@@ -6,7 +6,8 @@
 npm install
 npm start     # Electron ile çalıştır
 npm test      # 297 test
-npm run coverage # c8 kapsam raporu
+npm run coverage # c8 kapsam raporu (src/renderer/script.js birim kapsamı dışında;
+#                  UI davranışı AppImage duman testinde doğrulanır)
 npm run lint  # ESLint
 npm run format # Prettier (kaynak, testler ve belgeler)
 

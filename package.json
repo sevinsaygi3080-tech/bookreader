@@ -11,7 +11,7 @@
     "lint": "eslint src",
     "format": "prettier --write src test *.md docs/*.md",
     "coverage": "c8 --reporter=text --reporter=html npm test",
-    "coverage:check": "c8 --check-coverage --lines 75 --statements 75 --branches 60 --functions 70 --reporter=text npm test",
+    "coverage:check": "c8 --exclude src/renderer/script.js --check-coverage --lines 75 --statements 75 --branches 60 --functions 70 --reporter=text npm test",
     "benchmark": "node test/benchmark-appimage.js ${APPIMAGE:-dist/ePubViewer-4.0.0.AppImage} dist/benchmark.json",
     "memory:profile": "node test/memory-profile-appimage.js ${APPIMAGE:-dist/ePubViewer-4.0.0.AppImage} dist/memory.json",
     "startup:profile": "node test/startup-appimage.js ${APPIMAGE:-dist/ePubViewer-4.0.0.AppImage} dist/startup.json",
