@@ -122,6 +122,12 @@
   düzeltildi (`hostname/pathname` birleşimi), sayısal olmayan `page` artık `null`.
   `test/test_main.js` generic `../shared/*.js` require çözümü gerçek repo yoluna bağlandı
   (önceden geçici dizine gidiyordu).
+- **Test refactor (#8, kademeli) — ek dokunuşlar**: `before-quit` flush akışı artık
+  `test/test_main.js`'te runtime olarak test ediliyor (8b: `flush-before-quit` gönderimi +
+  yanıtta `app.exit(0)`); DPR render ölçeği `SharedPdfLoad.outputScale(dpr)` olarak
+  davranış testli hale geldi; `features.test.js`'te HR-02 / before-quit / OCR kaynak-metin
+  iddiaları artık davranış testlerine (`search-validation`, `ocr.test.js`, `test_main.js`)
+  bağlandı.
 - **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
   770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
   toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara
