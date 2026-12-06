@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { withNumbers, setNote, findByGroup } = require('../src/shared/notes.js');
+const { withNumbers, setNote, findByGroup, removeGroup } = require('../src/shared/notes.js');
 
 const highlights = [
     { page: 1, text: 'ilk', groupId: 'a' },
@@ -24,5 +24,14 @@ assert.deepStrictEqual(withNumbers(removed.highlights).map(h => h.number), [0, 0
 
 const missing = setNote(highlights, 'yok', 'not');
 assert.equal(missing.found, false);
+
+// Tek grup silinince kalan notlar yeniden ve boşluksuz numaralanır.
+const removedGroup = removeGroup(added.highlights, 'b');
+assert.equal(findByGroup(removedGroup, 'b'), null);
+assert.deepStrictEqual(withNumbers(removedGroup).map(h => h.number), [0, 0]);
+const twoNotes = setNote(setNote(highlights, 'a', 'A').highlights, 'c', 'C').highlights;
+assert.deepStrictEqual(withNumbers(twoNotes).map(h => h.number), [1, 0, 2]);
+const firstGone = removeGroup(twoNotes, 'a');
+assert.deepStrictEqual(withNumbers(firstGone).map(h => h.number), [0, 1]);
 
 console.log('ok  vurgu notları: numaralandırma, ekleme/güncelleme/silme');

@@ -111,4 +111,37 @@ const groupsOf = (doc) =>
     console.log('ok  rozet metni vurgu içeriğinden çıkarılıyor');
 }
 
+// 7) occurrence: aynı metnin iki vurgusu, birincisi silinince ikincisi 2. eşleşmede kalmalı
+{
+    const { doc, win } = setup('<span>elma</span><span>,</span><span>elma</span><span>.</span>');
+    const both = [
+        { page: 1, text: 'elma', groupId: 'g-occ-0', occurrence: 0 },
+        { page: 1, text: 'elma', groupId: 'g-occ-1', occurrence: 1 },
+    ];
+    run(doc, win, both);
+    let spans = [...doc.querySelectorAll('.textLayer > span')];
+    assert.ok(spans[0].querySelector('[data-group="g-occ-0"]'), 'ilk vurgu ilk eşleşmede değil');
+    assert.ok(spans[2].querySelector('[data-group="g-occ-1"]'), 'ikinci vurgu ikinci eşleşmede değil');
+    // Birincisini sil (kayıt listesinden çıkar + yeniden uygula): ikincisi yer değiştirmemeli
+    run(doc, win, both.filter((h) => h.groupId === 'g-occ-1'));
+    spans = [...doc.querySelectorAll('.textLayer > span')];
+    assert.ok(!spans[0].querySelector('.user-highlight'), 'ilk eşleşme boş kalmalı');
+    assert.ok(spans[2].querySelector('[data-group="g-occ-1"]'), 'ikinci vurgu kaydı: 2. eşleşmeye gitti');
+    assert.strictEqual(doc.querySelectorAll('span.user-highlight').length, 1);
+    console.log('ok  occurrence: aynı metnin vurgusu diğeri silinince kaymıyor');
+}
+
+// 8) occurrence olmayan eski kayıtlar ilk boş eşleşmeye oturmaya devam eder
+{
+    const { doc, win } = setup('<span>armut</span><span>x</span><span>armut</span>');
+    run(doc, win, [
+        { page: 1, text: 'armut', groupId: 'g-old-a' },
+        { page: 1, text: 'armut', groupId: 'g-old-b' },
+    ]);
+    const spans = [...doc.querySelectorAll('.textLayer > span')];
+    assert.ok(spans[0].querySelector('[data-group="g-old-a"]'));
+    assert.ok(spans[2].querySelector('[data-group="g-old-b"]'));
+    console.log('ok  occurrence olmayan eski kayıtlar geriye dönük uyumlu davranıyor');
+}
+
 console.log('\nVURGU TESTLERİ GEÇTİ');

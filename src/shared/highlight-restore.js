@@ -22,7 +22,7 @@
         }
 
         /**
-         * ctx: { container, highlights, document, NodeFilter, confirm, onDelete(gid, page), onOpen(gid) }
+         * ctx: { container, highlights, document, NodeFilter, confirm, onDelete(gid, page), onOpen(gid), onMenu(gid, page, event) }
          */
         function applyStoredHighlights(ctx, pageNum) {
             const {
@@ -33,6 +33,7 @@
                 confirm: ask = globalThis.confirm,
                 onDelete = null,
                 onOpen = null,
+                onMenu = null,
             } = ctx || {};
             const pageContainer = container?.querySelector(`.pdf-page-container[data-page="${pageNum}"]`);
             const textLayer = pageContainer?.querySelector('.textLayer');
@@ -64,27 +65,27 @@
 
             const stored = highlights.filter((h) => h.page === pageNum);
             const numbered = SharedNotes.withNumbers(highlights);
-            stored.forEach(({ text, groupId, note, color }) => {
+            stored.forEach(({ text, groupId, note, color, occurrence }) => {
                 const needle = trLower(String(text || '')).replace(/\s+/g, '');
                 if (!needle) return;
                 const gid = groupId || `legacy-${pageNum}-${Math.random().toString(36).slice(2, 7)}`;
 
-                // Daha önce vurgulanmamış ilk eşleşme (tekrarlayan kelimeler doğru yere gider)
+                // Daha önce vurgulanmamış eşleşmeler (tekrarlayan kelimeler doğru yere gider).
+                // occurrence varsa o sıradaki eşleşme hedeflenir; yoksa (eski kayıt) ilk boş eşleşme.
                 const { pos, lower } = buildModel();
-                let start = -1;
+                const freeStarts = [];
                 for (let from = 0; ;) {
                     const idx = lower.indexOf(needle, from);
                     if (idx === -1) break;
                     const free = pos
                         .slice(idx, idx + needle.length)
                         .every((p) => !p.node.parentElement?.closest('.user-highlight'));
-                    if (free) {
-                        start = idx;
-                        break;
-                    }
+                    if (free) freeStarts.push(idx);
                     from = idx + 1;
                 }
-                if (start === -1) return;
+                if (!freeStarts.length) return;
+                const occ = Number.isInteger(occurrence) && occurrence > 0 ? occurrence : 0;
+                const start = freeStarts[occ] ?? freeStarts[0];
 
                 // Eşleşen karakterleri düğüm bazlı aralıklara böl
                 const runs = [];
@@ -118,7 +119,9 @@
                     highlight.addEventListener('click', (e) => {
                         e.stopPropagation();
                         if (note) {
-                            onOpen?.(gid);
+                            // Aç/sil seçimi: menü varsa onu kullan, yoksa doğrudan düzenleyiciyi aç.
+                            if (typeof onMenu === 'function') onMenu(gid, pageNum, e);
+                            else onOpen?.(gid);
                         } else if (typeof ask === 'function' && ask('Bu vurguyu silmek istiyor musunuz?')) {
                             onDelete?.(gid, pageNum);
                         }

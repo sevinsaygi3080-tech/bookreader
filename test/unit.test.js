@@ -255,7 +255,7 @@ test('Y11: real match index is preserved for result context', () => {
 });
 
 test('Y14: multi-line highlight restored word-by-word as one group', () => {
-    assert.ok(SCRIPT.includes('this.#highlights.push({ page: pageNum, text: wrappedText, groupId, color, label })'));
+    assert.ok(SCRIPT.includes('this.#highlights.push({ page: pageNum, text: wrappedText, groupId, color, label, occurrence })'));
     assert.ok(RESTORE.includes('highlight.dataset.group = gid'));
 });
 

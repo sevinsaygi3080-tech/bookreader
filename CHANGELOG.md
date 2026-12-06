@@ -1,5 +1,26 @@
 # Değişiklikler
 
+## 4.0.1 (yapım aşamasında)
+
+### PDF vurgu/not veri güvenliği (P0 paketi)
+
+- **Bozuk vurgu kaydı artık sessizce silinmiyor**: `localStorage`'daki bozuk JSON
+  `pdf-highlights-broken-<id>-<zaman>` anahtarına karantinaya alınıyor, asıl anahtar
+  olduğu gibi korunuyor, otomatik üzerine yazma engelleniyor ve `notes-status`
+  satırında uyarı gösteriliyor. Depolama kota hatası da artık sessizce yutulmuyor;
+  kullanıcıya bildiriliyor (`src/shared/highlight-store.js`, `test/highlight-store.test.js`).
+- **Aynı metnin tekrarlanan vurguları artık kaymıyor**: kayıtlara sayfa içi `occurrence`
+  (eşleşme sırası) yazılıyor; geri yüklemede o sıradaki eşleşme hedefleniyor. İki kez
+  vurgulanan cümleden biri silinince diğeri yer değiştirmiyor. `occurrence` olmayan eski
+  kayıtlar ilk boş eşleşmeye oturmaya devam ediyor (geriye dönük uyumlu).
+- **Notlar panelinde artık tüm vurgular görünüyor** (notu olmayanlar da); boş durum
+  yalnızca hiç vurgu yokken gösteriliyor. Her satırda tek tek silme düğmesi (`×`) var.
+- **Sayfadaki notlu vurguya tıklayınca aç/sil menüsü** açılıyor ("Notu aç" / "Vurguyu sil").
+- Eski kayıtların `groupId` migration'ı artık deterministik (`h-legacy-<sayfa>-<sıra>`);
+  yazma başarısız olursa kimlik her yüklemede değişmiyordu. Silme sonrasındaki çalışmayan
+  `span.parentNode?.normalize?.()` yerine `container.normalize()` çağrılıyor; grup silme
+  filtresindeki `groupId`'siz kayıtları da silen tuzak koşul kaldırıldı.
+
 ## 4.0.0
 
 ### Güvenlik

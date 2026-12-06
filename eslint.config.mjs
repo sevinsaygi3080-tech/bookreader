@@ -21,6 +21,7 @@ const browserGlobals = {
     SharedPdfAnnotations: 'readonly',
     SharedHighlightColors: 'readonly',
     SharedHighlightRestore: 'readonly',
+    SharedHighlightStore: 'readonly',
     SharedBookInfo: 'readonly',
     SharedEpubA11y: 'readonly',
     SharedEpubHighlights: 'readonly',

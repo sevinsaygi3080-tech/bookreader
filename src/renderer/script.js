@@ -1183,6 +1183,10 @@ class PdfViewer {
     #ocrScannedPages = new Set();  // metin katmanı yetersiz sayfalar
     #ocrTriggeredPages = new Set(); // bu kitap açılışında otomatik OCR istenen sayfalar
     #highlights = [];
+    #highlightsLoadFailed = false; // bozuk kayıt: üzerine otomatik kaydetme yapılmaz
+    #highlightsLoadWarning = false; // son yükleme uyarı gösterdi mi (yeni kitapta temizle)
+    #highlightMenu = null; // sayfadaki vurgu için aç/sil menüsü
+    #highlightMenuCleanup = [];
     #editingNoteGroup = null;
     #activeColor = 'yellow';
     #notesFilter = 'all';
@@ -1552,6 +1556,7 @@ class PdfViewer {
                 openSidebarTab('notes');
                 this.#openNoteEditor(groupId);
             },
+            onMenu: (groupId, page, event) => this.#showHighlightMenu(groupId, page, event),
         }, pageNum);
     }
 
@@ -2320,8 +2325,7 @@ class PdfViewer {
                     e.stopPropagation();
                     const stored = this.#highlights.find(h => h.groupId === groupId);
                     if (stored?.note) {
-                        openSidebarTab('notes');
-                        this.#openNoteEditor(groupId);
+                        this.#showHighlightMenu(groupId, pageNum, e);
                     } else if (confirm('Bu vurguyu silmek istiyor musunuz?')) {
                         this.#deleteHighlightGroup(groupId, pageNum);
                     }
@@ -2332,8 +2336,13 @@ class PdfViewer {
 
             range.insertNode(fragment);
 
-            // Tek kayıt: tüm cümle
-            this.#highlights.push({ page: pageNum, text: wrappedText, groupId, color, label });
+            // Tek kayıt: tüm cümle. occurrence: aynı sayfadaki aynı metnin kaçıncı vurgusu
+            // (geri yüklemede Nth eşleşmeyi hedeflemek için; aynı metin iki kez vurgulanınca
+            // biri silinince diğeri kaymasın).
+            const compactNew = SharedText.trLower(wrappedText).replace(/\s+/g, '');
+            const occurrence = this.#highlights.filter((h) => h.page === pageNum &&
+                SharedText.trLower(String(h.text || '')).replace(/\s+/g, '') === compactNew).length;
+            this.#highlights.push({ page: pageNum, text: wrappedText, groupId, color, label, occurrence });
             this.#saveHighlights();
             diagAction('highlight', { page: pageNum, color, chars: wrappedText.length });
             // Yeni vurgu için not düzenleyicisini aç
@@ -2397,21 +2406,26 @@ class PdfViewer {
         const list = document.querySelector('.sidebar .notes-list');
         if (!list) return;
         list.replaceChildren();
-        const notes = SharedNotes.withNumbers(SharedHighlightColors.filter(this.#highlights, this.#notesFilter))
-            .filter(h => h.number);
-        if (!notes.length) {
+        // Tüm vurgular listelenir (notu olmayanlar da); boş durum yalnızca hiç vurgu yokken gösterilir.
+        const items = SharedNotes.withNumbers(SharedHighlightColors.filter(this.#highlights, this.#notesFilter));
+        if (!items.length) {
             const empty = document.createElement('div');
             empty.className = 'note-item';
-            empty.textContent = 'Not eklenmiş vurgu yok. Bir vurguya tıklayıp not yazabilirsiniz.';
+            empty.textContent = this.#highlights.length
+                ? 'Seçili renkte vurgu yok.'
+                : 'Henüz vurgu yok. PDF\'de metin seçip vurgulayın; not yazmak için vurguya tıklayın.';
             list.appendChild(empty);
             return;
         }
-        notes.forEach(h => {
+        items.forEach(h => {
             const item = document.createElement('div');
             item.className = 'note-item' + (h.groupId === this.#editingNoteGroup ? ' active' : '');
-            const num = document.createElement('span');
-            num.className = 'note-num';
-            num.textContent = `${h.number}.`;
+            if (h.number) {
+                const num = document.createElement('span');
+                num.className = 'note-num';
+                num.textContent = `${h.number}.`;
+                item.appendChild(num);
+            }
             const body = document.createElement('span');
             body.className = 'note-body';
             const label = SharedHighlightColors.normalizeLabel(h.label);
@@ -2422,10 +2436,24 @@ class PdfViewer {
                 body.appendChild(tag);
             }
             body.appendChild(document.createTextNode(h.text));
-            const text = document.createElement('span');
-            text.className = 'note-text';
-            text.textContent = h.note;
-            item.append(num, body, text);
+            item.appendChild(body);
+            if (h.note) {
+                const text = document.createElement('span');
+                text.className = 'note-text';
+                text.textContent = h.note;
+                item.appendChild(text);
+            }
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'note-delete';
+            remove.textContent = '×';
+            remove.title = 'Bu vurguyu sil';
+            remove.setAttribute('aria-label', `Vurguyu sil: ${h.text}`);
+            remove.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.#deleteHighlightGroup(h.groupId, h.page);
+            });
+            item.appendChild(remove);
             item.addEventListener('click', () => this.#openNoteEditor(h.groupId));
             list.appendChild(item);
         });
@@ -2438,13 +2466,70 @@ class PdfViewer {
             const text = highlightTextContent(span);
             span.replaceWith(document.createTextNode(text));
         });
-        // normalize birleşik text node'ları
-        spans.forEach(span => span.parentNode?.normalize?.());
-        this.#highlights = this.#highlights.filter(h => h.groupId !== groupId &&
-            !(h.page === pageNum && !h.groupId));
+        // normalize: replaceWith sonrası parentNode null olduğu için span üzerinde çağrı çalışmaz
+        this.#container.normalize();
+        this.#highlights = SharedNotes.removeGroup(this.#highlights, groupId);
+        if (this.#editingNoteGroup === groupId) {
+            this.#editingNoteGroup = null;
+            const input = document.getElementById('note-input');
+            if (input) input.value = '';
+        }
         this.#saveHighlights();
+        // Görünür sayfalardaki rozet numaraları kalan notlara göre yeniden hesaplansın.
+        this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
         this.#renderNotesPanel();
         console.log(`[PDFViewer] Highlight group deleted: ${groupId}`);
+    }
+
+    // Sayfadaki notlu vurguya tıklanınca aç/sil seçeneği sunar.
+    #showHighlightMenu(groupId, pageNum, event) {
+        this.#closeHighlightMenu();
+        const menu = document.createElement('div');
+        menu.className = 'highlight-menu';
+        menu.setAttribute('role', 'menu');
+        const makeItem = (text, action) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.setAttribute('role', 'menuitem');
+            button.textContent = text;
+            button.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.#closeHighlightMenu();
+                action();
+            });
+            return button;
+        };
+        const openItem = makeItem('Notu aç', () => {
+            openSidebarTab('notes');
+            this.#openNoteEditor(groupId);
+        });
+        const deleteItem = makeItem('Vurguyu sil', () => this.#deleteHighlightGroup(groupId, pageNum));
+        menu.append(openItem, deleteItem);
+
+        const left = Math.max(8, Math.min(event?.clientX ?? 0, window.innerWidth - 150));
+        const top = Math.max(8, Math.min(event?.clientY ?? 0, window.innerHeight - 84));
+        menu.style.left = `${left}px`;
+        menu.style.top = `${top}px`;
+        (document.querySelector('.app') || document.body).appendChild(menu);
+        this.#highlightMenu = menu;
+        openItem.focus();
+
+        const onOutside = (e) => { if (!menu.contains(e.target)) this.#closeHighlightMenu(); };
+        const onKeyDown = (e) => { if (e.key === 'Escape') this.#closeHighlightMenu(); };
+        document.addEventListener('pointerdown', onOutside, true);
+        document.addEventListener('keydown', onKeyDown, true);
+        this.#highlightMenuCleanup = [
+            () => document.removeEventListener('pointerdown', onOutside, true),
+            () => document.removeEventListener('keydown', onKeyDown, true),
+        ];
+    }
+
+    #closeHighlightMenu() {
+        if (!this.#highlightMenu) return;
+        this.#highlightMenu.remove();
+        this.#highlightMenu = null;
+        this.#highlightMenuCleanup.forEach(fn => fn());
+        this.#highlightMenuCleanup = [];
     }
 
     // Vurguları düz metin/Markdown olarak dışa aktar (panoya kopyalar, metni döndürür)
@@ -2624,28 +2709,45 @@ class PdfViewer {
         console.log('[PDFViewer] All highlights deleted');
     }
 
+    #setNotesStatus(text) {
+        const status = document.querySelector('.sidebar .notes-status');
+        if (status) status.textContent = text || '';
+    }
+
     #saveHighlights() {
-        try {
-            localStorage.setItem(`pdf-highlights-${this.#bookId}`, JSON.stringify(this.#highlights));
-        } catch (e) {}
+        // Bozuk kayıt karantinaya alındıysa ham verinin üzerine yazma.
+        if (this.#highlightsLoadFailed) {
+            this.#setNotesStatus('Bozuk vurgu kaydı: yeni değişiklikler kaydedilmiyor (veri karantinada).');
+            return false;
+        }
+        const result = SharedHighlightStore.save(localStorage, this.#bookId, this.#highlights);
+        if (!result.ok) {
+            console.warn('[PDF] Vurgular kaydedilemedi:', result.error);
+            this.#setNotesStatus(result.error);
+            return false;
+        }
+        return true;
     }
 
     #loadHighlights() {
-        try {
-            const data = localStorage.getItem(`pdf-highlights-${this.#bookId}`);
-            const parsed = data ? JSON.parse(data) : [];
-            const list = Array.isArray(parsed) ? parsed : [];
-            // Eski kayıtlarda groupId yoktu; not düzenleyici/silme grup kimliğiyle çalıştığı için tamamla.
-            let changed = false;
-            this.#highlights = list.map((h, i) => {
-                if (h?.groupId) return h;
-                changed = true;
-                return { ...h, groupId: `h-legacy-${i}-${Date.now()}` };
-            });
-            if (changed) this.#saveHighlights();
-        } catch (e) {
-            this.#highlights = [];
+        const result = SharedHighlightStore.load(localStorage, this.#bookId);
+        this.#highlightsLoadFailed = !!result.corrupt;
+        // Eski kayıtlarda groupId yoktu; not düzenleyici/silme grup kimliğiyle çalıştığı için tamamla.
+        let changed = false;
+        this.#highlights = (result.highlights || []).map((h, i) => {
+            if (h?.groupId) return h;
+            changed = true;
+            // Deterministik kimlik: yazma başarısız olursa kimlik her yüklemede değişmez.
+            return { ...h, groupId: `h-legacy-${h?.page ?? 'x'}-${i}` };
+        });
+        if (result.error) {
+            console.warn('[PDF] Vurgular yüklenemedi:', result.error);
+            this.#setNotesStatus(result.error);
+        } else if (this.#highlightsLoadWarning) {
+            this.#setNotesStatus('');
         }
+        this.#highlightsLoadWarning = !!result.error;
+        if (changed && !this.#highlightsLoadFailed) this.#saveHighlights();
         this.#renderNotesPanel();
     }
 

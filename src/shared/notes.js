@@ -28,5 +28,10 @@
         return (highlights || []).find(h => h.groupId === groupId) || null;
     }
 
-    return { withNumbers, setNote, findByGroup };
+    // Bir vurgu grubunu (cümlenin tüm parçalarını) listeden çıkarır.
+    function removeGroup(highlights, groupId) {
+        return (highlights || []).filter(h => h.groupId !== groupId);
+    }
+
+    return { withNumbers, setNote, findByGroup, removeGroup };
 });
