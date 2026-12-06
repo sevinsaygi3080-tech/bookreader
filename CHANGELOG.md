@@ -175,6 +175,11 @@
   %50'ye düşürüyordu (UI davranışı zaten `test/smoke-appimage.js` ile 58 kontrolde doğrulanıyor).
   `coverage:check` artık bu dosyayı birim kapsam ölçümünden hariç tutuyor; kalan modüllerde
   kapsam %86.69 satır / %80.7 fonksiyon / %81.72 dal — eşiklerin üzerinde.
+- **Bellek profili CI hang'i düzeltildi**: `test/memory-profile-appimage.js` aynı PDF baytlarını
+  tekrar açtığı için uygulama "yinelenen kitap" native `alert()` gösteriyordu; headless ortamda
+  kimse kapatamadığı için CDP çağrısı sonsuza kadar bekliyordu. Artık her tur için farklı PDF
+  üretiliyor (`makePdf(tag)`), CDP `send()` 120 sn zaman aşımı ve `onclose`/`onerror`
+  pending-temizliği ekledi. Yerel: 3.4 → 3.9 MB (+0.5 MB, 1.15x), rapor üretiliyor.
 - **Büyük PDF açılış performansı (#11 optimizasyonu)**: sayfa boyutları artık ardışık
   770 `await getPage` yerine `SharedPdfLoad.collectPageSizes` ile 8 işçili havuzda
   toplanıyor (worker round-trip'leri örtüşür, iptal token'ı korunur); null boyutlara

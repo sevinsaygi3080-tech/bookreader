@@ -13,19 +13,21 @@ const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-memory-'));
 const PAGES = 80;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function makePdf() {
+async function makePdf(tag = 'ilk') {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   for (let i = 1; i <= PAGES; i++) {
     const page = doc.addPage([600, 800]);
-    page.drawText(`bellek profili sayfa ${i} - ornek metin`, { x: 40, y: 750, size: 14, font });
+    // Her açılış için farklı baytlar: aynı dosya yeniden açılırsa uygulama
+    // "yinelenen kitap" alert() gösterir ve headless CDP çağrısı sonsuza kadar bekler.
+    page.drawText(`bellek profili ${tag} sayfa ${i} - ornek metin`, { x: 40, y: 750, size: 14, font });
   }
   return Buffer.from(await doc.save()).toString('base64');
 }
 
 (async () => {
   if (!fs.existsSync(APP)) throw new Error(`AppImage bulunamadı: ${APP}`);
-  const pdfBase64 = await makePdf();
+  const pdfBase64 = await makePdf('ilk');
   const child = spawn('xvfb-run', ['-a', APP, `--remote-debugging-port=${PORT}`], {
     env: { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config') },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -51,14 +53,38 @@ async function makePdf() {
     await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
     let id = 0;
     const pending = new Map();
+    const failPending = (reason) => {
+      for (const p of pending.values()) { clearTimeout(p.timer); p.reject(new Error(reason)); }
+      pending.clear();
+    };
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
-      if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+      if (m.id && pending.has(m.id)) {
+        const p = pending.get(m.id);
+        clearTimeout(p.timer);
+        pending.delete(m.id);
+        p.resolve(m);
+      }
     };
-    const send = (method, params = {}) => new Promise((resolve) => {
+    // CDP yanıtı gelmezse veya bağlantı kapanırsa askıda promise kalmasın (#CI hang).
+    ws.onclose = () => failPending('CDP bağlantısı kapandı');
+    ws.onerror = (e) => failPending('CDP hatası: ' + (e?.message || 'bilinmiyor'));
+    const send = (method, params = {}) => new Promise((resolve, reject) => {
       const i = ++id;
-      pending.set(i, resolve);
-      ws.send(JSON.stringify({ id: i, method, params }));
+      const timer = setTimeout(() => {
+        pending.delete(i);
+        const hint = method === 'Runtime.evaluate'
+          ? ` [${String(params.expression || '').slice(0, 90).replace(/\s+/g, ' ')}]` : '';
+        reject(new Error(`CDP zaman aşımı: ${method}${hint} (120 sn)`));
+      }, 120000); // 80 sayfalık PDF render'ı yavaş CI'da 30 sn'yi aşabiliyor
+      pending.set(i, { resolve, reject, timer });
+      try {
+        ws.send(JSON.stringify({ id: i, method, params }));
+      } catch (e) {
+        clearTimeout(timer);
+        pending.delete(i);
+        reject(e);
+      }
     });
     const evaluate = async (expression, awaitPromise = false) => {
       const r = await send('Runtime.evaluate', { expression, awaitPromise, returnByValue: true });
@@ -127,9 +153,10 @@ async function makePdf() {
     })()`, true);
 
     for (let round = 0; round < 3; round++) {
+      const roundBase64 = await makePdf('yeniden-' + round);
       const reopened = await evaluate(`(async () => {
         try {
-          const bin = atob('${pdfBase64}');
+          const bin = atob('${roundBase64}');
           const arr = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
           await window.bookReaderApp.loadBookFromBuffer(arr.buffer, 'memory-${round}.pdf', 'pdf');
