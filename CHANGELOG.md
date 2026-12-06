@@ -67,6 +67,32 @@
   ile yapılıyor; symlink ile izinli kaynağın dışındaki bir hedefe erişim engelleniyor.
   CSP/webPreferences sertliği (`script-src` unsafe-inline yok, `object-src 'none'`,
   `contextIsolation`/`sandbox` açık) kalıcı regresyon testleriyle sabitlendi.
+- **WCAG 2.1 erişilebilirlik iyileştirmeleri**: `prefers-reduced-motion` ile tüm
+  animasyon/geçişler devre dışı (2.3.3), global `:focus-visible` odak halkası (2.4.7),
+  `.sr-only` sınıfı (1.3.1), arama sonuçları `role="region" aria-live="polite"` (4.1.3),
+  sidebar kapanınca (toggle veya dışarı tıklama) odak menü düğmesine geri dönüyor (2.4.3).
+- **Sözlük popup'ı**: PDF/EPUB'de kelimeye çift tıklayınca seçim noktasında sözlük
+  popup'ı açılır; dil seçimine göre TDK (`sozluk.gov.tr`) veya Wiktionary'de arar,
+  dış tarayıcıda `openExternalSafe` ile açılır (CSP gevşetilmiyor). `src/shared/dictionary.js`.
+- **Yer imleri (bookmarks)**: üst bardaki ★ düğmesiyle mevcut konumu (PDF sayfa /
+  EPUB CFI) yer imine ekler/siler; İçindekiler sekmesinde listelenir, tıklayınca konuma
+  gider. Aynı konumda yinelenme yok, kitap başına en fazla 200; yedek dışa/içe
+  aktarımına `bookmarks` alanı olarak dahil. `src/shared/bookmarks.js`.
+- **Okuma istatistikleri paneli**: yeni "İstatistikler" sekmesi — açık kitap için
+  ilerleme, harcanan süre, oturum sayısı, son okuma, vurgu ve yer imi sayısı; genel
+  özet (kitap sayısı, tamamlananlar, toplam süre, günlük seri, aktif gün, bugün okunan).
+  Süre yalnızca sayfa görünürken birikir (arka planda duraklatılır), 10 sn tick ile
+  yazılır. Yedekte `readingStats` alanı (içe aktarmada süreler toplanır).
+  `src/shared/reading-stats.js`.
+- **TTS senkronlu vurgulama (EPUB)**: sesli okuma sırasında okunan metin parçası EPUB
+  iframe içinde otomatik vurgulanır (read-aloud). Eşleştirme boşluk/büyük-küçük harf
+  duyarsız; chunk bulunamazsa kısa öneklerle denenir. Stil `<style>` olarak enjekte
+  edilir (CSP uyumlu, inline script yok). `src/shared/tts-sync.js`.
+- **OPDS katalog desteği**: kitaplıkta "OPDS Katalogları" modalı; katalog URL'si ekle/
+  sil (kalıcı), feed gezinme (breadcrumb), EPUB/PDF tek tıkla indirip kitaplığa ekleme.
+  Ağ erişimi main süreçte `opds-fetch` IPC ile yapılır (renderer CSP `connect-src`
+  değişmez); SSRF koruması: loopback/özel aralıklar/cloud metadata engellenir, redirect
+  sonrası son URL de doğrulanır, boyut sınırı + 30 sn timeout. `src/shared/opds.js`.
 
 ### Veri ve performans
 
