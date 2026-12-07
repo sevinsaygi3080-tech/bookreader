@@ -20,6 +20,14 @@
   bağlandı (vm/iskelet waarin `SharedHighlightStore` eksikliği `ReferenceError` üretiyordu);
   duman testindeki toplu silme adımı kitaplık listesi yeniden çizilirse kutuları tazeleyecek
   şekilde güçlendirildi.
+- **Vurgu konumu şema v2 (#4)**: yeni kayıtlara seçim aralığının sayfa kompakt metin
+  modelindeki `[start, end)` karakter aralığı da yazılıyor (`selectionCompactRange`).
+  Geri yüklemede bu aralık öncelikli kullanılıyor; aralık doluysa veya eski kayıtlarda
+  metin eşleşmesi + `occurrence` devreye giriyor. Böylece tire ile kırılan kelimeler,
+  ligatürler ve zayıf metin katmanlarında vurgular artık sessizce kaybolmuyor.
+- **Sayfa başına geri yükleme O(n²) → O(n) (#16)**: sayfa metin modeli tek kez kuruluyor;
+  `splitText` sonrası model konumları `splitAndFix` ile tazeleniyor, aynı düğümdeki çoklu
+  vurgular doğru ayrılıyor.
 - Eski kayıtların `groupId` migration'ı artık deterministik (`h-legacy-<sayfa>-<sıra>`);
   yazma başarısız olursa kimlik her yüklemede değişmiyordu. Silme sonrasındaki çalışmayan
   `span.parentNode?.normalize?.()` yerine `container.normalize()` çağrılıyor; grup silme

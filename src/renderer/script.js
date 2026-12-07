@@ -1186,7 +1186,7 @@ class PdfViewer {
     #highlightsLoadFailed = false; // bozuk kayıt: üzerine otomatik kaydetme yapılmaz
     #highlightsLoadWarning = false; // son yükleme uyarı gösterdi mi (yeni kitapta temizle)
     #highlightMenu = null; // sayfadaki vurgu için aç/sil menüsü
-    #highlightMenuCleanup = [];
+    #highlightMenuCleanup = null;
     #editingNoteGroup = null;
     #activeColor = 'yellow';
     #notesFilter = 'all';
@@ -1550,13 +1550,7 @@ class PdfViewer {
             highlights: this.#highlights,
             document,
             NodeFilter,
-            confirm,
-            onDelete: (groupId, page) => this.#deleteHighlightGroup(groupId, page),
-            onOpen: (groupId) => {
-                openSidebarTab('notes');
-                this.#openNoteEditor(groupId);
-            },
-            onMenu: (groupId, page, event) => this.#showHighlightMenu(groupId, page, event),
+            onClick: (groupId, page, event) => this.#handleHighlightClick(groupId, page, event),
         }, pageNum);
     }
 
@@ -2292,6 +2286,11 @@ class PdfViewer {
         const pageContainer = textLayer.closest('.pdf-page-container');
         const pageNum = parseInt(pageContainer?.dataset.page || '1', 10);
 
+        // Şema v2: seçim aralığını sayfa kompakt modelindeki [start, end) olarak kaydet.
+        // extractContents'tan ÖNCE hesaplanmalı (sınırlar sonra bozulur). Geri yüklemede
+        // metin eşleşmesine bağımlı kalmadan bu aralık kullanılır.
+        const compactRange = SharedHighlightRestore.selectionCompactRange(textLayer, range, document, NodeFilter);
+
         // Seçimi vurgu span'larına sar (birden fazla satır/span'a yayılabilir)
         try {
             const fragment = range.extractContents();
@@ -2323,12 +2322,7 @@ class PdfViewer {
 
                 highlight.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    const stored = this.#highlights.find(h => h.groupId === groupId);
-                    if (stored?.note) {
-                        this.#showHighlightMenu(groupId, pageNum, e);
-                    } else if (confirm('Bu vurguyu silmek istiyor musunuz?')) {
-                        this.#deleteHighlightGroup(groupId, pageNum);
-                    }
+                    this.#handleHighlightClick(groupId, pageNum, e);
                 });
 
                 tn.parentNode.replaceChild(highlight, tn);
@@ -2342,7 +2336,10 @@ class PdfViewer {
             const compactNew = SharedText.trLower(wrappedText).replace(/\s+/g, '');
             const occurrence = this.#highlights.filter((h) => h.page === pageNum &&
                 SharedText.trLower(String(h.text || '')).replace(/\s+/g, '') === compactNew).length;
-            this.#highlights.push({ page: pageNum, text: wrappedText, groupId, color, label, occurrence });
+            this.#highlights.push({
+                page: pageNum, text: wrappedText, groupId, color, label, occurrence,
+                ...(compactRange || {}), // şema v2: { start, end } kompakt karakter aralığı
+            });
             this.#saveHighlights();
             diagAction('highlight', { page: pageNum, color, chars: wrappedText.length });
             // Yeni vurgu için not düzenleyicisini aç
@@ -2451,7 +2448,7 @@ class PdfViewer {
             remove.setAttribute('aria-label', `Vurguyu sil: ${h.text}`);
             remove.addEventListener('click', (e) => {
                 e.stopPropagation();
-                this.#deleteHighlightGroup(h.groupId, h.page);
+                this.#deleteHighlightGroup(h.groupId);
             });
             item.appendChild(remove);
             item.addEventListener('click', () => this.#openNoteEditor(h.groupId));
@@ -2459,15 +2456,20 @@ class PdfViewer {
         });
     }
 
-    // Bir vurgu grubunun (tüm cümlenin) DOM ve kayıttan silinmesi
-    #deleteHighlightGroup(groupId, pageNum) {
-        const spans = this.#container.querySelectorAll(`.user-highlight[data-group="${groupId}"]`);
-        spans.forEach(span => {
-            const text = highlightTextContent(span);
-            span.replaceWith(document.createTextNode(text));
-        });
-        // normalize: replaceWith sonrası parentNode null olduğu için span üzerinde çağrı çalışmaz
-        this.#container.normalize();
+    // Sayfadaki vurguya tıklanınca: notu varsa menü, yoksa doğrudan silme onayı.
+    #handleHighlightClick(groupId, pageNum, event) {
+        const stored = this.#highlights.find(h => h.groupId === groupId);
+        if (!stored) return;
+        if (stored.note) {
+            this.#showHighlightMenu(groupId, pageNum, event);
+        } else if (confirm('Bu vurguyu silmek istiyor musunuz?')) {
+            this.#deleteHighlightGroup(groupId);
+        }
+    }
+
+    // Bir vurgu grubunu kayıttan siler. Görünür sayfalar kayıttan yeniden uygulanır:
+    // vurgu kaldırılır ve rozet numaraları kalan notlara göre yeniden hesaplanır.
+    #deleteHighlightGroup(groupId) {
         this.#highlights = SharedNotes.removeGroup(this.#highlights, groupId);
         if (this.#editingNoteGroup === groupId) {
             this.#editingNoteGroup = null;
@@ -2475,7 +2477,6 @@ class PdfViewer {
             if (input) input.value = '';
         }
         this.#saveHighlights();
-        // Görünür sayfalardaki rozet numaraları kalan notlara göre yeniden hesaplansın.
         this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
         this.#renderNotesPanel();
         console.log(`[PDFViewer] Highlight group deleted: ${groupId}`);
@@ -2503,13 +2504,10 @@ class PdfViewer {
             openSidebarTab('notes');
             this.#openNoteEditor(groupId);
         });
-        const deleteItem = makeItem('Vurguyu sil', () => this.#deleteHighlightGroup(groupId, pageNum));
-        menu.append(openItem, deleteItem);
+        menu.append(openItem, makeItem('Vurguyu sil', () => this.#deleteHighlightGroup(groupId)));
 
-        const left = Math.max(8, Math.min(event?.clientX ?? 0, window.innerWidth - 150));
-        const top = Math.max(8, Math.min(event?.clientY ?? 0, window.innerHeight - 84));
-        menu.style.left = `${left}px`;
-        menu.style.top = `${top}px`;
+        menu.style.left = `${Math.max(8, Math.min(event?.clientX ?? 0, window.innerWidth - 150))}px`;
+        menu.style.top = `${Math.max(8, Math.min(event?.clientY ?? 0, window.innerHeight - 84))}px`;
         (document.querySelector('.app') || document.body).appendChild(menu);
         this.#highlightMenu = menu;
         openItem.focus();
@@ -2518,18 +2516,18 @@ class PdfViewer {
         const onKeyDown = (e) => { if (e.key === 'Escape') this.#closeHighlightMenu(); };
         document.addEventListener('pointerdown', onOutside, true);
         document.addEventListener('keydown', onKeyDown, true);
-        this.#highlightMenuCleanup = [
-            () => document.removeEventListener('pointerdown', onOutside, true),
-            () => document.removeEventListener('keydown', onKeyDown, true),
-        ];
+        this.#highlightMenuCleanup = () => {
+            document.removeEventListener('pointerdown', onOutside, true);
+            document.removeEventListener('keydown', onKeyDown, true);
+        };
     }
 
     #closeHighlightMenu() {
         if (!this.#highlightMenu) return;
         this.#highlightMenu.remove();
         this.#highlightMenu = null;
-        this.#highlightMenuCleanup.forEach(fn => fn());
-        this.#highlightMenuCleanup = [];
+        this.#highlightMenuCleanup?.();
+        this.#highlightMenuCleanup = null;
     }
 
     // Vurguları düz metin/Markdown olarak dışa aktar (panoya kopyalar, metni döndürür)
@@ -2748,6 +2746,11 @@ class PdfViewer {
         }
         this.#highlightsLoadWarning = !!result.error;
         if (changed && !this.#highlightsLoadFailed) this.#saveHighlights();
+        // Yeni yüklenen kitabın vurgularıyla eşleşmeyen eski düzenleme durumunu bırakma:
+        // aksi halde yeniden açılışta panelde eski not "kaydetilmeyi bekliyor" gibi görünür.
+        this.#editingNoteGroup = null;
+        const noteInput = document.getElementById('note-input');
+        if (noteInput) noteInput.value = '';
         this.#renderNotesPanel();
     }
 
@@ -4392,6 +4395,9 @@ class BookReaderApp {
 
         libraryView?.classList.add('hidden');
         readerView?.classList.remove('hidden');
+        // Yeni okuma oturumu kapalı panel ile başlar: önceki oturumdan açık kalan
+        // notlar paneli (karartma katmanı) sayfa tıklamalarını yutmasın.
+        document.querySelector('.sidebar-wrapper')?.classList.add('out');
     }
 
     // Public accessor for library

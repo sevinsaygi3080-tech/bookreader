@@ -255,8 +255,8 @@ test('Y11: real match index is preserved for result context', () => {
 });
 
 test('Y14: multi-line highlight restored word-by-word as one group', () => {
-    assert.ok(SCRIPT.includes('this.#highlights.push({ page: pageNum, text: wrappedText, groupId, color, label, occurrence })'));
-    assert.ok(RESTORE.includes('highlight.dataset.group = gid'));
+    assert.ok(SCRIPT.includes('...(compactRange || {})'), 'şema v2: start/end kaydedilmeli');
+    assert.ok(RESTORE.includes('highlight.dataset.group = groupId'));
 });
 
 test('Y13: render flag uses try/finally and pending re-render', () => {

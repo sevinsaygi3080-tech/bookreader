@@ -21,8 +21,60 @@
             return clone.textContent || '';
         }
 
+        // (node, offset) sınırını kompakt modeldeki karakter indeksine çevirir.
+        function boundaryCompactIndex(textLayer, node, offset, doc, nodeFilter) {
+            let n = node;
+            let off = offset;
+            while (n && n.nodeType !== 3) {
+                const children = n.childNodes || [];
+                if (!children.length) return -1;
+                if (off < children.length) { n = children[off]; off = 0; }
+                else {
+                    n = children[children.length - 1];
+                    off = n.nodeType === 3 ? n.length : n.childNodes.length;
+                }
+            }
+            if (!n) return -1;
+            let compact = 0;
+            const walker = doc.createTreeWalker(textLayer, nodeFilter.SHOW_TEXT);
+            let cur;
+            while ((cur = walker.nextNode())) {
+                if (cur.parentElement?.tagName !== 'SPAN') continue;
+                const txt = cur.textContent || '';
+                if (cur === n) {
+                    for (let k = 0; k < Math.min(off, txt.length); k++) {
+                        if (!/\s/.test(txt[k])) compact++;
+                    }
+                    return compact;
+                }
+                for (let k = 0; k < txt.length; k++) {
+                    if (!/\s/.test(txt[k])) compact++;
+                }
+            }
+            return -1;
+        }
+
+        // Seçim aralığını sayfa kompakt modelindeki [start, end) olarak döndürür (şema v2).
+        // Kayıtta bu aralık tutulunca geri yükleme metin eşleşmesine bağımlı kalmaz.
+        function selectionCompactRange(textLayer, range, doc, nodeFilter) {
+            if (!textLayer || !range || !doc) return null;
+            const start = boundaryCompactIndex(textLayer, range.startContainer, range.startOffset, doc, nodeFilter);
+            const end = boundaryCompactIndex(textLayer, range.endContainer, range.endOffset, doc, nodeFilter);
+            if (start < 0 || end <= start) return null;
+            return { start, end };
+        }
+
+        // splitText sonrası modeldeki (node, off) konumlarını tazeler.
+        function splitAndFix(pos, n, off) {
+            const m = n.splitText(off);
+            for (const p of pos) {
+                if (p.node === n && p.off >= off) { p.node = m; p.off -= off; }
+            }
+            return m;
+        }
+
         /**
-         * ctx: { container, highlights, document, NodeFilter, confirm, onDelete(gid, page), onOpen(gid), onMenu(gid, page, event) }
+         * ctx: { container, highlights, document, NodeFilter, onClick(groupId, page, event) }
          */
         function applyStoredHighlights(ctx, pageNum) {
             const {
@@ -30,10 +82,7 @@
                 highlights = [],
                 document: doc = globalThis.document,
                 NodeFilter: nodeFilter = globalThis.NodeFilter,
-                confirm: ask = globalThis.confirm,
-                onDelete = null,
-                onOpen = null,
-                onMenu = null,
+                onClick = null,
             } = ctx || {};
             const pageContainer = container?.querySelector(`.pdf-page-container[data-page="${pageNum}"]`);
             const textLayer = pageContainer?.querySelector('.textLayer');
@@ -65,31 +114,51 @@
 
             const stored = highlights.filter((h) => h.page === pageNum);
             const numbered = SharedNotes.withNumbers(highlights);
-            stored.forEach(({ text, groupId, note, color, occurrence }) => {
-                const needle = trLower(String(text || '')).replace(/\s+/g, '');
-                if (!needle) return;
-                const gid = groupId || `legacy-${pageNum}-${Math.random().toString(36).slice(2, 7)}`;
+            // Sayfa modeli tek kez kurulur; tüm vurgular aynı model üzerinde konumlanır (#16).
+            const { pos, lower } = buildModel();
+            stored.forEach((h) => {
+                const { text, groupId, color, occurrence } = h;
+                if (!groupId) return;
 
-                // Daha önce vurgulanmamış eşleşmeler (tekrarlayan kelimeler doğru yere gider).
-                // occurrence varsa o sıradaki eşleşme hedeflenir; yoksa (eski kayıt) ilk boş eşleşme.
-                const { pos, lower } = buildModel();
-                const freeStarts = [];
-                for (let from = 0; ;) {
-                    const idx = lower.indexOf(needle, from);
-                    if (idx === -1) break;
+                let start = -1;
+                let length = 0;
+                // Şema v2: kayıtta kompakt karakter aralığı [start, end) varsa ve boşsa
+                // doğrudan onu kullan (metin eşleşmesi tire/ligatür/zayıf metin
+                // katmanında sessizce başarısız olabiliyor).
+                if (Number.isInteger(h.start) && Number.isInteger(h.end) &&
+                    h.end > h.start && h.end <= pos.length) {
                     const free = pos
-                        .slice(idx, idx + needle.length)
+                        .slice(h.start, h.end)
                         .every((p) => !p.node.parentElement?.closest('.user-highlight'));
-                    if (free) freeStarts.push(idx);
-                    from = idx + 1;
+                    if (free) {
+                        start = h.start;
+                        length = h.end - h.start;
+                    }
                 }
-                if (!freeStarts.length) return;
-                const occ = Number.isInteger(occurrence) && occurrence > 0 ? occurrence : 0;
-                const start = freeStarts[occ] ?? freeStarts[0];
+                if (start === -1) {
+                    // Eski şema: metin eşleşmesi. occurrence varsa o sıradaki boş eşleşme,
+                    // yoksa ilk boş eşleşme (tekrarlayan kelimeler doğru yere gider).
+                    const needle = trLower(String(text || '')).replace(/\s+/g, '');
+                    if (!needle) return;
+                    const freeStarts = [];
+                    for (let from = 0; ;) {
+                        const idx = lower.indexOf(needle, from);
+                        if (idx === -1) break;
+                        const free = pos
+                            .slice(idx, idx + needle.length)
+                            .every((p) => !p.node.parentElement?.closest('.user-highlight'));
+                        if (free) freeStarts.push(idx);
+                        from = idx + 1;
+                    }
+                    if (!freeStarts.length) return;
+                    const occ = Number.isInteger(occurrence) && occurrence > 0 ? occurrence : 0;
+                    start = freeStarts[occ] ?? freeStarts[0];
+                    length = needle.length;
+                }
 
                 // Eşleşen karakterleri düğüm bazlı aralıklara böl
                 const runs = [];
-                for (let k = start; k < start + needle.length; k++) {
+                for (let k = start; k < start + length; k++) {
                     const { node: n, off } = pos[k];
                     const last = runs[runs.length - 1];
                     if (last && last.node === n && last.endOff === off) {
@@ -103,13 +172,13 @@
                 let firstHighlight = null;
                 for (let r = runs.length - 1; r >= 0; r--) {
                     const { node: n, startOff, endOff } = runs[r];
-                    const mid = startOff > 0 ? n.splitText(startOff) : n;
-                    if (endOff - startOff < mid.length) mid.splitText(endOff - startOff);
+                    const mid = startOff > 0 ? splitAndFix(pos, n, startOff) : n;
+                    if (endOff - startOff < mid.length) splitAndFix(pos, mid, endOff - startOff);
 
                     const highlightColor = SharedHighlightColors.normalize(color);
                     const highlight = doc.createElement('span');
                     highlight.className = `user-highlight ${SharedHighlightColors.className(highlightColor)}`;
-                    highlight.dataset.group = gid;
+                    highlight.dataset.group = groupId;
                     highlight.dataset.color = highlightColor;
                     highlight.dataset.text = mid.textContent;
                     mid.parentNode.insertBefore(highlight, mid);
@@ -118,17 +187,11 @@
 
                     highlight.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        if (note) {
-                            // Aç/sil seçimi: menü varsa onu kullan, yoksa doğrudan düzenleyiciyi aç.
-                            if (typeof onMenu === 'function') onMenu(gid, pageNum, e);
-                            else onOpen?.(gid);
-                        } else if (typeof ask === 'function' && ask('Bu vurguyu silmek istiyor musunuz?')) {
-                            onDelete?.(gid, pageNum);
-                        }
+                        onClick?.(groupId, pageNum, e);
                     });
                 }
 
-                const number = numbered.find((h) => h.groupId === gid)?.number || 0;
+                const number = numbered.find((h) => h.groupId === groupId)?.number || 0;
                 if (number && firstHighlight) {
                     const badge = doc.createElement('sup');
                     badge.className = 'highlight-note-badge';
@@ -138,6 +201,6 @@
             });
         }
 
-        return { highlightTextContent, applyStoredHighlights };
+        return { highlightTextContent, applyStoredHighlights, selectionCompactRange, boundaryCompactIndex };
     }
 );

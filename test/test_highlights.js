@@ -20,9 +20,7 @@ function run(doc, win, highlights) {
             highlights,
             document: doc,
             NodeFilter: win.NodeFilter,
-            confirm: () => true,
-            onDelete: () => {},
-            onOpen: () => {},
+            onClick: () => {},
         },
         1
     );
@@ -142,6 +140,31 @@ const groupsOf = (doc) =>
     assert.ok(spans[0].querySelector('[data-group="g-old-a"]'));
     assert.ok(spans[2].querySelector('[data-group="g-old-b"]'));
     console.log('ok  occurrence olmayan eski kayıtlar geriye dönük uyumlu davranıyor');
+}
+
+// 9) Şema v2: kayıtta start/end varsa metin eşleşmesine bakılmadan aralık vurgulanır
+{
+    const { doc, win } = setup('<span>elma</span><span>,</span><span>elma</span><span>.</span>');
+    run(doc, win, [{ page: 1, text: 'eşleşme-yok', start: 5, end: 9, groupId: 'g-v2' }]);
+    const spans = [...doc.querySelectorAll('.textLayer > span')];
+    assert.ok(!spans[0].querySelector('.user-highlight'), 'ilk eşleşme boş kalmalı');
+    const hl = spans[2].querySelector('.user-highlight');
+    assert.ok(hl && hl.dataset.group === 'g-v2' && hl.textContent === 'elma', 'start/end ile 2. eşleşme vurgulandı');
+    assert.equal(doc.querySelector('.textLayer').textContent, 'elma,elma.', 'metin bozulmadı');
+    console.log('ok  şema v2 (start/end) metin eşleşmesi olmadan doğru konuma oturuyor');
+}
+
+// 10) Şema v2 aralığı doluysa eski şema metin eşleşmesine geri düşer (occurrence ile)
+{
+    const { doc, win } = setup('<span>elma</span><span>,</span><span>elma</span>');
+    run(doc, win, [
+        { page: 1, text: 'elma', start: 0, end: 4, groupId: 'g-a' },
+        { page: 1, text: 'elma', start: 0, end: 4, groupId: 'g-b', occurrence: 1 },
+    ]);
+    const spans = [...doc.querySelectorAll('.textLayer > span')];
+    assert.ok(spans[0].querySelector('[data-group="g-a"]'), 'ilk kayıt aralığa oturdu');
+    assert.ok(spans[2].querySelector('[data-group="g-b"]'), 'aralık dolu: fallback ile 2. eşleşme');
+    console.log('ok  şema v2 aralığı doluysa metin eşleşmesine geri düşülüyor');
 }
 
 console.log('\nVURGU TESTLERİ GEÇTİ');

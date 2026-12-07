@@ -412,24 +412,24 @@ test('Y7/Y8: kısayollar tek yerde ve input koruması', () => {
 });
 
 test('Y14: çok satırlı vurgu geri yükleme (sayfa genelinde, grup bazlı)', () => {
-    assert.ok(SCRIPT.includes('this.#highlights.push({ page: pageNum, text: wrappedText, groupId, color, label, occurrence })'));
+    assert.ok(SCRIPT.includes('...(compactRange || {})'), 'şema v2: start/end kaydedilmeli');
     // Eski kelime kelime arama algoritması yerini sayfa genelinde, boşlukları yok sayan aramaya bıraktı
     assert.ok(RESTORE.includes("const needle = trLower(String(text || '')).replace(/\\s+/g, '');"));
     assert.ok(RESTORE.includes("textLayer.querySelectorAll('span.user-highlight')"));
     assert.ok(RESTORE.includes('const { pos, lower } = buildModel();'));
-    assert.ok(RESTORE.includes('const start = freeStarts[occ] ?? freeStarts[0];'));
-    assert.ok(RESTORE.includes('highlight.dataset.group = gid'));
+    assert.ok(RESTORE.includes('start = freeStarts[occ] ?? freeStarts[0];'));
+    assert.ok(RESTORE.includes('highlight.dataset.group = groupId'));
     assert.ok(!SCRIPT.includes('trLower(text).split(/\\s+/)'));
 });
 
 test('vurgu silme: cümle tek grup olarak siliniyor', () => {
     assert.ok(SCRIPT.includes('const groupId = `h-${Date.now()}'));
     assert.ok(SCRIPT.includes('highlight.dataset.group = groupId'));
-    assert.ok(SCRIPT.includes('this.#highlights.push({ page: pageNum, text: wrappedText, groupId, color, label, occurrence })'));
-    assert.ok(SCRIPT.includes('#deleteHighlightGroup(groupId, pageNum)'));
-    assert.ok(SCRIPT.includes('querySelectorAll(`.user-highlight[data-group="${groupId}"]`)'));
+    assert.ok(SCRIPT.includes('...(compactRange || {})'), 'şema v2: start/end kaydedilmeli');
+    assert.ok(SCRIPT.includes('#deleteHighlightGroup(groupId)'));
+    assert.ok(SCRIPT.includes('this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page))'));
     assert.ok(SCRIPT.includes('removeGroup'), 'silme ortak not fonksiyonuyla yapılmalı');
-    assert.ok(RESTORE.includes('highlight.dataset.group = gid'));
+    assert.ok(RESTORE.includes('highlight.dataset.group = groupId'));
 });
 
 test('zoom yeniden render kaydırma bastırmasını ve görünür çizimi bekliyor', () => {
