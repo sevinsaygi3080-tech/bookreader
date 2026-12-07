@@ -25,6 +25,10 @@
   Geri yüklemede bu aralık öncelikli kullanılıyor; aralık doluysa veya eski kayıtlarda
   metin eşleşmesi + `occurrence` devreye giriyor. Böylece tire ile kırılan kelimeler,
   ligatürler ve zayıf metin katmanlarında vurgular artık sessizce kaybolmuyor.
+- **Kitap silinince vurgu kalıntısı kalmıyor (#14)**: `BookLibrary.deleteBook` artık
+  `pdf-highlights-<id>`, `pdf-highlights-seq-<id>` ve `pdf-highlights-broken-<id>-*`
+  karantina anahtarlarını da temizliyor (`SharedHighlightStore.purgeBook`); başka
+  kitapların kayıtlarına dokunulmuyor.
 - **Kenar menüsü durumu oturumlar arası kalıcı (#8)**: `sidebar-open` ve `sidebar-tab`
   localStorage'da tutuluyor (`src/shared/sidebar-state.js`). Uygulama başlarken son sekme
   ve açık/kapalı durumu geri yükleniyor; kullanıcı aksiyonları (düğme, dışarı tıklama)

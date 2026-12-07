@@ -1,10 +1,12 @@
 const assert = require('assert');
-const { load, save, loadSeq, saveSeq } = require('../src/shared/highlight-store.js');
+const { load, save, loadSeq, saveSeq, purgeBook } = require('../src/shared/highlight-store.js');
 
 function makeStorage(initial = {}, failSetItem = null) {
     const map = new Map(Object.entries(initial));
     return {
         map,
+        get length() { return map.size; },
+        key(i) { return [...map.keys()][i] ?? null; },
         getItem(key) {
             return map.has(key) ? map.get(key) : null;
         },
@@ -12,6 +14,7 @@ function makeStorage(initial = {}, failSetItem = null) {
             if (failSetItem) failSetItem(key, value);
             map.set(key, String(value));
         },
+        removeItem(key) { map.delete(key); },
     };
 }
 
@@ -75,4 +78,28 @@ const seqFull = makeStorage({}, () => { throw new Error('quota'); });
 assert.equal(saveSeq(seqFull, 'b9', 3), false);
 assert.equal(loadSeq(seqFull, 'b9'), 0);
 
-console.log('ok  vurgu deposu: bozuk kayıt karantinası, görünür kayıt/kota hataları, not numarası high-water');
+// #14: kitap silinince tüm vurgu anahtarları (ana, seq, karantina) temizlenir; başka kitap kalır.
+{
+    const s = makeStorage({
+        'pdf-highlights-b10': '[{"page":1}]',
+        'pdf-highlights-seq-b10': '3',
+        'pdf-highlights-broken-b10-99': '{bozuk}',
+        'pdf-highlights-broken-b10-100': '{bozuk2}',
+        'pdf-highlights-b11': '[{"page":2}]',
+        'pdf-highlights-seq-b11': '1',
+        'baska-anahtar': 'kalsın',
+    });
+    const removed = purgeBook(s, 'b10');
+    assert.equal(removed, 4);
+    assert.equal(s.map.has('pdf-highlights-b10'), false);
+    assert.equal(s.map.has('pdf-highlights-seq-b10'), false);
+    assert.equal(s.map.has('pdf-highlights-broken-b10-99'), false);
+    assert.ok(s.map.has('pdf-highlights-b11'), 'başka kitabın kaydı kalmalı');
+    assert.ok(s.map.has('pdf-highlights-seq-b11'));
+    assert.equal(s.map.get('baska-anahtar'), 'kalsın');
+    // Bozuk depoda hata fırlatmaz.
+    const broken = { get length() { throw new Error('no'); }, key() { throw new Error('no'); }, removeItem() { throw new Error('no'); } };
+    assert.equal(purgeBook(broken, 'b12'), 0);
+}
+
+console.log('ok  vurgu deposu: bozuk kayıt karantinası, kota hatası, high-water, kitap silme temizliği');

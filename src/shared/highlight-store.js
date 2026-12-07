@@ -102,6 +102,27 @@
         return { highlights: parsed, corrupt: false, quarantined: false, quarantineKey: '', error: '' };
     }
 
+    // Kitap silinince tüm vurgu anahtarlarını temizler (#14): ana kayıt, numara sırası
+    // ve karantina kopyaları. Başka kitapların anahtarlarına dokunmaz.
+    function purgeBook(storage, bookId) {
+        const targets = [keyFor(bookId), seqKeyFor(bookId)];
+        const brokenPrefix = `${KEY_PREFIX}broken-${bookId}-`;
+        try {
+            for (let i = 0; i < storage.length; i++) {
+                const k = storage.key(i);
+                if (k && k.startsWith(brokenPrefix)) targets.push(k);
+            }
+        } catch (_) { /* yoksay */ }
+        let removed = 0;
+        for (const k of targets) {
+            try {
+                storage.removeItem(k);
+                removed++;
+            } catch (_) { /* yoksay */ }
+        }
+        return removed;
+    }
+
     function save(storage, bookId, highlights) {
         try {
             storage.setItem(keyFor(bookId), JSON.stringify(highlights));
@@ -114,5 +135,5 @@
         }
     }
 
-    return { keyFor, quarantineKeyFor, seqKeyFor, isQuotaError, load, save, loadSeq, saveSeq };
+    return { keyFor, quarantineKeyFor, seqKeyFor, isQuotaError, load, save, loadSeq, saveSeq, purgeBook };
 });

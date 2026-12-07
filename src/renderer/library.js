@@ -1034,6 +1034,10 @@ class BookLibrary {
             }
             throw err;
         }
+        // #14: kitap silinince localStorage'daki vurgu kayıtları (ana, seq, karantina) da temizlenir
+        if (typeof window !== 'undefined' && window.SharedHighlightStore) {
+            window.SharedHighlightStore.purgeBook(window.localStorage, key);
+        }
         return { success: true };
     }
 
