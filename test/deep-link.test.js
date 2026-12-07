@@ -1,4 +1,4 @@
-// SharedDeepLink: epubviewer://open/<bookId>?page=&cfi= ayrıştırma + üretim (davranış testleri, #8)
+// SharedDeepLink: epubviewer://open/<bookId>?page=&cfi=&highlight= ayrıştırma + üretim (davranış testleri, #8/#13)
 const assert = require('assert');
 const test = require('node:test');
 const fs = require('fs');
@@ -11,13 +11,20 @@ const MAIN = fs.readFileSync(path.join(__dirname, '..', 'src/main/main.js'), 'ut
 const ESLINT = fs.readFileSync(path.join(__dirname, '..', 'eslint.config.mjs'), 'utf8');
 
 test('deep-link: parse — geçerli bağlantılar', () => {
-    assert.deepStrictEqual(D.parse('epubviewer://open/abc123'), { bookId: 'abc123', page: null, cfi: null });
-    assert.deepStrictEqual(D.parse('epubviewer://open/abc123?page=42'), { bookId: 'abc123', page: 42, cfi: null });
-    assert.deepStrictEqual(D.parse('epubviewer://open/abc123?cfi=epubcfi(/6/4!/2)'), { bookId: 'abc123', page: null, cfi: 'epubcfi(/6/4!/2)' });
+    assert.deepStrictEqual(D.parse('epubviewer://open/abc123'), { bookId: 'abc123', page: null, cfi: null, highlight: null });
+    assert.deepStrictEqual(D.parse('epubviewer://open/abc123?page=42'), { bookId: 'abc123', page: 42, cfi: null, highlight: null });
+    assert.deepStrictEqual(D.parse('epubviewer://open/abc123?cfi=epubcfi(/6/4!/2)'), { bookId: 'abc123', page: null, cfi: 'epubcfi(/6/4!/2)', highlight: null });
     const both = D.parse('epubviewer://open/b1?page=7&cfi=epubcfi(/6/2)');
     assert.strictEqual(both.bookId, 'b1');
     assert.strictEqual(both.page, 7);
     assert.strictEqual(both.cfi, 'epubcfi(/6/2)');
+    assert.strictEqual(both.highlight, null);
+    // #13: highlight parametresi (PDF vurgu grup kimliği) ayrıştırılır
+    const hl = D.parse('epubviewer://open/b1?page=7&highlight=h-legacy-7-0');
+    assert.strictEqual(hl.bookId, 'b1');
+    assert.strictEqual(hl.page, 7);
+    assert.strictEqual(hl.highlight, 'h-legacy-7-0');
+    assert.strictEqual(D.parse('epubviewer://open/b1?highlight=a%2Fb').highlight, 'a/b'); // encoded decode
     // bookId URL-encoded olabilir
     assert.strictEqual(D.parse('epubviewer://open/my%20book%20id').bookId, 'my book id');
     // sayısal olmayan page -> null (NaN değil)
@@ -50,6 +57,8 @@ test('deep-link: build — üretim ve parse ile gidiş-dönüş (round-trip)', (
         ['abc123', { page: 42 }],
         ['abc123', { cfi: 'epubcfi(/6/4!/2)' }],
         ['my book id', { page: 3, cfi: 'epubcfi(/6/2)' }],
+        ['abc123', { page: 9, highlight: 'h-legacy-9-2' }], // #13: vurgu hedefli link round-trip
+        ['abc123', { highlight: 'g-1 a/b' }],
     ]) {
         const link = D.build(id, pos);
         assert.ok(link.startsWith('epubviewer://open/'));
@@ -57,7 +66,10 @@ test('deep-link: build — üretim ve parse ile gidiş-dönüş (round-trip)', (
         assert.strictEqual(back.bookId, id);
         assert.strictEqual(back.page, pos.page ? Number(pos.page) : null);
         assert.strictEqual(back.cfi, pos.cfi || null);
+        assert.strictEqual(back.highlight, pos.highlight || null);
     }
+    // #13: build ile üretilen vurgu bağlantısı birebir beklenen biçimde
+    assert.strictEqual(D.build('b7', { page: 5, highlight: 'h-legacy-5-0' }), 'epubviewer://open/b7?page=5&highlight=h-legacy-5-0');
     // boş id -> null
     assert.strictEqual(D.build(''), null);
     assert.strictEqual(D.build(null), null);
@@ -85,4 +97,20 @@ test("deep-link: kablo — #8 refactor sonrası kablo kontrolleri", () => {
     // renderer link üretimi shared build'e bağlı
     assert.ok(SCRIPT.includes('SharedDeepLink.build('), 'currentDeepLink shared build kullanmıyor');
     assert.ok(!SCRIPT.includes('epubviewer://open/${encodeURIComponent'), 'renderer içinde gömülü link üretimi kalmış');
+});
+
+test('deep-link #13: vurgu hedefi kablosu — menü, açılış, yanıp sönme', () => {
+    // menüde "Bağlantıyı kopyala" maddesi ve paylaşılan parametreler
+    assert.ok(SCRIPT.includes("makeItem('Bağlantıyı kopyala'"), 'vurgu menüsünde bağlantı maddesi yok');
+    assert.ok(SCRIPT.includes('highlight: groupId'), 'menü bağlantısı highlight parametresini içermiyor');
+    // açılış: link.highlight hedef nesnesine aktarılıyor ve PDF'de focusHighlight çağrılıyor
+    assert.ok(SCRIPT.includes('target.highlight = String(link.highlight)'), 'renderer link.highlight hedefe aktarılmıyor');
+    assert.ok(SCRIPT.includes("this.#pdfViewer?.focusHighlight?.(target.highlight)"), 'vurgu hedefi PdfViewer tarafına iletilmiyor');
+    // PdfViewer.focusHighlight: sayfa + span flash mekanizması
+    assert.ok(SCRIPT.includes('focusHighlight(groupId)'), 'PdfViewer.focusHighlight yok');
+    assert.ok(SCRIPT.includes("[data-group=\"${groupId}\"]"), 'flash için grup seçici yok');
+    // stil: flash animasyonu tanımlı
+    const CSS = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'style.css'), 'utf8');
+    assert.ok(CSS.includes('user-highlight-flash'), 'flash keyframes yok');
+    assert.ok(CSS.includes('.user-highlight.flash'), 'flash sınıfı yok');
 });

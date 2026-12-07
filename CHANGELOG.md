@@ -2,6 +2,15 @@
 
 ## 4.0.1 (yapım aşamasında)
 
+### Paylaşılabilir vurgu bağlantıları (#13)
+
+- **Vurgu menüsüne "Bağlantıyı kopyala"**: notlu vurguya tıklayınca açılan menüden
+  `epubviewer://open/<bookId>?page=N&highlight=<groupId>` bağlantısı panoya kopyalanıyor
+- **Derin bağlantı `highlight` parametresi**: `SharedDeepLink.parse/build` artık
+  `highlight` alanını da taşıyor; açılışta kitap bulunursa hedef PDF vurgusunun
+  sayfasına gidiliyor ve vurgu 2.6 sn yanıp sönerek (`flash` animasyonu) belirginleşiyor
+  (`PdfViewer.focusHighlight`)
+
 ### PDF vurgu/not veri güvenliği (P0 paketi)
 
 - **Bozuk vurgu kaydı artık sessizce silinmiyor**: `localStorage`'daki bozuk JSON

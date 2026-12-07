@@ -1845,6 +1845,31 @@ class PdfViewer {
         this.#autoOcrForPage(pageNum);
     }
 
+    // #13 derin bağlantı: hedef vurgunun sayfasına gider, vurguyu kaydırıp kısa süre yanıp söndürür.
+    focusHighlight(groupId) {
+        const h = this.#highlights.find(item => item.groupId === groupId);
+        if (!h) return false;
+        this.goToPage(h.page);
+        // Sayfa render'ı async: span'lar hazırolana kadar sınırlı sayıda dener.
+        const flash = () => {
+            const spans = this.#container.querySelectorAll(`.user-highlight[data-group="${groupId}"]`);
+            if (!spans.length) return false;
+            spans.forEach(s => {
+                s.classList.add('flash');
+                s.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            });
+            setTimeout(() => spans.forEach(s => s.classList.remove('flash')), 2600);
+            return true;
+        };
+        let tries = 0;
+        const attempt = () => {
+            if (flash() || ++tries > 20) return;
+            setTimeout(attempt, 150);
+        };
+        setTimeout(attempt, 300);
+        return true;
+    }
+
     // Sayfa minyatürleri panelini aç/kapat (araç çubuğu düğmesi)
     toggleThumbs() {
         const panel = document.getElementById('pdf-thumbs');
@@ -2534,10 +2559,22 @@ class PdfViewer {
             openSidebarTab('notes');
             this.#openNoteEditor(groupId);
         });
-        menu.append(openItem, makeItem('Vurguyu sil', () => this.#deleteHighlightGroup(groupId)));
+        // #13: bu vurguya gotüren paylaşılabilir derin bağlantı (epubviewer://...&highlight=<groupId>)
+        const linkItem = makeItem('Bağlantıyı kopyala', () => {
+            const link = SharedDeepLink.build(this.#bookId, { page: pageNum, highlight: groupId });
+            if (link && navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(link).then(
+                    () => this.#setNotesStatus('Vurgu bağlantısı panoya kopyalandı'),
+                    () => this.#setNotesStatus('Panoya yazılamadı')
+                );
+            } else {
+                this.#setNotesStatus('Bağlantı üretilemedi');
+            }
+        });
+        menu.append(openItem, linkItem, makeItem('Vurguyu sil', () => this.#deleteHighlightGroup(groupId)));
 
         menu.style.left = `${Math.max(8, Math.min(event?.clientX ?? 0, window.innerWidth - 150))}px`;
-        menu.style.top = `${Math.max(8, Math.min(event?.clientY ?? 0, window.innerHeight - 84))}px`;
+        menu.style.top = `${Math.max(8, Math.min(event?.clientY ?? 0, window.innerHeight - 110))}px`;
         (document.querySelector('.app') || document.body).appendChild(menu);
         this.#highlightMenu = menu;
         openItem.focus();
@@ -3220,6 +3257,10 @@ class BookReaderApp {
             } catch (err) {
                 console.warn('[App] CFI hedefi açılamadı:', target.cfi, err);
             }
+        }
+        // #13: derin bağlantı bir PDF vurgusunu hedefliyorsa sayfasına git + yanıp sön
+        if (target?.highlight && book.format === 'pdf') {
+            this.#pdfViewer?.focusHighlight?.(target.highlight);
         }
     }
 
@@ -4985,9 +5026,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             const target = {};
             if (link.page) target.page = Number(link.page);
             if (link.cfi) target.cfi = String(link.cfi);
+            if (link.highlight) target.highlight = String(link.highlight); // #13: PDF vurgu hedefi
             const ok = await app.openBookById(link.bookId, Object.keys(target).length ? target : null);
             if (!ok) console.warn('[App] Derin bağlantı: kitap bulunamadı:', link.bookId);
-            else diagAction('deep-link-open', { bookId: link.bookId, page: link.page || null, cfi: link.cfi || null });
+            else diagAction('deep-link-open', { bookId: link.bookId, page: link.page || null, cfi: link.cfi || null, highlight: link.highlight || null });
         })().catch(err => console.error('[App] Derin bağlantı açma hatası:', err));
     });
 

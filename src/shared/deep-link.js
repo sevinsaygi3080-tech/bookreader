@@ -1,4 +1,4 @@
-// Derin bağlantılar: epubviewer://open/<bookId>?page=<n>&cfi=<cfi>
+// Derin bağlantılar: epubviewer://open/<bookId>?page=<n>&cfi=<cfi>&highlight=<groupId>
 // Ayrıştırma (main süreç) ve üretim (renderer) saf fonksiyonlar — her iki taraf da
 // aynı kuralları SharedDeepLink üzerinden uygular; davranış testleri test/deep-link.test.js.
 (function (root, factory) {
@@ -11,7 +11,7 @@
 
     const PROTOCOL = 'epubviewer:';
 
-    // url -> { bookId, page, cfi } | null (geçersiz protokol/biçim)
+    // url -> { bookId, page, cfi, highlight } | null (geçersiz protokol/biçim)
     // Not: özel şemalarda bookId yoldadır (epubviewer://open/<bookId> -> host 'open', path '/<bookId>')
     function parse(url) {
         try {
@@ -22,11 +22,13 @@
             const bookId = decodeURIComponent(parts[1]);
             const page = u.searchParams.get('page');
             const cfi = u.searchParams.get('cfi');
+            const highlight = u.searchParams.get('highlight');
             const pageNum = page ? Number(page) : null;
             return {
                 bookId,
                 page: Number.isFinite(pageNum) ? pageNum : null,
                 cfi: cfi ? decodeURIComponent(cfi) : null,
+                highlight: highlight ? decodeURIComponent(highlight) : null, // PDF vurgu grup kimliği (#13)
             };
         } catch (e) {
             return null;
@@ -39,6 +41,7 @@
         const params = new URLSearchParams();
         if (pos.page) params.set('page', String(pos.page));
         if (pos.cfi) params.set('cfi', String(pos.cfi));
+        if (pos.highlight) params.set('highlight', String(pos.highlight));
         const qs = params.toString();
         return `${PROTOCOL}//open/${encodeURIComponent(String(bookId))}${qs ? '?' + qs : ''}`;
     }
