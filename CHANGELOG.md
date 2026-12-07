@@ -2,6 +2,13 @@
 
 ## 4.0.1 (yapım aşamasında)
 
+### Minyatür panelde vurgu haritası
+
+- **Sayfa minyatürlerinde vurgu rozeti**: hangi sayfalarda kaç vurgu olduğu artık
+  minyatürlerin sol üst köşesinde renkli rozetle görünüyor (`SharedHighlightMap.buildPageMap`;
+  rozet rengi sayfadaki ilk vurgunun rengi, sayı kayıt sayısı). Vurgu ekleme/silme/yükleme
+  anında rozetler güncelleniyor; `title` ipucunda da sayfa + vurgu sayısı yazıyor.
+
 ### Paylaşılabilir vurgu bağlantıları (#13)
 
 - **Vurgu menüsüne "Bağlantıyı kopyala"**: notlu vurguya tıklayınca açılan menüden

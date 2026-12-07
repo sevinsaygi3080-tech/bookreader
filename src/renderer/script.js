@@ -1877,7 +1877,10 @@ class PdfViewer {
         const show = panel.classList.contains('hidden');
         panel.classList.toggle('hidden', !show);
         if (show) this.#renderThumbs();
-        else this.#updateThumbActive();
+        else {
+            this.#updateThumbActive();
+            this.#updateThumbHighlights();
+        }
     }
 
     // Minyatürleri oluşturur: tüm sayfa düğmeleri hemen eklenir (ucuz DOM),
@@ -1905,6 +1908,7 @@ class PdfViewer {
         }
         panel.appendChild(frag);
         this.#updateThumbActive();
+        this.#updateThumbHighlights();
 
         // İlk minyatürleri hemen çiz (küçük belgelerde tümü, büyük belgede ilk 12);
         // kalanlar IntersectionObserver ile görünürken çizilir. Böylece panel açılınca
@@ -1956,6 +1960,31 @@ class PdfViewer {
         if (!panel || panel.classList.contains('hidden')) return;
         panel.querySelectorAll('.pdf-thumb').forEach(el => {
             el.classList.toggle('active', parseInt(el.dataset.page, 10) === this.#currentPage);
+        });
+    }
+
+    // Vurgu haritası: minyatürlerde hangi sayfalarda kaç vurgu var rozetlenir.
+    // Renk ilk vurgunun renginden alınır (--hl), sayı data-count'tadır.
+    #updateThumbHighlights() {
+        const panel = document.getElementById('pdf-thumbs');
+        if (!panel) return;
+        const map = window.SharedHighlightMap
+            ? window.SharedHighlightMap.buildPageMap(this.#highlights)
+            : new Map();
+        panel.querySelectorAll('.pdf-thumb').forEach(el => {
+            const page = parseInt(el.dataset.page, 10);
+            const entry = map.get(page);
+            el.classList.toggle('has-highlight', !!entry);
+            if (entry) {
+                el.dataset.count = String(entry.count);
+                if (entry.color) el.style.setProperty('--hl', entry.color);
+                else el.style.removeProperty('--hl');
+                el.title = `Sayfa ${page} — ${entry.count} vurgu`;
+            } else {
+                delete el.dataset.count;
+                el.style.removeProperty('--hl');
+                el.title = '';
+            }
         });
     }
 
@@ -2780,6 +2809,8 @@ class PdfViewer {
     }
 
     #saveHighlights() {
+        // Minyatür rozetleri her durumda güncel kalsın (kayıt reddedilirse de liste değişmiş olabilir).
+        this.#updateThumbHighlights();
         // Bozuk kayıt karantinaya alındıysa ham verinin üzerine yazma.
         if (this.#highlightsLoadFailed) {
             this.#setNotesStatus('Bozuk vurgu kaydı: yeni değişiklikler kaydedilmiyor (veri karantinada).');
@@ -2827,6 +2858,7 @@ class PdfViewer {
         const noteInput = document.getElementById('note-input');
         if (noteInput) noteInput.value = '';
         this.#renderNotesPanel();
+        this.#updateThumbHighlights();
     }
 
     async printPdf() {
