@@ -1,25 +1,110 @@
 // EPUB vurguları: CFI tabanlı kayıt listesi (saf mantık, localStorage anahtarı dahil).
+// Bozuk kayıtlar karantinaya alınır ve asıl anahtarın üzerine yazılmaz (#1 EPUB tarafı);
+// save kota hatasını sessizce yutmaz. purgeBook kitap silinince kalıntı bırakmaz (#14 EPUB tarafı).
 (function (root, factory) {
     const api = factory();
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) root.SharedEpubHighlights = api;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function () {
+    'use strict';
+
     function storageKey(bookKey) {
         return `epub-highlights-${String(bookKey || '')}`;
     }
 
-    function load(storage, bookKey) {
+    function quarantineKeyFor(bookKey, stamp) {
+        return `epub-highlights-broken-${String(bookKey || '')}-${stamp}`;
+    }
+
+    function errorText(error) {
+        return String((error && error.message) || error || 'bilinmeyen hata');
+    }
+
+    function isQuotaError(error) {
+        if (!error) return false;
+        return error.name === 'QuotaExceededError' ||
+            error.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+            error.code === 22 ||
+            error.code === 1014 ||
+            /quota/i.test(errorText(error));
+    }
+
+    // Bozuk ham veriyi ayrı bir anahtara kopyalar; asıl anahtara dokunmaz.
+    function quarantine(storage, bookKey, raw, now, message) {
+        const quarantineKey = quarantineKeyFor(bookKey, now());
         try {
-            const raw = storage.get(storageKey(bookKey), '[]');
-            const list = JSON.parse(raw);
-            return Array.isArray(list) ? list : [];
-        } catch (e) {
-            return [];
+            storage.setItem(quarantineKey, raw);
+            return {
+                list: [], corrupt: true, quarantined: true, quarantineKey,
+                error: `${message} Bozuk veri "${quarantineKey}" anahtarına yedeklendi.`,
+            };
+        } catch (error) {
+            return {
+                list: [], corrupt: true, quarantined: false, quarantineKey: '',
+                error: `${message} Karantina kopyası yazılamadı: ${errorText(error)}`,
+            };
         }
     }
 
+    // -> { list, corrupt, quarantined, quarantineKey, error }
+    // Bozuk kayıtta liste boş döner ve ham veri karantina anahtarına kopyalanır;
+    // bu durumda çağıran save yapmamalı (asıl anahtar korunur).
+    function load(storage, bookKey, options = {}) {
+        const now = typeof options.now === 'function' ? options.now : Date.now;
+        let raw;
+        try {
+            raw = storage.getItem(storageKey(bookKey));
+        } catch (error) {
+            return { list: [], corrupt: true, quarantined: false, quarantineKey: '', error: `EPUB vurguları okunamadı: ${errorText(error)}` };
+        }
+        if (raw === null || raw === undefined || raw === '') {
+            return { list: [], corrupt: false, quarantined: false, quarantineKey: '', error: '' };
+        }
+        let parsed;
+        try {
+            parsed = JSON.parse(raw);
+        } catch (error) {
+            return quarantine(storage, bookKey, raw, now, `EPUB vurgu kaydı bozuk (${errorText(error)}).`);
+        }
+        if (!Array.isArray(parsed)) {
+            return quarantine(storage, bookKey, raw, now, 'EPUB vurgu kaydı beklenen dizi biçiminde değil.');
+        }
+        return { list: parsed, corrupt: false, quarantined: false, quarantineKey: '', error: '' };
+    }
+
+    // -> { ok, error }; kota hatası metni insan okunur biçimde döner.
     function save(storage, bookKey, list) {
-        storage.set(storageKey(bookKey), JSON.stringify(Array.isArray(list) ? list : []));
+        try {
+            storage.setItem(storageKey(bookKey), JSON.stringify(Array.isArray(list) ? list : []));
+            return { ok: true, error: '' };
+        } catch (error) {
+            const error_ = isQuotaError(error)
+                ? `EPUB vurguları kaydedilemedi: depolama alanı doldu (${errorText(error)}).`
+                : `EPUB vurguları kaydedilemedi: ${errorText(error)}.`;
+            return { ok: false, error: error_ };
+        }
+    }
+
+    // Kitap silinince EPUB vurgu anahtarlarını temizler (#14): ana kayıt + karantina
+    // kopyaları. Başka kitapların anahtarlarına dokunmaz.
+    function purgeBook(storage, bookKey) {
+        const key = storageKey(bookKey);
+        const brokenPrefix = `epub-highlights-broken-${String(bookKey || '')}-`;
+        const targets = [key];
+        try {
+            for (let i = 0; i < storage.length; i++) {
+                const k = storage.key(i);
+                if (k && k.startsWith(brokenPrefix)) targets.push(k);
+            }
+        } catch (_) { /* yoksay */ }
+        let removed = 0;
+        for (const k of targets) {
+            try {
+                storage.removeItem(k);
+                removed++;
+            } catch (_) { /* yoksay */ }
+        }
+        return removed;
     }
 
     // Aynı CFI + metin zaten varsa ekleme (yinelenen seçim), yoksa sona ekler.
@@ -49,5 +134,5 @@
         return (list || []).filter(h => (h.color || 'yellow') === color);
     }
 
-    return { storageKey, load, save, add, remove, setNote, filterByColor };
+    return { storageKey, quarantineKeyFor, isQuotaError, load, save, purgeBook, add, remove, setNote, filterByColor };
 });

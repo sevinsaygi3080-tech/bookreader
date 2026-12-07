@@ -1,27 +1,85 @@
 const assert = require('assert');
 const test = require('node:test');
+const fs = require('fs');
+const path = require('path');
 const H = require('../src/shared/epub-highlights.js');
 
-function memStorage() {
-    const map = new Map();
+const ROOT = path.join(__dirname, '..');
+const SCRIPT = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'script.js'), 'utf8');
+const LIBRARY = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'library.js'), 'utf8');
+
+function memStorage(initial = {}) {
+    const map = new Map(Object.entries(initial));
     return {
-        get: (k, d) => (map.has(k) ? map.get(k) : d),
-        set: (k, v) => map.set(k, String(v)),
+        map,
+        get length() { return map.size; },
+        key(i) { return [...map.keys()][i] ?? null; },
+        getItem(k) { return map.has(k) ? map.get(k) : null; },
+        get(k, d) { return map.has(k) ? map.get(k) : d; },
+        setItem(k, v) { map.set(k, String(v)); },
+        set(k, v) { map.set(k, String(v)); },
+        removeItem(k) { map.delete(k); },
     };
 }
 
 test('storageKey kitap anahtarını içerir', () => {
     assert.strictEqual(H.storageKey('epub-1'), 'epub-highlights-epub-1');
     assert.strictEqual(H.storageKey(''), 'epub-highlights-');
+    assert.strictEqual(H.quarantineKeyFor('epub-1', 42), 'epub-highlights-broken-epub-1-42');
 });
 
-test('load/save round-trip; bozuk JSON boş liste döner', () => {
+test('load/save round-trip; save { ok, error } döner', () => {
     const s = memStorage();
-    assert.deepStrictEqual(H.load(s, 'k'), []);
-    H.save(s, 'k', [{ cfi: 'epubcfi(/6/2!/1)', text: 'abc' }]);
-    assert.strictEqual(H.load(s, 'k').length, 1);
-    s.set(H.storageKey('k'), '{bozuk');
-    assert.deepStrictEqual(H.load(s, 'k'), []);
+    assert.deepStrictEqual(H.load(s, 'k'), { list: [], corrupt: false, quarantined: false, quarantineKey: '', error: '' });
+    const saved = H.save(s, 'k', [{ cfi: 'epubcfi(/6/2!/1)', text: 'abc' }]);
+    assert.deepStrictEqual(saved, { ok: true, error: '' });
+    const res = H.load(s, 'k');
+    assert.equal(res.corrupt, false);
+    assert.equal(res.list.length, 1);
+});
+
+test('load: bozuk JSON karantinaya alınır, asıl anahtar korunur, liste boş döner (#1 EPUB)', () => {
+    const s = memStorage({ [H.storageKey('k')]: '{bozuk' });
+    const res = H.load(s, 'k', { now: () => 99 });
+    assert.equal(res.corrupt, true);
+    assert.equal(res.quarantined, true);
+    assert.equal(res.quarantineKey, 'epub-highlights-broken-k-99');
+    assert.deepStrictEqual(res.list, []);
+    assert.ok(res.error.includes('epub-highlights-broken-k-99'));
+    // Asıl anahtar ve karantina kopyası depoda durur — veri kaybı yok
+    assert.equal(s.map.get(H.storageKey('k')), '{bozuk');
+    assert.equal(s.map.get('epub-highlights-broken-k-99'), '{bozuk');
+    // Dizi olmayan geçerli JSON da karantinaya düşer
+    const s2 = memStorage({ [H.storageKey('k2')]: '{"a":1}' });
+    const res2 = H.load(s2, 'k2', { now: () => 7 });
+    assert.equal(res2.corrupt, true);
+    assert.equal(s2.map.get('epub-highlights-broken-k2-7'), '{"a":1}');
+});
+
+test('save: kota hatası insan okunur metinle { ok: false } döner', () => {
+    const s = memStorage();
+    s.setItem = () => { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; };
+    const res = H.save(s, 'k', [{ cfi: 'a', text: 'x' }]);
+    assert.equal(res.ok, false);
+    assert.ok(res.error.includes('depolama alanı doldu'));
+});
+
+test('purgeBook: ana kayıt + karantina temizlenir, başka kitap kalır (#14 EPUB)', () => {
+    const s = memStorage({
+        [H.storageKey('b10')]: '[]',
+        'epub-highlights-broken-b10-1': '{bozuk}',
+        'epub-highlights-broken-b10-2': '{bozuk2}',
+        [H.storageKey('b11')]: '[{"cfi":"a"}]',
+        'epub-highlights-broken-b11-9': '{diğer}',
+        'baska': 'kalsın',
+    });
+    const removed = H.purgeBook(s, 'b10');
+    assert.equal(removed, 3);
+    assert.equal(s.map.has(H.storageKey('b10')), false);
+    assert.equal(s.map.has('epub-highlights-broken-b10-1'), false);
+    assert.ok(s.map.has(H.storageKey('b11')));
+    assert.ok(s.map.has('epub-highlights-broken-b11-9'));
+    assert.equal(s.map.get('baska'), 'kalsın');
 });
 
 test('add: yinelenen cfi+metin eklenmez, yenisi eklenir', () => {
@@ -53,4 +111,18 @@ test('filterByColor: all ve renk filtresi', () => {
     assert.strictEqual(H.filterByColor(list, 'all').length, 2);
     assert.strictEqual(H.filterByColor(list, null).length, 2);
     assert.deepStrictEqual(H.filterByColor(list, 'green').map(h => h.cfi), ['b']);
+});
+
+test('kablo: bozuk kayıt koruması ve kitap silme temizliği bağlı (#1/#14 EPUB)', () => {
+    // modül: karantina + purgeBook tanımlı
+    const mod = fs.readFileSync(path.join(ROOT, 'src', 'shared', 'epub-highlights.js'), 'utf8');
+    assert.ok(mod.includes('quarantineKeyFor') && mod.includes('purgeBook'));
+    // renderer: her mutation öncesi corrupt kontrolü, save ok kontrolü, görünür durum
+    assert.ok(SCRIPT.includes('if (res.corrupt) { setEpubHighlightStatus(res.error); return; }'), 'corrupt kontrolü yok');
+    assert.ok(SCRIPT.includes('if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }'), 'save hata kontrolü yok');
+    assert.ok(SCRIPT.includes('function setEpubHighlightStatus(text)'), 'durum yardımcısı yok');
+    assert.ok(SCRIPT.includes("SharedEpubHighlights.load(Storage, book.id)"), 'renderEpubNotes load çağrısı yok');
+    assert.ok(SCRIPT.includes('SharedEpubHighlights.remove(list, cfi)'));
+    // kitap silme: EPUB anahtarları da temizleniyor
+    assert.ok(LIBRARY.includes('window.SharedEpubHighlights.purgeBook(window.localStorage, key)'), 'deleteBook EPUB temizliği yok');
 });

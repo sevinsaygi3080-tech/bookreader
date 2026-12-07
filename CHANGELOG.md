@@ -2,6 +2,16 @@
 
 ## 4.0.1 (yapım aşamasında)
 
+### EPUB vurgu/not veri güvenliği (#1/#14 EPUB tarafı)
+
+- **Bozuk EPUB vurgu kaydı artık sessizce kaybolmuyor**: `epub-highlights-<id>` bozuk
+  JSON içerirse karantina anahtarına (`epub-highlights-broken-<id>-<zaman>`) kopyalanıyor,
+  asıl anahtar korunuyor ve üzerine yazılmıyor; tüm ekleme/silme/not yolları bozuk kayda
+  dokunmadan `notes-status` satırında uyarı gösteriyor. Kota hatası da artık `{ ok: false,
+  error }` ile bildiriliyor (`SharedEpubHighlights.load/save` artık durum nesnesi dönüyor).
+- **Kitap silinince EPUB vurgu kalıntısı da temizleniyor (#14)**: `deleteBook` artık
+  `epub-highlights-<id>` ve karantina anahtarlarını da siliyor (`SharedEpubHighlights.purgeBook`).
+
 ### Minyatür panelde vurgu haritası
 
 - **Sayfa minyatürlerinde vurgu rozeti**: hangi sayfalarda kaç vurgu olduğu artık

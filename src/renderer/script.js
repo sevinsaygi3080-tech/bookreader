@@ -55,6 +55,12 @@ function highlightTextContent(el) {
     return SharedHighlightRestore.highlightTextContent(el);
 }
 
+// EPUB vurgu kayıt hatalarını (bozuk kayıt / kota) Notlar sekmesinin durum satırında göster.
+function setEpubHighlightStatus(text) {
+    const el = document.querySelector('.sidebar .notes-status');
+    if (el) el.textContent = text || '';
+}
+
 function bindSidebarTabs() {
     document.querySelectorAll('.tab-list .item').forEach(el => {
         if (el._tabBound) return;
@@ -453,8 +459,12 @@ class EpubViewer {
         if (!cfi) return;
         if (!window.confirm('Bu vurgu silinsin mi?')) return;
         const key = this.#epubBookId || this.#state.book.key();
-        const list = SharedEpubHighlights.load(Storage, key);
-        SharedEpubHighlights.save(Storage, key, SharedEpubHighlights.remove(list, cfi));
+        const res = SharedEpubHighlights.load(Storage, key);
+        // Bozuk kayıtta üzerine yazma: karantinaya alınmış ham veri korunur (#1 EPUB tarafı).
+        if (res.corrupt) { setEpubHighlightStatus(res.error); return; }
+        const list = res.list;
+        const saved = SharedEpubHighlights.save(Storage, key, SharedEpubHighlights.remove(list, cfi));
+        if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }
         // Metni koruyarak vurguyu sök
         span.replaceWith(...span.childNodes);
     }
@@ -472,10 +482,12 @@ class EpubViewer {
             try { cfi = contents.cfiFromRange ? contents.cfiFromRange(range) : null; } catch (e) { cfi = null; }
             if (!cfi) return;
             const key = this.#epubBookId || this.#state.book.key();
-            const { list, added } = SharedEpubHighlights.add(
-                SharedEpubHighlights.load(Storage, key), { cfi, text });
+            const res = SharedEpubHighlights.load(Storage, key);
+            if (res.corrupt) { setEpubHighlightStatus(res.error); return; }
+            const { list, added } = SharedEpubHighlights.add(res.list, { cfi, text });
             if (added) {
-                SharedEpubHighlights.save(Storage, key, list);
+                const saved = SharedEpubHighlights.save(Storage, key, list);
+                if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }
                 this.#applyEpubHighlights();
                 sel.removeAllRanges();
             }
@@ -489,7 +501,9 @@ class EpubViewer {
         try {
             const rendition = this.#state.rendition;
             if (!rendition || !this.#state.book) return;
-            const list = SharedEpubHighlights.load(Storage, this.#epubBookId || this.#state.book.key());
+            const res = SharedEpubHighlights.load(Storage, this.#epubBookId || this.#state.book.key());
+            if (res.corrupt) { setEpubHighlightStatus(res.error); return; }
+            const list = res.list;
             if (!list.length) return;
             for (const contents of rendition.getContents?.() || []) {
                 const doc = contents?.document;
@@ -3878,7 +3892,9 @@ class BookReaderApp {
         const listEl = document.querySelector('.sidebar .notes-list');
         const book = this.#currentBook;
         if (!listEl || !book || book.format !== 'epub') return;
-        const list = SharedEpubHighlights.load(Storage, book.id);
+        const res = SharedEpubHighlights.load(Storage, book.id);
+        if (res.corrupt) setEpubHighlightStatus(res.error);
+        const list = res.list;
         listEl.replaceChildren();
         if (!list.length) {
             const empty = document.createElement('div');
@@ -3907,8 +3923,11 @@ class BookReaderApp {
             edit.addEventListener('click', () => {
                 const val = window.prompt('Vurgu notu:', h.note || '');
                 if (val === null) return; // iptal
-                const next = SharedEpubHighlights.setNote(SharedEpubHighlights.load(Storage, book.id), h.cfi, val);
-                SharedEpubHighlights.save(Storage, book.id, next);
+                const cur = SharedEpubHighlights.load(Storage, book.id);
+                if (cur.corrupt) { setEpubHighlightStatus(cur.error); return; }
+                const next = SharedEpubHighlights.setNote(cur.list, h.cfi, val);
+                const saved = SharedEpubHighlights.save(Storage, book.id, next);
+                if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }
                 this.#renderEpubNotes();
             });
             item.appendChild(edit);
@@ -3918,8 +3937,11 @@ class BookReaderApp {
             del.textContent = 'Sil';
             del.addEventListener('click', () => {
                 if (!confirm('Bu vurgu silinsin mi?')) return;
-                const next = SharedEpubHighlights.remove(SharedEpubHighlights.load(Storage, book.id), h.cfi);
-                SharedEpubHighlights.save(Storage, book.id, next);
+                const cur = SharedEpubHighlights.load(Storage, book.id);
+                if (cur.corrupt) { setEpubHighlightStatus(cur.error); return; }
+                const next = SharedEpubHighlights.remove(cur.list, h.cfi);
+                const saved = SharedEpubHighlights.save(Storage, book.id, next);
+                if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }
                 this.#renderEpubNotes();
             });
             item.appendChild(del);

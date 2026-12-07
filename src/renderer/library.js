@@ -1038,6 +1038,10 @@ class BookLibrary {
         if (typeof window !== 'undefined' && window.SharedHighlightStore) {
             window.SharedHighlightStore.purgeBook(window.localStorage, key);
         }
+        // #14 EPUB tarafı: epub-highlights-<id> ve karantina kopyaları da temizlenir
+        if (typeof window !== 'undefined' && window.SharedEpubHighlights) {
+            window.SharedEpubHighlights.purgeBook(window.localStorage, key);
+        }
         return { success: true };
     }
 
