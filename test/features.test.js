@@ -1472,3 +1472,10 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     assert.ok(brittle.length <= MAX,
         `kırılgan kaynak-metin iddiası ${brittle.length} (max ${MAX}) — davranış testi ekleyip MAX'i düşürün`);
 });
+
+test('#11: kökteki eski script.js kopyası silinmiş kalmalı (gerçek kaynak src/renderer/script.js)', () => {
+    assert.ok(
+        !fs.existsSync(path.join(__dirname, '..', 'script.js')),
+        'kök script.js geri gelmiş — bu dosya kullanılmıyor, düzeltmeler src/renderer/script.js üzerinde yapılmalı'
+    );
+});

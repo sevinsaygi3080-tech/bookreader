@@ -25,6 +25,11 @@
   Geri yüklemede bu aralık öncelikli kullanılıyor; aralık doluysa veya eski kayıtlarda
   metin eşleşmesi + `occurrence` devreye giriyor. Böylece tire ile kırılan kelimeler,
   ligatürler ve zayıf metin katmanlarında vurgular artık sessizce kaybolmuyor.
+- **Kökteki ölü `script.js` kopyası silindi (#11)**: dosya hiçbir yapılandırmada
+  referans edilmiyordu (paket `files` listesinde yok, `index.html` `src/renderer/script.js`
+  yüklüyor) ama eski hatalı `activateSidebarTab('notes')` kodunu içeriyordu — "hangi dosya
+  gerçek?" karışıklığına yol açıyordu. `test/features.test.js` artık dosyanın geri
+  gelmemesini koruyor.
 - **Menü açıkken sekme geçişinde hazırlık atlanmıyor (#15)**: `openSidebarTab` artık
   kenar menüsü zaten açıkken de `prepareSidebar` çağırıyor; elle sekme tıklaması ve
   `doTab` da menü açıkken aynı hazırlığı yapıyor.
