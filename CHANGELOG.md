@@ -25,6 +25,10 @@
   Geri yüklemede bu aralık öncelikli kullanılıyor; aralık doluysa veya eski kayıtlarda
   metin eşleşmesi + `occurrence` devreye giriyor. Böylece tire ile kırılan kelimeler,
   ligatürler ve zayıf metin katmanlarında vurgular artık sessizce kaybolmuyor.
+- **Vurgu klavye/ekran-okuyucu erişimi (#7)**: geri yüklenen ve yeni oluşturulan vurgu
+  span'ları artık `tabindex=0`, `role="button"`, `aria-label` ("Vurgu: …" / "Notlu vurgu: …")
+  taşıyor; Enter/Space tıklama ile aynı eylemi yapıyor. Odak halkası `:focus-visible`
+  CSS'i ile görünür (`makeAccessibleHighlight`).
 - **Not numaraları artık kayıtta sabit (#5)**: not eklenince atanan numara kayda yazılıyor;
   not veya vurgu silinince numara boşluk bırakıyor, kaymıyor ve yeniden kullanılmıyor.
   High-water (`pdf-highlights-seq-<id>`) ayrı anahtarda kalıcı tutuluyor, bu yüzden en büyük

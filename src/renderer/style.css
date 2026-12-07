@@ -1949,6 +1949,12 @@ body.sidebar-pdf-mode .tab[data-tab="settings"] {
     line-height: inherit !important;
 }
 
+/* #7: klavye odağı vurguda görünür */
+.textLayer span.user-highlight:focus-visible {
+    outline: 2px solid #1565c0;
+    outline-offset: 1px;
+}
+
 .textLayer span.user-highlight.color-yellow {
     background-color: #ffeb3b !important;
     color: #000 !important;

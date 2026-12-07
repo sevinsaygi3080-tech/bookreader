@@ -167,4 +167,36 @@ const groupsOf = (doc) =>
     console.log('ok  şema v2 aralığı doluysa metin eşleşmesine geri düşülüyor');
 }
 
+// 11) #7: vurgu spanı klavye/ekran okuyucu için erişilebilir (tabindex/role/aria/Enter-Space)
+{
+    const { doc, win } = setup('<span>elma</span><span>kelime</span>');
+    const clicked = [];
+    applyStoredHighlights(
+        {
+            container: doc,
+            highlights: [
+                { page: 1, text: 'elma', start: 0, end: 4, groupId: 'g-a11y' },
+                { page: 1, text: 'kelime', start: 4, end: 10, groupId: 'g-note', note: 'önemli' },
+            ],
+            document: doc,
+            NodeFilter: win.NodeFilter,
+            onClick: (gid) => clicked.push(gid),
+        },
+        1
+    );
+    const spans = [...doc.querySelectorAll('span.user-highlight')];
+    assert.strictEqual(spans.length, 2);
+    for (const s of spans) {
+        assert.strictEqual(s.tabIndex, 0, 'tabindex yok');
+        assert.strictEqual(s.getAttribute('role'), 'button', 'role yok');
+        assert.ok(s.getAttribute('aria-label'), 'aria-label yok');
+    }
+    assert.ok(spans[1].getAttribute('aria-label').includes('Notlu vurgu'), 'notlu etiketi yok');
+    spans[0].dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    spans[0].dispatchEvent(new win.KeyboardEvent('keydown', { key: 'x', bubbles: true }));
+    spans[1].dispatchEvent(new win.KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    assert.deepStrictEqual(clicked, ['g-a11y', 'g-note'], `klavye tetikleme yanlış: ${clicked}`);
+    console.log('ok  #7: klavye (Enter/Space) ve ARIA nitelikleri vurguda çalışıyor');
+}
+
 console.log('\nVURGU TESTLERİ GEÇTİ');

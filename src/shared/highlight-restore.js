@@ -73,6 +73,25 @@
             return m;
         }
 
+        // Klavye ve ekran okuyucu erişimi (#7): vurgu spanı odaklanabilir düğme gibi davranır;
+        // Enter/Space tıklama ile aynı eylemi tetikler.
+        function makeAccessibleHighlight(el, label, onActivate) {
+            el.tabIndex = 0;
+            el.setAttribute('role', 'button');
+            el.setAttribute('aria-label', label);
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onActivate(e);
+            });
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onActivate(e);
+                }
+            });
+        }
+
         /**
          * ctx: { container, highlights, document, NodeFilter, onClick(groupId, page, event) }
          */
@@ -117,7 +136,7 @@
             // Sayfa modeli tek kez kurulur; tüm vurgular aynı model üzerinde konumlanır (#16).
             const { pos, lower } = buildModel();
             stored.forEach((h) => {
-                const { text, groupId, color, occurrence } = h;
+                const { text, groupId, color, occurrence, note } = h;
                 if (!groupId) return;
 
                 let start = -1;
@@ -185,10 +204,12 @@
                     highlight.appendChild(mid);
                     if (r === 0) firstHighlight = highlight;
 
-                    highlight.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        onClick?.(groupId, pageNum, e);
-                    });
+                    const shortText = String(text || mid.textContent || '').slice(0, 80);
+                    makeAccessibleHighlight(
+                        highlight,
+                        note ? `Notlu vurgu: ${shortText}` : `Vurgu: ${shortText}`,
+                        (e) => onClick?.(groupId, pageNum, e)
+                    );
                 }
 
                 const number = numbered.find((h) => h.groupId === groupId)?.number || 0;
@@ -201,6 +222,6 @@
             });
         }
 
-        return { highlightTextContent, applyStoredHighlights, selectionCompactRange, boundaryCompactIndex };
+        return { highlightTextContent, applyStoredHighlights, selectionCompactRange, boundaryCompactIndex, makeAccessibleHighlight };
     }
 );

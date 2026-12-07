@@ -2321,10 +2321,12 @@ class PdfViewer {
                 highlight.dataset.text = partText;
                 highlight.textContent = partText;
 
-                highlight.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    this.#handleHighlightClick(groupId, pageNum, e);
-                });
+                // #7: klavye/ekran okuyucu erişimi (Enter/Space de aynı eylemi yapar)
+                SharedHighlightRestore.makeAccessibleHighlight(
+                    highlight,
+                    `Vurgu: ${String(partText).slice(0, 80)}`,
+                    (e) => this.#handleHighlightClick(groupId, pageNum, e)
+                );
 
                 tn.parentNode.replaceChild(highlight, tn);
             });
