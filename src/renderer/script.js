@@ -30,6 +30,15 @@ function diagAction(name, detail) {
 // Sidebar sekmeleri format bağımsız olarak her zaman çalışır (EPUB/PDF/kitaplık)
 function activateSidebarTab(tabName) {
     SharedTabs.activateTab(document, tabName);
+    SharedSidebarState.writeTab(localStorage, tabName); // #8: son sekme kalıcı
+}
+
+// Kenar menüsünü aç/kapat; persist=true ise tercihi kaydeder (#8).
+function setSidebarOpen(open, persist = true) {
+    const wrapper = document.querySelector('.sidebar-wrapper');
+    if (!wrapper) return;
+    wrapper.classList.toggle('out', !open);
+    if (persist) SharedSidebarState.writeOpen(localStorage, open);
 }
 
 // Programatik sekme açılışı (vurgu/not tıklaması): sekme seçilirken kapalı kenar menüsü de açılır.
@@ -37,7 +46,7 @@ function openSidebarTab(tabName) {
     activateSidebarTab(tabName);
     const wrapper = document.querySelector('.sidebar-wrapper');
     if (!wrapper || !wrapper.classList.contains('out')) return;
-    wrapper.classList.remove('out');
+    setSidebarOpen(true);
     window.bookReaderApp?.prepareSidebar?.(tabName);
 }
 
@@ -71,8 +80,12 @@ function bindSidebarTabs() {
             items[target].click();
         });
     }
-    const active = document.querySelector('.tab-list .item.active')?.dataset.tab;
-    activateSidebarTab(active || 'toc');
+    // #8: başlarken kayıtlı sekme ve açık/kapalı durumu geri yüklenir
+    const saved = SharedSidebarState.read(localStorage);
+    const validTabs = [...document.querySelectorAll('.tab-list .item')].map(el => el.dataset.tab);
+    activateSidebarTab(SharedSidebarState.normalizeTab(saved.tab, validTabs, 'toc'));
+    const sidebarWrapper = document.querySelector('.sidebar-wrapper');
+    if (sidebarWrapper) sidebarWrapper.classList.toggle('out', !saved.open);
 }
 const Storage = { get: (k, d = "") => { try { return localStorage.getItem(k) || d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, remove: (k) => { try { localStorage.removeItem(k); } catch {} } };
 
@@ -190,7 +203,7 @@ class EpubViewer {
         if (sidebarWrapper) {
             sidebarWrapper.addEventListener("click", (event) => {
                 if (event.target.classList.contains("sidebar-wrapper")) {
-                    sidebarWrapper.classList.add("out");
+                    setSidebarOpen(false);
                     // WCAG 2.4.3: dışarı tıklayınca kapanırsa odağı menü düğmesine geri ver
                     document.getElementById('sidebar-toggle-btn')?.focus();
                 }
@@ -834,7 +847,7 @@ class EpubViewer {
                 this.#state.rendition.on("click", () => {
                     const sidebarWrapper = this.#getEl(".sidebar-wrapper");
                     if (sidebarWrapper && !sidebarWrapper.classList.contains("out")) {
-                        sidebarWrapper.classList.add("out");
+                        setSidebarOpen(false);
                     }
                 });
                 
@@ -1134,6 +1147,7 @@ class EpubViewer {
         const wrapper = this.#getEl(".sidebar-wrapper");
         if (wrapper) {
             wrapper.classList.toggle("out");
+            SharedSidebarState.writeOpen(localStorage, !wrapper.classList.contains("out")); // #8
             Logger.log("Sidebar toggled, out:", wrapper.classList.contains("out"));
         }
     }
@@ -3090,7 +3104,7 @@ class BookReaderApp {
         // Kenar menüsü: dışarı tıklayınca kapat (EPUB + PDF)
         const wrapper = document.querySelector('.sidebar-wrapper');
         wrapper?.addEventListener('click', (e) => {
-            if (e.target === wrapper) wrapper.classList.add('out');
+            if (e.target === wrapper) setSidebarOpen(false);
         });
 
         // Setup navigation buttons for PDF
@@ -4407,9 +4421,9 @@ class BookReaderApp {
 
         libraryView?.classList.add('hidden');
         readerView?.classList.remove('hidden');
-        // Yeni okuma oturumu kapalı panel ile başlar: önceki oturumdan açık kalan
-        // notlar paneli (karartma katmanı) sayfa tıklamalarını yutmasın.
-        document.querySelector('.sidebar-wrapper')?.classList.add('out');
+        // Yeni okuma oturumu kullanıcının kayıtlı tercihine göre başlar (#8).
+        // Sayfa tıklaması zaten menüyü kapatıyor; tercih kapalıysa varsayılan kapalı.
+        setSidebarOpen(SharedSidebarState.read(localStorage).open, false);
     }
 
     // Public accessor for library
@@ -5010,6 +5024,7 @@ window.ePubViewer = {
         if (!wrapper) return;
         const wasOpen = !wrapper.classList.contains('out');
         wrapper.classList.toggle('out');
+        SharedSidebarState.writeOpen(localStorage, !wrapper.classList.contains('out')); // #8
         // Açılışta moda göre içeriği hazırla
         if (!wasOpen) {
             const activeTab = document.querySelector('.tab-list .item.active')?.dataset.tab;

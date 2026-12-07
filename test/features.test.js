@@ -939,7 +939,7 @@ test('D1/D2/D11: silme tutarlılığı, addedAt, ürün adı', () => {
 
 test('kenar menüsü: kapatma, PDF araması ve mod bazlı sekmeler', () => {
     assert.ok(SCRIPT.includes("e.target === wrapper"));
-    assert.ok(SCRIPT.includes('classList.add(\'out\')'));
+    assert.ok(SCRIPT.includes('setSidebarOpen(false)'), 'dışarı tıklama kapaması kalıcı setSidebarOpen üzerinden');
     assert.ok(SCRIPT.includes('prepareSidebar(activeTab)'));
     assert.ok(SCRIPT.includes('this.#pdfToolbar?.searchInPdf?.(q)'));
     assert.ok(TOOLBAR.includes('searchInPdf(query)'));

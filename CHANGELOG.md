@@ -25,6 +25,10 @@
   Geri yüklemede bu aralık öncelikli kullanılıyor; aralık doluysa veya eski kayıtlarda
   metin eşleşmesi + `occurrence` devreye giriyor. Böylece tire ile kırılan kelimeler,
   ligatürler ve zayıf metin katmanlarında vurgular artık sessizce kaybolmuyor.
+- **Kenar menüsü durumu oturumlar arası kalıcı (#8)**: `sidebar-open` ve `sidebar-tab`
+  localStorage'da tutuluyor (`src/shared/sidebar-state.js`). Uygulama başlarken son sekme
+  ve açık/kapalı durumu geri yükleniyor; kullanıcı aksiyonları (düğme, dışarı tıklama)
+  tercihi güncelliyor. Kitap açarken menü artık kayıtlı tercihe göre başlıyor.
 - **Vurgu klavye/ekran-okuyucu erişimi (#7)**: geri yüklenen ve yeni oluşturulan vurgu
   span'ları artık `tabindex=0`, `role="button"`, `aria-label` ("Vurgu: …" / "Notlu vurgu: …")
   taşıyor; Enter/Space tıklama ile aynı eylemi yapıyor. Odak halkası `:focus-visible`

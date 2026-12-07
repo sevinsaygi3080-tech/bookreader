@@ -10,6 +10,7 @@ const browserGlobals = {
     SharedNavigation: 'readonly',
     SharedBackup: 'readonly',
     SharedTabs: 'readonly',
+    SharedSidebarState: 'readonly',
     SharedPagination: 'readonly',
     SharedPdfView: 'readonly',
     SharedPrintRange: 'readonly',
