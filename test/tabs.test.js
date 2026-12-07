@@ -1,5 +1,6 @@
 const assert = require('assert');
-const { JSDOM } = require('jsdom');
+const { JSDOM, skipIfUnavailable } = require('./jsdom-env.js');
+skipIfUnavailable(); // #10: jsdom yoksa dosya SKIP ile hatasız biter (CI Node 22'de gerçek test)
 const { activateTab } = require('../src/shared/tabs.js');
 
 const dom = new JSDOM(`<!doctype html><body><div class="sidebar">

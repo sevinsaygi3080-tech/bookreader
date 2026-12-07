@@ -10,7 +10,8 @@ const test = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { JSDOM } = require('jsdom');
+const { JSDOM, skipIfUnavailable } = require('./jsdom-env.js');
+skipIfUnavailable(); // #10: jsdom yoksa dosya SKIP ile hatasız biter (CI Node 22'de gerçek test)
 const { buildTaggedPdf, TAGGED_PDF_LAYOUT } = require('./fixtures/tagged-pdf.js');
 
 const ROOT = path.join(__dirname, '..');

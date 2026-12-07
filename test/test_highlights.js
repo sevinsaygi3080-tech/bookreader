@@ -2,7 +2,8 @@
 // shared/highlight-restore gerçek modülü jsdom ile doğrudan test edilir.
 const path = require('path');
 const assert = require('assert');
-const { JSDOM } = require('jsdom');
+const { JSDOM, skipIfUnavailable } = require('./jsdom-env.js');
+skipIfUnavailable(); // #10: jsdom yoksa dosya SKIP ile hatasız biter (CI Node 22'de gerçek test)
 const { applyStoredHighlights, highlightTextContent } = require('../src/shared/highlight-restore.js');
 
 function setup(html) {

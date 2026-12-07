@@ -2,7 +2,8 @@
 // Saf modüller doğrudan içe aktarılır; kaynak metin çıkarımı yok.
 const assert = require('assert');
 const test = require('node:test');
-const { JSDOM } = require('jsdom');
+const { JSDOM, skipIfUnavailable } = require('./jsdom-env.js');
+skipIfUnavailable(); // #10: jsdom yoksa dosya SKIP ile hatasız biter (CI Node 22'de gerçek test)
 const { highlightOccurrence } = require('../src/renderer/search-highlight.js');
 const { scrollToSearchResult } = require('../src/shared/search-scroll.js');
 

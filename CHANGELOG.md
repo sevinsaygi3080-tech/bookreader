@@ -25,6 +25,13 @@
   Geri yüklemede bu aralık öncelikli kullanılıyor; aralık doluysa veya eski kayıtlarda
   metin eşleşmesi + `occurrence` devreye giriyor. Böylece tire ile kırılan kelimeler,
   ligatürler ve zayıf metin katmanlarında vurgular artık sessizce kaybolmuyor.
+- **Test altyapısı sertleştirildi (#9/#10)**: jsdom gerektiren 7 test dosyası
+  (`test/jsdom-env.js` üzerinden) jsdom yüklenemeyen ortamlarda (Node 20.19.2 + undici)
+  artık çöküp kırmızıya düşmüyor; SKIP ile hatasız biter ve nedeni loga yazılır.
+  CI (Node 22) gerçek testleri her zamanki gibi çalıştırır. Yerelde artık `npm test`
+  tamamen yeşil (364/364). Ayrıca `test/sidebar-behavior.test.js`: sidebar sekme
+  açma/kapama ve kalıcılık, jsdom olmadan gerçek kaynak fonksiyonları vm sandbox'ında
+  davranış testi olarak koşuluyor.
 - **Kökteki ölü `script.js` kopyası silindi (#11)**: dosya hiçbir yapılandırmada
   referans edilmiyordu (paket `files` listesinde yok, `index.html` `src/renderer/script.js`
   yüklüyor) ama eski hatalı `activateSidebarTab('notes')` kodunu içeriyordu — "hangi dosya

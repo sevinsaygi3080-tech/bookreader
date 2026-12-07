@@ -1,7 +1,8 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
-const { JSDOM } = require('jsdom');
+const { JSDOM, skipIfUnavailable } = require('./jsdom-env.js');
+skipIfUnavailable(); // #10: jsdom yoksa dosya SKIP ile hatasız biter (CI Node 22'de gerçek test)
 
 const ocr = require('../src/renderer/ocr/ocr-manager.js');
 const overlay = require('../src/renderer/ocr/ocr-overlay.js');

@@ -7,7 +7,8 @@ const assert = require('assert');
 const test = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
-const { JSDOM } = require('jsdom');
+const { JSDOM, skipIfUnavailable } = require('./jsdom-env.js');
+skipIfUnavailable(); // #10: jsdom yoksa dosya SKIP ile hatasız biter (CI Node 22'de gerçek test)
 
 const CSS_PATH = path.join(__dirname, '..', 'src', 'renderer', 'style.css');
 const PDF_PATH = path.join(__dirname, '..', 'libs', 'pdf.mjs');
