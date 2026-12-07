@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { load, save } = require('../src/shared/highlight-store.js');
+const { load, save, loadSeq, saveSeq } = require('../src/shared/highlight-store.js');
 
 function makeStorage(initial = {}, failSetItem = null) {
     const map = new Map(Object.entries(initial));
@@ -64,4 +64,15 @@ const okStorage = makeStorage();
 assert.equal(save(okStorage, 'b6', [{ page: 2, text: 'b' }]).ok, true);
 assert.equal(JSON.parse(okStorage.map.get('pdf-highlights-b6'))[0].page, 2);
 
-console.log('ok  vurgu deposu: bozuk kayıt karantinası ve görünür kayıt/kota hataları');
+// Not numarası high-water'ı ayrı anahtarda tutulur (#5).
+const seqStorage = makeStorage({ 'pdf-highlights-seq-b7': '4' });
+assert.equal(loadSeq(seqStorage, 'b7'), 4);
+assert.equal(loadSeq(makeStorage(), 'b7'), 0);
+assert.equal(loadSeq(makeStorage({ 'pdf-highlights-seq-b8': 'bozuk' }), 'b8'), 0);
+assert.equal(saveSeq(seqStorage, 'b7', 7), true);
+assert.equal(seqStorage.map.get('pdf-highlights-seq-b7'), '7');
+const seqFull = makeStorage({}, () => { throw new Error('quota'); });
+assert.equal(saveSeq(seqFull, 'b9', 3), false);
+assert.equal(loadSeq(seqFull, 'b9'), 0);
+
+console.log('ok  vurgu deposu: bozuk kayıt karantinası, görünür kayıt/kota hataları, not numarası high-water');

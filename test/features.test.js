@@ -677,7 +677,7 @@ test('Vurgu notları: rozet, düzenleyici ve sidebar listesi', () => {
     assert.ok(SCRIPT.includes('#openNoteEditor(groupId, isNew = false)'));
     assert.ok(SCRIPT.includes('#saveNoteFromInput()'));
     assert.ok(SCRIPT.includes('#renderNotesPanel()'));
-    assert.ok(SCRIPT.includes('SharedNotes.setNote(this.#highlights, groupId, input.value)'));
+    assert.ok(SCRIPT.includes('SharedNotes.setNote(this.#highlights, groupId, input.value, this.#noteHighWater)'));
     assert.ok(STYLE.includes('.highlight-note-badge'));
 });
 

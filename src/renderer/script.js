@@ -1185,6 +1185,7 @@ class PdfViewer {
     #highlights = [];
     #highlightsLoadFailed = false; // bozuk kayıt: üzerine otomatik kaydetme yapılmaz
     #highlightsLoadWarning = false; // son yükleme uyarı gösterdi mi (yeni kitapta temizle)
+    #noteHighWater = 0; // not numaralarının kalıcı en büyüğü (#5: silinen numara yeniden kullanılmaz)
     #highlightMenu = null; // sayfadaki vurgu için aç/sil menüsü
     #highlightMenuCleanup = null;
     #editingNoteGroup = null;
@@ -2382,8 +2383,9 @@ class PdfViewer {
         const input = document.getElementById('note-input');
         const groupId = this.#editingNoteGroup;
         if (!groupId || !input) return;
-        let { highlights, found } = SharedNotes.setNote(this.#highlights, groupId, input.value);
+        let { highlights, found, maxNote } = SharedNotes.setNote(this.#highlights, groupId, input.value, this.#noteHighWater);
         if (!found) return;
+        this.#noteHighWater = Math.max(this.#noteHighWater, maxNote || 0);
         const color = SharedHighlightColors.normalize(this.#activeColor);
         const label = SharedHighlightColors.normalizeLabel(document.getElementById('highlight-label-input')?.value);
         highlights = highlights.map(item => item.groupId === groupId ? { ...item, color, label } : item);
@@ -2724,12 +2726,20 @@ class PdfViewer {
             this.#setNotesStatus(result.error);
             return false;
         }
+        // Not numarası high-water'ı da kalıcı yazılır (#5: silinen en büyük numara yeniden kullanılmaz).
+        let max = this.#noteHighWater;
+        for (const h of this.#highlights) {
+            if (Number.isInteger(h?.number) && h.number > max) max = h.number;
+        }
+        this.#noteHighWater = max;
+        SharedHighlightStore.saveSeq(localStorage, this.#bookId, max);
         return true;
     }
 
     #loadHighlights() {
         const result = SharedHighlightStore.load(localStorage, this.#bookId);
         this.#highlightsLoadFailed = !!result.corrupt;
+        this.#noteHighWater = SharedHighlightStore.loadSeq(localStorage, this.#bookId);
         // Eski kayıtlarda groupId yoktu; not düzenleyici/silme grup kimliğiyle çalıştığı için tamamla.
         let changed = false;
         this.#highlights = (result.highlights || []).map((h, i) => {

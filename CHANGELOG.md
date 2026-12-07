@@ -25,6 +25,11 @@
   Geri yüklemede bu aralık öncelikli kullanılıyor; aralık doluysa veya eski kayıtlarda
   metin eşleşmesi + `occurrence` devreye giriyor. Böylece tire ile kırılan kelimeler,
   ligatürler ve zayıf metin katmanlarında vurgular artık sessizce kaybolmuyor.
+- **Not numaraları artık kayıtta sabit (#5)**: not eklenince atanan numara kayda yazılıyor;
+  not veya vurgu silinince numara boşluk bırakıyor, kaymıyor ve yeniden kullanılmıyor.
+  High-water (`pdf-highlights-seq-<id>`) ayrı anahtarda kalıcı tutuluyor, bu yüzden en büyük
+  numara silinse bile bir sonraki not aynı numarayı almıyor. Eski kayıtsız numaralar geriye
+  dönük uyumlu (1'den sırayla) numaralanmaya devam ediyor.
 - **Sayfa başına geri yükleme O(n²) → O(n) (#16)**: sayfa metin modeli tek kez kuruluyor;
   `splitText` sonrası model konumları `splitAndFix` ile tazeleniyor, aynı düğümdeki çoklu
   vurgular doğru ayrılıyor.

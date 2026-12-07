@@ -14,6 +14,29 @@
         return `${KEY_PREFIX}broken-${bookId}-${stamp}`;
     }
 
+    // Not numaralarının high-water'ı ayrı anahtarda tutulur (#5: silinen numara yeniden kullanılmaz).
+    function seqKeyFor(bookId) {
+        return `${KEY_PREFIX}seq-${bookId}`;
+    }
+
+    function loadSeq(storage, bookId) {
+        try {
+            const v = parseInt(storage?.getItem?.(seqKeyFor(bookId)), 10);
+            return Number.isInteger(v) && v > 0 ? v : 0;
+        } catch (_) {
+            return 0;
+        }
+    }
+
+    function saveSeq(storage, bookId, n) {
+        try {
+            storage.setItem(seqKeyFor(bookId), String(Math.max(0, Math.floor(n) || 0)));
+            return true;
+        } catch (_) {
+            return false;
+        }
+    }
+
     function errorText(error) {
         return String((error && error.message) || error || 'bilinmeyen hata');
     }
@@ -91,5 +114,5 @@
         }
     }
 
-    return { keyFor, quarantineKeyFor, isQuotaError, load, save };
+    return { keyFor, quarantineKeyFor, seqKeyFor, isQuotaError, load, save, loadSeq, saveSeq };
 });
