@@ -25,6 +25,9 @@
   Geri yüklemede bu aralık öncelikli kullanılıyor; aralık doluysa veya eski kayıtlarda
   metin eşleşmesi + `occurrence` devreye giriyor. Böylece tire ile kırılan kelimeler,
   ligatürler ve zayıf metin katmanlarında vurgular artık sessizce kaybolmuyor.
+- **Menü açıkken sekme geçişinde hazırlık atlanmıyor (#15)**: `openSidebarTab` artık
+  kenar menüsü zaten açıkken de `prepareSidebar` çağırıyor; elle sekme tıklaması ve
+  `doTab` da menü açıkken aynı hazırlığı yapıyor.
 - **Kitap silinince vurgu kalıntısı kalmıyor (#14)**: `BookLibrary.deleteBook` artık
   `pdf-highlights-<id>`, `pdf-highlights-seq-<id>` ve `pdf-highlights-broken-<id>-*`
   karantina anahtarlarını da temizliyor (`SharedHighlightStore.purgeBook`); başka

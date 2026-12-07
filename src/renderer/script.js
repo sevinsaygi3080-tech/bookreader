@@ -45,8 +45,8 @@ function setSidebarOpen(open, persist = true) {
 function openSidebarTab(tabName) {
     activateSidebarTab(tabName);
     const wrapper = document.querySelector('.sidebar-wrapper');
-    if (!wrapper || !wrapper.classList.contains('out')) return;
-    setSidebarOpen(true);
+    if (wrapper && wrapper.classList.contains('out')) setSidebarOpen(true);
+    // #15: menü zaten açıkken de moda özgü hazırlık her sekme geçişinde çalışır
     window.bookReaderApp?.prepareSidebar?.(tabName);
 }
 
@@ -59,7 +59,14 @@ function bindSidebarTabs() {
     document.querySelectorAll('.tab-list .item').forEach(el => {
         if (el._tabBound) return;
         el._tabBound = true;
-        el.addEventListener('click', () => activateSidebarTab(el.dataset.tab));
+        el.addEventListener('click', () => {
+            activateSidebarTab(el.dataset.tab);
+            // #15: menü açıkken elle sekme değişiminde de moda özgü hazırlık
+            const wrapper = document.querySelector('.sidebar-wrapper');
+            if (wrapper && !wrapper.classList.contains('out')) {
+                window.bookReaderApp?.prepareSidebar?.(el.dataset.tab);
+            }
+        });
     });
     const list = document.querySelector('.tab-list');
     if (list && !list._keyBound) {
@@ -1141,6 +1148,11 @@ class EpubViewer {
 
     doTab(tabName) {
         activateSidebarTab(tabName);
+        // #15: menü açıkken klavye/menü ile sekme değişiminde de hazırlık
+        const wrapper = this.#getEl(".sidebar-wrapper");
+        if (wrapper && !wrapper.classList.contains("out")) {
+            window.bookReaderApp?.prepareSidebar?.(tabName);
+        }
     }
 
     doSidebar() {
