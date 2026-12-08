@@ -907,9 +907,8 @@ test('Kitap kartı kimlikleri metin id ile de açılır', () => {
 test('Kitaplıkta etiketler ve etiketle filtreleme', () => {
     assert.ok(LIBRARY.includes('id="book-edit-tags"'));
     assert.ok(LIBRARY.includes('SharedBookTags.parseTags'));
-    // Etiket filtresi normalize etiket listesiyle çalışır (parseTags bir kez)
+    // Etiket filtresi normalize edilmiş etiketlerle çalışır (davranış: test/book-tags.test.js)
     assert.ok(LIBRARY.includes('SharedBookTags.normalizeTag'));
-    assert.ok(LIBRARY.includes('book.normalizeTags.includes(wanted)'));
     assert.ok(HTML.includes('../shared/book-tags.js'));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'book-tags.test.js')));
 });
@@ -1470,12 +1469,12 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 141: 20 kablo iddiası kaldırıldı (19'u kırılgan sayaçta); davranışlar zaten
+    // 159 -> 140: 20 kablo iddiası kaldırıldı (19'u kırılgan sayaçta); davranışlar zaten
     // saf testlerde (deep-link, pdf-view, pdf-load, tts, notes, tabs, backup, toml,
     // search-highlights, navigation, pagination, epub-highlights, text, diagnostics).
-    // 140 -> 141: kitaplık arama/sıralama indeks iddiası (DB v4 normalize alanları) eklendi;
-    // davranış testi test_library.js v4 migration bloğunda.
-    const MAX = 141;
+    // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
+    // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
+    const MAX = 140;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
