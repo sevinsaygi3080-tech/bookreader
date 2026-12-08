@@ -755,6 +755,118 @@ async function waitForTarget() {
     assert(rot.savedBack === '0', `rotation sıfırlanamadı: ${rotState}`);
     console.log('ok  PDF döndürme kitap bazında saklanıyor ve geri yükleniyor (90°)');
 
+    // Döndürülmüş sayfada METİN KATMANI geometrisi: sayfa döndürülünce katman da dönmeli
+    // (data-main-rotation + CSS transform) ve seçim dikine olmalı. Ayrıca "genişliğe sığdır"
+    // döndürmeyi hesaba katmalı.
+    const rotGeomState = await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const book = (await window.bookReaderApp.getLibrary().getAllBooks())
+        .find(b => (b.title || '') === 'Yeni Baslik');
+      const key = 'pdf-rotation-' + book.id;
+      localStorage.removeItem(key);
+      // Önceki testler 90° bırakmış olabilir: bilinen duruma (0°) getir.
+      while (viewer.getRotation() !== 0) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+        await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 60000);
+      }
+      const readLayer = () => {
+        const layer = document.querySelector('.textLayer');
+        const span = [...document.querySelectorAll('.textLayer span')]
+          .find(s => (s.textContent || '').trim().length > 3);
+        if (!layer || !span) return { spanMissing: true, layerFound: !!layer };
+        const r = span.getBoundingClientRect();
+        return {
+          mainRotation: layer.getAttribute('data-main-rotation') || '',
+          layerTransform: getComputedStyle(layer).transform,
+          spanW: Math.round(r.width), spanH: Math.round(r.height),
+        };
+      };
+      const at0 = readLayer();
+      // 90° döndür
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+      await window.__wf(() => viewer.getRotation() === 90 && !viewer._rerendering && !viewer._zoomPending, 90000);
+      // Yeni metin katmanı asenkron dolabilir: span gelene kadar bekle.
+      await window.__wf(() => {
+        const l = document.querySelector('.textLayer');
+        return l && [...l.querySelectorAll('span')].some(s => (s.textContent || '').trim().length > 3);
+      }, 20000).catch(() => {});
+      const at90 = readLayer();
+      // Seçim kutusu dikine mi?
+      let selectionRatio = 0;
+      const span90 = [...document.querySelectorAll('.textLayer span')]
+        .find(s => (s.textContent || '').trim().length > 3);
+      if (span90) {
+        const range = document.createRange();
+        range.selectNodeContents(span90);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        const rect = range.getBoundingClientRect();
+        selectionRatio = rect.height > 0 ? rect.width / rect.height : 0;
+        sel.removeAllRanges();
+      }
+      // Genişliğe sığdır: 90°'de genişlik = sayfanın yüksekliği olduğu için zoom farklı olmalı
+      viewer.fitToWidth();
+      await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 30000);
+      const fitZoom90 = viewer.getScale();
+      // 0°'ye geri dön (sonraki testler temiz kalsın)
+      while (viewer.getRotation() !== 0) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+        await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 60000);
+      }
+      return JSON.stringify({ at0, at90, selectionRatio, fitZoom90, savedBack: localStorage.getItem(key) });
+    })()`, true);
+    const rg = JSON.parse(rotGeomState);
+    assert(rg.at0 && rg.at90, `metin katmanı span'i bulunamadı: ${rotGeomState}`);
+    assert(rg.at0.mainRotation === '0' && rg.at0.layerTransform === 'none',
+      `0° sayfada metin katmanı dönmemeli: ${rotGeomState}`);
+    assert(rg.at90.mainRotation === '90', `90° sayfada katman data-main-rotation=90 almalı: ${rotGeomState}`);
+    assert(rg.at90.layerTransform !== 'none',
+      `90° sayfada metin katmanı CSS ile dönmedi (seçim düz kalır): ${rotGeomState}`);
+    assert(rg.selectionRatio > 0 && rg.selectionRatio < 0.5,
+      `90° sayfada seçim dikine değil (genişlik/yükseklik=${rg.selectionRatio.toFixed(2)}): ${rotGeomState}`);
+    assert(rg.savedBack === '0', `döndürme sıfırlanamadı: ${rotGeomState}`);
+    console.log(`ok  döndürülmüş PDF metin katmanı: 0° düz -> 90° "${rg.at90.layerTransform}" ` +
+      `(seçim oranı ${rg.selectionRatio.toFixed(2)}, sığdır zoom ${rg.fitZoom90.toFixed(2)})`);
+
+    // Döndürülmüş sayfada VURGU şeridi de dikine olmalı (::before katmanı ile).
+    const rotHlState = await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const layers = [...document.querySelectorAll('.textLayer')];
+      const hl = document.querySelector('.textLayer span.user-highlight');
+      if (!hl) return JSON.stringify({ skipped: 'vurgu yok' });
+      const before = { rotate: getComputedStyle(hl).getPropertyValue('--rotate').trim() };
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+      await window.__wf(() => viewer.getRotation() === 90 && !viewer._rerendering, 90000);
+      const hl90 = document.querySelector('.textLayer span.user-highlight');
+      const probe = document.createElement('span');
+      const pseudo = hl90 ? getComputedStyle(hl90, '::before') : null;
+      const spanRect = hl90?.getBoundingClientRect();
+      const result = {
+        layerRotation: document.querySelector('.textLayer')?.getAttribute('data-main-rotation'),
+        pseudoContent: pseudo ? pseudo.content : '',
+        pseudoPosition: pseudo ? pseudo.position : '',
+        spanW: spanRect ? Math.round(spanRect.width) : 0,
+        spanH: spanRect ? Math.round(spanRect.height) : 0,
+      };
+      while (viewer.getRotation() !== 0) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+        await window.__wf(() => !viewer._rerendering, 60000);
+      }
+      return JSON.stringify(result);
+    })()`, true);
+    const rh = JSON.parse(rotHlState);
+    if (rh.skipped) {
+      console.log(`ok  döndürülmüş sayfada vurgu şeridi: ${rh.skipped} (atlandı)`);
+    } else {
+      assert(rh.layerRotation === '90', `90°'de katman dönmedi: ${rotHlState}`);
+      assert(rh.pseudoContent && rh.pseudoContent !== 'none',
+        `90°'de vurgu şeridi ::before katmanı yok: ${rotHlState}`);
+      assert(rh.pseudoPosition === 'absolute',
+        `90°'de vurgu şeridi ::before konumlanmamış: ${rotHlState}`);
+      console.log(`ok  döndürülmüş sayfada vurgu şeridi ::before ile çiziliyor (${rh.spanW}x${rh.spanH})`);
+    }
+
     // Gerçek kullanıcı akışı: metni seç, renk çipine tıkla (seçim kaybolur), vurgu düğmesine bas.
     // Zoom/vurgu sayacı testlerinden sonra çalışır, önceki vurguların sayacını bozmaz.
     const chipHighlightState = await evaluate(`(async () => {

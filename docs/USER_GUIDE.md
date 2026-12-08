@@ -37,7 +37,7 @@ tıklamak o sayfaya gider, aktif sayfanın minyatürü vurgulanır (döndürmede
 | `0` | Yakınlaştırmayı sıfırla |
 | `w`, `W` | Genişliğe sığdır |
 | `f`, `F` | Sayfaya sığdır (tüm sayfa görünür) |
-| `r` | Sağa döndür |
+| `r` | Sağa döndür (sayfa dönerken metin katmanı da döner; seçim dikine olur) |
 | `R` (Shift+R) | Sola döndür |
 | `Enter` | Arama sonucunu uygula |
 | `↑`, `↓` | Önceki / sonraki arama sonucu |

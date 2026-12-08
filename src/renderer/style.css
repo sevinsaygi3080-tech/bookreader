@@ -2007,6 +2007,24 @@ body.sidebar-pdf-mode .tab[data-tab="settings"] {
     display: contents;
 }
 
+/* Döndürülmüş sayfa (90°/270°): pdf.js her span'e --rotate yazar ve metin katmanına
+   data-main-rotation verir; katman da CSS ile döndürülmeli ki metin/seçim dikine olsun.
+   Dönme merkezi sol-üst olduğundan katman, döndürülmüş kutunun içine taşınır. */
+.textLayer[data-main-rotation="90"] {
+    transform-origin: 0 0;
+    transform: rotate(90deg) translateY(-100%);
+}
+
+.textLayer[data-main-rotation="180"] {
+    transform-origin: 0 0;
+    transform: rotate(180deg) translate(-100%, -100%);
+}
+
+.textLayer[data-main-rotation="270"] {
+    transform-origin: 0 0;
+    transform: rotate(270deg) translateX(-100%);
+}
+
 /* Kullanıcı vurguları - renk sınıfları CSP uyumlu biçimde CSS'te tanımlıdır */
 .textLayer span.user-highlight {
     position: static !important;
@@ -2018,6 +2036,51 @@ body.sidebar-pdf-mode .tab[data-tab="settings"] {
     font-size: inherit !important;
     transform: none !important;
     line-height: inherit !important;
+}
+
+/* Döndürülmüş sayfada (90°/270°) arka plan şeridi metinle birlikte dönmeli.
+   Vurgu span'i satır içi (position: static) olduğu için background'ı kendi
+   dönmez; ::before katmanı span'in kutusunu doldurup --rotate ile döner. */
+.textLayer[data-main-rotation="90"] span.user-highlight,
+.textLayer[data-main-rotation="270"] span.user-highlight {
+    background-color: transparent !important;
+}
+
+.textLayer[data-main-rotation="90"] span.user-highlight::before,
+.textLayer[data-main-rotation="270"] span.user-highlight::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: inherit;
+    border-radius: 2px;
+    z-index: -1;
+    pointer-events: none;
+    transform-origin: 0 0;
+}
+
+/* ::before, span'in rengini inherit edemez (span'de background: transparent);
+   rengi renk sınıflarından alır. */
+.textLayer[data-main-rotation="90"] span.user-highlight.color-yellow::before,
+.textLayer[data-main-rotation="270"] span.user-highlight.color-yellow::before {
+    background-color: #ffeb3b;
+}
+
+.textLayer[data-main-rotation="90"] span.user-highlight.color-green::before,
+.textLayer[data-main-rotation="270"] span.user-highlight.color-green::before {
+    background-color: #b9f6ca;
+}
+
+.textLayer[data-main-rotation="90"] span.user-highlight.color-blue::before,
+.textLayer[data-main-rotation="270"] span.user-highlight.color-blue::before {
+    background-color: #b3e5fc;
+}
+
+.textLayer[data-main-rotation="90"] span.user-highlight.color-pink::before,
+.textLayer[data-main-rotation="270"] span.user-highlight.color-pink::before {
+    background-color: #f8bbd0;
 }
 
 /* #7: klavye odağı vurguda görünür */

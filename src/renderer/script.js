@@ -1832,6 +1832,10 @@ class PdfViewer {
             // R5: metin katmanına açık sayfa boyutu (DPR render'da ölçek uyuşmazlığını önler)
             textLayerDiv.style.width = `${viewport.width}px`;
             textLayerDiv.style.height = `${viewport.height}px`;
+            // Döndürülmüş sayfada (90°/270°) pdf.js span'lere --rotate yazar; katmanın
+            // kendisi de dönmezse metin düz yerleşir ve seçim düz kalır. Katmanı döndüren
+            // CSS kuralı data-main-rotation'ı okur (style.css).
+            textLayerDiv.setAttribute('data-main-rotation', String(viewport.rotation || 0));
             container.appendChild(textLayerDiv);
 
             this.#ocrViewports.set(pageNum, { width: viewport.width, height: viewport.height });
@@ -2150,8 +2154,10 @@ class PdfViewer {
 
         const containerWidth = this.#container.clientWidth - 40;
         this.#pdf.getPage(1).then(page => {
-            const viewport = page.getViewport({ scale: 1.0 });
-            this.#zoom = (containerWidth / viewport.width) * 0.95;
+            // Döndürmede genişlik ile yükseklik yer değiştirir: viewport rotasyonsuz
+            // alınırsa 90°/270°'de sayfa yanlış ölçeklenir.
+            const viewport = page.getViewport({ scale: 1.0, rotation: this.#rotation });
+            this.#zoom = SharedPdfView.clampZoom((containerWidth / viewport.width) * 0.95);
             this.#requestZoomRender();
             this.#updateZoomDisplay();
         });
@@ -3119,6 +3125,11 @@ class PdfViewer {
             console.error('Print error:', error);
             alert('Yazdırma hatası: ' + error.message);
         }
+    }
+
+    // Döndürme açısı (0/90/180/270) - duman testi ve dış çağrılar için.
+    getRotation() {
+        return SharedPdfView.normalizeRotation(this.#rotation || 0);
     }
 
     rotateLeft() {

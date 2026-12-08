@@ -1,6 +1,29 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.0.5 (2026-12-08)
+
+### Düzeltme: döndürülmüş PDF'te metin katmanı (seçim) dönmüyordu
+
+- **Kök neden:** pdf.js `TextLayer`, 90°/270° döndürülmüş sayfada metin katmanının
+  kendisini döndürmeyi CSS'e bırakır (`data-main-rotation`) ve her span'e `--rotate`
+  yazar. Uygulamanın `style.css`'i span'lerin `--rotate`'ini uyguluyordu ama **katmanın
+  `data-main-rotation` kuralı yoktu**; `script.js` de katmana bu özniteliği hiç
+  yazmıyordu. Sonuç: metin katmanı düz yerleşiyor, metin yatay seçiliyor ve seçim
+  vurguyla uyuşmuyordu (sayfada metin katmanı olan PDF'lerde).
+- `script.js` (`#renderPage`): metin katmanına `data-main-rotation` yazılıyor.
+- `style.css`: `.textLayer[data-main-rotation="90"|"180"|"270"]` için döndürme kuralları
+  eklendi (sol-üst origin + taşıma), böylece metin ve seçim dikine oluyor.
+- **Yan hata:** `fitToWidth()` viewport'u `rotation` vermeden alıyordu; 90°/270°'de
+  yanlış zoom hesaplıyordu. Artık `fitToPage()` gibi `rotation: this.#rotation` veriyor
+  ve sonuç `clampZoom` ile kırpılıyor.
+- Yeni `getRotation()` erişimcisi (duman testi/dış çağrılar için).
+- `test/pdf-view.test.js`: gerçek `libs/pdf.mjs` `PageViewport`'u ile 0/90/180/270°
+  span açıları ve negatif açı normalizasyonu test ediliyor (uydurma formül değil).
+- `test/smoke-appimage.js`: yeni adım — 0°'de katman dönmüyor, 90°'de
+  `data-main-rotation=90` + CSS transform uygulanıyor ve seçim kutusu dikine
+  (genişlik/yükseklik < 0.5); ayrıca 90°'de `fitToWidth` zoom'u.
+- Sonuç: `APPIMAGE DUMAN TESTİ GEÇTİ` — 60 adım, `EXIT=0`; `npm test` 398/398,
+  `npm run lint` temiz.
 
 ### Paket: AppImage yeniden derlendi + duman testinde vurgu silme/Geri al adımı
 

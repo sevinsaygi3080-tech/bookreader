@@ -256,6 +256,13 @@ adımını composite action'a almak küçük ama tekrar eden bir kazayı kapatı
 
 ---
 
+## Tamamlananlar
+
+| İş | Durum |
+| --- | --- |
+| Vurgu silme politikası + Geri al (12 sn) | Tamamlandı (`test/highlight-delete-policy.test.js`) |
+| Döndürülmüş PDF'te metin katmanı/seçim geometrisi | Tamamlandı — katmana `data-main-rotation` yazılıyor, `style.css` katmanı döndürüyor; `fitToWidth` döndürmeyi hesaba katıyor (`test/pdf-view.test.js` + duman adımı) |
+
 ## Özet sıralama
 
 | # | İş | Değer | Emek |
