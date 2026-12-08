@@ -2,6 +2,19 @@
 
 ## 4.0.5 (2026-12-08)
 
+### Araç: `npm run docs:check` — belge ↔ kod denetimi
+
+- Yeni `test/docs-check.js`: belgelerdeki ölçülebilir iddiaları koda bağlar — AppImage sürüm
+  adları (`package.json` sürümü), sabit test sayısı iddiaları, `docs/ARCHITECTURE.md`'deki
+  IndexedDB şema sürümü (`library.js` `DB_VERSION`), belgede geçen dosya yolları ve
+  `npm run X` adları. Sapma varsa `EXIT=1`, `--json` ile makine okunur çıktı.
+- `test/docs-check.test.js`: denetimin kendisi 6 testle sınanıyor (geçici kökte sahte depo;
+  eski sürüm, sabit test sayısı, şema uyuşmazlığı, eksik dosya, tanımsız script yakalanıyor).
+- İlk koşuda bulunan 5 sapma düzeltildi: README/CONTRIBUTING'de `ePubViewer-4.0.0.AppImage`
+  → 4.0.5, "375 test"/"297 test" → sabit sayı yerine `npm test`, `ARCHITECTURE.md`
+  IndexedDB sürüm 2 → 3 (+ `ocrText` store ve v2→v3 migration notu).
+- `docs/TAKIP_ISLERI.md` §1 tamamlandı olarak işaretlendi.
+
 ### Düzeltme: aynı metnin ikinci vurgusu geri yüklemede kayboluyordu
 
 - **Kök neden:** Aynı metin iki kez vurgulandığında (ör. cümlenin tamamı ve içindeki bir

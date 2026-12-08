@@ -20,7 +20,8 @@
     "tts:check": "node test/tts-real-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage}",
     "ota:feed": "node test/make-ota-feed.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage} $(node -p \"require('./package.json').version\")",
     "ocr:check-real": "node test/ocr-real-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage}",
-    "perf:large-pdf": "node test/perf-large-pdf-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage}"
+    "perf:large-pdf": "node test/perf-large-pdf-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage}",
+    "docs:check": "node test/docs-check.js"
   },
   "homepage": "./",
   "author": "ePubViewer Team",

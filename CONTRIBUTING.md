@@ -5,7 +5,7 @@
 ```bash
 npm install
 npm start     # Electron ile çalıştır
-npm test      # 297 test
+npm test      # tüm testler (sayı `node --test` çıktısında)
 npm run coverage # c8 kapsam raporu (src/renderer/script.js birim kapsamı dışında;
 #                  UI davranışı AppImage duman testinde doğrulanır)
 npm run lint  # ESLint
@@ -71,7 +71,7 @@ Node.js 22+ önerilir. Electron binary'si kurulmazsa `npm install electron@45.5.
   pdf.js ile PDF'in gerçekten taranmış olduğunu (metin katmanı yetersiz) doğrular.
 - **Büyük PDF performans ölçümü (#11)**: `npm run perf:large-pdf` komutu aynı fixture ile
   AppImage'de açılış/ilk render/sayfa atlama sürelerini ve JS heap belleğini ölçer, sonucu
-  `dist/perf-large-pdf.json`'a yazar (AppImage yolu `APPIMAGE` ortam değişkeniyle değişir, varsayılan `dist/ePubViewer-4.0.0.AppImage`). Fixture yoksa zarifçe atlanır (exit 0).
+  `dist/perf-large-pdf.json`'a yazar (AppImage yolu `APPIMAGE` ortam değişkeniyle değişir, varsayılan `dist/ePubViewer-4.0.5.AppImage`). Fixture yoksa zarifçe atlanır (exit 0).
 
 Yeni bir hata düzeltmesi için en az bir test ekleyin. `npm test` geçmeden PR açmayın.
 

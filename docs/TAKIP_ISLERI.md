@@ -10,7 +10,24 @@ ucuzlatan altyapı, (4) bakım yükü.
 
 ---
 
-## 1. Belge ↔ kod gerçeği denetimi (doküman sürüklenmesi) — **P0, ~yarım gün**
+## 1. Belge ↔ kod gerçeği denetimi (doküman sürüklenmesi) — **TAMAMLANDI**
+
+**Durum:** `npm run docs:check` (`test/docs-check.js`) eklendi ve çalışıyor. Denetim şunları
+koda bağlar: belgelerdeki AppImage sürüm adları (`package.json` sürümü), sabit test sayısı
+iddiaları, `docs/ARCHITECTURE.md`'deki IndexedDB şema sürümü (`library.js` `DB_VERSION`),
+belgede geçen dosya yolları ve `npm run X` adları. Sapma varsa `EXIT=1`.
+`test/docs-check.test.js` denetimin kendisini sınar (6 test, geçici kökte kurulmuş sahte depo).
+
+İlk koşuda bulunan 5 sapma düzeltildi: README/CONTRIBUTING `ePubViewer-4.0.0.AppImage` →
+4.0.5, "375 test"/"297 test" → sabit sayı yerine `npm test`, ARCHITECTURE IndexedDB
+sürüm 2 → 3 (+ `ocrText` store ve v2→v3 migration notu).
+
+**Kalan (isteğe bağlı):** `.github/workflows` içine `npm run docs:check` adımı eklemek —
+CI dosyası bu depoda yoksa yayın hattında ayrıca yapılmalı.
+
+---
+
+## 1b. (özgün not) Belge ↔ kod gerçeği denetimi — **P0, ~yarım gün**
 
 **Ne:** README/CONTRIBUTING/USER_GUIDE/ARCHITECTURE içindeki ölçülebilir iddiaları tek
 komutla koda bağla. Şu an elle bulunan sapmalar:

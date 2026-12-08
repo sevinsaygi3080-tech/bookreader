@@ -33,12 +33,15 @@ Yeni kanal eklenirken preload API'si ve bu tablo birlikte güncellenmelidir.
 
 ## Veri şeması
 
-### IndexedDB (`BookLibrary`, sürüm 2)
+### IndexedDB (`BookLibrary`, sürüm 3)
 
 - `books`: `id`, `title`, `author`, `format`, `totalPages`, `cover`, `lastPosition`,
   `lastReadAt`, `addedAt`, `last_cfi` vb. meta alanları. İkili veri **bulunmaz**.
 - `bookFiles`: `{ id, data }` — kitabın ArrayBuffer verisi.
-- v1 → v2 migration açılışta çalışır: `books.data` alanı `bookFiles`'a taşınır ve meta kayıttan silinir.
+- `ocrText`: `{ bookId, page, text, … }` — OCR ile çıkarılmış sayfa metni (kitap geneli arama
+  ve sesli okuma bu store'u kullanır).
+- Migration'lar açılışta sırayla çalışır: v1 → v2 `books.data` alanını `bookFiles`'a taşır ve
+  meta kayıttan siler; v2 → v3 `ocrText` store'unu ekler.
 
 ### `library.toml`
 
