@@ -256,7 +256,7 @@ test('Yayın hijyeni: editör/lint/CI yapılandırması', () => {
 });
 
 test('OCR entegrasyonu: v3 önbellek, PdfViewer bağlantısı ve CSP', () => {
-    assert.ok(LIBRARY.includes('const DB_VERSION = 3'));
+    assert.ok(LIBRARY.includes('const DB_VERSION = 4'));
     assert.ok(LIBRARY.includes("const OCR_STORE = 'ocrText'"));
     assert.ok(LIBRARY.includes('async getOcrText(bookId, page)'));
     assert.ok(LIBRARY.includes('async setOcrText(bookId, page, result)'));
@@ -961,8 +961,11 @@ test('kütüphane arama ve sıralama', () => {
     // Arama/sıralama UI'si library.js tarafından dinamik üretiliyor
     assert.ok(LIBRARY.includes('id="library-search"'));
     assert.ok(LIBRARY.includes('id="library-sort"'));
-    assert.ok(LIBRARY.includes("toLocaleLowerCase('tr-TR')"));
+    // Arama/sıralama artık indeks dostu normalize alanlarla çalışır (libNormalizeText)
+    assert.ok(LIBRARY.includes('function libNormalizeText'));
+    assert.ok(LIBRARY.includes('b.normalizeTitle || libNormalizeText(b.title)'));
     assert.ok(LIBRARY.includes("sort === 'title'"));
+    assert.ok(LIBRARY.includes("createIndex('normalizeTitle'"));
 });
 
 test('son açılanlar ve vurgu dışa aktarma', () => {

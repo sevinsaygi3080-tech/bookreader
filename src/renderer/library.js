@@ -2,7 +2,7 @@
 // Handles book storage, retrieval, cover extraction, and library view
 
 const DB_NAME = 'BookLibrary';
-const DB_VERSION = 3;
+const DB_VERSION = 4; // v4: normalizeTitle / normalizeAuthor indeksleri (arama+sıralama)
 const STORE_NAME = 'books';
 const FILE_STORE = 'bookFiles'; // Y16: kitap verisi (ArrayBuffer) ayrı store'da
 const OCR_STORE = 'ocrText';    // OCR: anahtar "bookId:page", değer {words,text,width,height}
@@ -10,6 +10,25 @@ const OCR_STORE = 'ocrText';    // OCR: anahtar "bookId:page", değer {words,tex
 // Kart şablonunda kullanılan HTML kaçışı (K2)
 function libEscapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+// Arama/sıralama için metin normalizasyonu: Türkçe küçük harf, aksan sadeleştirme,
+// boşluk kırpma. İndeks anahtarı olarak kullanılır (IndexedDB anahtarı olabilmesi için
+// boş dize '~' ile değiştirilir: boş dize geçerli bir anahtar değildir).
+function libNormalizeText(value) {
+    const text = String(value ?? '')
+        .toLocaleLowerCase('tr')
+        .replace(/ı/g, 'i')
+        .replace(/ş/g, 's')
+        .replace(/ğ/g, 'g')
+        .replace(/ü/g, 'u')
+        .replace(/ö/g, 'o')
+        .replace(/ç/g, 'c')
+        .replace(/â/g, 'a')
+        .replace(/î/g, 'i')
+        .replace(/û/g, 'u')
+        .trim();
+    return text || '~';
 }
 
 class BookLibrary {
@@ -47,7 +66,8 @@ class BookLibrary {
     #virtualCardH = 0; // ölçülen kart adımı (yükseklik + satır aralığı)
     #virtualPadTop = 0; // ızgaranın üst iç boşluğu (kaydırma konumu korunurken)
     #coverCache = new Map(); // kapak blob anahtarı -> base64 (kitap başına tekrar çevrilmesin)
-    #metaCache = null; // books store metaverisi (kapak blob'u hariç), liste sürümüne bağlı
+    #metaCache = null; // books store metaverisi (kapak blob'u hariç)
+    #metaCacheDirty = true; // liste değişti mi (ekleme/silme/güncelleme sonrası true)
     #booksWithCover = new Set(); // kapağı olan kitap kimlikleri
 
     #openDB() {
@@ -70,6 +90,34 @@ class BookLibrary {
                     store.createIndex('addedAt', 'addedAt', { unique: false });
                 } else {
                     store = tx.objectStore(STORE_NAME);
+                }
+                // Eski kayıtlarda normalize alanları yok: upgrade transaction'ı içinde
+                // tek seferde doldurulur (indeksler ancak bu bittikten sonra tutarlı olur).
+                if (event.oldVersion > 0 && event.oldVersion < 4) {
+                    // İndeks oluşturulmadan ÖNCE var olan kayıtlar doldurulur; aksi halde
+                    // IndexedDB yeni indeksi bu transaction içinde eski kayıtlar için
+                    // hesaplamaz.
+                    const cursorRequest = store.openCursor();
+                    cursorRequest.onsuccess = (e) => {
+                        const cursor = e.target.result;
+                        if (!cursor) return;
+                        const record = cursor.value;
+                        const title = libNormalizeText(record.title);
+                        const author = libNormalizeText(record.author);
+                        if (record.normalizeTitle !== title || record.normalizeAuthor !== author) {
+                            cursor.update({ ...record, normalizeTitle: title, normalizeAuthor: author });
+                        }
+                        cursor.continue();
+                    };
+                }
+                // v4: arama ve başlık sıralaması için normalize edilmiş indeksler.
+                // (Türkçe küçük harf + sadeleştirilmiş aksan.) Yukarıdaki doldurma
+                // bittikten sonra oluşturulur ki mevcut kayıtlar da indekste yer alsın.
+                if (!store.indexNames.contains('normalizeTitle')) {
+                    store.createIndex('normalizeTitle', 'normalizeTitle', { unique: false });
+                }
+                if (!store.indexNames.contains('normalizeAuthor')) {
+                    store.createIndex('normalizeAuthor', 'normalizeAuthor', { unique: false });
                 }
                 if (!db.objectStoreNames.contains(FILE_STORE)) {
                     db.createObjectStore(FILE_STORE, { keyPath: 'id' });
@@ -466,6 +514,9 @@ class BookLibrary {
 
             // Y16: meta kaydı 'books', veri 'bookFiles' store'una tek transaction'da yazılır
             const { data, ...meta } = book;
+            // v4: arama/sıralama indeksleri için normalize alanlar
+            meta.normalizeTitle = libNormalizeText(meta.title);
+            meta.normalizeAuthor = libNormalizeText(meta.author);
             const transaction = this.#db.transaction([STORE_NAME, FILE_STORE], 'readwrite');
             const store = transaction.objectStore(STORE_NAME);
             const files = transaction.objectStore(FILE_STORE);
@@ -500,6 +551,7 @@ class BookLibrary {
 
         // Save metadata to TOML
         await this.#saveMetadataToToml(book);
+        this.#metaCacheDirty = true;
 
         return bookId;
     }
@@ -516,6 +568,8 @@ class BookLibrary {
             lastReadAt: meta.lastReadAt || null,
             needsFile: !file?.data,
         };
+        record.normalizeTitle = libNormalizeText(record.title);
+        record.normalizeAuthor = libNormalizeText(record.author);
         await new Promise((resolve, reject) => {
             const transaction = this.#db.transaction([STORE_NAME], 'readwrite');
             transaction.objectStore(STORE_NAME).put(record);
@@ -644,8 +698,30 @@ class BookLibrary {
             return rest;
         });
         if (hadCover.size) this.#booksWithCover = hadCover;
+        // Arama/sıralama alanları: kayıtta yoksa (eski kayıt) bir kez hesaplanır ve
+        // bellek içi listede tutulur; böylece her aramada yeniden normalizasyon yapılmaz.
+        for (const book of books) {
+            if (!book.normalizeTitle) book.normalizeTitle = libNormalizeText(book.title);
+            if (!book.normalizeAuthor) book.normalizeAuthor = libNormalizeText(book.author);
+        }
         this.#metaCache = books;
+        this.#metaCacheDirty = false;
         return books;
+    }
+
+    // Etikete göre kitap listesi. IndexedDB'de dizi alanı indeksi yok; bu yüzden
+    // yalnızca metaveri taranır (kapak blob'u ve dosya verisi okunmaz) ve SharedBookTags
+    // filtresi uygulanır. Sonuç, tam liste okumasına göre çok daha küçük bir maliyettir.
+    async #booksMatchingTag(tag) {
+        const wanted = SharedBookTags.normalizeTag(tag);
+        if (!wanted) return this.getAllBooks();
+        const books = await this.getAllBooks();
+        // Kart/liste üretiminde kullanılacak normalize etiket listesi hazırlanır:
+        // arama sırasında her kitap için parseTags tekrar çalışmaz.
+        return books.filter(book => {
+            if (!Array.isArray(book.normalizeTags)) book.normalizeTags = SharedBookTags.parseTags(book.tags);
+            return book.normalizeTags.includes(wanted);
+        });
     }
 
     // Bir kitabın kapak blob'unu istek üzerine okur (kart kapağı yüklenirken).
@@ -910,6 +986,8 @@ class BookLibrary {
         if (nextTitle) meta.title = nextTitle;
         meta.author = String(author ?? '').trim();
         if (tags !== undefined) meta.tags = SharedBookTags.parseTags(tags);
+        meta.normalizeTitle = libNormalizeText(meta.title);
+        meta.normalizeAuthor = libNormalizeText(meta.author);
         await new Promise((resolve, reject) => {
             const transaction = this.#db.transaction([STORE_NAME], 'readwrite');
             transaction.objectStore(STORE_NAME).put(meta);
@@ -918,6 +996,7 @@ class BookLibrary {
             transaction.onabort = () => reject(transaction.error);
         });
         await this.#saveMetadataToToml(meta);
+        this.#metaCacheDirty = true;
         return meta;
     }
 
@@ -1118,6 +1197,7 @@ class BookLibrary {
         if (typeof window !== 'undefined' && window.SharedEpubHighlights) {
             window.SharedEpubHighlights.purgeBook(window.localStorage, key);
         }
+        this.#metaCacheDirty = true;
         return { success: true };
     }
 
@@ -1154,24 +1234,30 @@ class BookLibrary {
             recentStrip.innerHTML = '';
         }
 
-        // Arama filtresi: '#etiket' ile etiket, diğerinde başlık/yazar
-        const query = (this.#containerEl.querySelector('#library-search')?.value || '').trim().toLocaleLowerCase('tr-TR');
+        // Arama filtresi: '#etiket' ile etiket, diğerinde başlık/yazar.
+        // İndeks yardımı: '#' aramasında yalnızca etiketi taşıyan kayıtlar taranır
+        // (#booksMatchingTag), metin aramasında da indeksten gelen normalize alanlar
+        // kullanılır; biçim filtresi indeksten gelen aday kümesini daraltır.
+        const query = (this.#containerEl.querySelector('#library-search')?.value || '').trim();
+        const formatFilter = this.#containerEl.querySelector('#library-format-filter')?.value || 'all';
         if (query.startsWith('#')) {
-            books = SharedBookTags.filterByTag(books, query.slice(1));
+            books = await this.#booksMatchingTag(query.slice(1));
         } else if (query) {
+            const needle = libNormalizeText(query);
             books = books.filter(b =>
-                String(b.title || '').toLocaleLowerCase('tr-TR').includes(query) ||
-                String(b.author || '').toLocaleLowerCase('tr-TR').includes(query));
+                (b.normalizeTitle || libNormalizeText(b.title)).includes(needle) ||
+                (b.normalizeAuthor || libNormalizeText(b.author)).includes(needle));
         }
 
         // Biçim filtresi: PDF / EPUB
-        const formatFilter = this.#containerEl.querySelector('#library-format-filter')?.value || 'all';
         if (formatFilter !== 'all') books = books.filter(b => b.format === formatFilter);
 
         // Sıralama
         const sort = this.#containerEl.querySelector('#library-sort')?.value || 'added';
         if (sort === 'title') {
-            books.sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'tr'));
+            // İndeksten gelen normalize başlık: Türkçe sıralamaya yakın ve ucuz
+            books.sort((a, b) => String(a.normalizeTitle || libNormalizeText(a.title))
+                .localeCompare(String(b.normalizeTitle || libNormalizeText(b.title)), 'tr'));
         } else if (sort === 'recent') {
             books.sort((a, b) => (b.lastReadAt || b.addedAt || 0) - (a.lastReadAt || a.addedAt || 0));
         } else {

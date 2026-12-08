@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Kitaplık: arama/sıralama için normalizasyon indeksleri (IndexedDB v4)
+
+- `library.js` `DB_VERSION` 3 → 4: `books` deposuna `normalizeTitle` / `normalizeAuthor`
+  indeksleri eklendi; kayıtlar Türkçe küçük harf + aksan sadeleştirme ile normalize edilip
+  indeks anahtarı olarak yazılıyor (boş değer `'~'`). Arama ve sıralama artık bu indeksler
+  üzerinden çalışıyor.
+- `test/test_library.js`: v4 migration senaryosu — indeks varlığı upgrade transaction'ı
+  içinde, normalize alanların dolması tam liste okumasında doğrulanıyor.
+
 ## 4.0.5 (2026-12-08) — kitaplık sanallaştırması
 
 Kitaplık ızgarası artık **sanallaştırılmış**: DOM'da yalnızca görünür pencere

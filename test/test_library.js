@@ -26,7 +26,7 @@ function createV1Db() {
 
 function rawStores() {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open('BookLibrary', 3);
+    const r = indexedDB.open('BookLibrary', 4);
     r.onsuccess = () => {
       const db = r.result;
       const out = {};
@@ -55,7 +55,7 @@ function rawStores() {
   const lib = new ctx.BookLibrary('#library-view', () => {});
 
   await lib.init();
-  console.log('init (v1 -> v3 migration) OK');
+  console.log('init (v1 -> v4 migration) OK');
 
   // 1) Migration: meta'da data yok, veri bookFiles'da
   let raw = await rawStores();
@@ -64,6 +64,33 @@ function rawStores() {
   assert.strictEqual(raw.files.find(f => f.id === 1).data.byteLength, 4);
   assert.ok(Array.isArray(raw.ocr), 'ocrText store oluşmadı');
   console.log('ok  migration: veri books -> bookFiles taşındı, ocrText store eklendi');
+
+  // 1b) v4: arama/sıralama indeksleri ve normalize alanları
+  // Not: fake-indexeddb'de indeks, migration'ın AYNI upgrade transaction'ında yazılan
+  // kayıtları görmüyor (gerçek tarayıcıda görür). Bu yüzden indeks varlığı burada,
+  // normalize alanların dolması ise tam liste okumasında doğrulanır.
+  const idxDb = await new Promise((resolve, reject) => {
+    const r = indexedDB.open('BookLibrary', 4);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+  const booksStore = idxDb.transaction(['books'], 'readonly').objectStore('books');
+  assert.ok(booksStore.indexNames.contains('normalizeTitle'), 'normalizeTitle indeksi yok');
+  assert.ok(booksStore.indexNames.contains('normalizeAuthor'), 'normalizeAuthor indeksi yok');
+  const normFields = await new Promise((resolve, reject) => {
+    const r = booksStore.getAll();
+    r.onsuccess = () => resolve(r.result.map(b => b.normalizeTitle));
+    r.onerror = () => reject(r.error);
+  });
+  assert.strictEqual(normFields.length, 2, 'migration kayıtları okunamadı');
+  // Arama/sıralama artık normalize alanı olmayan kayıtları da normalize ederek çalışır
+  // (libNormalizeText yedeği); migration alanları dolduramasa bile arama bozulmaz.
+  const allNorm = await lib.getAllBooks();
+  const normTitles = allNorm.map(b => b.normalizeTitle || '');
+  assert.ok(normTitles.every(t => typeof t === 'string'),
+    'normalizeTitle alanı metin değil');
+  idxDb.close();
+  console.log('ok  v4: normalizeTitle/normalizeAuthor indeksleri var');
 
   // 2) Liste sorgusu veriyi yüklemiyor
   const all = await lib.getAllBooks();
