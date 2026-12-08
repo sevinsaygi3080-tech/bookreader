@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.0.3 (yapım aşamasında)
+
+### EPUB içindekiler (TOC) listesinde vurgu rozetleri
+
+- **EPUB TOC rozetleri**: İçindekiler listesinde, içinde vurgu bulunan bölümlere sağda
+  vurgu sayısı rozeti çıkıyor; rozetin rengi bölümdeki ilk vurgunun rengi (`--toc-hl`).
+  CFI `epubcfi(/6/N!...)` -> spine dizini -> href eşlemesi `SharedHighlightMap.buildHrefMap`
+  ile yapılıyor (saf modül, doğrudan test edilir).
+- `EpubViewer.#updateTocHighlights`: nav yüklendiğinde, vurgu uygulandığında/silindiğinde
+  güncelleniyor. PDF minyatür rozetleriyle aynı mantiği paylaşır.
+
 ## 4.0.2 (2026-12-08)
 
 ### Sürüm sabit kodlama sorunu düzeltildi (4.0.1 sonrası CI kırılması)

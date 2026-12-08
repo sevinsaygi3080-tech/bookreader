@@ -493,6 +493,7 @@ class EpubViewer {
         const saved = SharedEpubHighlights.save(Storage, key, next);
         if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }
         updateNotesTabBadge(next.length);
+        this.#updateTocHighlights();
         // Metni koruyarak vurguyu sök
         span.replaceWith(...span.childNodes);
     }
@@ -533,6 +534,7 @@ class EpubViewer {
             if (res.corrupt) { setEpubHighlightStatus(res.error); return; }
             const list = res.list;
             updateNotesTabBadge(list.length);
+            this.#updateTocHighlights();
             if (!list.length) return;
             for (const contents of rendition.getContents?.() || []) {
                 const doc = contents?.document;
@@ -560,6 +562,34 @@ class EpubViewer {
         } catch (err) {
             Logger.warn('EPUB vurgu uygulama hatası:', err);
         }
+    }
+
+    // EPUB TOC listesinde bölüme ait vurgu sayısı rozeti (CFI -> spine href -> rozet).
+    #updateTocHighlights() {
+        const tocList = document.querySelector('.toc-list');
+        if (!tocList) return;
+        const spineHrefs = (this.#state.book?.spine?.spineItems || []).map(s => s?.href).filter(Boolean);
+        const res = SharedEpubHighlights.load(Storage, this.#epubBookId || this.#state.book?.key());
+        const map = window.SharedHighlightMap.buildHrefMap(res.list, spineHrefs);
+        tocList.querySelectorAll('.item[data-href]').forEach(el => {
+            const entry = map.get(el.dataset.href);
+            let badge = el.querySelector('.toc-badge');
+            if (entry && entry.count > 0) {
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'toc-badge';
+                    el.appendChild(badge);
+                }
+                badge.textContent = String(entry.count);
+                el.classList.add('has-highlight');
+                if (entry.color) el.style.setProperty('--toc-hl', entry.color);
+                else el.style.removeProperty('--toc-hl');
+            } else {
+                if (badge) badge.remove();
+                el.classList.remove('has-highlight');
+                el.style.removeProperty('--toc-hl');
+            }
+        });
     }
 
     // epub.js annotation'ları bu sürümde iframe DOM'una vurgu eklemediği için
@@ -1062,6 +1092,7 @@ class EpubViewer {
         };
         
         handleItems(nav.toc, 0);
+        this.#updateTocHighlights();
     }
 
     onTocItemClick(href, event) {

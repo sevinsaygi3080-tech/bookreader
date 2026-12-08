@@ -4,7 +4,7 @@ const test = require('node:test');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { buildPageMap } = require('../src/shared/highlight-map.js');
+const { buildPageMap, spineIndexFromCfi, buildHrefMap } = require('../src/shared/highlight-map.js');
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
@@ -98,6 +98,115 @@ test('highlight-map davranış: gerçek #updateThumbHighlights gövdesi fake DOM
     vm.runInNewContext('run2([])', ctx2);
 });
 
+test('highlight-map: spineIndexFromCfi — /6/N adımı spine dizinine çevrilir', () => {
+    assert.equal(spineIndexFromCfi('epubcfi(/6/4!/4/2/1:0)'), 0);
+    assert.equal(spineIndexFromCfi('epubcfi(/6/6!/4/2/1:0)'), 1);
+    assert.equal(spineIndexFromCfi('epubcfi(/6/8!/2/1:0)'), 2);
+    assert.equal(spineIndexFromCfi('epubcfi(/6/10!/2/1:0)'), 3);
+    assert.equal(spineIndexFromCfi('epubcfi(/6/4)'), 0, '!/ sonrası eksik olabilir');
+    assert.equal(spineIndexFromCfi('epubcfi(/6/5!/2/1:0)'), -1, 'tek sayı -> tam sayı dizin değil');
+    assert.equal(spineIndexFromCfi('epubcfi(/6/2!/2/1:0)'), -1, 'negatif dizin geçersiz');
+    assert.equal(spineIndexFromCfi('epubcfi(/4/2/1:0)'), -1, '/6 adımı yok');
+    assert.equal(spineIndexFromCfi(''), -1);
+    assert.equal(spineIndexFromCfi(null), -1);
+    assert.equal(spineIndexFromCfi(undefined), -1);
+    assert.equal(spineIndexFromCfi(42), -1);
+});
+
+test('highlight-map: buildHrefMap — CFI -> spine href -> { count, color }', () => {
+    const hrefs = ['a.xhtml', 'b.xhtml', 'c.xhtml'];
+    const map = buildHrefMap([
+        { cfi: 'epubcfi(/6/4!/4/2/1:0)', color: '#ff0000' },
+        { cfi: 'epubcfi(/6/4!/4/4/1:0)', color: '#00ff00' }, // ilk renk kazanır
+        { cfi: 'epubcfi(/6/8!/2/1:0)' },
+        { cfi: 'epubcfi(/6/99!/2/1:0)' }, // dizin dışı -> atla
+        { cfi: 'bozuk' },
+        null,
+    ], hrefs);
+    assert.equal(map.size, 2);
+    assert.deepStrictEqual(map.get('a.xhtml'), { count: 2, color: '#ff0000' });
+    assert.deepStrictEqual(map.get('c.xhtml'), { count: 1, color: null });
+    assert.equal(map.get('b.xhtml'), undefined);
+    // bozuk girdiler güvenli
+    assert.equal(buildHrefMap(null, hrefs).size, 0);
+    assert.equal(buildHrefMap([], null).size, 0);
+    assert.equal(buildHrefMap([{ cfi: 'epubcfi(/6/4!/1:0)' }], []).size, 0, 'href dizisi boş');
+});
+
+test('highlight-map davranış: gerçek #updateTocHighlights gövdesi fake DOM ile EPUB TOC rozetleri', () => {
+    const m = SCRIPT.match(/    #updateTocHighlights\(\) \{[\s\S]*?\n    \}/);
+    assert.ok(m, '#updateTocHighlights kaynakta bulunamadı');
+    const body = m[0]
+        .replaceAll('this.#state', 'state')
+        .replaceAll('this.#epubBookId', 'epubBookId')
+        .replace('    #updateTocHighlights() {', '')
+        .replace(/\n    \}$/, '');
+
+    function makeTocItem(href) {
+        const classes = new Set();
+        const el = {
+            dataset: { href },
+            _badge: null,
+            classList: {
+                add: (c) => classes.add(c),
+                remove: (c) => classes.delete(c),
+            },
+            style: {
+                _p: {},
+                setProperty(k, v) { this._p[k] = v; },
+                removeProperty(k) { delete this._p[k]; },
+            },
+            querySelector(sel) { return sel === '.toc-badge' ? this._badge : null; },
+            appendChild(node) {
+                node.remove = () => { this._badge = null; };
+                this._badge = node;
+            },
+        };
+        el._classes = classes;
+        return el;
+    }
+    const items = [makeTocItem('a.xhtml'), makeTocItem('b.xhtml'), makeTocItem('c.xhtml')];
+    const tocList = { querySelectorAll: (sel) => (sel === '.item[data-href]' ? items : []) };
+    const store = {
+        list: [
+            { cfi: 'epubcfi(/6/4!/4/2/1:0)', color: '#ff0000' },
+            { cfi: 'epubcfi(/6/4!/4/4/1:0)', color: '#00ff00' },
+            { cfi: 'epubcfi(/6/8!/2/1:0)' },
+        ],
+    };
+    const ctx = {
+        document: {
+            querySelector: (sel) => (sel === '.toc-list' ? tocList : null),
+            createElement: () => ({ className: '', textContent: '', remove() {} }),
+        },
+        window: { SharedHighlightMap: { buildHrefMap } },
+        SharedEpubHighlights: { load: () => ({ list: store.list, corrupt: false }) },
+        Storage: {},
+        state: { book: { key: () => 'k', spine: { spineItems: [{ href: 'a.xhtml' }, { href: 'b.xhtml' }, { href: 'c.xhtml' }] } } },
+        epubBookId: 'book1',
+    };
+    vm.runInNewContext(`function run() {\n${body}\n}`, ctx);
+    vm.runInNewContext('run()', ctx);
+    assert.equal(items[0]._classes.has('has-highlight'), true, 'a.xhtml rozetlenmeli');
+    assert.equal(items[0]._badge?.textContent, '2');
+    assert.equal(items[0].style._p['--toc-hl'], '#ff0000', 'ilk vurgunun rengi');
+    assert.equal(items[1]._classes.has('has-highlight'), false, 'b.xhtml rozetlenmemeli');
+    assert.equal(items[1]._badge, null);
+    assert.equal(items[2]._classes.has('has-highlight'), true);
+    assert.equal(items[2]._badge?.textContent, '1');
+    assert.equal(items[2].style._p['--toc-hl'], undefined, 'renksiz vurguda varsayılan renk');
+    // Tüm vurgular silinince rozetler kalkar
+    store.list = [];
+    vm.runInNewContext('run()', ctx);
+    assert.equal(items[0]._classes.has('has-highlight'), false);
+    assert.equal(items[0]._badge, null, 'rozet kaldırılmalı');
+    assert.equal(items[2]._badge, null);
+    // toc-list yoksa hata fırlatmaz
+    const ctx2 = Object.assign({}, ctx, { document: { querySelector: () => null, createElement: ctx.document.createElement } });
+    vm.runInNewContext(`function run2() {\n${body}\n}`, ctx2);
+    vm.runInNewContext('run2()', ctx2);
+});
+
 test('highlight-map kablosu — modül yükleniyor, rozet mekanizması bağlı', () => {
     assert.ok(HTML.includes('../shared/highlight-map.js'), 'index.html script etiketi yok');
     assert.ok(ESLINT.includes("SharedHighlightMap: 'readonly'"), 'eslint global yok');
@@ -114,4 +223,20 @@ test('highlight-map kablosu — modül yükleniyor, rozet mekanizması bağlı',
     assert.ok(CSS.includes('.pdf-thumb.has-highlight::after'), 'rozet stili yok');
     assert.ok(CSS.includes('content: attr(data-count)'), 'rozet sayısı stili yok');
     assert.ok(CSS.includes('background: var(--hl, #ffd54f)'), 'rozet rengi stili yok');
+});
+
+test('highlight-map kablosu — EPUB TOC rozetleri bağlı', () => {
+    assert.ok(SCRIPT.includes('#updateTocHighlights()'), 'TOC rozet metodu yok');
+    assert.ok(SCRIPT.includes('SharedHighlightMap.buildHrefMap(res.list, spineHrefs)'), 'buildHrefMap çağrısı yok');
+    assert.ok(SCRIPT.includes("tocList.querySelectorAll('.item[data-href]')"), 'TOC item seçimi yok');
+    assert.ok(SCRIPT.includes("el.classList.add('has-highlight')"), 'TOC has-highlight sınıfı yok');
+    assert.ok(SCRIPT.includes("badge.textContent = String(entry.count)"), 'TOC rozet sayısı yazılmıyor');
+    // çağrı noktaları: nav yüklendiğinde, vurgu uygulandığında, vurgu silindiğinde
+    assert.ok(SCRIPT.includes('handleItems(nav.toc, 0);\n        this.#updateTocHighlights();'), 'onNavigationLoaded çağrısı yok');
+    assert.ok(SCRIPT.includes('updateNotesTabBadge(list.length);\n            this.#updateTocHighlights();'), 'applyEpubHighlights çağrısı yok');
+    assert.ok(SCRIPT.includes('updateNotesTabBadge(next.length);\n        this.#updateTocHighlights();'), 'silme sonrası çağrı yok');
+    // stil: EPUB TOC rozeti
+    assert.ok(CSS.includes('.toc-list .item .toc-badge'), 'TOC rozet stili yok');
+    assert.ok(CSS.includes('.toc-list .item.has-highlight'), 'TOC has-highlight stili yok');
+    assert.ok(CSS.includes('var(--toc-hl, var(--color-accent))'), 'TOC rozet renk değişkeni yok');
 });

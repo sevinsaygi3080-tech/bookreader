@@ -444,6 +444,35 @@
     background: var(--color-hover);
 }
 
+.app .sidebar .toc-list .item {
+    position: relative;
+    padding-right: 30px; /* sağdaki rozet metnin üstüne binmesin */
+}
+
+/* EPUB TOC: bölümdeki vurgu sayısı rozeti */
+.app .sidebar .toc-list .item.has-highlight {
+    font-weight: 600;
+}
+
+.app .sidebar .toc-list .item .toc-badge {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    color: #fff;
+    background: var(--toc-hl, var(--color-accent));
+    border-radius: 9px;
+    pointer-events: none;
+}
+
 /* Yer imleri (bookmarks) */
 .bookmarks-section {
     border-top: 1px solid var(--color-border);
