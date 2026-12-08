@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const APP = path.resolve(process.argv[2] || process.env.APPIMAGE || 'dist/ePubViewer-4.0.0.AppImage');
+const APP = path.resolve(process.argv[2] || process.env.APPIMAGE || `dist/ePubViewer-${require('../package.json').version}.AppImage`);
 const PDF = path.resolve(process.argv[3] || path.join(__dirname, 'fixtures', 'real-ocr', 'taranmıs-ingilizce.pdf'));
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-ocr-real-'));
 const PORT = 9600 + Math.floor(Math.random() * 300);

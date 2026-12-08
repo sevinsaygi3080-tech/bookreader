@@ -6,7 +6,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { PDFDocument, StandardFonts } = require('pdf-lib');
 
-const APP = path.resolve(process.argv[2] || 'dist/ePubViewer-4.0.0.AppImage');
+const APP = path.resolve(process.argv[2] || `dist/ePubViewer-${require('../package.json').version}.AppImage`);
 const OUTPUT = path.resolve(process.argv[3] || 'dist/benchmark.json');
 const PORT = 9500 + Math.floor(Math.random() * 300);
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-bench-'));

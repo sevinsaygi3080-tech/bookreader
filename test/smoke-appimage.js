@@ -7,7 +7,7 @@ const { spawn, execFileSync } = require('child_process');
 const { PDFDocument, StandardFonts } = require('pdf-lib');
 const { buildTaggedPdf } = require('./fixtures/tagged-pdf.js');
 
-const APP = path.resolve(process.argv[2] || 'dist/ePubViewer-4.0.0.AppImage');
+const APP = path.resolve(process.argv[2] || `dist/ePubViewer-${require('../package.json').version}.AppImage`);
 const PORT = 9300 + Math.floor(Math.random() * 400);
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-smoke-'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

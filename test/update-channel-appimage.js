@@ -7,7 +7,7 @@ const http = require('http');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 
-const APP = path.resolve(process.argv[2] || 'dist/ePubViewer-4.0.0.AppImage');
+const APP = path.resolve(process.argv[2] || `dist/ePubViewer-${require('../package.json').version}.AppImage`);
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-update-'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

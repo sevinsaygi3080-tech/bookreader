@@ -2,6 +2,13 @@
 
 ## 4.0.2 (yapım aşamasında)
 
+### Sürüm sabit kodlama sorunu düzeltildi (4.0.1 sonrası CI kırılması)
+
+- AppImage duman/performans betikleri (`test/*-appimage.js`), `package.json` scriptleri ve
+  `ci.yml` AppImage yolunu artık `package.json` sürümünden türetiyor (`ePubViewer-<version>.AppImage`).
+  v4.0.1'e yükseltmede sabit `ePubViewer-4.0.0.AppImage` yüzünden CI duman testi patlamıştı.
+  Regresyon testi: `test/appimage-version.test.js`.
+
 ### Notlar sekmesi vurgu sayısı rozeti
 
 - **Notlar sekmesi düğmesinde vurgu sayısı rozeti**: aktif kitabın toplam vurgu sayısı
