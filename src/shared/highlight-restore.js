@@ -175,10 +175,29 @@
 
                 let start = -1;
                 let length = 0;
+                const occ = Number.isInteger(occurrence) && occurrence > 0 ? occurrence : 0;
+                const needle = trLower(String(text || '')).replace(/\s+/g, '');
+                // occurrence > 0: kayıt çakışma yüzünden başka bir eşleşmeye taşınmış demektir.
+                // Silme/geri-al sonrası yeniden uygulamada konum kaymasın diye önce
+                // occurrence'lı metin eşleşmesi denenir; bulunamazsa şema v2 aralığına düşer.
+                if (occ > 0 && needle) {
+                    const freeStarts = [];
+                    for (let from = 0; ;) {
+                        const idx = lower.indexOf(needle, from);
+                        if (idx === -1) break;
+                        if (isFree(idx, needle.length)) freeStarts.push(idx);
+                        from = idx + 1;
+                    }
+                    const pick = freeStarts[occ] ?? freeStarts[0];
+                    if (pick !== undefined) {
+                        start = pick;
+                        length = needle.length;
+                    }
+                }
                 // Şema v2: kayıtta kompakt karakter aralığı [start, end) varsa ve boşsa
                 // doğrudan onu kullan (metin eşleşmesi tire/ligatür/zayıf metin
                 // katmanında sessizce başarısız olabiliyor).
-                if (Number.isInteger(h.start) && Number.isInteger(h.end) &&
+                if (start === -1 && Number.isInteger(h.start) && Number.isInteger(h.end) &&
                     h.end > h.start && h.end <= pos.length) {
                     const free = isFree(h.start, h.end - h.start);
                     if (free) {
@@ -189,7 +208,6 @@
                 if (start === -1) {
                     // Eski şema: metin eşleşmesi. occurrence varsa o sıradaki boş eşleşme,
                     // yoksa ilk boş eşleşme (tekrarlayan kelimeler doğru yere gider).
-                    const needle = trLower(String(text || '')).replace(/\s+/g, '');
                     if (!needle) return;
                     const freeStarts = [];
                     for (let from = 0; ;) {
@@ -199,7 +217,6 @@
                         from = idx + 1;
                     }
                     if (!freeStarts.length) return;
-                    const occ = Number.isInteger(occurrence) && occurrence > 0 ? occurrence : 0;
                     start = freeStarts[occ] ?? freeStarts[0];
                     length = needle.length;
                 }

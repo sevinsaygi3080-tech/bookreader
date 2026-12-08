@@ -2,6 +2,19 @@
 
 ## Yayınlanmamış
 
+### Düzeltme: occurrence'lı vurgularda silme sonrası konum kayması + vm sandbox uyumu
+
+- `highlight-restore.js`: `occurrence > 0` olan kayıtlar yeniden uygulanırken önce
+  occurrence'lı metin eşleşmesi deneniyor; bulunamazsa şema v2 aralığına düşüyor.
+  Böylece bir vurgu silinip (geri al) yeniden uygulandığında kalan vurgu kendi yerinde
+  kalıyor — konum kaymıyor. (CI'da test_highlights.js senaryo 12'nin yakaladığı bug.)
+- Regresyon: `test/highlight-restore-occurrence.test.js` (6 test, jsdom gerektirmez;
+  `test/mini-dom.js` helper'ı ile her Node sürümünde koşar).
+- `script.js`: ilerleme-işareti kodları (`updateProgressMarkers`, `getProgressMarks`,
+  `progressMarks`) artık `window.SharedReadingProgress` üzerinden ve null-güvenli —
+  vm sandbox testlerinde (`highlight-delete-policy.test.js`) `SharedReadingProgress`
+  tanımlı olmadığı için `ReferenceError` oluşuyordu.
+
 ### Test kalitesi: ratchet 159 → 140 (#8 devamı)
 
 - `test/features.test.js`: 20 kırılgan kaynak-metin kablo iddiası (`includes('...kod...')`)

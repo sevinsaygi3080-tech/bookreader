@@ -128,7 +128,7 @@ test('davranış: gerçek updateProgressMarkers gövdesi fake DOM ile işaretler
                 return el;
             },
         },
-        SharedReadingProgress,
+        window: { SharedReadingProgress },
     };
     vm.runInNewContext(m[0], ctx);
     vm.runInNewContext('updateProgressMarkers([{ percent: 25, color: "#ff0000" }, { percent: 80 }, { percent: NaN }, null])', ctx);
@@ -147,7 +147,7 @@ test('davranış: gerçek updateProgressMarkers gövdesi fake DOM ile işaretler
     vm.runInNewContext('updateProgressMarkers(null)', ctx);
     assert.equal(wrap._markers.length, 0);
     // sarmalayıcı yoksa hata fırlatmaz
-    const ctx2 = { document: { getElementById: () => null, createElement: ctx.document.createElement }, SharedReadingProgress };
+    const ctx2 = { document: { getElementById: () => null, createElement: ctx.document.createElement }, window: { SharedReadingProgress } };
     vm.runInNewContext(m[0], ctx2);
     vm.runInNewContext('updateProgressMarkers([{ percent: 10 }])', ctx2);
 });

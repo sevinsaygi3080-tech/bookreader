@@ -132,8 +132,18 @@ async function waitForTarget() {
 
   try {
     const target = await waitForTarget();
-    const ws = new WebSocket(target.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+    // WebSocket: Node 22+ global olarak sunar; Node 20'de 'ws' paketine düşülür.
+    const WS = typeof WebSocket !== 'undefined' ? WebSocket : require('ws');
+    const ws = new WS(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      if (typeof ws.addEventListener === 'function') {
+        ws.addEventListener('open', resolve);
+        ws.addEventListener('error', reject);
+      } else {
+        ws.onopen = resolve;
+        ws.onerror = reject;
+      }
+    });
     let id = 0;
     const pending = new Map();
     const cspErrors = [];
@@ -1841,6 +1851,54 @@ async function waitForTarget() {
     assert(taggedPdfA11y.selectedText.includes('Merhaba'), `tagged PDF: seçim boş: ${taggedPdfA11yState}`);
     assert(taggedPdfA11y.highlights >= 1 && taggedPdfA11y.userHighlights >= 1, `tagged PDF: seçim vurgulanamadı: ${taggedPdfA11yState}`);
     console.log(`ok  etiketli PDF a11y: metin seçilip vurgulandı ("${taggedPdfA11y.selectedText.trim().slice(0, 30)}…", ${taggedPdfA11y.highlights} vurgu)`);
+
+    // Vurgu silme politikası: tek yol + "Geri al". Etiketli PDF'de oluşan vurgu silinir,
+    // durum satırındaki Geri al bağlantısıyla geri yazılır; sayfa ve kayıt aynı hâle döner.
+    const undoState = await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const before = viewer.getHighlights().length;
+      const layer = document.querySelector('.textLayer');
+      // Vurgu span'ları vurgu METNİNİN içinde yuvalanır (dış span da .user-highlight):
+      // sayaç yalnızca grup taşıyan, yani kayıtlı gerçek vurgu span'larını sayar.
+      const countSpans = (l) => l.querySelectorAll('.user-highlight[data-group]').length;
+      const spansBefore = countSpans(layer);
+      // Notlar panelindeki × ile sil (onay sormaz), sonra Geri al
+      const firstItem = document.querySelector('.sidebar .notes-list .note-item .note-delete');
+      firstItem?.click();
+      await window.__wf(() => viewer.getHighlights().length < before, 5000);
+      const afterDelete = viewer.getHighlights().length;
+      const spansAfterDelete = countSpans(layer);
+      const undoBtn = document.getElementById('notes-undo-btn');
+      const statusBefore = document.querySelector('.notes-status')?.textContent || '';
+      undoBtn?.click();
+      await window.__wf(() => viewer.getHighlights().length === before, 5000);
+      return JSON.stringify({
+        before, spansBefore, afterDelete, spansAfterDelete,
+        restored: viewer.getHighlights().length,
+        spansRestored: countSpans(layer),
+        undoButton: !!undoBtn,
+        statusBefore,
+        statusAfter: document.querySelector('.notes-status')?.textContent || '',
+        textIntact: layer.textContent.replace(/\s+/g, ''),
+        spansTrace: [...layer.querySelectorAll('.user-highlight')].map(el => ({
+          group: el.dataset.group || '',
+          text: (el.textContent || '').slice(0, 20),
+          parentIsHl: !!el.parentElement?.closest?.('.user-highlight'),
+          children: el.children.length,
+        })),
+      });
+    })()`, true);
+    const undo = JSON.parse(undoState);
+    // Geçici tanı: metin katmanındaki vurgu span'larının gerçek yapısını görünür kıl
+    console.log('TANI undo:', undoState);
+    console.log('TANI spans:', undo.spansTrace);
+    assert(undo.before >= 1, `silinecek vurgu yok: ${undoState}`);
+    assert(undo.afterDelete === undo.before - 1, `panel × vurguyu silmedi: ${undoState}`);
+    assert(undo.spansAfterDelete < undo.spansBefore, `silinen vurgu sayfadan kalkmadı: ${undoState}`);
+    assert(undo.undoButton && undo.statusBefore.includes('Geri al'), `Geri al bağlantısı çıkmadı: ${undoState}`);
+    assert(undo.restored === undo.before, `Geri al vurguyu geri yazmadı: ${undoState}`);
+    assert(undo.spansRestored === undo.spansBefore, `Geri al sonrası sayfa vurguları eski hâline dönmedi: ${undoState}`);
+    console.log(`ok  vurgu silme + Geri al: ${undo.before} → ${undo.afterDelete} → ${undo.restored} vurgu, sayfa geri döndü`);
 
     console.log('\nAPPIMAGE DUMAN TESTİ GEÇTİ');
     ws.close();

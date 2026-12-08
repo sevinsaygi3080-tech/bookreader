@@ -90,7 +90,7 @@ function updateProgressMarkers(marks) {
         el.className = 'progress-marker';
         el.style.left = `${Math.max(0, Math.min(100, p))}%`;
         if (m.color) el.style.setProperty('--pm', String(m.color));
-        el.title = `%${SharedReadingProgress.clampPercent(p)}`;
+        el.title = `%${window.SharedReadingProgress?.clampPercent?.(p) ?? Math.round(p)}`;
         wrap.appendChild(el);
     }
 }
@@ -618,9 +618,9 @@ class EpubViewer {
     progressMarks() {
         const book = this.#state.book;
         const loc = book?.locations;
-        if (!loc?.percentageFromCfi) return [];
+        if (!loc?.percentageFromCfi || !window.SharedReadingProgress?.markerPercents) return [];
         const res = SharedEpubHighlights.load(Storage, this.#epubBookId || book?.key());
-        return SharedReadingProgress.markerPercents(res.list, (h) => {
+        return window.SharedReadingProgress.markerPercents(res.list, (h) => {
             const p = Number(loc.percentageFromCfi(h.cfi));
             return Number.isFinite(p) ? p * 100 : null;
         });
@@ -3180,8 +3180,9 @@ class PdfViewer {
 
     // İlerleme çubuğu için vurgu işaretleri: sayfa -> kitap yüzdesi.
     getProgressMarks() {
+        if (!window.SharedReadingProgress?.markerPercents) return [];
         const total = this.getTotalPages();
-        return SharedReadingProgress.markerPercents(this.#highlights, (h) => {
+        return window.SharedReadingProgress.markerPercents(this.#highlights, (h) => {
             const page = Number(h?.page);
             return total > 0 && page > 0 ? (page / total) * 100 : null;
         });
