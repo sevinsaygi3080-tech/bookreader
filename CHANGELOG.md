@@ -2,6 +2,31 @@
 
 ## 4.0.5 (2026-12-08)
 
+### Düzeltme: aynı metnin ikinci vurgusu geri yüklemede kayboluyordu
+
+- **Kök neden:** Aynı metin iki kez vurgulandığında (ör. cümlenin tamamı ve içindeki bir
+  kelime) iki kayıt aynı aralığa düşüyordu. `applyStoredHighlights` `occurrence` ile
+  eşleşme ararken **yalnız boş** eşleşmelere bakıyordu; birinci grup yerleştikten sonra
+  ikinci kayıt için boş eşleşme kalmıyor, kayıt sessizce atlanıyordu. Sayfa yeniden
+  çizildiğinde (silme, geri alma, zoom) vurgu sayısı 2 → 1'e düşüyordu.
+- `src/shared/highlight-restore.js`: `occurrence` araması artık önce boş eşleşmelere,
+  yoksa **tüm** eşleşmelere düşüyor. Aynı aralığa düşen kayıtlar tek span'de gruplanıyor
+  (`data-groups`): iç içe span oluşmuyor, metin bölünmüyor, grup sayısı doğru kalıyor.
+  Aynı grubun ikinci kaydı ve zaten yerleşmiş gruplar tekrar kurulmuyor.
+- `test/features.test.js`: `Y14` iddiası yeni arama ifadesine güncellendi.
+- `test/smoke-appimage.js`: "Geri al" adımı yeniden yazıldı — buton metinle bulunuyor,
+  silmenin sayfaya oturması bekleniyor, ölçüm her zaman **güncel** metin katmanından
+  yapılıyor (silme sonrası katman düğümü değişebiliyordu). Adım artık kalıcı kaydın
+  geri yazıldığını da doğruluyor.
+- Sonuç: `APPIMAGE DUMAN TESTİ GEÇTİ` — 61 adım, `EXIT=0`; `npm run lint` temiz.
+
+### Test: kökteki eski `script.js` kopyası
+
+- Depo kökünde kullanılmayan bir `script.js` kopyası (`src/renderer/script.js`'in eski
+  hâli) temizlik testini düşürüyordu; `.trash-local/script.js.kok-kopya` olarak taşındı.
+
+## 4.0.5 (2026-12-08)
+
 ### Düzeltme: döndürülmüş PDF'te metin katmanı (seçim) dönmüyordu
 
 - **Kök neden:** pdf.js `TextLayer`, 90°/270° döndürülmüş sayfada metin katmanının

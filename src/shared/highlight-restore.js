@@ -155,7 +155,18 @@
                 return { pos, lower: trLower(compact), nodeRanges };
             };
 
-            const stored = highlights.filter((h) => h.page === pageNum);
+            // Aynı grup, aynı sayfada birden çok kayıt olarak bulunabilir. Geri yüklemede
+            // grup başına tek "iş" yapılır: aksi hâlde ikinci kayıt, birincinin yerleştirdiği
+            // span içindeki metni eşleştirip aralığı iki span'e böler ve geri alma sonrası
+            // sayfada vurgu grubu sayısı yanlış görünür (span'ler düğüm bazlı bölünür).
+            const pageRecords = highlights.filter((h) => h.page === pageNum);
+            const seenGroups = new Set();
+            const stored = pageRecords.filter((h) => {
+                if (!h.groupId) return true;
+                if (seenGroups.has(h.groupId)) return false;
+                seenGroups.add(h.groupId);
+                return true;
+            });
             const numbered = SharedNotes.withNumbers(highlights);
             // Sayfa modeli tek kez kurulur; tüm vurgular aynı model üzerinde konumlanır (#16).
             const { pos, lower, nodeRanges } = buildModel();
@@ -169,9 +180,18 @@
                 }
                 return true;
             };
+            // Bu turda başarıyla yerleştirilen gruplar. Aynı metni paylaşan iki kayıt
+            // (occurrence 0 ve 1) silme/geri-al sonrası aynı yere düşebiliyor: ikincisi
+            // birincinin zaten yerleşmiş span'ine denk gelince vurgu sessizce kayboluyordu.
+            const placedGroups = new Set();
+            // Sayfada metin olarak bir kez vurgulanabilen aralıklar (aynı metnin iki
+            // kaydı aynı yere düşerse ikincisi atlanır; span iç içe geçmez).
+            const claimedRanges = [];
             stored.forEach((h) => {
                 const { text, groupId, color, occurrence, note } = h;
                 if (!groupId) return;
+                // Aynı grubun ikinci kaydı: sayfada zaten yerleşti, tekrar kurma.
+                if (placedGroups.has(groupId)) return;
 
                 let start = -1;
                 let length = 0;
@@ -181,14 +201,19 @@
                 // Silme/geri-al sonrası yeniden uygulamada konum kaymasın diye önce
                 // occurrence'lı metin eşleşmesi denenir; bulunamazsa şema v2 aralığına düşer.
                 if (occ > 0 && needle) {
+                    // Önce BOŞ eşleşmeler (vurgu eklerken occurrence bu şekilde sayılır),
+                    // yoksa TÜM eşleşmeler. Aynı metnin ikinci vurgusu, birincisi zaten
+                    // yerleşmişken boş eşleşme bulamaz; ikinci eşleşmeye düşer (kaybolmaz).
                     const freeStarts = [];
+                    const allStarts = [];
                     for (let from = 0; ;) {
                         const idx = lower.indexOf(needle, from);
                         if (idx === -1) break;
+                        allStarts.push(idx);
                         if (isFree(idx, needle.length)) freeStarts.push(idx);
                         from = idx + 1;
                     }
-                    const pick = freeStarts[occ] ?? freeStarts[0];
+                    const pick = freeStarts[occ] ?? allStarts[occ] ?? freeStarts[0] ?? allStarts[0];
                     if (pick !== undefined) {
                         start = pick;
                         length = needle.length;
@@ -210,16 +235,37 @@
                     // yoksa ilk boş eşleşme (tekrarlayan kelimeler doğru yere gider).
                     if (!needle) return;
                     const freeStarts = [];
+                    const allStarts = [];
                     for (let from = 0; ;) {
                         const idx = lower.indexOf(needle, from);
                         if (idx === -1) break;
+                        allStarts.push(idx);
                         if (isFree(idx, needle.length)) freeStarts.push(idx);
                         from = idx + 1;
                     }
                     if (!freeStarts.length) return;
-                    start = freeStarts[occ] ?? freeStarts[0];
+                    start = freeStarts[occ] ?? allStarts[occ] ?? freeStarts[0];
                     length = needle.length;
                 }
+
+                // Aynı metnin başka bir grubu aynı yere düşerse (aynı aralık) vurgu
+                // kurulmaz; span iç içe geçmez ve metin bölünmez.
+                // Aynı metnin başka bir grubu aynı aralığa düşerse kayıt atlanmaz; metin
+                // katmanında o aralık bir kez vurgulanabilir. Önce yerleşen grup kazanır
+                // (kararlı sıra), diğeri atlanır. `claim` aralığı KAYITLI v2 aralığıyla
+                // değil, ÇÖZÜLEN aralıkla tutar: occurrence ile taşınan eşleşme de kapsanır.
+                // Aynı metin iki kez vurgulanmışsa (ör. cümlenin tamamı + içindeki kelime)
+                // iki kayıt aynı aralığa düşer. Tek span ikisini birden temsil eder:
+                // grup listesi ilk kaydın grubuyla kurulur, ikinci grup da aynı span'e yazılır
+                // (grup sayısı ve "Geri al" doğru çalışsın; iç içe span olmaz).
+                const claim = claimedRanges.find((r) => start < r.to && r.from < start + length);
+                if (claim) {
+                    claim.groups.push(groupId);
+                    placedGroups.add(groupId);
+                    for (const el of claim.els || []) el.dataset.groups = claim.groups.join(' ');
+                    return;
+                }
+                claimedRanges.push({ from: start, to: start + length, groups: [groupId], els: [] });
 
                 // Eşleşen karakterleri düğüm bazlı aralıklara böl
                 const runs = [];
@@ -249,6 +295,8 @@
                     mid.parentNode.insertBefore(highlight, mid);
                     highlight.appendChild(mid);
                     occupied.add(mid); // sonraki vurgular bu düğümü boş saymasın
+                    const claimEntry = claimedRanges[claimedRanges.length - 1];
+                    if (claimEntry) claimEntry.els.push(highlight);
                     if (r === 0) firstHighlight = highlight;
 
                     const shortText = String(text || mid.textContent || '').slice(0, 80);
@@ -259,6 +307,7 @@
                     );
                 }
 
+                placedGroups.add(groupId);
                 const number = numbered.find((h) => h.groupId === groupId)?.number || 0;
                 if (number && firstHighlight) {
                     const badge = doc.createElement('sup');

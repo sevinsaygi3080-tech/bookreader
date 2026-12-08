@@ -416,7 +416,8 @@ test('Y14: çok satırlı vurgu geri yükleme (sayfa genelinde, grup bazlı)', (
     assert.ok(RESTORE.includes("const needle = trLower(String(text || '')).replace(/\\s+/g, '');"));
     assert.ok(RESTORE.includes("textLayer.querySelectorAll('span.user-highlight')"));
     assert.ok(RESTORE.includes('const { pos, lower, nodeRanges } = buildModel();'));
-    assert.ok(RESTORE.includes('start = freeStarts[occ] ?? freeStarts[0];'));
+    // occurrence: boş eşleşmeler, yoksa tüm eşleşmeler (aynı metnin ikinci vurgusu kaybolmasın)
+    assert.ok(RESTORE.includes('start = freeStarts[occ] ?? allStarts[occ] ?? freeStarts[0];'));
     assert.ok(RESTORE.includes('highlight.dataset.group = groupId'));
     assert.ok(!SCRIPT.includes('trLower(text).split(/\\s+/)'));
 });

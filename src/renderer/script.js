@@ -2730,6 +2730,11 @@ class PdfViewer {
     }
 
     // Silinen vurgu gruplarını kısa süre bellekte tutar ve "Geri al" bağlantısını gösterir.
+    // Tanılama/test: bekleyen "Geri al" kayıtlarını döndürür (kopya).
+    getDeletedHighlights() {
+        return this.#deletedHighlights.slice();
+    }
+
     #rememberDeletedHighlights(removed) {
         this.#deletedHighlights = [...removed, ...this.#deletedHighlights];
         this.#scheduleUndoExpiry();
@@ -3125,6 +3130,11 @@ class PdfViewer {
             console.error('Print error:', error);
             alert('Yazdırma hatası: ' + error.message);
         }
+    }
+
+    // Açık PDF'in kitaplık kimliği (kitap bazlı ayarların anahtarı).
+    getBookId() {
+        return this.#bookId;
     }
 
     // Döndürme açısı (0/90/180/270) - duman testi ve dış çağrılar için.

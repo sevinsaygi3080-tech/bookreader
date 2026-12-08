@@ -5,3 +5,6 @@ coverage/
 .cloud-attachments/
 .freebuff/
 test/fixtures/real-ocr/
+
+# Yerel çöp kutusu (silinen dosyalar buradan geri alınabilir; depoya girmez)
+.trash-local/

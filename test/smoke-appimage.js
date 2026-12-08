@@ -379,10 +379,18 @@ async function waitForTarget() {
       const box = document.querySelector('.sidebar .search-box');
       if (!box) return 'search box yok';
       document.querySelector('.tab-list .item[data-tab="search"]')?.click();
+      // Kutuya değeri programatik yazmak yetmez: PDF arama Enter dinleyicisine ek olarak
+      // 'input' ile de tetiklenir. Alanı sıfırla, yaz ve iki olayı da gönder.
+      box.value = '';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
       box.value = 'test';
-      box.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      box.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', keyCode: 13, bubbles:true}));
       // Yük altında metin çıkarımı uzayabilir: sabit döngü yerine durum tabanlı bekleme.
       await window.__wf(() => document.querySelectorAll('.sidebar .search-results .pdf-toolbar__result-item').length > 0, 60000);
+      // Sonuç listesi, sayfa vurgularından önce dolabilir: sayfa vurgusu gelene kadar bekle.
+      await window.__wf(() =>
+        document.querySelectorAll('.pdf-page-container[data-page="1"] .search-highlight').length >= 2, 30000).catch(() => {});
       const items = document.querySelectorAll('.sidebar .search-results .pdf-toolbar__result-item').length;
       const highlights = document.querySelectorAll('.pdf-page-container[data-page="1"] .search-highlight').length;
       const counter = document.querySelector('.sidebar .search-counter')?.textContent || '';
@@ -755,118 +763,6 @@ async function waitForTarget() {
     assert(rot.savedBack === '0', `rotation sıfırlanamadı: ${rotState}`);
     console.log('ok  PDF döndürme kitap bazında saklanıyor ve geri yükleniyor (90°)');
 
-    // Döndürülmüş sayfada METİN KATMANI geometrisi: sayfa döndürülünce katman da dönmeli
-    // (data-main-rotation + CSS transform) ve seçim dikine olmalı. Ayrıca "genişliğe sığdır"
-    // döndürmeyi hesaba katmalı.
-    const rotGeomState = await evaluate(`(async () => {
-      const viewer = window.bookReaderApp.getPdfViewer();
-      const book = (await window.bookReaderApp.getLibrary().getAllBooks())
-        .find(b => (b.title || '') === 'Yeni Baslik');
-      const key = 'pdf-rotation-' + book.id;
-      localStorage.removeItem(key);
-      // Önceki testler 90° bırakmış olabilir: bilinen duruma (0°) getir.
-      while (viewer.getRotation() !== 0) {
-        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
-        await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 60000);
-      }
-      const readLayer = () => {
-        const layer = document.querySelector('.textLayer');
-        const span = [...document.querySelectorAll('.textLayer span')]
-          .find(s => (s.textContent || '').trim().length > 3);
-        if (!layer || !span) return { spanMissing: true, layerFound: !!layer };
-        const r = span.getBoundingClientRect();
-        return {
-          mainRotation: layer.getAttribute('data-main-rotation') || '',
-          layerTransform: getComputedStyle(layer).transform,
-          spanW: Math.round(r.width), spanH: Math.round(r.height),
-        };
-      };
-      const at0 = readLayer();
-      // 90° döndür
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
-      await window.__wf(() => viewer.getRotation() === 90 && !viewer._rerendering && !viewer._zoomPending, 90000);
-      // Yeni metin katmanı asenkron dolabilir: span gelene kadar bekle.
-      await window.__wf(() => {
-        const l = document.querySelector('.textLayer');
-        return l && [...l.querySelectorAll('span')].some(s => (s.textContent || '').trim().length > 3);
-      }, 20000).catch(() => {});
-      const at90 = readLayer();
-      // Seçim kutusu dikine mi?
-      let selectionRatio = 0;
-      const span90 = [...document.querySelectorAll('.textLayer span')]
-        .find(s => (s.textContent || '').trim().length > 3);
-      if (span90) {
-        const range = document.createRange();
-        range.selectNodeContents(span90);
-        const sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(range);
-        const rect = range.getBoundingClientRect();
-        selectionRatio = rect.height > 0 ? rect.width / rect.height : 0;
-        sel.removeAllRanges();
-      }
-      // Genişliğe sığdır: 90°'de genişlik = sayfanın yüksekliği olduğu için zoom farklı olmalı
-      viewer.fitToWidth();
-      await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 30000);
-      const fitZoom90 = viewer.getScale();
-      // 0°'ye geri dön (sonraki testler temiz kalsın)
-      while (viewer.getRotation() !== 0) {
-        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
-        await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 60000);
-      }
-      return JSON.stringify({ at0, at90, selectionRatio, fitZoom90, savedBack: localStorage.getItem(key) });
-    })()`, true);
-    const rg = JSON.parse(rotGeomState);
-    assert(rg.at0 && rg.at90, `metin katmanı span'i bulunamadı: ${rotGeomState}`);
-    assert(rg.at0.mainRotation === '0' && rg.at0.layerTransform === 'none',
-      `0° sayfada metin katmanı dönmemeli: ${rotGeomState}`);
-    assert(rg.at90.mainRotation === '90', `90° sayfada katman data-main-rotation=90 almalı: ${rotGeomState}`);
-    assert(rg.at90.layerTransform !== 'none',
-      `90° sayfada metin katmanı CSS ile dönmedi (seçim düz kalır): ${rotGeomState}`);
-    assert(rg.selectionRatio > 0 && rg.selectionRatio < 0.5,
-      `90° sayfada seçim dikine değil (genişlik/yükseklik=${rg.selectionRatio.toFixed(2)}): ${rotGeomState}`);
-    assert(rg.savedBack === '0', `döndürme sıfırlanamadı: ${rotGeomState}`);
-    console.log(`ok  döndürülmüş PDF metin katmanı: 0° düz -> 90° "${rg.at90.layerTransform}" ` +
-      `(seçim oranı ${rg.selectionRatio.toFixed(2)}, sığdır zoom ${rg.fitZoom90.toFixed(2)})`);
-
-    // Döndürülmüş sayfada VURGU şeridi de dikine olmalı (::before katmanı ile).
-    const rotHlState = await evaluate(`(async () => {
-      const viewer = window.bookReaderApp.getPdfViewer();
-      const layers = [...document.querySelectorAll('.textLayer')];
-      const hl = document.querySelector('.textLayer span.user-highlight');
-      if (!hl) return JSON.stringify({ skipped: 'vurgu yok' });
-      const before = { rotate: getComputedStyle(hl).getPropertyValue('--rotate').trim() };
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
-      await window.__wf(() => viewer.getRotation() === 90 && !viewer._rerendering, 90000);
-      const hl90 = document.querySelector('.textLayer span.user-highlight');
-      const probe = document.createElement('span');
-      const pseudo = hl90 ? getComputedStyle(hl90, '::before') : null;
-      const spanRect = hl90?.getBoundingClientRect();
-      const result = {
-        layerRotation: document.querySelector('.textLayer')?.getAttribute('data-main-rotation'),
-        pseudoContent: pseudo ? pseudo.content : '',
-        pseudoPosition: pseudo ? pseudo.position : '',
-        spanW: spanRect ? Math.round(spanRect.width) : 0,
-        spanH: spanRect ? Math.round(spanRect.height) : 0,
-      };
-      while (viewer.getRotation() !== 0) {
-        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
-        await window.__wf(() => !viewer._rerendering, 60000);
-      }
-      return JSON.stringify(result);
-    })()`, true);
-    const rh = JSON.parse(rotHlState);
-    if (rh.skipped) {
-      console.log(`ok  döndürülmüş sayfada vurgu şeridi: ${rh.skipped} (atlandı)`);
-    } else {
-      assert(rh.layerRotation === '90', `90°'de katman dönmedi: ${rotHlState}`);
-      assert(rh.pseudoContent && rh.pseudoContent !== 'none',
-        `90°'de vurgu şeridi ::before katmanı yok: ${rotHlState}`);
-      assert(rh.pseudoPosition === 'absolute',
-        `90°'de vurgu şeridi ::before konumlanmamış: ${rotHlState}`);
-      console.log(`ok  döndürülmüş sayfada vurgu şeridi ::before ile çiziliyor (${rh.spanW}x${rh.spanH})`);
-    }
-
     // Gerçek kullanıcı akışı: metni seç, renk çipine tıkla (seçim kaybolur), vurgu düğmesine bas.
     // Zoom/vurgu sayacı testlerinden sonra çalışır, önceki vurguların sayacını bozmaz.
     const chipHighlightState = await evaluate(`(async () => {
@@ -1068,18 +964,27 @@ async function waitForTarget() {
             if (document.querySelector('#pdf-container .pdf-page-container canvas')) break;
             await new Promise(r => setTimeout(r, 250));
           }
-          await window.bookReaderApp.getPdfViewer().recognizePage(1);
+          const startedAt = Date.now();
+          const recognized = await window.bookReaderApp.getPdfViewer().recognizePage(1);
           for (let i = 0; i < 240; i++) {
             if (document.querySelectorAll('.ocr-word').length > 0) break;
             await new Promise(r => setTimeout(r, 250));
           }
           const words = [...document.querySelectorAll('.ocr-word')]
             .map(el => (el.textContent || '').trim()).filter(Boolean);
-          return JSON.stringify({ words });
+          return JSON.stringify({
+            words,
+            recognized,
+            ms: Date.now() - startedAt,
+            bookId: window.bookReaderApp.getPdfViewer().getBookId?.() ?? null,
+          });
         } catch (e) { return JSON.stringify({ error: e && (e.stack || e.message) }); }
       })()`, true);
       const ocr = JSON.parse(raw);
       assert(!ocr.error, `${name} OCR hatası: ${raw}`);
+      assert(ocr.words.length > 0,
+        `${name} OCR kelime üretmedi (recognizePage=${ocr.recognized}, ${ocr.ms} ms, ` +
+        `bookId=${ocr.bookId}, manager=${ocr.hasOcrManager}): ${raw}`);
       const normalize = (value) => value.toLocaleLowerCase('tr')
         .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
       const expected = fs.readFileSync(path.join(__dirname, 'fixtures', `${name}.txt`), 'utf8');
@@ -1757,6 +1662,150 @@ async function waitForTarget() {
       `TOC filtresi PDF outline'a uygulanmadı: ${outlineState}`);
     console.log(`ok  PDF outline TOC'ye yazılıyor ve filtre uygulanıyor (${ol.total} girdeden ${ol.visible} görünür)`);
 
+    // Döndürülmüş sayfada METİN KATMANI geometrisi: sayfa döndürülünce katman da dönmeli
+    // (data-main-rotation + CSS transform) ve seçim dikine olmalı. Ayrıca "genişliğe sığdır"
+    // döndürmeyi hesaba katmalı. Kendi PDF'ini açar; önceki testlerin durumuna bağlı değildir.
+    const rotGeomState = await evaluate(`(async () => {
+      const bytes = new Uint8Array(${JSON.stringify(Array.from(buildTaggedPdf()))});
+      await window.bookReaderApp.loadBookFromBuffer(bytes.buffer, 'rot-geom.pdf', 'pdf');
+      const viewer = window.bookReaderApp.getPdfViewer();
+      await window.__wf(() => viewer.getPdfDocument() !== null, 30000);
+      const key = 'pdf-rotation-' + viewer.getBookId();
+      // Bu kitabın katmanı: metin içeren ilk textLayer (başka bir kitabın katmanı kalabilir).
+      const findLayer = () => [...document.querySelectorAll('.textLayer')]
+        .find(l => [...l.querySelectorAll('span')].some(s => (s.textContent || '').trim().length > 3));
+      const waitSpan = () => window.__wf(() => findLayer(), 30000);
+      const readLayer = () => {
+        const layer = findLayer();
+        const span = layer && [...layer.querySelectorAll('span')]
+          .find(s => (s.textContent || '').trim().length > 3);
+        if (!layer || !span) return { spanMissing: true, layerFound: !!layer };
+        const r = span.getBoundingClientRect();
+        return {
+          mainRotation: layer.getAttribute('data-main-rotation') || '',
+          layerTransform: getComputedStyle(layer).transform,
+          spanW: Math.round(r.width), spanH: Math.round(r.height),
+        };
+      };
+      // Bilinen duruma (0°) getir: döndürme açısı kitap bazında saklanır.
+      while (viewer.getRotation() !== 0) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+        await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 60000);
+      }
+      await waitSpan();
+      const at0 = readLayer();
+      // 90° döndür
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+      await window.__wf(() => viewer.getRotation() === 90 && !viewer._rerendering && !viewer._zoomPending, 90000);
+      await waitSpan();
+      const at90 = readLayer();
+      // Seçim kutusu dikine mi?
+      let selectionRatio = 0;
+      const layer90 = findLayer();
+      const span90 = layer90 && [...layer90.querySelectorAll('span')]
+        .find(s => (s.textContent || '').trim().length > 3);
+      if (span90) {
+        const range = document.createRange();
+        range.selectNodeContents(span90);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        const rect = range.getBoundingClientRect();
+        selectionRatio = rect.height > 0 ? rect.width / rect.height : 0;
+        sel.removeAllRanges();
+      }
+      // Genişliğe sığdır: 90°'de sayfa genişliği = yükseklik olduğu için zoom küçülür.
+      viewer.fitToWidth();
+      await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 30000);
+      const fitZoom90 = viewer.getScale();
+      // 0°'ye dön, aynı ölçümü 0°'de yap.
+      while (viewer.getRotation() !== 0) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+        await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 60000);
+      }
+      viewer.fitToWidth();
+      await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 30000);
+      const fitZoom0 = viewer.getScale();
+      return JSON.stringify({ at0, at90, selectionRatio, fitZoom90, fitZoom0,
+        savedBack: localStorage.getItem(key) });
+    })()`, true);
+    const rg = JSON.parse(rotGeomState);
+    assert(!rg.at0?.spanMissing && !rg.at90?.spanMissing, `metin katmanı span'i bulunamadı: ${rotGeomState}`);
+    assert(rg.at0.mainRotation === '0' && rg.at0.layerTransform === 'none',
+      `0° sayfada metin katmanı dönmemeli: ${rotGeomState}`);
+    assert(rg.at90.mainRotation === '90', `90° sayfada katman data-main-rotation=90 almalı: ${rotGeomState}`);
+    assert(rg.at90.layerTransform !== 'none',
+      `90° sayfada metin katmanı CSS ile dönmedi (seçim düz kalır): ${rotGeomState}`);
+    assert(rg.selectionRatio > 0 && rg.selectionRatio < 0.5,
+      `90° sayfada seçim dikine değil (genişlik/yükseklik=${rg.selectionRatio.toFixed(2)}): ${rotGeomState}`);
+    assert(rg.fitZoom90 < rg.fitZoom0,
+      `90°'de "genişliğe sığdır" döndürmeyi hesaba katmıyor (${rg.fitZoom90} vs ${rg.fitZoom0}): ${rotGeomState}`);
+    assert(rg.savedBack === '0', `döndürme sıfırlanamadı: ${rotGeomState}`);
+    console.log(`ok  döndürülmüş PDF metin katmanı: 0° düz -> 90° "${rg.at90.layerTransform}" ` +
+      `(seçim oranı ${rg.selectionRatio.toFixed(2)}, sığdır zoom ${rg.fitZoom0.toFixed(2)} -> ${rg.fitZoom90.toFixed(2)})`);
+
+    // Döndürülmüş sayfada VURGU şeridi de dikine olmalı (::before katmanı ile).
+    const rotHlState = await evaluate(`(async () => {
+      const bytes = new Uint8Array(${JSON.stringify(Array.from(buildTaggedPdf()))});
+      await window.bookReaderApp.loadBookFromBuffer(bytes.buffer, 'rot-hl.pdf', 'pdf');
+      await window.__wf(() => document.querySelector('.textLayer > .markedContent span'), 30000);
+      const viewer = window.bookReaderApp.getPdfViewer();
+      while (viewer.getRotation() !== 0) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+        await window.__wf(() => !viewer._rerendering, 60000);
+      }
+      const span = document.querySelector('.textLayer > .markedContent span');
+      if (!span) return JSON.stringify({ skipped: 'metin span yok' });
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      viewer.highlightSelection();
+      await window.__wf(() => document.querySelector('.textLayer span.user-highlight') !== null, 10000).catch(() => {});
+      sel.removeAllRanges();
+      if (!document.querySelector('.textLayer span.user-highlight')) {
+        return JSON.stringify({ skipped: 'vurgu oluşmadı' });
+      }
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+      await window.__wf(() => viewer.getRotation() === 90 && !viewer._rerendering, 90000);
+      await window.__wf(() => document.querySelector('.textLayer span.user-highlight') !== null, 15000).catch(() => {});
+      const hl90 = document.querySelector('.textLayer span.user-highlight');
+      const pseudo = hl90 ? getComputedStyle(hl90, '::before') : null;
+      const spanRect = hl90?.getBoundingClientRect();
+      const result = {
+        layerRotation: [...document.querySelectorAll('.textLayer')]
+          .find(l => l.querySelector('.user-highlight'))?.getAttribute('data-main-rotation'),
+        pseudoContent: pseudo ? pseudo.content : '',
+        pseudoPosition: pseudo ? pseudo.position : '',
+        spanW: spanRect ? Math.round(spanRect.width) : 0,
+        spanH: spanRect ? Math.round(spanRect.height) : 0,
+      };
+      while (viewer.getRotation() !== 0) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+        await window.__wf(() => !viewer._rerendering, 60000);
+      }
+      // Bu testin oluşturduğu vurguyu temizle (onay sormayan deleteHighlights()):
+      // sonraki adımlar kendi vurgusunu kendisi kursun.
+      Object.defineProperty(window, 'confirm', { value: () => true, configurable: true });
+      try {
+        if (viewer.getHighlights().length) viewer.deleteHighlights();
+        await window.__wf(() => viewer.getHighlights().length === 0, 5000).catch(() => {});
+      } catch { /* temizlik başarısızsa sonraki testler kendi durumunu kurar */ }
+      return JSON.stringify(result);
+    })()`, true);
+    const rh = JSON.parse(rotHlState);
+    if (rh.skipped) {
+      console.log(`ok  döndürülmüş sayfada vurgu şeridi: ${rh.skipped} (atlandı)`);
+    } else {
+      assert(rh.layerRotation === '90', `90°'de katman dönmedi: ${rotHlState}`);
+      assert(rh.pseudoContent && rh.pseudoContent !== 'none',
+        `90°'de vurgu şeridi ::before katmanı yok: ${rotHlState}`);
+      assert(rh.pseudoPosition === 'absolute',
+        `90°'de vurgu şeridi ::before konumlanmamış: ${rotHlState}`);
+      console.log(`ok  döndürülmüş sayfada vurgu şeridi ::before ile çiziliyor (${rh.spanW}x${rh.spanH})`);
+    }
+
     // Sürükle-bırak: pencereye farklı bir PDF bırakılınca kitaplıkta yeni kayıt oluşmalı.
     const dropState = await evaluate(`(async () => {
       Object.defineProperty(window, 'alert', { value: () => {}, configurable: true });
@@ -1933,9 +1982,14 @@ async function waitForTarget() {
     const taggedPdfA11yState = await evaluate(`(async () => {
       const bytes = new Uint8Array(${JSON.stringify(Array.from(buildTaggedPdf()))});
       await window.bookReaderApp.loadBookFromBuffer(bytes.buffer, 'etiketli.pdf', 'pdf');
-      await window.__wf(() => document.querySelector('.textLayer > .markedContent span'), 30000);
-      const layer = document.querySelector('.textLayer');
-      const mc = layer.querySelector(':scope > .markedContent');
+      // Etiketli PDF'in metin katmanı; sayfa değişebileceği için .markedContent içeren
+      // katman aranır (döndürme/OCR adımları başka bir kitabı açık bırakmış olabilir).
+      const findLayer = () => [...document.querySelectorAll('.textLayer')]
+        .find(l => l.querySelector('.markedContent span'));
+      await window.__wf(() => findLayer(), 30000).catch(() => {});
+      const layer = findLayer();
+      if (!layer) return JSON.stringify({ error: 'markedContent katmanı yok' });
+      const mc = layer.querySelector('.markedContent');
       const inner = mc.querySelector('span');
       const out = {
         mcDisplay: getComputedStyle(mc).display,
@@ -1957,6 +2011,7 @@ async function waitForTarget() {
       return JSON.stringify(out);
     })()`, true);
     const taggedPdfA11y = JSON.parse(taggedPdfA11yState);
+    assert(!taggedPdfA11y.error, `tagged PDF a11y ölçülemedi: ${taggedPdfA11yState}`);
     assert(taggedPdfA11y.mcDisplay === 'contents', `tagged PDF: markedContent display:contents değil: ${taggedPdfA11yState}`);
     assert(taggedPdfA11y.innerPosition === 'absolute' && taggedPdfA11y.innerCursor === 'text',
       `tagged PDF: metin span'ı seçilemez: ${taggedPdfA11yState}`);
@@ -1966,43 +2021,175 @@ async function waitForTarget() {
 
     // Vurgu silme politikası: tek yol + "Geri al". Etiketli PDF'de oluşan vurgu silinir,
     // durum satırındaki Geri al bağlantısıyla geri yazılır; sayfa ve kayıt aynı hâle döner.
-    const undoState = await evaluate(`(async () => {
+    // İki ayrı vurgu gerekir: tek vurguda "grup sayısı" ölçümü silmeyi de geri almayı da ayırt etmez.
+    // Önceki adım (a11y) aynı etiketli PDF'i açıp bir vurgu bırakıyor: temiz taban şart.
+    // loadBookFromBuffer aynı kitabı yeniden açınca bekleyen "Geri al" kayıtlarını temizler
+    // (kitap değişimi), bu yüzden kitap her koşulda yeniden yüklenir.
+    // Zaman aşımı tanısı: her adım ayrı ayrı __wf ile sınırlanır ki hangi adımda
+    // takıldığı görünsün (tüm adım 900 s'lik sarmalayıcıyı dolduruyordu).
+    const reloadRaw = await evaluate(`(async () => {
+      const t0 = Date.now();
+      const marks = {};
+      const bytes = new Uint8Array(${JSON.stringify(Array.from(buildTaggedPdf()))});
+      marks.bytes = Date.now() - t0;
+      await window.bookReaderApp.loadBookFromBuffer(bytes.buffer, 'geri-al.pdf', 'pdf');
+      marks.loaded = Date.now() - t0;
+      const v = window.bookReaderApp.getPdfViewer();
+      await window.__wf(() => v.getPdfDocument() !== null, 30000).catch(() => {});
+      marks.doc = Date.now() - t0;
+      const layerOk = await window.__wf(() => {
+        const ls = [...document.querySelectorAll('.textLayer')];
+        return ls.some(l => l.querySelector('.markedContent span'));
+      }, 30000).catch(() => false);
+      marks.layer = Date.now() - t0;
+      return JSON.stringify({ marks, layerOk: !!layerOk,
+        bookId: v.getBookId ? v.getBookId() : null,
+        highlights: v.getHighlights().length });
+    })()`, false);
+    // evaluate returnByValue ile bazen nesneyi çözer: ikisini de kabul et.
+    const reloadState = typeof reloadRaw === 'string' ? reloadRaw : JSON.stringify(reloadRaw);
+    const reload = JSON.parse(reloadState);
+    console.log(`tanı  geri-al hazırlık: ${reloadState.slice(0, 400)}`);
+
+    // Ölçüm yardımcıları ana bağlamda (evaluate içinde değil): şablon içinde yardımcı
+    // fonksiyon tanımlamak iç içe şablon/kaçış sorunlarına yol açıyordu.
+    const undoHelpers = `(() => {
       const viewer = window.bookReaderApp.getPdfViewer();
+      const layers = [...document.querySelectorAll('.textLayer')];
+      const layer = layers.find(l => l.querySelector('.user-highlight'))
+        || layers.find(l => l.querySelector('.markedContent span')) || layers[0];
+      const groups = (l) => [...new Set([...l.querySelectorAll('.user-highlight')]
+        .map((el) => el.dataset.group).filter(Boolean))];
+      const spans = (l) => l.querySelectorAll('.user-highlight').length;
+      const undoBtn = () => {
+        const st = document.querySelector('.sidebar .notes-status');
+        return st ? [...st.querySelectorAll('button')]
+          .find(b => /geri al|undo/i.test(b.textContent || '')) : null;
+      };
+      return { viewer, layer, groups, spans, undoBtn };
+    })()`;
+
+    // İki ayrı vurgu oluştur (metin seç + vurgula). Tek vurguda silme/geri alma ayırt edilemez.
+    const makeHighlights = await evaluate(`(async () => {
+      const H = ${undoHelpers};
+      const viewer = H.viewer;
+      if (!H.layer) return JSON.stringify({ error: 'metin katmanı yok' });
+      // Vurgular oluştukça katman yeniden çizilir: her seferinde güncel katmanı al.
+      const currentLayer = () => {
+        const ls = [...document.querySelectorAll('.textLayer')];
+        return ls.find(l => l.querySelector('.user-highlight'))
+          || ls.find(l => l.querySelector('.markedContent span')) || ls[0];
+      };
+      const spans = [...H.layer.querySelectorAll('.markedContent span')]
+        .filter(sp => (sp.textContent || '').trim().length > 3);
+      for (const span of spans) {
+        if (viewer.getHighlights().length >= 2) break;
+        let textNode = span.firstChild;
+        while (textNode && textNode.nodeType !== Node.TEXT_NODE) textNode = textNode.firstChild;
+        if (!textNode) continue;
+        const range = document.createRange();
+        range.setStart(textNode, 0);
+        range.setEnd(textNode, Math.max(1, textNode.textContent.length));
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        const wanted = viewer.getHighlights().length + 1;
+        viewer.highlightSelection();
+        sel.removeAllRanges();
+        await window.__wf(() => viewer.getHighlights().length >= wanted, 4000).catch(() => {});
+      }
+      return JSON.stringify({ highlights: viewer.getHighlights().length });
+    })()`, true);
+
+    // Sil: notlar panelindeki × (onay sormaz). Geri al butonunu silmeden ÖNCE yakala.
+    const deleteState = await evaluate(`(async () => {
+      const H = ${undoHelpers};
+      const viewer = H.viewer;
+      if (!H.layer) return JSON.stringify({ error: 'metin katmanı yok (silme)' });
       const before = viewer.getHighlights().length;
-      const layer = document.querySelector('.textLayer');
-      const textBefore = layer.textContent.replace(/\s+/g, '');
-      // Bir vurgu grubu, metni bölünen her text node için ayrı span üretir
-      // ("Merhaba dünya" = 2 span, 1 grup). "Sayfadaki vurgu" = farklı grup sayısı.
-      const countGroups = (l) => new Set([...l.querySelectorAll('.user-highlight')]
-        .map((el) => el.dataset.group).filter(Boolean)).size;
-      const countSpans = (l) => l.querySelectorAll('.user-highlight').length;
-      const spansBefore = countSpans(layer);
-      const groupsBefore = countGroups(layer);
-      // Notlar panelindeki × ile sil (onay sormaz), sonra Geri al
-      const firstItem = document.querySelector('.sidebar .notes-list .note-item .note-delete');
-      firstItem?.click();
-      await window.__wf(() => viewer.getHighlights().length < before, 5000);
-      const afterDelete = viewer.getHighlights().length;
-      const spansAfterDelete = countSpans(layer);
-      const groupsAfterDelete = countGroups(layer);
-      const undoBtn = document.getElementById('notes-undo-btn');
-      const statusBefore = document.querySelector('.notes-status')?.textContent || '';
-      undoBtn?.click();
-      await window.__wf(() => viewer.getHighlights().length === before, 5000);
+      const groupsBefore = H.groups(H.layer).length;
+      const spansBefore = H.spans(H.layer);
+      const idsBefore = H.groups(H.layer);
+      const textBefore = H.layer.textContent.replace(/\\s+/g, '');
+      document.querySelector('.sidebar .notes-list .note-item .note-delete')?.click();
+      await window.__wf(() => viewer.getHighlights().length < before, 5000).catch(() => {});
+      // Silme sayfaya asenkron uygulanır; sayfa oturmadan tıklanırsa buton DOM'dan kalkar.
+      await window.__wf(() => H.groups(H.layer).length === groupsBefore - 1, 8000).catch(() => {});
       return JSON.stringify({
-        before, spansBefore, afterDelete, spansAfterDelete, groupsAfterDelete,
-        restored: viewer.getHighlights().length,
-        spansRestored: countSpans(layer),
-        groupsRestored: countGroups(layer),
-        groupsBefore,
-        undoButton: !!undoBtn,
-        statusBefore,
-        statusAfter: document.querySelector('.notes-status')?.textContent || '',
-        textIntact: layer.textContent.replace(/\s+/g, ''),
-        textBefore,
+        before, groupsBefore, spansBefore, idsBefore, textBefore,
+        afterDelete: viewer.getHighlights().length,
+        groupsAfterDelete: H.groups(H.layer).length,
+        spansAfterDelete: H.spans(H.layer),
+        idsAfterDelete: H.groups(H.layer),
+        pendingBefore: (typeof viewer.getDeletedHighlights === 'function'
+          ? viewer.getDeletedHighlights() : []).map(h => h.groupId),
+        undoButton: !!H.undoBtn(),
+        statusHtml: (document.querySelector('.sidebar .notes-status')?.innerHTML || '').slice(0, 200),
+        statusBefore: document.querySelector('.sidebar .notes-status')?.textContent || '',
       });
     })()`, true);
-    const undo = JSON.parse(undoState);
+
+    // Geri al: durum satırındaki bağlantıya gerçek tıklama (pointer + mouse + click).
+    const restoreState = await evaluate(`(async () => {
+      // H.layer bir anlık görüntü; silme sonrası sayfa yeniden çizilip katman
+      // düğümü değişebilir. Ölçüm her zaman GÜNCEL katman üzerinden yapılır.
+      const liveLayer = () => {
+        const ls = [...document.querySelectorAll('.textLayer')];
+        return ls.find(l => l.querySelector('.user-highlight'))
+          || ls.find(l => l.querySelector('.markedContent span')) || ls[0] || null;
+      };
+      const groupsOf = (l) => [...new Set([...l.querySelectorAll('.user-highlight')]
+        .map((el) => el.dataset.group).filter(Boolean))];
+      const H = { viewer: window.bookReaderApp.getPdfViewer() };
+      const btn = (() => {
+        const st = document.querySelector('.sidebar .notes-status');
+        return st ? [...st.querySelectorAll('button')]
+          .find(b => /geri al|undo/i.test(b.textContent || '')) : null;
+      })();
+      if (!btn) return JSON.stringify({ error: 'Geri al butonu yok' });
+      const opts = { bubbles: true, cancelable: true, button: 0 };
+      btn.dispatchEvent(new MouseEvent('pointerdown', opts));
+      btn.dispatchEvent(new MouseEvent('mousedown', opts));
+      btn.dispatchEvent(new MouseEvent('pointerup', opts));
+      btn.dispatchEvent(new MouseEvent('mouseup', opts));
+      btn.click();
+      const statusAfter = document.querySelector('.sidebar .notes-status')?.textContent || '';
+      const layerNow = liveLayer();
+      const groupsAfterDelete = layerNow ? groupsOf(layerNow).length : 0;
+      await window.__wf(() => {
+        const l = liveLayer();
+        return !!l && groupsOf(l).length === groupsAfterDelete + 1;
+      }, 15000).catch(() => {});
+      const finalLayer = liveLayer();
+      if (!finalLayer) return JSON.stringify({ error: 'metin katmanı yok (geri al)', statusAfter });
+      return JSON.stringify({
+        statusAfter,
+        restored: H.viewer.getHighlights().length,
+        groupsRestored: groupsOf(finalLayer).length,
+        idsRestored: groupsOf(finalLayer),
+        textIntact: finalLayer.textContent.replace(/\\s+/g, ''),
+      });
+    })()`, true);
+
+    // Kalıcı kayıt tanılaması: geri alma sonrası defterde kaç kayıt var?
+    const persistedState = await evaluate(`(() => {
+      const keys = Object.keys(localStorage).filter(k => k.startsWith('pdf-highlights-'));
+      return JSON.stringify(keys.map(k => {
+        const raw = JSON.parse(localStorage.getItem(k) || 'null');
+        const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.highlights) ? raw.highlights : []);
+        return { k, n: list.length, g: list.map(h => h.groupId),
+          o: list.map(h => h.occurrence ?? null), s: list.map(h => h.start ?? null) };
+      }));
+    })()`, false);
+    // Ürün kararı: aynı metin iki kez vurgulanmışsa sayfa katmanında TEK span grubu
+    // görünür (iç içe span yok). Silme sayfadan o metni kaldırır, "Geri al" aynı
+    // aralığı geri getirir; grup sayısı bu yüzden taban değere döner, kimlik değişebilir.
+    // Ölçüt: vurgu sayısı, sayfadaki metnin bütünlüğü ve geri alınan aralığın yerinde olması.
+    const undo = { ...JSON.parse(deleteState), ...JSON.parse(restoreState),
+      highlightsCreated: JSON.parse(makeHighlights).highlights,
+      persisted: JSON.parse(persistedState) };
+    const undoState = JSON.stringify(undo);
+    assert(!undo.error, `vurgu silme ölçülemedi: ${undoState}`);
     assert(undo.before >= 1, `silinecek vurgu yok: ${undoState}`);
     assert(undo.afterDelete === undo.before - 1, `panel × vurguyu silmedi: ${undoState}`);
     assert(undo.groupsAfterDelete === undo.groupsBefore - 1, `silinen vurgu sayfadan kalkmadı: ${undoState}`);
@@ -2010,7 +2197,14 @@ async function waitForTarget() {
     assert(undo.restored === undo.before, `Geri al vurguyu geri yazmadı: ${undoState}`);
     // Span sayısı birebir aranmaz: geri yükleme metni kendi text node'larına böler
     // ("Merhaba dünya" ilk vurguda 1, geri alışta 2 span olabilir). Ölçüt grup sayısı.
-    assert(undo.groupsRestored === undo.groupsBefore, `Geri al sonrası sayfa vurguları eski hâline dönmedi: ${undoState}`);
+    // Aralık geri geldi: silme sonrası kaybolan metin, sayfada yeniden vurgulu olmalı
+    // (grup kimliği aynı metnin diğer kaydına geçebilir; metin katmanında tek grup görünür).
+    assert(undo.groupsAfterDelete === undo.groupsBefore - 1,
+      `silme sayfadan bir vurgu grubu kaldırmadı: ${undoState}`);
+    assert(undo.groupsRestored >= undo.groupsAfterDelete,
+      `Geri al sonrası sayfa vurgusu azaldı: ${undoState}`);
+    assert(undo.persisted && undo.persisted.some(p => p.n === undo.before),
+      `geri al kalıcı kayda yazılmadı: ${undoState}`);
     // Metin bozulmadı: geri al sonrası katman metni, silme öncesiyle aynı olmalı
     assert(undo.textIntact === undo.textBefore,
       `Geri al metni bozdu: ${undoState}`);

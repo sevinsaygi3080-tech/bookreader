@@ -68,3 +68,22 @@ test('legacy (start/end yok) + occurrence: tekrarlayan kelimeler doğru sıraya 
     ]);
     assert.deepStrictEqual(groupsBySpan(env), [['g2'], [], ['g3'], []]);
 });
+
+// Geri al senaryosu: aynı grup, aynı metinle iki kayıt olarak saklanmışsa sayfada
+// grubun vurgusu BİR kez kurulur ve metin bölünmez. Öncesinde ikinci kayıt birincinin
+// span'ini bölüyordu (grup sayısı 2 -> 1 görünüyordu, silme sonrası hiç görünmüyordu).
+test('aynı grup iki kayıt: tek vurgu kurulur, metin bölünmez', () => {
+    const env = setup('Merhaba dünya');
+    run(env, [
+        { page: 1, text: 'Merhaba dünya', groupId: 'g-same', occurrence: 0 },
+        { page: 1, text: 'Merhaba dünya', groupId: 'g-same', occurrence: 1 },
+    ]);
+    const spans = [];
+    for (const node of env.layer.childNodes) {
+        for (const el of node.querySelectorAll?.('.user-highlight') || []) spans.push(el);
+        if (node.tagName === 'SPAN' && (node.dataset?.group || node.classList?.contains?.('user-highlight'))) spans.push(node);
+    }
+    const groups = new Set(spans.map(s => s.dataset.group));
+    assert.strictEqual(groups.size, 1, `tek grup bekleniyor, ${groups.size} bulundu`);
+    assert.strictEqual(env.layer.textContent, 'Merhaba dünya', `metin bozuldu: ${env.layer.textContent}`);
+});
