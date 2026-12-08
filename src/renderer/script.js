@@ -61,6 +61,20 @@ function setEpubHighlightStatus(text) {
     if (el) el.textContent = text || '';
 }
 
+// Notlar sekmesi rozeti: aktif kitabın toplam vurgu sayısını gösterir (0 ise gizli).
+function updateNotesTabBadge(count) {
+    const badge = document.getElementById('notes-tab-badge');
+    if (!badge) return;
+    const n = Math.floor(Number(count));
+    if (Number.isFinite(n) && n > 0) {
+        badge.textContent = String(n);
+        badge.hidden = false;
+    } else {
+        badge.textContent = '';
+        badge.hidden = true;
+    }
+}
+
 function bindSidebarTabs() {
     document.querySelectorAll('.tab-list .item').forEach(el => {
         if (el._tabBound) return;
@@ -475,8 +489,10 @@ class EpubViewer {
         // Bozuk kayıtta üzerine yazma: karantinaya alınmış ham veri korunur (#1 EPUB tarafı).
         if (res.corrupt) { setEpubHighlightStatus(res.error); return; }
         const list = res.list;
-        const saved = SharedEpubHighlights.save(Storage, key, SharedEpubHighlights.remove(list, cfi));
+        const next = SharedEpubHighlights.remove(list, cfi);
+        const saved = SharedEpubHighlights.save(Storage, key, next);
         if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }
+        updateNotesTabBadge(next.length);
         // Metni koruyarak vurguyu sök
         span.replaceWith(...span.childNodes);
     }
@@ -516,6 +532,7 @@ class EpubViewer {
             const res = SharedEpubHighlights.load(Storage, this.#epubBookId || this.#state.book.key());
             if (res.corrupt) { setEpubHighlightStatus(res.error); return; }
             const list = res.list;
+            updateNotesTabBadge(list.length);
             if (!list.length) return;
             for (const contents of rendition.getContents?.() || []) {
                 const doc = contents?.document;
@@ -2841,6 +2858,7 @@ class PdfViewer {
     #saveHighlights() {
         // Minyatür rozetleri her durumda güncel kalsın (kayıt reddedilirse de liste değişmiş olabilir).
         this.#updateThumbHighlights();
+        updateNotesTabBadge(this.#highlights.length);
         // Bozuk kayıt karantinaya alındıysa ham verinin üzerine yazma.
         if (this.#highlightsLoadFailed) {
             this.#setNotesStatus('Bozuk vurgu kaydı: yeni değişiklikler kaydedilmiyor (veri karantinada).');
@@ -2889,6 +2907,7 @@ class PdfViewer {
         if (noteInput) noteInput.value = '';
         this.#renderNotesPanel();
         this.#updateThumbHighlights();
+        updateNotesTabBadge(this.#highlights.length);
     }
 
     async printPdf() {
@@ -3294,6 +3313,13 @@ class BookReaderApp {
             await this.#loadEpub(book);
         } else if (book.format === 'pdf') {
             await this.#loadPdf(book);
+        }
+
+        // Notlar sekmesi rozeti: yeni kitabın toplam vurgu sayısı
+        if (book.format === 'epub') {
+            updateNotesTabBadge(SharedEpubHighlights.load(Storage, book.id).list.length);
+        } else {
+            updateNotesTabBadge(this.#pdfViewer?.getHighlights?.()?.length || 0);
         }
 
         // Yer imi düğmesini/listeyi güncelle
@@ -3917,6 +3943,7 @@ class BookReaderApp {
         if (!listEl || !book || book.format !== 'epub') return;
         const res = SharedEpubHighlights.load(Storage, book.id);
         if (res.corrupt) setEpubHighlightStatus(res.error);
+        updateNotesTabBadge(res.list.length); // rozet filtreye bakmaz, toplam vurgu sayısı
         // Renk filtresi PDF notas paneliyle aynı davranışla uygulanır (#notesFilter).
         const list = SharedHighlightColors.filter(res.list, this.#notesFilter);
         listEl.replaceChildren();

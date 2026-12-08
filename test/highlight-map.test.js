@@ -108,7 +108,7 @@ test('highlight-map kablosu — modül yükleniyor, rozet mekanizması bağlı',
     assert.ok(SCRIPT.includes("el.dataset.count = String(entry.count)"), 'rozet sayısı yazılmıyor');
     assert.ok(SCRIPT.includes("el.style.setProperty('--hl', entry.color)"), 'rozet rengi yazılmıyor');
     // tüm mutation yolları kaplı: render, aç/kapat, save, load
-    assert.ok(SCRIPT.includes('this.#updateThumbHighlights();\n        // Bozuk kayıt'), 'save başında çağrı yok');
+    assert.ok(SCRIPT.includes('this.#updateThumbHighlights();\n        updateNotesTabBadge(this.#highlights.length);'), 'save başında çağrı yok');
     assert.ok(SCRIPT.includes('this.#renderNotesPanel();\n        this.#updateThumbHighlights();'), 'load sonunda çağrı yok');
     // stil: rozet
     assert.ok(CSS.includes('.pdf-thumb.has-highlight::after'), 'rozet stili yok');

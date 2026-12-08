@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.2 (yapım aşamasında)
+
+### Notlar sekmesi vurgu sayısı rozeti
+
+- **Notlar sekmesi düğmesinde vurgu sayısı rozeti**: aktif kitabın toplam vurgu sayısı
+  sekme simgesinin sağ üst köşesinde sayaç olarak görünüyor; sıfırsa rozet gizli.
+  PDF ve EPUB için güncelleniyor (ekleme/silme/not değişimi + kitap değişimi).
+
 ## 4.0.1 (2026-12-08)
 
 ### Test kalitesi: kırılgan iddialar daraltıldı (#8 ratchet)

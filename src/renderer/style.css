@@ -375,6 +375,29 @@
     vertical-align: middle;
 }
 
+.app .sidebar .tab-list .item {
+    position: relative;
+}
+
+/* Notlar sekmesi vurgu sayısı rozeti (0'da gizli) */
+.app .sidebar .tab-list .item .tab-badge {
+    position: absolute;
+    top: 5px;
+    right: calc(50% - 24px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    color: #fff;
+    background: var(--color-accent);
+    border-radius: 9px;
+    pointer-events: none;
+}
+
 .app .sidebar .tab-container {
     flex: 1;
     display: block;
