@@ -75,6 +75,23 @@ function updateNotesTabBadge(count) {
     }
 }
 
+// Okuma ilerlemesi çubuğuna vurgu işaretleri basar (marks: [{ percent, color }]).
+function updateProgressMarkers(marks) {
+    const wrap = document.getElementById('reading-progress');
+    if (!wrap) return;
+    wrap.querySelectorAll('.progress-marker').forEach(el => el.remove());
+    for (const m of Array.isArray(marks) ? marks : []) {
+        const p = Number(m?.percent);
+        if (!Number.isFinite(p)) continue;
+        const el = document.createElement('span');
+        el.className = 'progress-marker';
+        el.style.left = `${Math.max(0, Math.min(100, p))}%`;
+        if (m.color) el.style.setProperty('--pm', String(m.color));
+        el.title = `%${SharedReadingProgress.clampPercent(p)}`;
+        wrap.appendChild(el);
+    }
+}
+
 function bindSidebarTabs() {
     document.querySelectorAll('.tab-list .item').forEach(el => {
         if (el._tabBound) return;
@@ -494,6 +511,7 @@ class EpubViewer {
         if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }
         updateNotesTabBadge(next.length);
         this.#updateTocHighlights();
+        updateProgressMarkers(this.progressMarks());
         // Metni koruyarak vurguyu sök
         span.replaceWith(...span.childNodes);
     }
@@ -535,6 +553,7 @@ class EpubViewer {
             const list = res.list;
             updateNotesTabBadge(list.length);
             this.#updateTocHighlights();
+            updateProgressMarkers(this.progressMarks());
             if (!list.length) return;
             for (const contents of rendition.getContents?.() || []) {
                 const doc = contents?.document;
@@ -589,6 +608,18 @@ class EpubViewer {
                 el.classList.remove('has-highlight');
                 el.style.removeProperty('--toc-hl');
             }
+        });
+    }
+
+    // İlerleme çubuğu için vurgu işaretleri: CFI -> epub.js location yüzdesi.
+    progressMarks() {
+        const book = this.#state.book;
+        const loc = book?.locations;
+        if (!loc?.percentageFromCfi) return [];
+        const res = SharedEpubHighlights.load(Storage, this.#epubBookId || book?.key());
+        return SharedReadingProgress.markerPercents(res.list, (h) => {
+            const p = Number(loc.percentageFromCfi(h.cfi));
+            return Number.isFinite(p) ? p * 100 : null;
         });
     }
 
@@ -1002,6 +1033,8 @@ class EpubViewer {
         this.#state.book.locations.generate(chars).then(() => {
             const count = this.#state.book.locations.length();
             Logger.log("Locations generated:", count);
+            // Konumlar hazırlanınca ilerleme çubuğu işaretleri hesaplanabilir hale gelir.
+            updateProgressMarkers(this.progressMarks());
             // Update page indicator with current position after generation
             const currentLoc = this.#state.rendition?.currentLocation?.();
             if (currentLoc) {
@@ -2911,6 +2944,7 @@ class PdfViewer {
         // Minyatür rozetleri her durumda güncel kalsın (kayıt reddedilirse de liste değişmiş olabilir).
         this.#updateThumbHighlights();
         updateNotesTabBadge(this.#highlights.length);
+        updateProgressMarkers(this.getProgressMarks());
         // Bozuk kayıt karantinaya alındıysa ham verinin üzerine yazma.
         if (this.#highlightsLoadFailed) {
             this.#setNotesStatus('Bozuk vurgu kaydı: yeni değişiklikler kaydedilmiyor (veri karantinada).');
@@ -2960,6 +2994,7 @@ class PdfViewer {
         this.#renderNotesPanel();
         this.#updateThumbHighlights();
         updateNotesTabBadge(this.#highlights.length);
+        updateProgressMarkers(this.getProgressMarks());
     }
 
     async printPdf() {
@@ -3048,6 +3083,15 @@ class PdfViewer {
 
     getTotalPages() {
         return this.#totalPages;
+    }
+
+    // İlerleme çubuğu için vurgu işaretleri: sayfa -> kitap yüzdesi.
+    getProgressMarks() {
+        const total = this.getTotalPages();
+        return SharedReadingProgress.markerPercents(this.#highlights, (h) => {
+            const page = Number(h?.page);
+            return total > 0 && page > 0 ? (page / total) * 100 : null;
+        });
     }
 }
 
@@ -3374,6 +3418,13 @@ class BookReaderApp {
             updateNotesTabBadge(SharedEpubHighlights.load(Storage, book.id).list.length);
         } else {
             updateNotesTabBadge(this.#pdfViewer?.getHighlights?.()?.length || 0);
+        }
+
+        // İlerleme çubuğu vurgu işaretleri: kitap değişince yeniden hesapla
+        if (book.format === 'epub') {
+            updateProgressMarkers(EpubViewer.instance?.progressMarks?.() || []);
+        } else {
+            updateProgressMarkers(this.#pdfViewer?.getProgressMarks?.() || []);
         }
 
         // Yer imi düğmesini/listeyi güncelle

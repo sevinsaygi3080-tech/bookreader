@@ -2108,6 +2108,18 @@ body.sidebar-pdf-mode .tab[data-tab="settings"] {
     z-index: 30;
 }
 #reading-progress-bar { height: 100%; width: 0; background: #3b82f6; transition: width 0.2s ease; }
+
+/* İlerleme çubuğundaki vurgu işaretleri (konum vurgunun yüzdesi, renk ilk vurgudan) */
+#reading-progress .progress-marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--pm, var(--color-accent));
+    border-radius: 1px;
+    pointer-events: none;
+}
 .book { position: relative; }
 
 /* Sürükle-bırak geri bildirimi */

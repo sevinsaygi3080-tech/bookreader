@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 4.0.4 (yapım aşamasında)
+
+### Okuma ilerlemesi çubuğunda vurgu işaretleri
+
+- **İlerleme çubuğu işaretleri**: Üstteki ince okuma ilerlemesi çubuğunda, aktif kitabın
+  vurgularının konumu dikey işaret olarak görünüyor; işaretin rengi o vurgunun rengi.
+  PDF'te sayfa/toplam sayfa, EPUB'te CFI -> `locations.percentageFromCfi` ile hesaplanıyor.
+- Saf hesaplama `SharedReadingProgress.markerPercents` (sıralı, yinelenmez, 0-100 kırpılmış);
+  `updateProgressMarkers` bunları `#reading-progress` içine basıyor.
+- Güncelleme noktaları: PDF save/load, EPUB vurgu ekleme/silme, EPUB locations üretimi sonrası
+  ve kitap değişimi.
+
 ## 4.0.3 (2026-12-08)
 
 ### EPUB içindekiler (TOC) listesinde vurgu rozetleri

@@ -33,5 +33,24 @@
         return `%${pct} okundu`;
     }
 
-    return { clampPercent, percentFromPosition, describe };
+    // İlerleme çubuğu üzerindeki vurgu işaretleri: [{ percent, color }], yüzeye göre sıralı
+    // ve yinelenmez. resolvePercent(h) -> 0..100 arası sayı veya null (çözülemezse işaret konmaz).
+    function markerPercents(highlights, resolvePercent) {
+        if (!Array.isArray(highlights) || typeof resolvePercent !== 'function') return [];
+        const seen = new Set();
+        const out = [];
+        for (const h of highlights) {
+            const raw = Number(resolvePercent(h));
+            if (!Number.isFinite(raw)) continue;
+            const percent = Math.max(0, Math.min(100, Math.round(raw * 10) / 10));
+            const key = String(percent);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push({ percent, color: h?.color ? String(h.color) : null });
+        }
+        out.sort((a, b) => a.percent - b.percent);
+        return out;
+    }
+
+    return { clampPercent, percentFromPosition, describe, markerPercents };
 });
