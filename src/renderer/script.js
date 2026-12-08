@@ -100,7 +100,19 @@ function bindSidebarTabs() {
     const sidebarWrapper = document.querySelector('.sidebar-wrapper');
     if (sidebarWrapper) sidebarWrapper.classList.toggle('out', !saved.open);
 }
-const Storage = { get: (k, d = "") => { try { return localStorage.getItem(k) || d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, remove: (k) => { try { localStorage.removeItem(k); } catch {} } };
+// Yerel depolama sarmalayıcısı: eski get/set/remove API'si + standart Storage API'si
+// (getItem/setItem/removeItem/length/key) — paylaşılan modüller (ör. SharedEpubHighlights)
+// doğrudan localStorage ile aynı arayüzü kullanabilsin diye (#1 EPUB tarafı düzeltmesi).
+const Storage = {
+    get: (k, d = "") => { try { return localStorage.getItem(k) || d; } catch { return d; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+    remove: (k) => { try { localStorage.removeItem(k); } catch {} },
+    getItem: (k) => localStorage.getItem(k),
+    setItem: (k, v) => localStorage.setItem(k, v),
+    removeItem: (k) => localStorage.removeItem(k),
+    get length() { return localStorage.length; },
+    key: (i) => localStorage.key(i),
+};
 
 // Güvenlik yardımcıları (K2, Y8)
 function escapeHtmlText(value) {

@@ -82,6 +82,19 @@ test('purgeBook: ana kayıt + karantina temizlenir, başka kitap kalır (#14 EPU
     assert.equal(s.map.get('baska'), 'kalsın');
 });
 
+test('eski Storage sarmalayıcısı (get/set/remove, getItem yok) yanlış "bozuk" sayılmaz', () => {
+    const map = new Map();
+    const legacy = {
+        get: (k, d = '') => (map.has(k) ? map.get(k) : d),
+        set: (k, v) => map.set(k, String(v)),
+        remove: (k) => map.delete(k),
+    };
+    assert.equal(H.save(legacy, 'k', [{ cfi: 'a', text: 'x' }]).ok, true);
+    const res = H.load(legacy, 'k');
+    assert.equal(res.corrupt, false, 'getItem olmadığı için kayıt bozuk sanıldı — duman testi düşer');
+    assert.equal(res.list.length, 1);
+});
+
 test('add: yinelenen cfi+metin eklenmez, yenisi eklenir', () => {
     let { list, added } = H.add([], { cfi: 'epubcfi(/6/2!/1)', text: 'merhaba' });
     assert.ok(added && list.length === 1 && list[0].color === 'yellow');
@@ -121,6 +134,9 @@ test('kablo: bozuk kayıt koruması ve kitap silme temizliği bağlı (#1/#14 EP
     assert.ok(SCRIPT.includes('if (res.corrupt) { setEpubHighlightStatus(res.error); return; }'), 'corrupt kontrolü yok');
     assert.ok(SCRIPT.includes('if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }'), 'save hata kontrolü yok');
     assert.ok(SCRIPT.includes('function setEpubHighlightStatus(text)'), 'durum yardımcısı yok');
+    // Storage sarmalayıcısı standart arayüzü de sunmalı (yoksa load her kaydı bozuk sanır)
+    assert.ok(SCRIPT.includes('getItem: (k) => localStorage.getItem(k)'), 'Storage.getItem yok');
+    assert.ok(SCRIPT.includes('setItem: (k, v) => localStorage.setItem(k, v)'), 'Storage.setItem yok');
     assert.ok(SCRIPT.includes("SharedEpubHighlights.load(Storage, book.id)"), 'renderEpubNotes load çağrısı yok');
     assert.ok(SCRIPT.includes('SharedEpubHighlights.remove(list, cfi)'));
     // kitap silme: EPUB anahtarları da temizleniyor

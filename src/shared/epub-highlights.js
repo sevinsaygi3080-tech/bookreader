@@ -16,6 +16,31 @@
         return `epub-highlights-broken-${String(bookKey || '')}-${stamp}`;
     }
 
+    // Storage sarmalayıcısı (get/set) ve yerel localStorage (getItem/setItem) arayüzlerini destekle.
+    function read(storage, key) {
+        if (typeof storage?.getItem === 'function') return storage.getItem(key);
+        return storage?.get ? storage.get(key, null) : null;
+    }
+
+    function write(storage, key, value) {
+        if (typeof storage?.setItem === 'function') return storage.setItem(key, value);
+        return storage?.set ? storage.set(key, value) : undefined;
+    }
+
+    function removeKey(storage, key) {
+        if (typeof storage?.removeItem === 'function') return storage.removeItem(key);
+        return storage?.remove ? storage.remove(key) : undefined;
+    }
+
+    function listKeys(storage) {
+        if (storage && typeof storage.length === 'number' && typeof storage.key === 'function') {
+            const keys = [];
+            for (let i = 0; i < storage.length; i++) keys.push(storage.key(i));
+            return keys;
+        }
+        return [];
+    }
+
     function errorText(error) {
         return String((error && error.message) || error || 'bilinmeyen hata');
     }
@@ -33,7 +58,7 @@
     function quarantine(storage, bookKey, raw, now, message) {
         const quarantineKey = quarantineKeyFor(bookKey, now());
         try {
-            storage.setItem(quarantineKey, raw);
+            write(storage, quarantineKey, raw);
             return {
                 list: [], corrupt: true, quarantined: true, quarantineKey,
                 error: `${message} Bozuk veri "${quarantineKey}" anahtarına yedeklendi.`,
@@ -53,7 +78,7 @@
         const now = typeof options.now === 'function' ? options.now : Date.now;
         let raw;
         try {
-            raw = storage.getItem(storageKey(bookKey));
+            raw = read(storage, storageKey(bookKey));
         } catch (error) {
             return { list: [], corrupt: true, quarantined: false, quarantineKey: '', error: `EPUB vurguları okunamadı: ${errorText(error)}` };
         }
@@ -75,7 +100,7 @@
     // -> { ok, error }; kota hatası metni insan okunur biçimde döner.
     function save(storage, bookKey, list) {
         try {
-            storage.setItem(storageKey(bookKey), JSON.stringify(Array.isArray(list) ? list : []));
+            write(storage, storageKey(bookKey), JSON.stringify(Array.isArray(list) ? list : []));
             return { ok: true, error: '' };
         } catch (error) {
             const error_ = isQuotaError(error)
@@ -92,15 +117,14 @@
         const brokenPrefix = `epub-highlights-broken-${String(bookKey || '')}-`;
         const targets = [key];
         try {
-            for (let i = 0; i < storage.length; i++) {
-                const k = storage.key(i);
+            for (const k of listKeys(storage)) {
                 if (k && k.startsWith(brokenPrefix)) targets.push(k);
             }
         } catch (_) { /* yoksay */ }
         let removed = 0;
         for (const k of targets) {
             try {
-                storage.removeItem(k);
+                removeKey(storage, k);
                 removed++;
             } catch (_) { /* yoksay */ }
         }
