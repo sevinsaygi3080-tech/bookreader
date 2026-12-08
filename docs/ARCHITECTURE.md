@@ -33,15 +33,18 @@ Yeni kanal eklenirken preload API'si ve bu tablo birlikte güncellenmelidir.
 
 ## Veri şeması
 
-### IndexedDB (`BookLibrary`, sürüm 3)
+### IndexedDB (`BookLibrary`, sürüm 4)
 
 - `books`: `id`, `title`, `author`, `format`, `totalPages`, `cover`, `lastPosition`,
-  `lastReadAt`, `addedAt`, `last_cfi` vb. meta alanları. İkili veri **bulunmaz**.
+  `lastReadAt`, `addedAt`, `last_cfi`, `normalizeTitle`, `normalizeAuthor` vb. meta alanları.
+  İkili veri **bulunmaz**. `normalizeTitle` / `normalizeAuthor` indeksleri kitaplık araması ve
+  başlık sıralaması için kullanılır (`libNormalizeText`: Türkçe küçük harf + aksan sadeleştirme).
 - `bookFiles`: `{ id, data }` — kitabın ArrayBuffer verisi.
 - `ocrText`: `{ bookId, page, text, … }` — OCR ile çıkarılmış sayfa metni (kitap geneli arama
   ve sesli okuma bu store'u kullanır).
 - Migration'lar açılışta sırayla çalışır: v1 → v2 `books.data` alanını `bookFiles`'a taşır ve
-  meta kayıttan siler; v2 → v3 `ocrText` store'unu ekler.
+  meta kayıttan siler; v2 → v3 `ocrText` store'unu ekler; v3 → v4 eski kayıtların
+  `normalizeTitle` / `normalizeAuthor` alanlarını doldurup indekslerini ekler.
 
 ### `library.toml`
 
