@@ -1858,46 +1858,50 @@ async function waitForTarget() {
       const viewer = window.bookReaderApp.getPdfViewer();
       const before = viewer.getHighlights().length;
       const layer = document.querySelector('.textLayer');
-      // Vurgu span'ları vurgu METNİNİN içinde yuvalanır (dış span da .user-highlight):
-      // sayaç yalnızca grup taşıyan, yani kayıtlı gerçek vurgu span'larını sayar.
-      const countSpans = (l) => l.querySelectorAll('.user-highlight[data-group]').length;
+      const textBefore = layer.textContent.replace(/\s+/g, '');
+      // Bir vurgu grubu, metni bölünen her text node için ayrı span üretir
+      // ("Merhaba dünya" = 2 span, 1 grup). "Sayfadaki vurgu" = farklı grup sayısı.
+      const countGroups = (l) => new Set([...l.querySelectorAll('.user-highlight')]
+        .map((el) => el.dataset.group).filter(Boolean)).size;
+      const countSpans = (l) => l.querySelectorAll('.user-highlight').length;
       const spansBefore = countSpans(layer);
+      const groupsBefore = countGroups(layer);
       // Notlar panelindeki × ile sil (onay sormaz), sonra Geri al
       const firstItem = document.querySelector('.sidebar .notes-list .note-item .note-delete');
       firstItem?.click();
       await window.__wf(() => viewer.getHighlights().length < before, 5000);
       const afterDelete = viewer.getHighlights().length;
       const spansAfterDelete = countSpans(layer);
+      const groupsAfterDelete = countGroups(layer);
       const undoBtn = document.getElementById('notes-undo-btn');
       const statusBefore = document.querySelector('.notes-status')?.textContent || '';
       undoBtn?.click();
       await window.__wf(() => viewer.getHighlights().length === before, 5000);
       return JSON.stringify({
-        before, spansBefore, afterDelete, spansAfterDelete,
+        before, spansBefore, afterDelete, spansAfterDelete, groupsAfterDelete,
         restored: viewer.getHighlights().length,
         spansRestored: countSpans(layer),
+        groupsRestored: countGroups(layer),
+        groupsBefore,
         undoButton: !!undoBtn,
         statusBefore,
         statusAfter: document.querySelector('.notes-status')?.textContent || '',
         textIntact: layer.textContent.replace(/\s+/g, ''),
-        spansTrace: [...layer.querySelectorAll('.user-highlight')].map(el => ({
-          group: el.dataset.group || '',
-          text: (el.textContent || '').slice(0, 20),
-          parentIsHl: !!el.parentElement?.closest?.('.user-highlight'),
-          children: el.children.length,
-        })),
+        textBefore,
       });
     })()`, true);
     const undo = JSON.parse(undoState);
-    // Geçici tanı: metin katmanındaki vurgu span'larının gerçek yapısını görünür kıl
-    console.log('TANI undo:', undoState);
-    console.log('TANI spans:', undo.spansTrace);
     assert(undo.before >= 1, `silinecek vurgu yok: ${undoState}`);
     assert(undo.afterDelete === undo.before - 1, `panel × vurguyu silmedi: ${undoState}`);
-    assert(undo.spansAfterDelete < undo.spansBefore, `silinen vurgu sayfadan kalkmadı: ${undoState}`);
+    assert(undo.groupsAfterDelete === undo.groupsBefore - 1, `silinen vurgu sayfadan kalkmadı: ${undoState}`);
     assert(undo.undoButton && undo.statusBefore.includes('Geri al'), `Geri al bağlantısı çıkmadı: ${undoState}`);
     assert(undo.restored === undo.before, `Geri al vurguyu geri yazmadı: ${undoState}`);
-    assert(undo.spansRestored === undo.spansBefore, `Geri al sonrası sayfa vurguları eski hâline dönmedi: ${undoState}`);
+    // Span sayısı birebir aranmaz: geri yükleme metni kendi text node'larına böler
+    // ("Merhaba dünya" ilk vurguda 1, geri alışta 2 span olabilir). Ölçüt grup sayısı.
+    assert(undo.groupsRestored === undo.groupsBefore, `Geri al sonrası sayfa vurguları eski hâline dönmedi: ${undoState}`);
+    // Metin bozulmadı: geri al sonrası katman metni, silme öncesiyle aynı olmalı
+    assert(undo.textIntact === undo.textBefore,
+      `Geri al metni bozdu: ${undoState}`);
     console.log(`ok  vurgu silme + Geri al: ${undo.before} → ${undo.afterDelete} → ${undo.restored} vurgu, sayfa geri döndü`);
 
     console.log('\nAPPIMAGE DUMAN TESTİ GEÇTİ');

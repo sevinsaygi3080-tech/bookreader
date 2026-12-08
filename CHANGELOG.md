@@ -2,6 +2,17 @@
 
 ## Yayınlanmamış
 
+### Paket: AppImage yeniden derlendi + duman testinde vurgu silme/Geri al adımı
+
+- `dist/ePubViewer-4.0.4.AppImage` yeniden üretildi (8 Ara 16:05); vurgu silme politikası,
+  "Geri al", menü odağı ve ilerleme-işareti düzeltmeleri artık paketin içinde.
+- `test/smoke-appimage.js`: yeni adım — etiketli PDF'de oluşan vurgu Notlar panelindeki `×`
+  ile siliniyor, durum satırındaki **Geri al** ile geri yazılıyor. Ölçüt grup sayısı ve metin
+  bütünlüğü (tek grup, metni bölünen span'lar yüzünden span sayısı birebir aranmıyor).
+- Duman testi Node 20'de koşabilsin diye CDP WebSocket'i `ws` paketine düşüyor
+  (Node 22+ global `WebSocket` kullanmaya devam ediyor).
+- Sonuç: `APPIMAGE DUMAN TESTİ GEÇTİ` — 59 adım, `EXIT=0`; `npm test` 396/396, `npm run lint` temiz.
+
 ### Düzeltme: occurrence'lı vurgularda silme sonrası konum kayması + vm sandbox uyumu
 
 - `highlight-restore.js`: `occurrence > 0` olan kayıtlar yeniden uygulanırken önce
