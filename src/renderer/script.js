@@ -1299,6 +1299,8 @@ class PdfViewer {
         document.getElementById('note-input')?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') { e.preventDefault(); this.#saveNoteFromInput(); }
         });
+        // Etiket alanı düzenleyicinin parçasıdır: odaktan çıkınca/Enter'da aynı kaydetme yolundan geçer.
+        document.getElementById('highlight-label-input')?.addEventListener('change', () => this.#saveNoteFromInput());
         document.querySelector('.tab-list .item[data-tab="notes"]')?.addEventListener('click', () => {
             if (this.#notesOverride) this.#notesOverride();
             else this.#renderNotesPanel();
@@ -1317,6 +1319,9 @@ class PdfViewer {
                 item.setAttribute('aria-checked', active ? 'true' : 'false');
             });
             this.#activeColor = SharedHighlightColors.normalize(chip?.dataset.color);
+            // Açık bir not düzenleyicisi varsa çip "sonraki vurgu" değil, o vurgunun rengidir:
+            // seçim aynı kaydetme yolundan geçer (not metni ve etiketle birlikte yazılır).
+            if (this.#editingNoteGroup) this.#saveNoteFromInput();
         };
         colorChips.forEach(chip => {
             chip.addEventListener('click', () => selectColor(chip));
@@ -2485,6 +2490,8 @@ class PdfViewer {
     }
 
     #openNoteEditor(groupId, isNew = false) {
+        // Başka bir nota/vurguya geçmeden önce açık taslağı kaydet: yazı sessizce kaybolmaz.
+        if (this.#editingNoteGroup !== groupId) this.#saveNoteFromInput();
         this.#editingNoteGroup = groupId;
         const stored = SharedNotes.findByGroup(this.#highlights, groupId) || {};
         // Not listesinden veya sayfadaki vurgudan açıldığında vurgunun sayfasına git
@@ -2508,21 +2515,35 @@ class PdfViewer {
         this.#renderNotesPanel();
     }
 
-    #saveNoteFromInput() {
+    // Açık not düzenleyicisindeki taslağı (not metni, renk, etiket) yazan tek yol. Nota geçiş,
+    // renk/etiket seçimi ve kitap kapanışı buradan geçer; değişiklik yoksa dokunmaz.
+    #saveNoteFromInput({ refresh = true } = {}) {
         const input = document.getElementById('note-input');
         const groupId = this.#editingNoteGroup;
-        if (!groupId || !input) return;
-        let { highlights, found, maxNote } = SharedNotes.setNote(this.#highlights, groupId, input.value, this.#noteHighWater);
-        if (!found) return;
-        this.#noteHighWater = Math.max(this.#noteHighWater, maxNote || 0);
+        if (!groupId || !input) return false;
+        const stored = SharedNotes.findByGroup(this.#highlights, groupId);
+        if (!stored) return false;
         const color = SharedHighlightColors.normalize(this.#activeColor);
         const label = SharedHighlightColors.normalizeLabel(document.getElementById('highlight-label-input')?.value);
-        highlights = highlights.map(item => item.groupId === groupId ? { ...item, color, label } : item);
-        this.#highlights = highlights;
+        const unchanged = String(input.value || '').trim() === String(stored.note || '') &&
+            color === SharedHighlightColors.normalize(stored.color) &&
+            label === SharedHighlightColors.normalizeLabel(stored.label);
+        if (unchanged) return false;
+        const { highlights, maxNote } = SharedNotes.setNote(this.#highlights, groupId, input.value, this.#noteHighWater);
+        this.#noteHighWater = Math.max(this.#noteHighWater, maxNote || 0);
+        this.#highlights = highlights.map(item => item.groupId === groupId ? { ...item, color, label } : item);
         this.#saveHighlights();
-        this.#applyStoredHighlights(this.#currentPage);
-        this.#renderNotesPanel();
+        if (refresh) {
+            this.#applyStoredHighlights(this.#currentPage);
+            this.#renderNotesPanel();
+        }
         input.value = SharedNotes.findByGroup(this.#highlights, groupId)?.note || '';
+        return true;
+    }
+
+    // Kitap/pencere kapanışı gibi DOM'un hemen atılacağı yollar için: yeniden çizmeden kaydeder.
+    flushNoteDraft() {
+        return this.#saveNoteFromInput({ refresh: false });
     }
 
     // EPUB modunda Notlar sekmesini başka bir fonksiyon doldurur (BookReaderApp).
@@ -2972,6 +2993,8 @@ class PdfViewer {
     }
 
     destroy() {
+        // Kitap kapanırken açık not taslağı (metin/renk/etiket) kaybolmasın.
+        this.flushNoteDraft();
         this.#storedSelectionRange = null;
         this.#annotationLayers.forEach(layer => layer.remove?.());
         this.#annotationLayers.clear();
@@ -4262,7 +4285,11 @@ class BookReaderApp {
         this.#crashRecoveryTimer = setInterval(() => this.#flushPendingPositionSave(), 15000);
 
         // (b) sayfa gizlendiğinde (sekme arka plana alındığında) veya beforeunload'da en iyi çaba flush.
-        const bestEffort = () => this.#flushPendingPositionSave();
+        // Açık not taslağı da burada kaydedilir; pencere kapanırken yazı kaybolmaz.
+        const bestEffort = () => {
+            this.#pdfViewer?.flushNoteDraft?.();
+            this.#flushPendingPositionSave();
+        };
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') bestEffort();
         });
@@ -4270,6 +4297,7 @@ class BookReaderApp {
 
         // (c) ana süreç kapanışta flush ister; yanıt veririz ki main süreci güvenle çıkabilsin.
         window.electronAPI?.onFlushBeforeQuit?.(() => {
+            this.#pdfViewer?.flushNoteDraft?.();
             this.#flushPendingPositionSave();
             diagAction('flush-before-quit', {});
             window.electronAPI?.flushBeforeQuitDone?.();

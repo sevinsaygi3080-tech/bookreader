@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## 4.0.2 (yapım aşamasında)
+## 4.0.2 (2026-12-08)
 
 ### Sürüm sabit kodlama sorunu düzeltildi (4.0.1 sonrası CI kırılması)
 
