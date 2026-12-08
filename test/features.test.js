@@ -278,6 +278,14 @@ test('OCR entegrasyonu: v3 önbellek, PdfViewer bağlantısı ve CSP', () => {
     assert.ok(HTML.includes('ocr/ocr-manager.js'));
     assert.ok(HTML.includes('ocr/ocr-overlay.js'));
     assert.ok(HTML.includes('ocr/ocr-correct.js'));
+    // Toplu OCR: sürücü yüklenir, araç çubuğunda düğme ve iptal bağlı, davranış testi var
+    assert.ok(HTML.includes('ocr/ocr-batch.js'), 'toplu OCR sürücüsü sayfaya eklenmemiş');
+    assert.ok(TOOLBAR.includes('data-action="ocr-book"'));
+    assert.ok(TOOLBAR.includes('startOcrBatch'));
+    assert.ok(SCRIPT.includes('recognizePages(') && SCRIPT.includes('cancelOcrBatch('));
+    const batchTests = read('test/ocr-batch.test.js');
+    assert.ok(batchTests.includes('runBatchOcr') && batchTests.includes('normalizeRange'),
+        'toplu OCR için davranış testi yok');
     assert.ok(SCRIPT.includes('BookOcrCorrection'));
     assert.ok(SCRIPT.includes('addOcrWords'));
     assert.ok(HTML.includes("'wasm-unsafe-eval'"));

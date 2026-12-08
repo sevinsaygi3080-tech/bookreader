@@ -1314,6 +1314,7 @@ class PdfViewer {
     #ocr = null;           // taranmış sayfalar için OCR yöneticisi (sayfa bazlı, toplu değil)
     #ocrLanguage = 'tur';
     #ocrViewports = new Map(); // sayfa -> CSS px viewport (kelime kutularını ölçeklemek için)
+    #ocrBatch = null; // süren toplu OCR: { signal, total, done } — aynı anda tek iş
     // Sayfa metinleri aramalar arasında saklanır; büyük kitaplarda bellek sınırlıdır (LRU).
     #textCache = new SharedLruCache.LruCache({ maxEntries: 50, maxChars: 2_000_000 });
     #ocrScannedPages = new Set();  // metin katmanı yetersiz sayfalar
@@ -1945,6 +1946,92 @@ class PdfViewer {
 
     // Araç çubuğundaki "Bu sayfayı OCR ile tanı" düğmesi burayı çağırır.
     recognizeCurrentPage() { return this.recognizePage(this.#currentPage); }
+
+    // Toplu OCR için sayfanın görüntüsünü üretir. Sayfa henüz çizilmemişse (uzun belgede
+    // yalnızca görünen sayfalar DOM'da) sayfa istenen ölçekte ayrıca çizilir.
+    async #ocrPageImage(pageNum) {
+        const container = this.#container.querySelector(`.pdf-page-container[data-page="${pageNum}"]`);
+        const canvas = container?.querySelector('canvas');
+        if (canvas?.width && canvas?.height) {
+            return { image: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height };
+        }
+        if (!this.#pdf) return null;
+        const page = await this.#pdf.getPage(pageNum);
+        const viewport = page.getViewport({ scale: this.#zoom, rotation: this.#rotation });
+        const off = document.createElement('canvas');
+        off.width = Math.max(1, Math.ceil(viewport.width));
+        off.height = Math.max(1, Math.ceil(viewport.height));
+        const ctx = off.getContext('2d');
+        if (!ctx) return null;
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        page.cleanup();
+        return { image: off.toDataURL('image/png'), width: off.width, height: off.height };
+    }
+
+    // Toplu OCR: verilen sayfaları sırayla tanır (kuyruk, önbellek ve iptal OcrManager'da).
+    // onProgress: ({ done, total, page, status }) => void; bitince sonuç nesnesi döner.
+    async recognizePages(pages, { onProgress = () => {}, range = 'all' } = {}) {
+        const api = window.BookOcr;
+        const batchApi = window.BookOcrBatch;
+        if (!api || !batchApi?.runBatchOcr || !this.#ocr || !this.#bookId) return null;
+        if (this.#ocrBatch) return { busy: true, ...this.#ocrBatch };
+
+        const total = Math.max(1, this.#totalPages || 0);
+        const list = Array.isArray(pages)
+            ? pages
+            : batchApi.normalizeRange(range, total, this.#ocrScannedPages);
+        if (!list.length) return { total: 0, done: 0, processed: 0, skipped: 0, failed: 0, cancelled: false };
+
+        const signal = { aborted: false };
+        this.#ocrBatch = { signal, total: list.length, done: 0 };
+        try {
+            const out = await batchApi.runBatchOcr({
+                manager: this.#ocr,
+                bookId: this.#ocrBookId(),
+                pages: list,
+                getPageImage: (page) => this.#ocrPageImage(page),
+                onProgress: (info) => {
+                    if (this.#ocrBatch) this.#ocrBatch.done = info.done;
+                    onProgress(info);
+                },
+                signal,
+                onPageDone: (page, result) => this.#applyOcrResultToPage(page, result),
+            });
+            return out;
+        } finally {
+            this.#ocrBatch = null;
+        }
+    }
+
+    // Tanınan sonucu o sayfanın metin katmanına uygular (sayfa DOM'da değilse atlanır;
+    // sonuç önbellekte olduğu için sayfa çizilince otomatik gelir).
+    #applyOcrResultToPage(pageNum, result) {
+        const api = window.BookOcr;
+        const ov = window.BookOcrOverlay;
+        if (!api || !ov || !result?.words?.length) return;
+        const textLayerDiv = this.#container
+            .querySelector(`.pdf-page-container[data-page="${pageNum}"] .textLayer`);
+        if (!textLayerDiv) return;
+        const viewportSize = this.#ocrViewports.get(pageNum)
+            || { width: result.width, height: result.height };
+        ov.clearOcrOverlay(textLayerDiv);
+        ov.renderOcrOverlay(textLayerDiv, result.words,
+            { width: result.width, height: result.height }, viewportSize, api.bboxToViewport);
+        this.#applyStoredHighlights(pageNum);
+        this.#applySearchHighlightsToPage(pageNum);
+    }
+
+    // Süren toplu OCR'ı iptal eder (kitap kapanışı, dil değişimi, kullanıcı düğmesi).
+    cancelOcrBatch() {
+        const running = this.#ocrBatch;
+        if (running) running.signal.aborted = true;
+        this.#ocr?.cancelBook(this.#ocrBookId());
+        return !!running;
+    }
+
+    getOcrBatchState() {
+        return this.#ocrBatch ? { ...this.#ocrBatch, signal: undefined } : null;
+    }
 
     // Kitap kapatıldığında otomatik OCR işaretlerini temizler
     resetOcrPages() {
@@ -4766,6 +4853,8 @@ class BookReaderApp {
         });
     }
 
+    #ocrBatchCancel = null; // toplu OCR iptal işareti (arayüz katmanı)
+
     #updateOcrProgress(info) {
         const el = document.querySelector('#ocr-progress');
         if (!el) return;
@@ -5172,9 +5261,55 @@ class BookReaderApp {
 
     // OCR: yalnızca seçili sayfa için, araç çubuğu düğmesiyle başlatılır
     startOcr() { diagAction('ocr-start', { lang: this.#ocrLanguage }); return this.#pdfViewer?.recognizeCurrentPage(); }
+
+    // Toplu OCR: aralık ('all' | 'remaining' | 'missing-text' | {from,to}) için kitabı tarar.
+    // İlerleme araç çubuğundaki #ocr-progress satırında; aynı anda tek iş çalışır.
+    async startOcrBatch(range = 'remaining') {
+        const viewer = this.#pdfViewer;
+        if (!viewer?.recognizePages) return null;
+        diagAction('ocr-batch-start', { lang: this.#ocrLanguage, range });
+        const el = document.querySelector('#ocr-progress');
+        const t = (key, fallback, vars) => (window.I18n?.t?.(key, vars) || fallback);
+        const cancelBtn = document.querySelector('.pdf-toolbar [data-action="ocr-cancel"]');
+        const setProgress = (text) => {
+            if (el) { el.textContent = text; el.hidden = !text; }
+            // İptal düğmesi yalnızca iş sürerken görünür
+            if (cancelBtn) cancelBtn.hidden = !this.#ocrBatchCancel;
+        };
+        this.#ocrBatchCancel = { aborted: false };
+        if (cancelBtn) cancelBtn.hidden = false;
+        const result = await viewer.recognizePages(null, {
+            range,
+            onProgress: (info) => {
+                if (info.status === 'start') {
+                    setProgress(t('ocr.batch.progress', `OCR: 0/${info.total} sayfa`, { done: 0, total: info.total }));
+                } else if (info.status === 'finished') {
+                    setProgress('');
+                } else {
+                    setProgress(t('ocr.batch.progress', `OCR: ${info.done}/${info.total} sayfa`,
+                        { done: info.done, total: info.total }));
+                }
+            },
+        });
+        this.#ocrBatchCancel = null;
+        if (!result || result.busy) {
+            setProgress(t('ocr.batch.busy', 'OCR zaten çalışıyor'));
+            return result;
+        }
+        const summary = result.cancelled
+            ? t('ocr.batch.cancelled', `OCR iptal edildi (${result.processed} sayfa tanındı)`,
+                { done: result.processed })
+            : t('ocr.batch.done', `OCR bitti: ${result.processed} sayfa tanındı, ${result.skipped} önbellekten`,
+                { done: result.processed, skipped: result.skipped });
+        setProgress(summary);
+        setTimeout(() => { if (el && el.textContent === summary) setProgress(''); }, 6000);
+        return result;
+    }
+
     cancelOcr() {
         const bookId = SharedOcrLanguages.cacheBookId(this.#currentBook?.id || '', this.#ocrLanguage);
         this.#ocr?.cancelBook(bookId);
+        this.#pdfViewer?.cancelOcrBatch?.();
     }
 
     // Kullanıcı sözlüğüne özel adlar ekler; sonraki OCR'larda kullanılır

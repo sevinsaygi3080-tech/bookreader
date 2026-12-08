@@ -172,7 +172,16 @@ Manuel (Electron içinde, gerçek kitaplarla):
 
 1. ~~IndexedDB sürüm 3 ve `ocrText` store.~~ **Tamamlandı** (`library.js`, test_library.js).
 2. ~~`PdfViewer` entegrasyonu: `needsOcr`, overlay, `effectivePageText` ile arama.~~ **Tamamlandı** (`script.js`, testlerle korunuyor).
-3. ~~Araç çubuğu düğmesi, ilerleme ve iptal arayüzü.~~ **Tamamlandı** — yalnızca seçili sayfa işlenir, toplu OCR yok.
+3. ~~Araç çubuğu düğmesi, ilerleme ve iptal arayüzü.~~ **Tamamlandı.**
+   - Tek sayfa: `data-action="ocr-page"` (seçili sayfa).
+   - **Toplu OCR:** `data-action="ocr-book"` → `BookReaderApp.startOcrBatch('missing-text')`
+     → `PdfViewer.recognizePages` → `src/renderer/ocr/ocr-batch.js` (`runBatchOcr`).
+     Sayfalar `OcrManager` kuyruğundan sırayla (eşzamanlılık 1) geçer, önbellekteki sayfalar
+     atlanır, ilerleme `#ocr-progress` satırında `OCR: {done}/{total} sayfa` olarak görünür.
+     İptal düğmesi (`data-action="ocr-cancel"`) iş sürerken görünür; kitap kapanışı ve dil
+     değişimi de iptal eder. Sonuç satırı: "OCR bitti: N sayfa tanındı, M önbellekten".
+     Aralıklar: `'all'`, `'remaining'`, `'missing-text'` (varsayılan: taranmış sayfalar) ve
+     `{from, to}`. Davranış testleri: `test/ocr-batch.test.js` (7 test).
 4. ~~`build-assets.sh` paketleme adımına bağlanması (`electron-builder` `extraResources`).~~
    **Tamamlandı** (farklı mekanizmayla): OCR varlıkları `libs/ocr/` altında `package.json`
    `build.files` içindeki `libs/**/*` ile asar'a paketleniyor, `app://bundle/libs/ocr/...`

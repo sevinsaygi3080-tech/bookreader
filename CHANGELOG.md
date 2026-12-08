@@ -2,6 +2,24 @@
 
 ## 4.0.5 (2026-12-08)
 
+### Özellik: toplu OCR — "Kitabı OCR ile tara"
+
+- Yeni `src/renderer/ocr/ocr-batch.js`: `OcrManager` kuyruğunun üstünde saf sürücü —
+  sayfaları sırayla (eşzamanlılık 1) işler, önbellekteki sayfaları atlar, iptal bayrağını
+  izler, motor hatasını ve görüntüsü alınamayan sayfayı `failed` sayıp akışı sürdürür.
+  `normalizeRange`: `'all'`, `'remaining'`, `'missing-text'`, `{from, to}` (kırpar, ters aralığı düzeltir).
+- `PdfViewer.recognizePages()`: sayfa görüntüsünü DOM'daki canvas'tan alır; sayfa henüz
+  çizilmemişse istenen ölçekte ayrıca çizer. Tanınan sonuç sayfanın metin katmanına uygulanır,
+  görünmeyen sayfalar için önbellekte kalır. `cancelOcrBatch()` ve `getOcrBatchState()` eklendi.
+- `BookReaderApp.startOcrBatch(range)`: ilerleme `#ocr-progress` satırında
+  ("OCR: 12/48 sayfa"), bitince "OCR bitti: N sayfa tanındı, M önbellekten"; iptalde
+  "OCR iptal edildi". `cancelOcr()` artık toplu işi de durdurur.
+- Araç çubuğu: "Kitabı OCR ile tara" (`ocr-book`) ve iş sürerken görünen "OCR iptal"
+  (`ocr-cancel`) düğmeleri. Yeni i18n anahtarları: `ocr.batch.*` (TR/EN).
+- `test/ocr-batch.test.js` (7 test, jsdom gerektirmez): aralık seçimi, sıra ve eşzamanlılık,
+  önbellek atlama, iptal, motor hatası, görüntüsüz sayfa. `docs/OCR_DESIGN.md` §12 ve
+  `docs/TAKIP_ISLERI.md` §2 güncellendi.
+
 ### Araç: `npm run docs:check` — belge ↔ kod denetimi
 
 - Yeni `test/docs-check.js`: belgelerdeki ölçülebilir iddiaları koda bağlar — AppImage sürüm

@@ -152,6 +152,12 @@ class PDFToolbar {
         <button class="pdf-toolbar__btn" data-action="ocr-page" title="Bu sayfayı OCR ile tanı">
           <span class="material-icons-outlined">text_fields</span>
         </button>
+        <button class="pdf-toolbar__btn" data-action="ocr-book" title="Kitabı OCR ile tara (tüm taranmış sayfalar)">
+          <span class="material-icons-outlined">document_scanner</span>
+        </button>
+        <button class="pdf-toolbar__btn" data-action="ocr-cancel" title="Süren toplu OCR'ı durdur" hidden>
+          <span class="material-icons-outlined">cancel</span>
+        </button>
         <select id="ocr-language-select" class="pdf-toolbar__select" aria-label="OCR dili" title="OCR dili">
           <option value="tur">TR</option>
           <option value="eng">EN</option>
@@ -326,6 +332,8 @@ class PDFToolbar {
         if (md) alert('Vurgular panoya kopyalandı (Markdown).');
       },
       'ocr-page': () => this.#pdfViewer.recognizeCurrentPage?.(),
+      'ocr-book': () => window.bookReaderApp?.startOcrBatch?.('missing-text'),
+      'ocr-cancel': () => window.bookReaderApp?.cancelOcr?.(),
       'night-mode': () => this.#pdfViewer.toggleNightMode?.(),
       'pan-mode': () => this.#pdfViewer.togglePanMode?.(),
       'print': () => this.#pdfViewer.printPdf(),

@@ -278,3 +278,89 @@ describe('gerçek OCR doğrulaması (real-ocr)', () => {
     }
   });
 });
+
+describe('toplu OCR akışı (ocr-batch)', () => {
+  const batch = require('../src/renderer/ocr/ocr-batch.js');
+
+  test('normalizeRange: tümü, aralık, kırpma ve ters aralık', () => {
+    assert.deepEqual(batch.normalizeRange('all', 4), [1, 2, 3, 4]);
+    assert.deepEqual(batch.normalizeRange({ from: 2, to: 3 }, 5), [2, 3]);
+    assert.deepEqual(batch.normalizeRange({ from: 4, to: 2 }, 5), [2, 3, 4], 'ters aralık düzeltilir');
+    assert.deepEqual(batch.normalizeRange({ from: -3, to: 99 }, 3), [1, 2, 3], 'aralık kırpılır');
+    assert.deepEqual(batch.normalizeRange('all', 0), [], 'sayfa yoksa boş liste');
+  });
+
+  test('normalizeRange: taranmış sayfalar ve boş bilgi', () => {
+    assert.deepEqual(batch.normalizeRange('missing-text', 5, new Set([2, 4])), [2, 4]);
+    assert.deepEqual(batch.normalizeRange('missing-text', 3, new Set()), [1, 2, 3],
+      'taranmış bilgi yoksa tüm sayfalar denenir');
+  });
+
+  test('toplu OCR: her sayfa bir kez işlenir, ilerleme artar, sonuç uygulanır', async () => {
+    const rec = fakeRecognizer();
+    const manager = new ocr.OcrManager({ createRecognizer: rec.factory });
+    const progress = [];
+    const applied = [];
+    const out = await batch.runBatchOcr({
+      manager,
+      bookId: 'kitap@tur',
+      pages: [1, 2, 3],
+      getPageImage: async (page) => ({ image: `data:${page}`, width: 10, height: 10 }),
+      onProgress: (info) => progress.push(`${info.status}:${info.page}`),
+      onPageDone: async (page) => applied.push(page),
+    });
+    assert.deepEqual(out, { total: 3, done: 3, skipped: 0, processed: 3, failed: 0, cancelled: false });
+    assert.strictEqual(rec.state.calls, 3, 'motor üç kez çağrılır');
+    assert.strictEqual(rec.state.maxActive, 1, 'eşzamanlılık 1 korunur');
+    assert.deepEqual(applied, [1, 2, 3]);
+    assert.strictEqual(progress[0], 'start:1');
+    assert.strictEqual(progress[progress.length - 1], 'finished:0');
+  });
+
+  test('toplu OCR: önbellekteki sayfalar motora gitmez, skipped sayılır', async () => {
+    const rec = fakeRecognizer();
+    const manager = new ocr.OcrManager({ createRecognizer: rec.factory });
+    await manager.enqueue({ bookId: 'kitap@tur', page: 2, image: 'x', width: 10, height: 10 });
+    rec.state.calls = 0;
+    const out = await batch.runBatchOcr({
+      manager,
+      bookId: 'kitap@tur',
+      pages: [1, 2, 3],
+      getPageImage: async () => ({ image: 'y', width: 10, height: 10 }),
+    });
+    assert.strictEqual(out.skipped, 1, 'önbellekteki sayfa atlanır');
+    assert.strictEqual(out.processed, 2);
+    assert.strictEqual(rec.state.calls, 2);
+  });
+
+  test('toplu OCR: iptal bayrağı döngüyü durdurur, kalan sayfalar işlenmez', async () => {
+    const rec = fakeRecognizer({ delay: 1 });
+    const manager = new ocr.OcrManager({ createRecognizer: rec.factory });
+    const signal = { aborted: false };
+    const out = await batch.runBatchOcr({
+      manager,
+      bookId: 'kitap@tur',
+      pages: [1, 2, 3, 4],
+      getPageImage: async () => ({ image: 'y', width: 10, height: 10 }),
+      signal,
+      onProgress: (info) => { if (info.status === 'done' && info.page === 2) signal.aborted = true; },
+    });
+    assert.strictEqual(out.cancelled, true);
+    assert.strictEqual(out.processed, 2, 'iptalden sonra sayfa işlenmez');
+    assert.ok(out.done < out.total);
+  });
+
+  test('toplu OCR: görüntü alınamayan sayfa işi durdurmaz, failed sayılır', async () => {
+    const rec = fakeRecognizer();
+    const manager = new ocr.OcrManager({ createRecognizer: rec.factory });
+    const out = await batch.runBatchOcr({
+      manager,
+      bookId: 'kitap@tur',
+      pages: [1, 2, 3],
+      getPageImage: async (page) => (page === 2 ? null : { image: 'y', width: 10, height: 10 }),
+    });
+    assert.strictEqual(out.failed, 1);
+    assert.strictEqual(out.processed, 2);
+    assert.strictEqual(out.done, 3);
+  });
+});
