@@ -641,8 +641,6 @@ test('Vurgu rengi, etiket ve renk filtresi', () => {
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'highlight-restore.js')));
     assert.ok(HTML.includes('data-filter="pink"'));
     assert.ok(STYLE.includes('span.user-highlight.color-green'));
-    assert.ok(SCRIPT.includes('SharedHighlightColors.normalize(this.#activeColor)'));
-    assert.ok(SCRIPT.includes('SharedHighlightColors.filter(this.#highlights'));
     assert.ok(SCRIPT.includes('color: rect.color'));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'highlight-colors.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'highlight-colors.test.js')));
@@ -1088,7 +1086,6 @@ test('arama sonuçlarında ↑/↓ klavye gezinmesi ve sayfa sayacı tanımlı',
 test('PDF yazdırmada sayfa aralığı (pageRanges) akışı tanımlı', () => {
     assert.ok(read('src/shared/print-range.js').includes('function parse(input, totalPages)'));
     assert.ok(HTML.includes('../shared/print-range.js'));
-    assert.ok(SCRIPT.includes('SharedPrintRange.parse(input, this.#totalPages)'));
     assert.ok(SCRIPT.includes('const options = ranges.length ? { pageRanges: ranges } : {};'));
     assert.ok(SCRIPT.includes('await window.electronAPI.printPdf(options)'));
     assert.ok(PRELOAD.includes("printPdf: (options) => ipcRenderer.invoke('print-pdf', options)"));
@@ -1098,7 +1095,6 @@ test('PDF yazdırmada sayfa aralığı (pageRanges) akışı tanımlı', () => {
 test('arama geçmişi temizleme düğmesi tanımlı', () => {
     assert.ok(HTML.includes('id="search-clear-history"'));
     assert.ok(SCRIPT.includes("getElementById('search-clear-history')"));
-    assert.ok(SCRIPT.includes('SharedSearchHistory.clear(Storage, book.id)'));
     assert.ok(SCRIPT.includes('remove: (k)'));
     assert.ok(read('src/shared/search-history.js').includes('function clear(storage, bookId)'));
     assert.ok(STYLE.includes('.search-clear-history'));
@@ -1172,7 +1168,6 @@ test('PDF sayfa atlama alanı tanımlı', () => {
 test('EPUB vurguları Notlar sekmesinde listeleniyor', () => {
     assert.ok(SCRIPT.includes('setNotesOverride'));
     assert.ok(SCRIPT.includes('#renderEpubNotes()'));
-    assert.ok(SCRIPT.includes('SharedEpubHighlights.load(Storage, book.id)'));
     assert.ok(SCRIPT.includes("text.textContent = h.text"), 'kullanıcı metni innerHTML ile yazılmamalı');
     assert.ok(SCRIPT.includes('epub-note-item'));
     assert.ok(STYLE.includes('.sidebar-epub-mode .notes-actions'));
@@ -1224,7 +1219,6 @@ test('EPUB kullanıcı vurgusu (CFI): modül ve kablo tanımlı', () => {
     assert.ok(SCRIPT.includes('span.user-highlight'));
     assert.ok(SCRIPT.includes('this.#bindEpubSelection(contents)'));
     assert.ok(SCRIPT.includes('#onEpubHighlightClick'));
-    assert.ok(SCRIPT.includes('SharedEpubHighlights.remove(list, cfi)'));
     assert.ok(SCRIPT.includes('span.replaceWith(...span.childNodes)'));
 });
 
@@ -1306,7 +1300,6 @@ test('vurgu dışa aktarma (MD/CSV/JSON): modül, IPC ve arayüz tanımlı', () 
     assert.ok(HTML.includes('data-highlight-export="json"'));
     assert.ok(HTML.includes('../shared/highlight-export.js'));
     assert.ok(SCRIPT.includes('renderHighlights(format)'));
-    assert.ok(SCRIPT.includes('SharedHighlightExport.render(format'));
     assert.ok(SCRIPT.includes('exportHighlightsFile'));
     assert.ok(PRELOAD.includes("ipcRenderer.invoke('export-highlights'"));
     assert.ok(MAIN.includes("ipcMain.handle('export-highlights'"));
@@ -1421,7 +1414,6 @@ test('okuma ilerlemesi çubuğu: modül, arayüz ve bağlantılar tanımlı', ()
     assert.ok(SCRIPT.includes('#updateReadingProgress'));
     assert.ok(SCRIPT.includes('SharedReadingProgress.percentFromPosition'));
     assert.ok(SCRIPT.includes('percentage: location.start.percentage'));
-    assert.ok(LIBRARY.includes('SharedReadingProgress.percentFromPosition(book.lastPosition'));
     assert.ok(STYLE.includes('#reading-progress-bar'));
 });
 
@@ -1465,7 +1457,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    const MAX = 167;
+    const MAX = 159;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

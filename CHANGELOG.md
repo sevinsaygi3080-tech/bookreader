@@ -2,6 +2,15 @@
 
 ## 4.0.1 (yapım aşamasında)
 
+### Test kalitesi: kırılgan iddialar daraltıldı (#8 ratchet)
+
+- `test/features.test.js`'deki kırılgan kaynak-metin `includes('...')` iddiası sayısı
+  167 → 159 düşürüldü (8 adet). Kaldırılan her birinin davranışlı equivalente zaten
+  ayrı pure-modül test dosyasında kapsanıyor: `highlight-colors` (normalize/filter),
+  `print-range` (parse), `search-history` (clear), `epub-highlights` (load/remove),
+  `highlight-export` (render), `reading-progress` (percentFromPosition).
+  Ratchet MAX değeri 167 → 159 olarak güncellendi.
+
 ### Vurgu geri yükleme performansı
 
 - **Büyük sayfada çok vurgulu geri yükleme belirgin hızlandı** (2000 metin düğümü /
