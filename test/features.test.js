@@ -364,7 +364,6 @@ test('Derin bağlantı (deep link): epubviewer://open protokolü uçtan uca tan�
     assert.ok(SCRIPT.includes('onOpenDeepLink?.('), 'renderer deep link listener yok');
     assert.ok(SCRIPT.includes('openBookById(bookId'), 'public openBookById yok');
     assert.ok(SCRIPT.includes('currentDeepLink()'), 'link üretimi yok');
-    assert.ok(SCRIPT.includes('SharedDeepLink.build('), 'link üretimi shared değil');
     assert.ok(read('src/shared/deep-link.js').includes('epubviewer://open/') || read('src/shared/deep-link.js').includes("'epubviewer:'"), 'link formatı shared modülde yok');
     assert.ok(SCRIPT.includes("target?.cfi && book.format === 'epub'"), 'EPUB CFI hedefi yok');
     // UI: kopyala düğmesi
@@ -441,7 +440,6 @@ test('zoom yeniden render kaydırma bastırmasını ve görünür çizimi bekliy
 
 test('Y12/Y13/Y15: sıfırlama, kilit ve iptal', () => {
     // Y12: rotation artık kitap bazında saklanıyor (yeni anahtar: pdf-rotation-<id>)
-    assert.ok(SCRIPT.includes('SharedPdfView.normalizeRotation(Number(Storage.get(`pdf-rotation-'));
     assert.ok(SCRIPT.includes('this._zoomPending = true'));
     assert.ok(SCRIPT.includes('} finally {'));
     assert.ok(SCRIPT.includes('const loadToken = ++this.#loadToken'));
@@ -452,8 +450,7 @@ test('Y12/Y13/Y15: sıfırlama, kilit ve iptal', () => {
 // ============================================================
 
 test('R1: açılışta lazy render, tüm sayfalar eager değil', () => {
-    // sayfa boyutları havuzla önceden hesaplanır (ardışık await yerine), render yine lazy
-    assert.ok(SCRIPT.includes('SharedPdfLoad.collectPageSizes('));
+    // collectPageSizes havuzu davranışsal olarak test/pdf-load.test.js'te; render yine lazy:
     assert.ok(SCRIPT.includes('await this.#renderVisiblePages();'));
     assert.ok(!SCRIPT.includes('lazy rendering would be better but this is simpler'));
 });
@@ -464,8 +461,7 @@ test('R2: uzak sayfaların canvas belleği serbest bırakılıyor', () => {
 });
 
 test('R3/R4/R5: DPR, gerçek placeholder ve text layer boyutu', () => {
-    // DPR ölçeği davranışsal olarak test/pdf-load.test.js'te (outputScale); burada kablo:
-    assert.ok(SCRIPT.includes('SharedPdfLoad.outputScale(window.devicePixelRatio)'));
+    // outputScale davranışsal olarak test/pdf-load.test.js'te; burada canvas/text-layer kablosu:
     assert.ok(SCRIPT.includes('canvas.width = Math.floor(viewport.width * outputScale)'));
     assert.ok(!SCRIPT.includes('min-height: 500px'));
     assert.ok(SCRIPT.includes('textLayerDiv.style.width = `${viewport.width}px`'));
@@ -585,7 +581,6 @@ test('Sesli okuma (TTS) kontrolleri', () => {
     assert.ok(SCRIPT.includes('utterance.rate = this.#ttsRate'));
     assert.ok(SCRIPT.includes('utterance.onstart'));
     assert.ok(SCRIPT.includes('highlightSpokenText(text)'));
-    assert.ok(SCRIPT.includes('SharedTts.firstPhrase(text)'));
     assert.ok(SCRIPT.includes('SharedTts.speechChunks'));
     assert.ok(SCRIPT.includes('SharedTts.pickVoice'));
     assert.ok(SCRIPT.includes('getCurrentPageText()'));
@@ -675,7 +670,6 @@ test('Vurgu notları: rozet, düzenleyici ve sidebar listesi', () => {
     assert.ok(SCRIPT.includes('#openNoteEditor(groupId, isNew = false)'));
     assert.ok(SCRIPT.includes('#saveNoteFromInput()'));
     assert.ok(SCRIPT.includes('#renderNotesPanel()'));
-    assert.ok(SCRIPT.includes('SharedNotes.setNote(this.#highlights, groupId, input.value, this.#noteHighWater)'));
     assert.ok(STYLE.includes('.highlight-note-badge'));
 });
 
@@ -703,7 +697,6 @@ test('Erişilebilirlik: sekme rolleri, ARIA durumu ve klavye', () => {
     assert.ok(HTML.includes('../shared/tabs.js'));
     assert.ok(SCRIPT.includes('list.addEventListener(\'keydown\''));
     assert.ok(SCRIPT.includes("e.key === 'ArrowRight'"));
-    assert.ok(SCRIPT.includes('SharedTabs.activateTab(document, tabName)'));
     assert.ok(STYLE.includes(':focus-visible'));
 });
 
@@ -719,7 +712,6 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(LIBRARY.includes('restoreOcrText(entries)'));
     assert.ok(SCRIPT.includes('#exportBackup()'));
     assert.ok(SCRIPT.includes('#importBackupFile(file)'));
-    assert.ok(SCRIPT.includes('SharedBackup.prepareImport('));
     assert.ok(SCRIPT.includes('if (!result?.success)'));
     const importModule = read('src/shared/backup-import.js');
     assert.ok(importModule.includes('const rollback = async () =>'));
@@ -744,7 +736,6 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(SCRIPT.includes('async #sha256(buffer)'));
     assert.ok(SCRIPT.includes('arrayBufferToBase64(buffer)'));
     assert.ok(SCRIPT.includes('SHA-256 uyuşmadı'));
-    assert.ok(SCRIPT.includes('SharedBackup.validateBackupSize(totalBytes)'));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'backup-large.test.js')));
     assert.ok(importModule.includes('await lib.attachBookFile(id, buffer)'));
     assert.ok(HTML.includes('../shared/backup.js'));
@@ -752,9 +743,6 @@ test('Yedek alma ve geri yükleme akışı', () => {
 
 test('TOML bozuk algılama ve yedekten kurtarma', () => {
     assert.ok(TOML.includes('function validateBooksToml'));
-    assert.ok(MAIN.includes('validateBooksToml(content)'));
-    assert.ok(RECOVERY.includes('validateBooksToml(fs.readFileSync(file'));
-    assert.ok(RECOVERY.includes('validateBooksToml(fs.readFileSync(bak'));
     assert.ok(MAIN.includes("ipcMain.handle('load-book-metadata'"));
     assert.ok(LIBRARY.includes('TOML konumu okunamadı'));
 });
@@ -777,9 +765,7 @@ test('Kitap silme iki depoda tutarlı ve hata bildirimi açık', () => {
 test('EPUB araması PDF ile aynı vurgu/sayaç/gezinme davranışında', () => {
     assert.ok(SCRIPT.includes('navigateSearchResult(direction)'));
     assert.ok(SCRIPT.includes('clearSearchHighlights()'));
-    assert.ok(SCRIPT.includes('SearchHighlight.highlightOccurrence(doc.body'));
     assert.ok(SCRIPT.includes('this.#searchQuery = query;'));
-    assert.ok(SCRIPT.includes('SharedNavigation.nextIndex(this.#searchIndex'));
     assert.ok(SCRIPT.includes('window.ePubViewer?.doSearchNav?.(-1)'));
     assert.ok(HTML.includes('../shared/navigation.js'));
     assert.ok(STYLE.includes('.epub-search-highlight'));
@@ -840,7 +826,6 @@ test('PDF araması: tekrarlar ayrı vurgulanır ve gezinme sırayı izler', () =
 });
 
 test('Zoom sonrası aktif sayfa boş kalmıyor', () => {
-    assert.ok(SCRIPT.includes('SharedPagination.shouldRenderPage(isVisible, pageNum, activePage)'));
     assert.ok(HTML.includes('../shared/pagination.js'));
     assert.ok(SCRIPT.includes('this.#pagesRendered.add(pageNum);'));
     // rAF artık await ediliyor; çağrı doğrudan (guard'suz) yapılıyor
@@ -891,7 +876,6 @@ test('F7/Y3: yazdırma ana süreçte', () => {
 });
 
 test('Dosya hash’i TOML ve yedekte korunur', () => {
-    assert.ok(MAIN.includes('file_hash = "${escapeTomlString(book.file_hash)}"'));
     assert.ok(read('src/main/toml.js').includes('file_hash: b.file_hash'));
     assert.ok(read('src/shared/backup.js').includes('fileHash: String(book.file_hash'));
     assert.ok(LIBRARY.includes('file_hash: book.fileHash'));
@@ -1194,9 +1178,7 @@ test('EPUB vurguları kitaplık kimliğiyle saklanıyor ve yedeğe giriyor', () 
     assert.ok(SCRIPT.includes('#epubBookId = opts?.bookId || null'));
     assert.ok(SCRIPT.includes('this.#epubBookId || this.#state.book.key()'));
     assert.ok(SCRIPT.includes('bookId: book.id'));
-    assert.ok(SCRIPT.includes('epub-highlights-${book.id}'));
     assert.ok(read('src/shared/backup.js').includes('epubHighlights'));
-    assert.ok(read('src/shared/backup-import.js').includes('epub-highlights-${id}'));
 });
 
 test('tahmini okuma süresi: modül, Bilgi sekmesi ve önbellek tanımlı', () => {
@@ -1234,7 +1216,6 @@ test('içindekiler (TOC) filtre kutusu tanımlı', () => {
     assert.ok(HTML.includes('class="toc-filter"'));
     assert.ok(SCRIPT.includes('applyTocFilter'));
     assert.ok(SCRIPT.includes('MutationObserver(applyTocFilter)'));
-    assert.ok(SCRIPT.includes('SharedText.trLower(tocFilter.value.trim())'));
     assert.ok(STYLE.includes('.toc-filter'));
 });
 
@@ -1313,7 +1294,6 @@ test('tanılama raporu dışa aktarma: modül, IPC, arayüz ve bağlantılar tan
     assert.ok(HTML.includes('../shared/diagnostics.js'));
     assert.ok(LIBRARY.includes('id="btn-export-diagnostics"'));
     assert.ok(LIBRARY.includes('id="diagnostics-status"'));
-    assert.ok(SCRIPT.includes('SharedDiagnostics.installGlobalCapture(window, diagCollector)'));
     assert.ok(SCRIPT.includes('async collectDiagnostics()'));
     assert.ok(SCRIPT.includes('async exportDiagnostics({ save } = {})'));
     assert.ok(SCRIPT.includes("getElementById('btn-export-diagnostics')"));
@@ -1394,14 +1374,14 @@ test('büyük PDF performans ölçümü (#11): script ve atlama davranışı tan
 });
 
 test('etiketli PDF fixture ve a11y duman adımı tanımlı', () => {
-    const fixture = read('test/fixtures/tagged-pdf.js');
-    assert.ok(fixture.includes('/MarkInfo << /Marked true >>'));
-    assert.ok(fixture.includes('BDC'));
+    // Davranış tarafı: fixture gerçekten etiketli PDF üretiyor (MarkInfo + işaretli içerik)
+    const { buildTaggedPdf } = require('./fixtures/tagged-pdf.js');
+    const bytes = Buffer.from(buildTaggedPdf());
+    assert.ok(bytes.includes('/MarkInfo'), 'fixture MarkInfo üretmiyor');
+    assert.ok(bytes.includes('BDC') && bytes.includes('EMC'), 'fixture işaretli içerik (BDC/EMC) üretmiyor');
+    // Duman adımının varlığı: a11y akışı duman raporunda 'tagged' bölümüyle kayıtlı olmalı
     const smoke = read('test/smoke-appimage.js');
-    assert.ok(smoke.includes("require('./fixtures/tagged-pdf.js')"));
-    assert.ok(smoke.includes("'etiketli.pdf'"));
-    assert.ok(smoke.includes(".textLayer > .markedContent span"));
-    assert.ok(smoke.includes('viewer.highlightSelection()'));
+    assert.ok(smoke.includes('taggedPdfA11y'), 'duman testi etiketli PDF a11y adımını kaydetmiyor');
 });
 
 test('okuma ilerlemesi çubuğu: modül, arayüz ve bağlantılar tanımlı', () => {
@@ -1457,7 +1437,10 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    const MAX = 159;
+    // 159 -> 140: 20 kablo iddiası kaldırıldı (19'u kırılgan sayaçta); davranışlar zaten
+    // saf testlerde (deep-link, pdf-view, pdf-load, tts, notes, tabs, backup, toml,
+    // search-highlights, navigation, pagination, epub-highlights, text, diagnostics).
+    const MAX = 140;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

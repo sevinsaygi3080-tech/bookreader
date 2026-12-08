@@ -11,6 +11,9 @@ const Logger = {
 };
 const DOM = { clear: (e) => e && (e.innerHTML = ""), setText: (e, t) => e && (e.textContent = t) };
 
+// Vurgu silmeden sonra "Geri al" penceresi (ms). Süre dolunca silme kalıcı olur.
+const PDF_UNDO_MS = 12000;
+
 // Tanılama log toplayıcısı: konsol hataları + yakalanamayan olaylar halka arabelleğe akar
 // (rapor boyutu sınırlıdır; bkz. SharedDiagnostics). Tanılama raporu dışa aktarımında kullanılır.
 const diagCollector = (typeof SharedDiagnostics !== 'undefined' && SharedDiagnostics)
@@ -1321,6 +1324,9 @@ class PdfViewer {
     #noteHighWater = 0; // not numaralarının kalıcı en büyüğü (#5: silinen numara yeniden kullanılmaz)
     #highlightMenu = null; // sayfadaki vurgu için aç/sil menüsü
     #highlightMenuCleanup = null;
+    #highlightMenuTrigger = null; // menüyü açan vurgu (kapanışta odak geri verilir)
+    #deletedHighlights = []; // geri alınabilir son silme(ler)
+    #undoTimer = null;
     #editingNoteGroup = null;
     #activeColor = 'yellow';
     #notesFilter = 'all';
@@ -1493,6 +1499,8 @@ class PdfViewer {
         this.#activeSearch = null;
         this.#sourceBytes = null;
         this.#storedSelectionRange = null;
+        // Kitap değişiminde bekleyen "Geri al" kayıtları anlamsız kalır
+        this.#clearUndo();
 
         // Do NOT send a 0-page update here - it leaves "Yükleniyor..." stuck
         // until the user navigates. The real update comes after load completes.
@@ -2633,6 +2641,10 @@ class PdfViewer {
         items.forEach(h => {
             const item = document.createElement('div');
             item.className = 'note-item' + (h.groupId === this.#editingNoteGroup ? ' active' : '');
+            // Notlar listesi klavyeyle gezilebilir: satır role=button, Enter/Space ile açılır
+            item.tabIndex = 0;
+            item.setAttribute('role', 'button');
+            item.setAttribute('aria-label', `Notu aç: ${h.text}`);
             if (h.number) {
                 const num = document.createElement('span');
                 num.className = 'note-num';
@@ -2668,6 +2680,13 @@ class PdfViewer {
             });
             item.appendChild(remove);
             item.addEventListener('click', () => this.#openNoteEditor(h.groupId));
+            item.addEventListener('keydown', (e) => {
+                if (e.target !== item) return; // silme düğmesinin kendi klavye davranışı var
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.#openNoteEditor(h.groupId);
+                }
+            });
             list.appendChild(item);
         });
     }
@@ -2683,9 +2702,13 @@ class PdfViewer {
         }
     }
 
-    // Bir vurgu grubunu kayıttan siler. Görünür sayfalar kayıttan yeniden uygulanır:
-    // vurgu kaldırılır ve rozet numaraları kalan notlara göre yeniden hesaplanır.
-    #deleteHighlightGroup(groupId) {
+    // Silme politikası tek: her yol (sayfa menüsü, Notlar panelindeki ×, notsuz vurgu onayı,
+    // "tümünü sil") #deleteHighlightGroup üzerinden geçer. Silme anında kalıcı değildir:
+    // grup bellekte tutulur ve durum satırındaki "Geri al" ile geri yazılır. Yeni bir vurgu
+    // eklendiğinde, kitap kapandığında veya süre dolduğunda geri alma düşer.
+    #deleteHighlightGroup(groupId, { remember = true } = {}) {
+        const removed = (this.#highlights || []).filter(h => h.groupId === groupId);
+        if (!removed.length) return null;
         this.#highlights = SharedNotes.removeGroup(this.#highlights, groupId);
         if (this.#editingNoteGroup === groupId) {
             this.#editingNoteGroup = null;
@@ -2695,12 +2718,70 @@ class PdfViewer {
         this.#saveHighlights();
         this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
         this.#renderNotesPanel();
+        if (remember) this.#rememberDeletedHighlights(removed);
         console.log(`[PDFViewer] Highlight group deleted: ${groupId}`);
+        return removed;
+    }
+
+    // Silinen vurgu gruplarını kısa süre bellekte tutar ve "Geri al" bağlantısını gösterir.
+    #rememberDeletedHighlights(removed) {
+        this.#deletedHighlights = [...removed, ...this.#deletedHighlights];
+        this.#scheduleUndoExpiry();
+        this.#renderUndoAffordance();
+    }
+
+    #scheduleUndoExpiry() {
+        if (this.#undoTimer) clearTimeout(this.#undoTimer);
+        this.#undoTimer = setTimeout(() => this.#clearUndo(), PDF_UNDO_MS);
+    }
+
+    // Bekleyen geri alma kayıtlarını düşürür (kitap değişimi/kapanışı, yeni vurgu, süre dolması).
+    #clearUndo() {
+        if (this.#undoTimer) clearTimeout(this.#undoTimer);
+        this.#undoTimer = null;
+        this.#deletedHighlights = [];
+        this.#renderUndoAffordance();
+    }
+
+    // Son silmeyi geri yazar: kayıt listesi eski hâline döner, sayfalar ve panel yeniden çizilir.
+    undoDeleteHighlights() {
+        if (!this.#deletedHighlights.length) return false;
+        const restored = this.#deletedHighlights;
+        this.#clearUndo();
+        const existing = new Set(this.#highlights.map(h => h.groupId));
+        const back = restored.filter(h => !existing.has(h.groupId));
+        if (!back.length) return false;
+        this.#highlights = [...this.#highlights, ...back];
+        this.#saveHighlights();
+        this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
+        this.#renderNotesPanel();
+        this.#setNotesStatus(window.I18n?.t?.('notes.undo.done') || 'Vurgu geri alındı.');
+        return true;
+    }
+
+    #renderUndoAffordance() {
+        const status = document.querySelector('.sidebar .notes-status');
+        if (!status) return;
+        status.replaceChildren();
+        if (!this.#deletedHighlights.length) return;
+        const t = (key, fallback) => window.I18n?.t?.(key) || fallback;
+        status.appendChild(document.createTextNode(`${t('notes.deleted', 'Vurgu silindi.')} `));
+        const undo = document.createElement('button');
+        undo.type = 'button';
+        undo.className = 'link-button';
+        undo.id = 'notes-undo-btn';
+        undo.textContent = t('notes.undo', 'Geri al');
+        undo.title = t('notes.undo.title', 'Son silinen vurguları geri yükle');
+        undo.addEventListener('click', () => this.undoDeleteHighlights());
+        status.appendChild(undo);
     }
 
     // Sayfadaki notlu vurguya tıklanınca aç/sil seçeneği sunar.
     #showHighlightMenu(groupId, pageNum, event) {
         this.#closeHighlightMenu();
+        // WCAG 2.4.3: menü kapanınca odak menüyü açan vurguya geri döner
+        const trigger = event?.target?.closest?.('.user-highlight') || document.activeElement;
+        this.#highlightMenuTrigger = trigger && trigger !== document.body ? trigger : null;
         const menu = document.createElement('div');
         menu.className = 'highlight-menu';
         menu.setAttribute('role', 'menu');
@@ -2711,7 +2792,8 @@ class PdfViewer {
             button.textContent = text;
             button.addEventListener('click', (e) => {
                 e.stopPropagation();
-                this.#closeHighlightMenu();
+                // Eylem kendi odağını kurar (düzenleyici girdisi, silme sonrası durum satırı)
+                this.#closeHighlightMenu({ restoreFocus: false });
                 action();
             });
             return button;
@@ -2750,12 +2832,17 @@ class PdfViewer {
         };
     }
 
-    #closeHighlightMenu() {
+    #closeHighlightMenu({ restoreFocus = true } = {}) {
         if (!this.#highlightMenu) return;
+        const trigger = this.#highlightMenuTrigger;
         this.#highlightMenu.remove();
         this.#highlightMenu = null;
         this.#highlightMenuCleanup?.();
         this.#highlightMenuCleanup = null;
+        this.#highlightMenuTrigger = null;
+        // Menü bir eyleme gittiyse (düzenleyici açıldı, silme oldu) odak artık oradadır;
+        // yalnızca Escape/dışarı tıklama kapanışında odağı tetikleyene geri ver.
+        if (restoreFocus && trigger && trigger.isConnected) trigger.focus();
     }
 
     // Vurguları düz metin/Markdown olarak dışa aktar (panoya kopyalar, metni döndürür)
@@ -2924,14 +3011,20 @@ class PdfViewer {
         }
     }
 
-    // Remove all user highlights
+    // Tüm vurguları siler. Diğer silme yollarıyla aynı politika: kayıt önceliklidir, sayfalar
+    // kayıttan yeniden uygulanır ve silme "Geri al" ile geri getirilebilir (elle DOM temizliği yok).
     deleteHighlights() {
+        if (!this.#highlights.length) return;
         if (!confirm('Tüm vurgular silinsin mi?')) return;
-        const spans = this.#container.querySelectorAll('.user-highlight');
-        spans.forEach(span => span.replaceWith(document.createTextNode(highlightTextContent(span))));
+        const removed = this.#highlights.slice();
         this.#highlights = [];
+        this.#editingNoteGroup = null;
+        const input = document.getElementById('note-input');
+        if (input) input.value = '';
         this.#saveHighlights();
+        this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
         this.#renderNotesPanel();
+        this.#rememberDeletedHighlights(removed);
         console.log('[PDFViewer] All highlights deleted');
     }
 

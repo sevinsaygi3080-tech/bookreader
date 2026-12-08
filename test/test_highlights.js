@@ -200,4 +200,39 @@ const groupsOf = (doc) =>
     console.log('ok  #7: klavye (Enter/Space) ve ARIA nitelikleri vurguda çalışıyor');
 }
 
+// 12) v2 aralık + özdeş çoklu vurgu: aynı aralığa iki kayıt düşerse ikincisi boş eşleşmeye
+// (occurrence ile) taşınır; biri silinince kalan kendi yerinde kalır (kayma yok).
+{
+    const { doc, win } = setup('<span>elma</span><span>,</span><span>elma</span>');
+    run(doc, win, [
+        { page: 1, text: 'elma', start: 0, end: 4, groupId: 'g-dup-0', occurrence: 0 },
+        { page: 1, text: 'elma', start: 0, end: 4, groupId: 'g-dup-1', occurrence: 1 },
+    ]);
+    let spans = [...doc.querySelectorAll('.textLayer > span')];
+    assert.ok(spans[0].querySelector('[data-group="g-dup-0"]'), 'ilk kayıt aralığa oturmadı');
+    assert.ok(spans[2].querySelector('[data-group="g-dup-1"]'), 'aynı aralıklı ikinci kayıt boş eşleşmeye taşınmadı');
+    // İlkini sil: kalan vurgu 2. eşleşmede kalmalı, metin bozulmamalı
+    run(doc, win, [{ page: 1, text: 'elma', start: 0, end: 4, groupId: 'g-dup-1', occurrence: 1 }]);
+    spans = [...doc.querySelectorAll('.textLayer > span')];
+    assert.ok(!spans[0].querySelector('.user-highlight'), 'silinen vurgunun yeri boş kalmalı');
+    assert.ok(spans[2].querySelector('[data-group="g-dup-1"]'), 'kalan vurgu 2. eşleşmeden kaydı');
+    assert.strictEqual(doc.querySelector('.textLayer').textContent, 'elma,elma', 'metin bozuldu');
+    console.log('ok  v2 aralık + özdeş çoklu vurgu: silme sonrası konum kaymıyor');
+}
+
+// 13) Aynı sayfa modeline üç kez uygulama metni bozmuyor (silme/geri alma döngüsü)
+{
+    const { doc, win } = setup('<span>bir</span><span>iki</span><span>üç</span>');
+    const list = [
+        { page: 1, text: 'bir iki', groupId: 'g-a' },
+        { page: 1, text: 'üç', groupId: 'g-b' },
+    ];
+    run(doc, win, list);
+    run(doc, win, [list[0]]);       // g-b silindi
+    run(doc, win, list);            // geri alındı
+    assert.deepStrictEqual(groupsOf(doc).sort(), ['g-a:bir', 'g-a:iki', 'g-b:üç'], 'geri alma sonrası vurgular yanlış');
+    assert.strictEqual(doc.querySelector('.textLayer').textContent, 'birikiüç', 'metin bozuldu');
+    console.log('ok  sil → geri al döngüsü sayfa metnini bozmuyor');
+}
+
 console.log('\nVURGU TESTLERİ GEÇTİ');

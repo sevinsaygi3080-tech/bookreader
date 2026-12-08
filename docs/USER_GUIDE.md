@@ -114,7 +114,14 @@ Bir metni vurguladığınızda **Notlar** sekmesi otomatik açılır. Metni seç
 Buradan vurgu rengini
 (sarı, yeşil, mavi, pembe) ve isteğe bağlı bir etiket seçebilir, notunuzu yazıp Kaydet'e
 basabilirsiniz; ifadenin sağ üstünde sıra numarası görünür. Notlu bir vurguya tıkladığınızda
-not düzenleyici açılır; notsuz vurguya tıklamak ise silme onayı ister. Üstteki renk
+bir menü açılır: **Notu aç** (not düzenleyici), **Bağlantıyı kopyala** (`epubviewer://` konum
+bağlantısı) ve **Vurguyu sil**. Notsuz vurguya tıklamak silme onayı ister; Notlar panelindeki
+`×` düğmesi onay sormadan siler. **Silinen vurgu, Notlar sekmesindeki durum satırında çıkan
+“Geri al” bağlantısıyla geri getirilebilir** (12 saniye boyunca; yeni bir vurgu eklenirse,
+kitap değişirse veya süre dolarsa silme kalıcı olur). “Tüm vurguları sil” de aynı yolu kullanır
+ve geri alınabilir. Notlar listesi klavyeyle gezilebilir: satırlar `Tab` ile odaklanır,
+`Enter`/`Boşluk` ile not düzenleyici açılır; vurgu menüsü `Escape` ile kapanınca odak
+vurgunun kendisine döner. Üstteki renk
 düğmeleriyle not listesini renge göre filtreleyebilirsiniz. Notlar ve etiketler vurgu
 kayıtlarıyla birlikte saklanır, yedekte ve dışa aktarmada yer alır. **Vurguları PDF'e göm**
 düğmesi vurguları seçilen renkte kaynak sayfalara çizer, sonuna numaralı not özeti ekler ve
@@ -164,7 +171,9 @@ Kendi terimlerinizi eklemek için Konsol'dan `ePubViewer.addOcrWords(['Kûfe', '
 ## Vurgular
 
 Bir metin parçasını seçip vurgulayabilirsiniz. Vurgu birden fazla satıra yayılabilir;
-kitap yeniden açıldığında aynı yerde görünür. Vurguya tıklamak silme onayı ister.
+kitap yeniden açıldığında aynı yerde görünür. Notu olan vurguya tıklamak menüyü (notu aç /
+bağlantıyı kopyala / sil), notsuz vurguya tıklamak silme onayını açar; silme “Geri al” ile
+12 saniye içinde geri getirilebilir.
 EPUB'da da aynı şekilde seçim vurgulanır; EPUB vurguları CFI olarak (`epub-highlights-<kitap>`)
 saklanır, bölüm yeniden gösterildiğinde otomatik uygulanır ve vurguya tıklamak silme onayı ister.
 EPUB vurguları yedeklere de dahil edilir. EPUB kitaplarında **Notlar** sekmesi bu vurguları

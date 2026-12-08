@@ -1,5 +1,45 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Test kalitesi: ratchet 159 → 140 (#8 devamı)
+
+- `test/features.test.js`: 20 kırılgan kaynak-metin kablo iddiası (`includes('...kod...')`)
+  kaldırıldı, MAX 159 → 140. Kaldırılanların davranışları zaten saf modül testlerinde
+  kapsanıyor: deep-link, pdf-view (normalizeRotation), pdf-load (collectPageSizes/outputScale),
+  tts (firstPhrase), notes (setNote), tabs (activateTab), backup (prepareImport/validateBackupSize),
+  toml (validateBooksToml çağrı kablosu), search-highlights (highlightOccurrence),
+  navigation (nextIndex), pagination (shouldRenderPage), epub-highlights (storage key),
+  text (trLower), diagnostics (installGlobalCapture), escapeTomlString (file_hash).
+
+### Vurgu silmede tek politika + “Geri al”
+
+- **Silme tek giriş noktasından geçiyor**: sayfadaki vurgu menüsü, Notlar panelindeki `×`,
+  notsuz vurgunun onay penceresi ve “Tüm vurguları sil” artık aynı yolu (`#deleteHighlightGroup`)
+  kullanıyor. Silme kayıt öncelikli: görünür sayfalar kayıttan yeniden uygulanıyor, elle DOM
+  temizliği (`span.replaceWith(textNode)`) kalmadı.
+- **“Geri al”**: silinen vurgu grupları (not, renk, etiket, numara ve şema v2 aralığıyla) 12
+  saniye bellekte tutuluyor; Notlar sekmesinin durum satırındaki **Geri al** bağlantısı
+  (`#notes-undo-btn`) kayıtları aynen geri yazıyor. Yeni bir vurgu eklenirse, kitap değişirse
+  veya süre dolarsa geri alma düşüyor. `PdfViewer.undoDeleteHighlights()` genel metodu.
+- **“Tüm vurguları sil” akışı hizalandı**: not düzenleyicisi sıfırlanıyor, sayfalar kayıttan
+  yeniden uygulanıyor, silme geri alınabiliyor; boş kitaplıkta hiç yazmıyor.
+- **Erişilebilirlik**: vurgu menüsü `Escape`/dışarı tıklama ile kapanınca odak menüyü açan
+  vurguya geri dönüyor (WCAG 2.4.3); Notlar listesindeki satırlar `role="button"`, `tabIndex`,
+  `aria-label` taşıyor ve `Enter`/`Boşluk` ile açılıyor.
+- **i18n**: `notes.deleted`, `notes.undo`, `notes.undo.title`, `notes.undo.done` (tr/en).
+- **Testler**: `test/highlight-delete-policy.test.js` — `PdfViewer`'ın gerçek
+  `deleteHighlights`/`undoDeleteHighlights` metotları vm sandbox'ında koşturuluyor (süre
+  beklenmeden): kayıt öncelikli akış, geri almanın not/renk/numarayı aynen döndürmesi, onay
+  reddi, boş durum, geri alma penceresi. `test/test_highlights.js` iki yeni senaryo kazandı
+  (v2 aralık + özdeş çoklu vurgu, sil→geri al döngüsü metni bozmuyor).
+- **Kırılgan iddia ratchet'i 139'a düştü**: `features.test.js`'teki etiketli PDF fixture testi
+  artık kaynak metin aramıyor; fixture'ın ürettiği PDF baytlarında `MarkInfo`/`BDC`/`EMC`
+  arıyor ve duman adımını `taggedPdfA11y` anahtarıyla doğruluyor.
+- **Belgeler**: `docs/USER_GUIDE.md` menü/silme akışını ve “Geri al”ı anlatıyor;
+  `#deleteHighlightGroup` yorumu gerçek numara politikasıyla (kalıcı high-water, boşluk
+  bilinçli) hizalandı.
+
 ## 4.0.4 (2026-12-08)
 
 ### Okuma ilerlemesi çubuğunda vurgu işaretleri

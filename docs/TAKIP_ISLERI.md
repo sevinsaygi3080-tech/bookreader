@@ -1,0 +1,278 @@
+# BookReader — En değerli takip işleri
+
+Bu belge, depo durumunun (README, CHANGELOG 4.0.4, CONTRIBUTING, docs/*, `src/` taraması,
+git geçmişi) incelenmesiyle çıkarılmış **yapılacak iş listesidir**. Hiçbiri başlatılmadı;
+hepsi öneri. Sıra, "değer / emek" oranına göre en yüksekten aşağıya.
+
+Değer ölçütü: (1) kullanıcıyı doğrudan etkileyen veri kaybı/bozulma riski, (2) ürünün
+vaadini (çevrimdışı, güvenli, hızlı) gerçekten tutup tutmaması, (3) sonraki işleri
+ucuzlatan altyapı, (4) bakım yükü.
+
+---
+
+## 1. Belge ↔ kod gerçeği denetimi (doküman sürüklenmesi) — **P0, ~yarım gün**
+
+**Ne:** README/CONTRIBUTING/USER_GUIDE/ARCHITECTURE içindeki ölçülebilir iddiaları tek
+komutla koda bağla. Şu an elle bulunan sapmalar:
+
+| Belge | Belge diyor | Kod diyor |
+| --- | --- | --- |
+| `docs/ARCHITECTURE.md` | IndexedDB **sürüm 2** | `library.js` `DB_VERSION = 3` (+ `ocrText`) |
+| `CONTRIBUTING.md` | "297 test" | README "375 test" |
+| `CONTRIBUTING.md` | `npm run ocr:check-real` 770 sayfa / 139 MB | README "~146 MB" |
+| `README.md` | `test/smoke-appimage.js` duman testi | `test/` listesinde dosya **yok** (silinmiş ya da taşınmış) |
+| README/CONTRIBUTING | `npm run dist` → `ePubViewer-4.0.0.AppImage` | sürüm 4.0.4 |
+
+**Neden değerli:** Bu tür sapmalar 4.0.1/4.0.2'de CI'ı iki kez kırdı (sabit sürüm yolları) ve
+ARCHITECTURE şeması yanlış olduğu için yeni gelen geliştirici migration'ı yanlış varsayımla
+okur — veri kaybı riski doğrudan buradan çıkar. Ayrıca `test/smoke-appimage.js`'in gerçekten
+yok olması, CI'ın en değerli testini sessizce kaybetmek demektir; bu **hemen** doğrulanmalı.
+
+**Adımlar:**
+1. `test/smoke-appimage.js` var mı, yoksa git geçmişinden kurtarılmalı mı? (CI `ci.yml` bu
+   dosyayı çağırıyor — yoksa CI duman adımı patlıyor demektir.)
+2. Test sayısını `node --test` çıktısından okuyup README/CONTRIBUTING'i senkronlayan küçük
+   bir script (`npm run docs:check`) + CI adımı; sürüm/şema sayıları için de aynı denetim.
+3. ARCHITECTURE.md'deki IndexedDB şemasını v3 (`books`, `bookFiles`, `ocrText`) olarak düzelt.
+
+---
+
+## 2. OCR iş kuyruğu zaten var — "toplu OCR" özelliğini üstüne kurmak — **P0, 1–2 gün**
+
+**Ne:** `OcrManager` kuyruk, kitap bazlı iptal, önbellek ve eşzamanlılık 1 desteğiyle hazır
+(`src/renderer/ocr/ocr-manager.js`), ama üründe **yalnızca tek sayfa** tanınıyor
+(`#autoOcrForPage` + "Bu sayfayı OCR ile tanı"). `docs/OCR_DESIGN.md` §12 "toplu OCR yok"
+diyor ve §8'de ön işleme (gri tonlama/eşikleme/deskew) ile 8 MB tam dil verisi
+"yapılacak" olarak duruyor.
+
+**Neden değerli:** Taranmış PDF'lerde kitap geneli arama (`SharedLibrarySearch`) ve sesli
+okuma OCR metnine bağlı; tek sayfa tek sayfa gezmek 300 sayfalık bir tarama için kullanılamaz
+bir akış. Motor, kuyruk ve önbellek **zaten yazılmış**; eksik olan yalnızca ilerleme/iptal
+arayüzü ve sayfa döngüsü. Yatırımın karşılığı en yüksek maddelerden biri.
+
+**Adımlar:** Araç çubuğuna "Kitabı OCR ile tara" (aralık: tümü / kalan / seçili aralık) →
+`OcrManager.enqueue` döngüsü → ilerleme çubuğu + iptal → bitince `ocrText` store'a toplu yaz →
+kitap geneli aramayı yeniden indeksle. Test: kuyruk sırası/iptal zaten `test/ocr.test.js`'te;
+eklenecek olan akış testi (vm sandbox) ve AppImage duman adımı.
+
+---
+
+## 3. Kitaplık ölçeklenmesi: metaveri ayrımı — **P1, 2–3 gün**
+
+**Ne:** `Library.getAllBooks()` tüm `books` store'unu **tek istekte** çekiyor; kitap sayısı
+binlere çıkınca kitaplık ekranı ilk çizimde tüm metaveriyi (ve kapak blob'larını) belleğe alır.
+`indexedDB` indeksleri (`title`, `addedAt`) var ama arama/sıralama/filtre hâlâ bellekte.
+
+**Neden değerli:** "Kitaplık" bir okuyucunun en sık gördüğü ekran; 500+ kitaplık bir arşivde
+açılış süresi ve bellek doğrudan hissedilir. `npm run startup:profile` ve `memory:profile`
+altyapısı hazır olduğu için etkisi ölçülebilir (kanıtlanabilir kazanç = kolay onay).
+
+**Adımlar:** Kapakları ayrı store'a almak veya `coverBlob`'u yalnızca görünür kartlar için
+tembel okumak (minyatür panelindeki `IntersectionObserver` deseni burada da geçerli), sayfalı
+okuma (`getAll` yerine imleç + sayfa boyutu), arama/sıralamayı indeks üzerinden yapmak.
+
+---
+
+## 4. Yıkıcı işlemler için geri alınabilirlik (undo) ve çöp kutusu — **P1, 1–2 gün**
+
+**Ne:** Kitap silme ve toplu silme `confirm()` + "Bu işlem geri alınamaz" diyor; silme anında
+TOML kaydını, `bookFiles` verisini, vurguları, OCR metnini ve EPUB vurgularını **kalıcı**
+kaldırıyor (`deleteBook`, `purgeBook`). Vurgu silme de onaydan sonra kalıcı.
+
+**Neden değerli:** Projenin son üç sürümdeki bütün enerjisi veri güvenliğine gitmiş
+(bozuk kayıt karantinası, atomik TOML, rollback). Ama kullanıcının **kendi yanlış tıklaması**
+hâlâ en büyük veri kaybı kanalı ve tek koruma bir `confirm()` penceresi. "Son 30 gün çöp
+kutusu" (silinen kitabı `deletedAt` ile işaretlemek, dosya baytını tutmak) mevcut
+`needsFile` / "Dosya eksik" akışına küçük bir ekleme.
+
+**Adımlar:** `deletedAt` alanı + kitaplıkta "Çöp kutusu" görünümü → kalıcı silme ayrı eylem →
+vurgu/OCR temizliği yalnızca kalıcı silmede → yedek formatına geriye dönük uyumlu alan.
+Alternatif (daha ucuz): silme sonrası 10 sn "Geri al" şeridi + bekleyen temizlik kuyruğu.
+
+---
+
+## 5. Okuma durumu göstergesi: hata ve işlem geri bildirimi birleşsin (toast katmanı) — **P1, ~1 gün**
+
+**Ne:** Bildirimler dağınık: `#backup-status`, `#diagnostics-status`, `#library-global-status`,
+`notes-status`, `#setTtsStatus`, hata paneli (`ErrorBoundary`), `alert/confirm`. Ortak bir
+erişilebilir bildirim (toast / `role="status"` + `aria-live`) katmanı yok.
+
+**Neden değerli:** Bu proje çok sayıda sessiz başarısızlık sınıfını **bilinçli olarak**
+kullanıcıya bildirmeye başladı (kota hatası, karantina, rollback). Ama mesajlar farklı
+yerlerde, farklı ömürlerde ve bazıları yalnızca konsolda (`console.warn`). Tek bir bildirim
+katmanı, hem bu yatırımı görünür kılar hem de sonraki her özelliğin hata yolunu tek yere
+bağlar (ve `CONTRIBUTING.md`'nin "Konsol çıktısı yerine Logger" kuralıyla tutarlı olur).
+
+**Adımlar:** `src/shared/notify.js` (saf kuyruk + öncelik + kalıcı/geçici) → DOM katmanı →
+mevcut `*-status` span'lerini buraya taşımak → i18n anahtarları (`notify.*`) → jsdom testi.
+
+---
+
+## 6. Güncelleme akışının kullanıcıya görünür hâle gelmesi — **P1, ~1 gün**
+
+**Ne:** OTA altyapısı olgun (`electron-updater`, `app-update.yml`, `UPDATE_FEED_URL`,
+imzalı AppImage, `install-update` IPC). Ama güncelleme **varsayılan kapalı** ve tek giriş
+noktası Ayarlar'daki "Güncellemeyi kontrol et" düğmesi; indirme ilerlemesi/`update-downloaded`
+akışının arayüzü ve "yeniden başlatınca uygula" bildirimi belgeli değil.
+
+**Neden değerli:** Yayın hattına (imzalama, feed, taslak release) ciddi emek verilmiş; bu
+emeğin kullanıcıya dönüşmesi için paketlenmiş uygulamada sessiz bir "yeni sürüm var" bildirimi
+gerekiyor. Kapalı varsayılan güvenli, ama kullanıcıya **"denetle" seçeneği** sunulmalı
+(ör. açılışta tek seferlik kontrol + Ayarlar'da "otomatik denetle" kutusu).
+
+**Adımlar:** `update-available` / `update-downloaded` IPC olayları → toast (#5 ile birleşir)
+→ "Şimdi yeniden başlat" → `test/update-channel-appimage.js` akışına UI adımı → RELEASE.md.
+
+---
+
+## 7. `src/renderer/script.js` (5.373 satır) için kademeli ayrıştırma — **P2, sürekli**
+
+**Ne:** `BookReaderApp` + `PdfViewer` + `EpubViewer` + `ErrorBoundary` tek dosyada; kapsam
+ölçümünden **bilinçli olarak hariç** (`coverage:check`), UI davranışı yalnızca AppImage duman
+testiyle doğrulanıyor.
+
+**Neden değerli:** Proje "İş 8" ile kaynak-metin iddialarını davranış testlerine çevirip
+ratchet koydu (167 → 159). Aynı disiplinin doğal sıradaki adımı: bu dosyadaki saf mantığı
+`src/shared/*`'a taşımak (TTS durum makinesi, OCR sayfa durumu, kitap açma sırası) ve her
+taşımada ratchet eşiğini düşürmek. Doğrudan kullanıcı değeri düşük, ama #2/#4/#6'nın
+test edilebilirliğini belirleyen **çarpan** etkisi yüksek.
+
+**Adımlar:** Her PR'da tek sorumluluk: örn. `#toggleTts/#speakText/#stopTts` →
+`shared/tts-state.js`; `#showReader/#loadPdf/#loadEpub` sırası → `shared/open-flow.js`.
+Ölçüt: `coverage:check`'in dışladığı satır sayısı azalırken eşik yükselir.
+
+---
+
+## 8. EPUB vurgularında PDF ile parite: bağlantı paylaşımı ve sayfa haritası — **P2, ~1 gün**
+
+**Ne:** 4.0.x'te PDF tarafına gelen özellikler EPUB'da eksik ya da kısmi:
+derin bağlantıda `&highlight=` yalnızca PDF'te odaklanıyor (`PdfViewer.focusHighlight`);
+`epubviewer://...&cfi=` biçimi `SharedDeepLink.parse` içinde yok; ilerleme çubuğu işaretleri
+EPUB'da `percentageFromCfi` ile çalışıyor ama vurguya **tıklayıp gitme** yok.
+
+**Neden değerli:** "Bağlantıyı kopyala" özelliğinin yarısı EPUB kitaplarda sessizce işe
+yaramaz durumda; kullanıcı bağlantıyı paylaşır, karşı taraf kitabı açar ama vurguya gitmez.
+Küçük, net, ölçülebilir bir parite boşluğu; `test/deep-link.test.js` genişletilerek kapanır.
+
+---
+
+## 9. Taranmış PDF'lerde vurgu → PDF'e gömme dürüstlüğü — **P2, yarım gün**
+
+**Ne:** `exportAnnotatedPdf` taranmış sayfada metin katmanı yoksa yalnızca özet sayfası
+üretiyor (README'de yazılı). Kullanıcı bunu ancak çıktıyı açınca fark ediyor.
+
+**Neden değerli:** Ürünün "vurguları PDF'e göm" vaadi, en çok vurgulanan belge türünde
+(taranmış kitap) kısmen çalışmıyor. Çözüm pahalı değil: OCR kelime konumları zaten
+(`ocrText` → `words[].bbox`) var; vurgu metni OCR katmanında eşlenip dikdörtgen çizilebilir.
+En azından dışa aktarma öncesi "bu sayfalarda vurgu çizilemeyecek, yalnızca özet eklenecek"
+onayı verilmeli.
+
+---
+
+## 10. i18n kapsam denetimi — **P3, yarım gün**
+
+**Ne:** `library.js` şablonu i18n'e taşındı, ama `script.js` içinde hâlâ sabit Türkçe metinler
+var (ör. `'OCR iptal edildi'`, `console.warn('[OCR] Sayfa tanınamadı: ...')`, çeşitli
+`title=` metinleri). `i18n.js` tr/en sözlük çiftlerinin anahtar kümeleri eşit mi, test
+edilmiyor.
+
+**Neden değerli:** İngilizce arayüz seçen bir kullanıcı yarı Türkçe bir uygulama görüyor;
+uluslararası kullanıcı için ilk izlenim. Test ucuz: `tr` ve `en` anahtar kümelerinin eşitliği
++ `src/` içinde sözlükte olmayan görünür metin taraması (yalnızca `src/` dosyaları, kırılgan
+kaynak-metin ratchet'ine dahil edilmeden).
+
+---
+
+## 11. Arama ve dışa aktarmada "tüm kitaplık" kapsamı — **P3, 1 gün**
+
+**Ne:** Arama dışa aktarma (MD/CSV) kitap başına çalışıyor; kitaplık geneli arama sonuçları
+(`#library-global-results`) dışa aktarılamıyor. Vurgu dışa aktarma da kitap başına.
+
+**Neden değerli:** Araştırma/akademik kullanımda "tüm kitaplıktaki eşleşmeleri CSV al"
+doğal bir ihtiyaç; mevcut `shared/search-export.js` ve `highlight-export.js` modülleri
+zaten saf ve test edilmiş — yalnızca çağrı yeri eklemek gerekiyor.
+
+---
+
+## 12. Erişilebilirlik: otomatik denetim — **P3, yarım gün**
+
+**Ne:** WCAG 2.1 için elle yapılmış iyileştirmeler var (`prefers-reduced-motion`,
+`:focus-visible`, `aria-live`, `role=tab/tabpanel`), ama **otomatik denetim yok**.
+`test/epub-a11y.test.js` var; jsdom tabanlı eksen denetimi (ör. `axe-core` ile `index.html`
++ kitaplık ekranı) CI'a eklenebilir.
+
+**Neden değerli:** Erişilebilirlik regresyonları sessizdir; tek bir `aria-live` kaybı
+ekran okuyucu kullanıcısını tamamen dışlar. Otomatik denetim, elle yapılan işi korur.
+
+---
+
+## 13. Yeni fikir — "Okuma oturumu" modu (odak modu) — **P3, 1–2 gün**
+
+**Ne:** Tam ekran + kenar menüsü kapalı + yalnızca ilerleme çubuğu + isteğe bağlı sayaç;
+`reading-stats` altyapısı (sayfa görünürken süre biriktirme, 10 sn tick) zaten var.
+
+**Neden değerli:** Mevcut parçalar (tam ekran, sidebar durumu kalıcı, okuma istatistikleri,
+`prefers-reduced-motion`) tek bir niyet etrafında birleşince yeni bir **kullanıcı değeri**
+çıkıyor; yeni altyapı gerektirmiyor. Riski düşük, görünürlüğü yüksek.
+
+---
+
+## 14. Yeni fikir — ISBN ile üstveri zenginleştirme (isteğe bağlı, çevrimdışı-varsayılan) — **P4, 2–3 gün**
+
+**Ne:** EPUB `dc.identifier` ve PDF XMP'den ISBN/DOI çıkarımı (`libs/epub.js` metadata'da
+`identifier` var); kullanıcı **açıkça isterse** Open Library/Wikidata'dan kapak+yazar+konu
+çekmek. Varsayılan kapalı, `PRIVACY.md`'ye yeni bir "ağ erişimi" satırı, SSRF/kota
+koruması OPDS'teki desenle.
+
+**Neden değerli:** Kitaplıkta "kapaksız, yazarsız" kayıtlar en sık görülen kusur; ama
+uygulamanın **temel vaadi çevrimdışı ve ağ isteği yok**. Bu yüzden değeri yüksek, riski de
+yüksek: yalnızca opt-in ve kapatılabilir olarak, OPDS'in güvenlik desenleri yeniden
+kullanılarak yapılmalı. OPDS zaten ağ erişimini main sürece taşıdığı için teknik zemin var.
+
+---
+
+## 15. Yeni fikir — Kitaplıklar arası "raf" / koleksiyon ve akıllı liste — **P4, 2–3 gün**
+
+**Ne:** Etiketler (`#etiket`) ve biçim filtresi var; ama kullanıcı tanımlı **kayıtlı
+görünümler** yok ("Okunmadı", "Bu ay eklenenler", "Yarım bıraktıklarım"). `reading-progress`
+ve `reading-stats` alanları bunu beslemeye hazır.
+
+**Neden değerli:** #3 (ölçeklenme) ve #11 (kapsam) ile aynı yöne bakar: kitaplık büyüdükçe
+"hangi kitap" sorusu önem kazanır. Ekran değişikliği küçük, veri modeli değişikliği yok
+(kayıtlı sorgular `localStorage`/TOML'da tutulabilir).
+
+---
+
+## 16. Teknik borç: yinelenen yayın doğrulama blokları — **P4, yarım gün**
+
+**Ne:** `ci.yml` ile `release.yml` içindeki "Bundle sürümünü doğrula / varlık bütünlüğü /
+lint / test" adımları birebir kopya; ayrıca test dosyası listesi `package.json`'daki
+`test` scriptinde **62 dosya** olarak elle sayılıyor (yeni test dosyası eklenince
+çalışmıyor — bu hata daha önce bir kez yaşanmış, CHANGELOG 4.0.0).
+
+**Neden değerli:** Elle tutulan liste, sessizce çalışmayan testler üretir; bu projenin test
+kültüründe en pahalı hata türü. `node --test test/` glob'una geçmek + ortak doğrulama
+adımını composite action'a almak küçük ama tekrar eden bir kazayı kapatır.
+
+---
+
+## Özet sıralama
+
+| # | İş | Değer | Emek |
+| --- | --- | --- | --- |
+| 1 | Belge ↔ kod gerçeği denetimi (smoke dosyası + şema + test sayısı) | P0 | 0,5 gün |
+| 2 | Toplu OCR (mevcut kuyruğun üstüne) | P0 | 1–2 gün |
+| 3 | Kitaplık ölçeklenmesi (sayfalı okuma, tembel kapak) | P1 | 2–3 gün |
+| 4 | Silmede geri alınabilirlik / çöp kutusu | P1 | 1–2 gün |
+| 5 | Ortak bildirim (toast) katmanı | P1 | 1 gün |
+| 6 | Güncelleme akışının görünür hâle gelmesi | P1 | 1 gün |
+| 7 | `script.js` kademeli ayrıştırma | P2 | sürekli |
+| 8 | EPUB derin bağlantı + vurguya gitme paritesi | P2 | 1 gün |
+| 9 | Taranmış PDF'te vurgu→PDF dürüstlüğü | P2 | 0,5 gün |
+| 10 | i18n kapsam denetimi | P3 | 0,5 gün |
+| 11 | Kitaplık geneli arama/vurgu dışa aktarma | P3 | 1 gün |
+| 12 | Erişilebilirlik otomatik denetimi | P3 | 0,5 gün |
+| 13 | Okuma oturumu (odak) modu — *yeni fikir* | P3 | 1–2 gün |
+| 14 | ISBN ile isteğe bağlı üstveri — *yeni fikir* | P4 | 2–3 gün |
+| 15 | Kayıtlı akıllı listeler/raflar — *yeni fikir* | P4 | 2–3 gün |
+| 16 | CI/yayın adımları ve test listesi tekilleştirme | P4 | 0,5 gün |
