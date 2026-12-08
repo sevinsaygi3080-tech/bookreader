@@ -990,6 +990,15 @@ test('kapak blob URL yerine data URL (app:// blob sorunu)', () => {
     assert.ok(LIBRARY.includes('#observeCoverLazy(books, grid)'));
     assert.ok(LIBRARY.includes("data-lazy-cover"));
     assert.ok(LIBRARY.includes('#loadCoverInto(box, book)'));
+    // Kapak HTML'e gömülmez: kart üretimi base64 hazırlığını önbellekli/parçalı yapar,
+    // yoksa binlerce kartta ~25 ms/kitap ve dev HTML dizisi kitaplığı kilitliyordu.
+    assert.ok(LIBRARY.includes('#coverBase64(blob)'));
+    assert.ok(LIBRARY.includes('this.#coverCache'));
+    assert.ok(!LIBRARY.includes('data-lazy-cover="${coverUrl'), 'kapak hâlâ HTML içinde');
+    // Yinelenen kitap taraması sınırlı: hash'siz kayıtlar için en fazla 50 kitap okunur.
+    assert.ok(SCRIPT.includes('DUPLICATE_SCAN_LIMIT'));
+    // #loadPdf sıra jetonu: eski yükleme yeni kitabın durumunu ezmesin
+    assert.ok(SCRIPT.includes('#pdfLoadToken'));
 });
 
 test('fare ile sayfa sürükleme (pan / el işareti)', () => {

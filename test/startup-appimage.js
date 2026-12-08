@@ -20,6 +20,53 @@ async function makePdf() {
   return Buffer.from(await doc.save()).toString('base64');
 }
 
+// Kitaplık ölçek ölçümü: N kitap meta kaydı + kapak verisi tohumlar.
+// Kapak bilinçli olarak ~40 KB'lik sahte bir görüntü: "tüm kapaklar açılışta data URL'a
+// çevriliyor" regresyonu ölçümde kendini gösterir.
+const LIBRARY_SIZE = Number(process.env.LIBRARY_SIZE || 0);
+
+function fakeCoverBase64(bytes = 40000) {
+  const buf = Buffer.alloc(bytes);
+  for (let i = 0; i < bytes; i++) buf[i] = (i * 37) & 0xff;
+  return buf.toString('base64');
+}
+
+async function seedLibrary(n, coverBase64) {
+  const db = await new Promise((resolve, reject) => {
+    const r = indexedDB.open('BookLibrary', 3);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+  const bin = atob(coverBase64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const cover = new Blob([bytes], { type: 'image/jpeg' });
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(['books'], 'readwrite');
+    const store = tx.objectStore('books');
+    for (let i = 0; i < n; i++) {
+      store.add({
+        title: `Kitap ${String(i + 1).padStart(4, '0')}`,
+        author: `Yazar ${(i % 97) + 1}`,
+        format: i % 3 === 0 ? 'epub' : 'pdf',
+        totalPages: 100 + (i % 400),
+        addedAt: Date.now() - i * 1000,
+        lastReadAt: i % 4 === 0 ? Date.now() - i * 5000 : null,
+        lastPosition: i % 4 === 0 ? { page: 1 + (i % 50) } : null,
+        coverBlob: cover,
+        needsFile: false,
+        tags: [],
+        // fileHash: gerçek kitaplıkta her kayıt hash taşır; yoksa açılışta yinelenen
+        // tarama tüm veriyi okur (ölçüm kitaplığın değil taramanın süresini ölçerdi).
+        fileHash: 'seed-' + i,
+      });
+    }
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
 (async () => {
   if (!fs.existsSync(APP)) throw new Error(`AppImage bulunamadı: ${APP}`);
   const pdfBase64 = await makePdf();
@@ -43,7 +90,9 @@ async function makePdf() {
       await sleep(500);
     }
     if (!target) throw new Error('CDP hedefi bulunamadı');
-    const ws = new WebSocket(target.webSocketDebuggerUrl);
+    // WebSocket: Node 22+ global olarak sunar; Node 20'de 'ws' paketine düşülür.
+    const WS = typeof WebSocket !== 'undefined' ? WebSocket : require('ws');
+    const ws = new WS(target.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
     let id = 0;
     const pending = new Map();
@@ -68,14 +117,83 @@ async function makePdf() {
       if (await evaluate('!!window.bookReaderApp', false)) break;
       await sleep(250);
     }
+    // Kitaplık tohumlaması app hazır olmadan YAPILMALI: init sırasında kitaplık listesi
+    // bir kez çizilir; sonradan tohumlamak her render'da yeni kitapların eklenmesine yol açar.
+    let seedDone = false;
+    if (LIBRARY_SIZE > 0) {
+      for (let i = 0; i < 40; i++) {
+        seedDone = await evaluate(`(async () => {
+          const seed = ${seedLibrary.toString()};
+          try { await seed(${LIBRARY_SIZE}, ${JSON.stringify(fakeCoverBase64())}); return true; }
+          catch (e) { return 'hata: ' + (e?.message || e); }
+        })()`, true);
+        if (seedDone === true) break;
+        await sleep(250);
+      }
+      if (seedDone !== true) throw new Error('Kitaplık tohumlanamadı: ' + seedDone);
+    }
+
     const readyAt = await evaluate(
       "window.bookReaderApp ? window.bookReaderApp.ready.then(()=>Date.now()).catch(()=>-1) : -1", true);
     if (readyAt < 0) throw new Error('Uygulama başlatılamadı');
-    await evaluate(`(async () => {
+    // Kitaplık ölçümü: kitaplık ekranını çiz ve süreyi ölç. Bu adım ölçümün başında
+    // yapılır çünkü kitaplık görünümüne dönmek açık kitabı kapatır; ardından kitap
+    // yeniden açılır ve PDF render ölçümü bundan sonra yapılır.
+    let libraryMs = null;
+    let libraryCards = 0;
+    let coverLazy = null;
+    if (LIBRARY_SIZE > 0) {
+      // Hazırlık (ölçüm dışı): kitaplık ekranına dön. App init sırasında listeyi zaten
+      // bir kez çizdiği için ikinci çizim yeni kayıtları EKLEYEBİLİR; ölçüm öncesi
+      // ızgara boşaltılıp tek bir renderLibrary ile başlanır.
+      await evaluate(`(async () => {
+        await window.bookReaderApp.showLibrary();
+        return true;
+      })()`, true);
+      const t0 = Date.now();
+      await evaluate(`(async () => {
+        const grid = document.querySelector('#library-grid');
+        if (grid) grid.innerHTML = '';
+        await window.bookReaderApp.library.renderLibrary();
+        return true;
+      })()`, true);
+      for (let i = 0; i < 200; i++) {
+        const n = await evaluate("document.querySelectorAll('#library-grid .book-card').length", false);
+        if (n >= LIBRARY_SIZE) break;
+        await sleep(100);
+      }
+      // Ölçüm, bekleyen DOM işleri bitene kadar bekler: kart sayısı hedefe ulaşınca
+      // araya birkaç animasyon karesi konur (ölçülen süre "kitaplık kullanılabilir" anıdır).
+      await evaluate(`(async () => {
+        for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+        return true;
+      })()`, true);
+      libraryMs = Date.now() - t0;
+      const stats = await evaluate(`JSON.stringify({
+        cards: document.querySelectorAll('#library-grid .book-card').length,
+        lazy: document.querySelectorAll('#library-grid .book-cover[data-lazy-cover="1"]').length,
+        loaded: document.querySelectorAll('#library-grid .book-cover[data-cover-loaded="1"]').length,
+        imgs: document.querySelectorAll('#library-grid .book-cover img').length,
+      })`, false);
+      const parsed = typeof stats === 'string' ? JSON.parse(stats) : stats;
+      libraryCards = parsed.cards;
+      coverLazy = { lazy: parsed.lazy, loaded: parsed.loaded, imgs: parsed.imgs };
+      // Kitaplık ölçümü yeni bir kitap AÇMAZ: görünümü değiştirmek kitabı boşaltır
+      // (#showLibrary mevcut kitabı kapatır). Bu yüzden görünüme dokunulmaz.
+    }
+
+    // Yükleme tamamlanmasa da (kitaplık ölçümünde yinelenen tarama uzun sürebilir) ölçüm
+    // render'ı bekler; burada zaman aşımıyla devam edilir ve durum rapora yazılır.
+    const loadResult = await evaluate(`(async () => {
       const bin = atob('${pdfBase64}');
       const arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      await window.bookReaderApp.loadBookFromBuffer(arr.buffer, 'startup.pdf', 'pdf');
+      const t0 = performance.now();
+      const task = window.bookReaderApp.loadBookFromBuffer(arr.buffer, 'startup.pdf', 'pdf')
+        .then(() => 'bitti').catch(e => 'hata: ' + (e?.message || e));
+      const timeout = new Promise(r => setTimeout(() => r('zaman aşımı'), 20000));
+      const res = await Promise.race([task, timeout]);
+      return res + ' ' + Math.round(performance.now() - t0) + 'ms';
     })()`, true);
     let firstRenderAt = 0;
     for (let i = 0; i < 80; i++) {
@@ -85,12 +203,41 @@ async function makePdf() {
       }
       await sleep(250);
     }
-    if (!firstRenderAt) throw new Error('İlk sayfa render edilmedi');
+    if (!firstRenderAt) {
+      // Basit tanılama: kitaplık ölçümünde render başarısızsa durum dökümü yeterli.
+      const step = 'tanılama: yok';
+      const diag = await evaluate(`JSON.stringify({
+        view: document.querySelector('.reader-view')?.className,
+        hidden: document.getElementById('reader-view')?.className,
+        pdfPages: document.querySelectorAll('.pdf-page-container').length,
+        canvases: document.querySelectorAll('#pdf-container canvas').length,
+        libraryCards: document.querySelectorAll('#library-grid .book-card').length,
+        book: window.bookReaderApp?.getCurrentBookId?.() ?? null,
+        body: document.body.className,
+        readerClass: document.getElementById('reader-view')?.getAttribute('class'),
+        pdfContainer: !!document.getElementById('pdf-container'),
+        pdfContainerClass: document.getElementById('pdf-container')?.className ?? null,
+        pdfContainerChildren: document.getElementById('pdf-container')?.children?.length ?? -1,
+        visiblePanes: [...document.querySelectorAll('.reader-view, #pdf-container')].map(el => el.id + ':' + el.offsetParent?.tagName),
+      })`, false);
+      const late = await evaluate(`JSON.stringify({
+        kids: document.getElementById('pdf-container')?.children?.length,
+        canv: document.querySelectorAll('#pdf-container canvas').length,
+        book: window.bookReaderApp?.getCurrentBookId?.() ?? null,
+        title: document.title,
+      })`, false);
+      throw new Error('İlk sayfa render edilmedi; yükleme: ' + loadResult +
+        '; geç durum: ' + late + '; durum: ' + diag + ' | ' + step);
+    }
 
     const report = {
       readyMs: readyAt - startedAt,
       firstRenderMs: firstRenderAt - startedAt,
       totalMs: firstRenderAt - startedAt,
+      load: loadResult,
+      library: LIBRARY_SIZE > 0
+        ? { size: LIBRARY_SIZE, cards: libraryCards, renderMs: libraryMs, covers: coverLazy }
+        : null,
       app: path.basename(APP),
       loadavg: os.loadavg(),
       date: new Date().toISOString(),
@@ -99,6 +246,11 @@ async function makePdf() {
     fs.writeFileSync(OUTPUT, JSON.stringify(report, null, 2));
     console.log(`başlangıç: hazır ${report.readyMs} ms, ilk render ${report.firstRenderMs} ms ` +
       `(sistem yükü ${report.loadavg.map((n) => n.toFixed(1)).join('/')})`);
+    if (report.library) {
+      console.log(`kitaplık: ${report.library.cards}/${report.library.size} kart, ` +
+        `çizim ${report.library.renderMs} ms` +
+        (report.library.covers ? `, kapak: ${report.library.covers.loaded}/${report.library.covers.lazy} yüklü` : ''));
+    }
     console.log(`rapor: ${OUTPUT}`);
     // Paylaşılan makinede yük yüksek olabileceğinden eşik 30 sn; yük rapora yazılır.
     if (report.firstRenderMs > 30000) console.warn('UYARI: soğuk başlangıç 30 saniyeyi aştı');

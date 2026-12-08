@@ -40,6 +40,7 @@ class BookLibrary {
     }
 
     #coverObserver = null; // kitaplık kapakları için IntersectionObserver
+    #coverCache = new Map(); // kapak blob anahtarı -> base64 (kitap başına tekrar çevrilmesin)
 
     #openDB() {
         return new Promise((resolve, reject) => {
@@ -1270,8 +1271,39 @@ class BookLibrary {
         }
     }
 
+    // Kapak verisini base64'e çevirir (data URL öneki olmadan). Blob'u data URL'a çevirmek
+    // kitap başına ~25 ms sürüyor; kitaplıkta aynı kapak birden çok kitapta geçebildiği
+    // için sonuçlar önbelleklenir ve base64 üretimi parça parça yapılır (tek dev döngü
+    // ana iş parçacığını kilitlemesin).
+    async #coverBase64(blob) {
+        if (!blob) return '';
+        const key = `${blob.size}:${blob.type || ''}:${blob.lastModified || 0}`;
+        const cached = this.#coverCache.get(key);
+        if (cached) return cached;
+        try {
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            const CHUNK = 0x8000;
+            const parts = [];
+            for (let i = 0; i < bytes.length; i += CHUNK) {
+                parts.push(String.fromCharCode(...bytes.subarray(i, i + CHUNK)));
+                // Uzun işlerde ana iş parçacığını bırak (arayüz donmasın)
+                if (parts.length % 4 === 0) await new Promise(r => setTimeout(r, 0));
+            }
+            const b64 = btoa(parts.join(''));
+            this.#coverCache.set(key, b64);
+            return b64;
+        } catch (e) {
+            return '';
+        }
+    }
+
+    // Tanılama: kart HTML'i üretiminin maliyetini ölçmek için (kitaplık ölçümü testi).
+    async createBookCardForTest(book) { return this.#createBookCard(book); }
+
     async #createBookCard(book) {
-        const coverUrl = await this.#blobToDataUrl(book.coverBlob);
+        // Kapak base64'ü burada, önbellekli ve parçalı olarak hazırlanır; kart HTML'i
+        // data URL taşımaz (binlerce kartta dev HTML dizisi ve donma olmasın).
+        await this.#coverBase64(book.coverBlob);
 
         const formatIcon = book.format === 'epub' ? 'menu_book' : 'picture_as_pdf';
         const lastRead = book.lastReadAt
@@ -1284,16 +1316,14 @@ class BookLibrary {
             ? `<div class="book-progress" title="${this.#t('lib.progress.title', { pct: progressPct })}"><div class="book-progress-bar" style="width:${progressPct}%"></div></div>`
             : '';
 
-        // Kapak tembel yüklenir: binlerce kitapta tüm kapakları data URL'a çevirmek
-        // kitaplık açılışını kilitliyordu. Kutu görünür olunca #observeCoverLazy kapak
-        // düğümünü kurar (IntersectionObserver; yoksa hemen kurulur).
+        // Kapak görseli kart HTML'ine KONMAZ: binlerce kartta data URL'lardan oluşan dev
+        // bir HTML dizisi oluşuyor ve arayüz donuyordu. Kutu görünür olunca
+        // #observeCoverLazy -> #loadCoverInto kapağı yerleştirir.
+        const hasCover = Boolean(book.coverBlob);
         return `
             <div class="book-card" data-id="${book.id}">
-                <div class="book-cover" data-lazy-cover="${coverUrl ? '1' : '0'}">
-                    ${coverUrl
-                        ? `<div class="book-cover-placeholder book-cover-loading"><i class="material-icons-outlined">${formatIcon}</i></div>`
-                        : `<div class="book-cover-placeholder"><i class="material-icons-outlined">${formatIcon}</i></div>`
-                    }
+                <div class="book-cover" data-lazy-cover="${hasCover ? '1' : '0'}">
+                    <div class="book-cover-placeholder${hasCover ? ' book-cover-loading' : ''}"><i class="material-icons-outlined">${formatIcon}</i></div>
                     <div class="book-format-badge">${book.format.toUpperCase()}</div>
                     <input type="checkbox" class="book-select" data-id="${book.id}" title="${this.#t('lib.card.select.title')}" aria-label="${this.#t('lib.card.select.aria')}">
                     <button class="book-edit" data-id="${book.id}" title="${this.#t('lib.card.edit.title')}">

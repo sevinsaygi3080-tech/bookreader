@@ -2,6 +2,31 @@
 
 ## 4.0.5 (2026-12-08)
 
+### Kitaplık ölçeklenmesi: ölçüm sonuçları ve iki gerçek darboğaz
+
+Gerçek AppImage üzerinde `LIBRARY_SIZE=N node test/startup-appimage.js` ile ölçüldü
+(Xvfb, 1 sayfalık PDF, aynı makine):
+
+| Kitaplık | Kart çizimi | Kapak | İlk PDF render |
+|---|---|---|---|
+| 0 | — | — | ~11 sn |
+| 1000 (düzeltme öncesi) | 20,9 sn | 3000/3000 | ~33 sn |
+| 1000 (düzeltme sonrası) | **3,9 sn** | 1000/1000 | ~16 sn |
+| 5000 (düzeltme sonrası) | **29,6 sn** | 5000/5000 | ~80 sn |
+
+Ölçüm iki darboğaz buldu ve ikisi de düzeltildi:
+
+1. **Kapak base64'ü kitap başına ~25 ms** — kart HTML'i her kapak için `btoa` yapıyordu.
+   Yeni `#coverBase64`: parçalı base64 (ana iş parçacığı bırakılır) + `#coverCache`
+   (aynı kapak blob'u tekrar çevrilmez). 1000 kart: 25,9 sn → 0,14 sn.
+2. **Kapaklar HTML'e gömülüyordu** — 1000 kart = 1,3 MB tek `innerHTML`; artık kart
+   yalnızca yer tutucu taşır, görsel görünür olunca `#loadCoverInto` ekler.
+3. **`#findDuplicateBook` hash'siz kayıtların TÜM verisini okuyordu** (her kitap için
+   `getBook` + SHA-256). Kitaplık 1000+ kitapta dosya açma dakikalarca asılı kalıyordu;
+   artık `DUPLICATE_SCAN_LIMIT = 50` ile sınırlı.
+4. **`#loadPdf` sıra jetonu** (`#pdfLoadToken`): arada başka kitap açılırsa eski
+   yüklemenin devamı yeni kitabın başlığını/sayfa sayısını ezmez.
+
 ### Kitaplık ölçeklenmesi: parçalı kart üretimi ve tembel kapaklar
 
 - **Kapaklar tembel yükleniyor:** kart HTML'i artık her kitabın kapağını data URL'a çevirmiyordu

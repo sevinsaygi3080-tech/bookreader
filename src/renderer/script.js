@@ -13,6 +13,8 @@ const DOM = { clear: (e) => e && (e.innerHTML = ""), setText: (e, t) => e && (e.
 
 // Vurgu silmeden sonra "Geri al" penceresi (ms). Süre dolunca silme kalıcı olur.
 const PDF_UNDO_MS = 12000;
+// Yinelenen kitap taramasında hash'siz kayıtlar için en fazla kaç kitabın verisi okunur.
+const DUPLICATE_SCAN_LIMIT = 50;
 
 // Tanılama log toplayıcısı: konsol hataları + yakalanamayan olaylar halka arabelleğe akar
 // (rapor boyutu sınırlıdır; bkz. SharedDiagnostics). Tanılama raporu dışa aktarımında kullanılır.
@@ -3316,6 +3318,7 @@ function reportFatalError(err) {
 
 class BookReaderApp {
     #library = null;
+    #pdfLoadToken = 0; // #loadPdf çağrıları arasında sıra: eski yükleme sonucu ezilmesin
     #epubViewer = null;
     #pdfViewer = null;
     #pdfToolbar = null;
@@ -3661,12 +3664,18 @@ class BookReaderApp {
     }
 
     // Load book directly from buffer (used by file dialog)
+    // Yinelenen kitap taraması: önce kayıtlı fileHash'lere bakılır (ucuz). Hash'i olmayan
+    // eski kayıtlar için her kitabın verisi IndexedDB'den okunup SHA-256 hesaplanır; bu
+    // binlerce kitapta çok pahalıdır, bu yüzden yalnızca hiç hash yoksa çalışır ve
+    // en fazla DUPLICATE_SCAN_LIMIT kitap tarar (kalanı için hash'lere güvenilir).
     async #findDuplicateBook(fileHash) {
-        const direct = SharedBookIdentity.findDuplicateByHash(await this.#library.getAllBooks(), fileHash);
+        const all = await this.#library.getAllBooks();
+        const direct = SharedBookIdentity.findDuplicateByHash(all, fileHash);
         if (direct) return direct;
-        // Eski kayıtlarda fileHash olmayabilir; veri üzerinden hesapla.
-        for (const book of await this.#library.getAllBooks()) {
-            if (book.fileHash) continue;
+        const withoutHash = all.filter(book => !book.fileHash);
+        if (!withoutHash.length) return null;
+        const limit = Math.min(withoutHash.length, DUPLICATE_SCAN_LIMIT);
+        for (const book of withoutHash.slice(0, limit)) {
             const stored = await this.#library.getBook(book.id);
             if (stored?.data && await this.#sha256(stored.data) === fileHash) return book;
         }
@@ -3787,6 +3796,8 @@ class BookReaderApp {
     }
 
     async #loadPdf(book) {
+        this.#pdfLoadToken = (this.#pdfLoadToken || 0) + 1;
+        const pdfToken = this.#pdfLoadToken;
         this.#stopTts(true);
         this.#pdfViewer.setOcrLanguage(this.#ocrLanguage);
         // Ensure reader view is actually visible (PDF rendering needs layout)
@@ -3840,6 +3851,9 @@ class BookReaderApp {
         await new Promise(requestAnimationFrame);
         await new Promise(requestAnimationFrame);
         const metadata = await this.#pdfViewer.loadBook(pdfData, book.id, startPage);
+        // Y15b: arada başka bir kitap açıldıysa bu yüklemenin devamı yazılmaz
+        // (eski yükleme artık yeni kitabın başlığını/sayfa sayısını ezmesin).
+        if (pdfToken !== this.#pdfLoadToken) return;
 
         // Update page indicator directly after load (arrows not required)
         if (metadata && metadata.totalPages > 0) {
@@ -4863,6 +4877,16 @@ class BookReaderApp {
         else if (info.status === 'running') el.textContent = `Sayfa ${info.page} tanınıyor...`;
         else if (info.status === 'cached') el.textContent = `Sayfa ${info.page} önbellekten alındı`;
     }
+
+    // Duman/ölçüm testleri için: kitaplık ekranına dön ve listeyi çiz.
+    async showLibrary() {
+        this.#showLibrary();
+        await this.#library?.renderLibrary?.();
+        return true;
+    }
+
+    // Duman/ölçüm testleri için: kitaplık nesnesi.
+    get library() { return this.#library; }
 
     #showLibrary() {
         document.title = 'BookReader - EPUB & PDF';

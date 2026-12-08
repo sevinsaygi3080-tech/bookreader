@@ -95,6 +95,13 @@ eklenecek olan akış testi (vm sandbox) ve AppImage duman adımı.
   `#loadCoverInto` kapak verisini yalnızca görünür kartlar için çeviriyor
   (`IntersectionObserver`, `rootMargin: 300px`; gözlemci yoksa hemen yükler).
 
+**Ölçüm (gerçek AppImage, `LIBRARY_SIZE=N node test/startup-appimage.js`):**
+0 kitap → ilk render ~11 sn; 1000 kitap → kitaplık çizimi **3,9 sn** (düzeltme öncesi 20,9 sn),
+ilk render ~16 sn; 5000 kitap → çizim **29,6 sn**, ilk render ~80 sn. Düzeltmeler:
+kapak base64 önbelleği + parçalı üretim (kitap başına 25,9 ms → 0,14 ms), kapakların
+HTML'e gömülmemesi, `DUPLICATE_SCAN_LIMIT` (yinelenen tarama en fazla 50 hash'siz kayıt),
+`#pdfLoadToken` (eski yükleme yeni kitabı ezmesin).
+
 **Kalan:** `renderLibrary()` hâlâ `getAllBooks()` kullanıyor (tüm metaveri bellekte) — arama,
 sıralama ve etiket filtresi bellekte yapıldığı için sayfalı okumaya geçiş bu filtrelerin
 sunucu tarafına (indeks) taşınmasını gerektiriyor. Ayrıca `npm run startup:profile` ile
