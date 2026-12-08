@@ -2,6 +2,20 @@
 
 ## 4.0.5 (2026-12-08)
 
+### Kitaplık ölçeklenmesi: parçalı kart üretimi ve tembel kapaklar
+
+- **Kapaklar tembel yükleniyor:** kart HTML'i artık her kitabın kapağını data URL'a çevirmiyordu
+  (binlerce kitapta kitaplık açılışını kilitliyordu). `#observeCoverLazy` + `#loadCoverInto`
+  kapağı yalnızca görünür kart için üretir (`IntersectionObserver`, `rootMargin: 300px`;
+  gözlemci yoksa hemen yükler). Kapak gelene kadar soluk yer tutucu görünür (`.book-cover-loading`).
+- **Kartlar parça parça:** `renderLibrary` tek dev `Promise.all` + tek `innerHTML` yerine
+  60'lık parçalar hâlinde sırayla çiziyor.
+- **`getAllBooksPaged({ pageSize, onChunk })`:** metaveri imleç + `IDBKeyRange` ile sayfa sayfa
+  okunur (ileride filtreleri indekse taşımak için altyapı). `test/test_library.js` sırayı,
+  parça akışını ve "veri yüklenmiyor" kuralını doğruluyor.
+- `docs/TAKIP_ISLERI.md` §3 kısmen tamamlandı olarak işaretlendi (kalan: filtrelerin indekse
+  taşınması ve 1000+ kitaplık ölçümü).
+
 ### Özellik: toplu OCR — "Kitabı OCR ile tara"
 
 - Yeni `src/renderer/ocr/ocr-batch.js`: `OcrManager` kuyruğunun üstünde saf sürücü —

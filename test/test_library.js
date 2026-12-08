@@ -71,6 +71,16 @@ function rawStores() {
   assert.ok(all.every(b => b.data === undefined), 'getAllBooks veri döndürüyor');
   console.log('ok  getAllBooks veri yüklemiyor');
 
+  // 2b) Sayfalı okuma: aynı kayıtları parça parça verir, sıra korunur, parçalar akar
+  const chunks = [];
+  const paged = await lib.getAllBooksPaged({ pageSize: 1, onChunk: (chunk, total) => chunks.push([chunk.length, total]) });
+  // vm bağlamındaki diziler farklı prototipte: JSON ile karşılaştır
+  assert.strictEqual(JSON.stringify(paged.map(b => b.id)), JSON.stringify(all.map(b => b.id)),
+    'sayfalı okuma sırası farklı');
+  assert.strictEqual(JSON.stringify(chunks), JSON.stringify([[1, 1], [1, 2]]), 'parçalar beklenen boyutta akmadı');
+  assert.ok(paged.every(b => b.data === undefined), 'sayfalı okuma veri yüklüyor');
+  console.log('ok  getAllBooksPaged parça parça okuyor, sıra korunuyor');
+
   // 3) getBook veriyi birleştirip döndürüyor
   const b1 = await lib.getBook(1);
   assert.strictEqual(b1.data.byteLength, 4);

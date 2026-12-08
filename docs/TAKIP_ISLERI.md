@@ -84,7 +84,25 @@ eklenecek olan akış testi (vm sandbox) ve AppImage duman adımı.
 
 ---
 
-## 3. Kitaplık ölçeklenmesi: metaveri ayrımı — **P1, 2–3 gün**
+## 3. Kitaplık ölçeklenmesi: metaveri ayrımı — **KISMEN TAMAMLANDI**
+
+**Durum:**
+- `getAllBooksPaged({ pageSize, onChunk })` eklendi: imleç + `IDBKeyRange` ile metaveri parça
+  parça okunur (test: `test/test_library.js` — sıra korunuyor, parçalar akıyor, veri yüklenmiyor).
+- Kitaplık kartları artık 60'lık parçalar hâlinde sırayla üretiliyor (tek dev `Promise.all` +
+  tek `innerHTML` yerine).
+- **Kapaklar tembel:** kart HTML'i artık data URL üretmiyor; `#observeCoverLazy` +
+  `#loadCoverInto` kapak verisini yalnızca görünür kartlar için çeviriyor
+  (`IntersectionObserver`, `rootMargin: 300px`; gözlemci yoksa hemen yükler).
+
+**Kalan:** `renderLibrary()` hâlâ `getAllBooks()` kullanıyor (tüm metaveri bellekte) — arama,
+sıralama ve etiket filtresi bellekte yapıldığı için sayfalı okumaya geçiş bu filtrelerin
+sunucu tarafına (indeks) taşınmasını gerektiriyor. Ayrıca `npm run startup:profile` ile
+1000+ kitaplık ölçümü alınmalı.
+
+---
+
+## 3b. (özgün not) Kitaplık ölçeklenmesi: metaveri ayrımı — **P1, 2–3 gün**
 
 **Ne:** `Library.getAllBooks()` tüm `books` store'unu **tek istekte** çekiyor; kitap sayısı
 binlere çıkınca kitaplık ekranı ilk çizimde tüm metaveriyi (ve kapak blob'larını) belleğe alır.

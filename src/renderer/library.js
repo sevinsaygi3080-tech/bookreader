@@ -39,6 +39,8 @@ class BookLibrary {
         await this.renderLibrary();
     }
 
+    #coverObserver = null; // kitaplık kapakları için IntersectionObserver
+
     #openDB() {
         return new Promise((resolve, reject) => {
             const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -569,6 +571,38 @@ class BookLibrary {
             });
         }
         return key;
+    }
+
+    // Kitap metaverisini parça parça okur (imleç + sayfa boyutu). getAllBooks() binlerce
+    // kitapta tüm metaveriyi tek istekte belleğe alıyordu; bu yol kitaplık ekranını
+    // parça parça besler. `onChunk` ile akan sonuç, aynı zamanda ilerleme göstermeyi sağlar.
+    async getAllBooksPaged({ pageSize = 200, onChunk = null } = {}) {
+        const size = Math.max(1, Math.floor(Number(pageSize) || 200));
+        const all = [];
+        let lastKey = null;
+        for (;;) {
+            const chunk = await new Promise((resolve, reject) => {
+                const store = this.#db.transaction([STORE_NAME], 'readonly').objectStore(STORE_NAME);
+                const index = store.index('addedAt');
+                const range = lastKey === null ? null : IDBKeyRange.lowerBound(lastKey, true);
+                const request = index.openCursor(range);
+                const rows = [];
+                request.onsuccess = () => {
+                    const cursor = request.result;
+                    if (!cursor) { resolve(rows); return; }
+                    rows.push(cursor.value);
+                    lastKey = cursor.key;
+                    if (rows.length >= size) { resolve(rows); return; }
+                    cursor.continue();
+                };
+                request.onerror = () => reject(request.error);
+            });
+            if (!chunk.length) break;
+            all.push(...chunk);
+            if (typeof onChunk === 'function') onChunk(chunk, all.length);
+            if (chunk.length < size) break;
+        }
+        return all;
     }
 
     async getAllBooks() {
@@ -1114,8 +1148,18 @@ class BookLibrary {
         }
 
         empty?.classList.add('hidden');
-        const cards = await Promise.all(books.map(book => this.#createBookCard(book)));
-        grid.innerHTML = cards.join('');
+        // Kartlar 60'lık parçalar hâlinde sırayla üretilir: binlerce kitapta tek seferde
+        // dev bir HTML dizisi ve tek uzun Promise.all yerine kısa aralarda çizim yapılır.
+        grid.innerHTML = '';
+        const CHUNK = 60;
+        for (let i = 0; i < books.length; i += CHUNK) {
+            const slice = books.slice(i, i + CHUNK);
+            const chunkCards = [];
+            for (const book of slice) chunkCards.push(await this.#createBookCard(book));
+            grid.insertAdjacentHTML('beforeend', chunkCards.join(''));
+        }
+        // Kapaklar yalnızca görünür kartlar için data URL'a çevrilir (kitap başına bir kez).
+        this.#observeCoverLazy(books, grid);
 
         // Add click handlers
         grid.querySelectorAll('.book-card').forEach(card => {
@@ -1170,6 +1214,48 @@ class BookLibrary {
         if (btn) btn.hidden = count === 0;
     }
 
+    // Görünür kartların kapağını yükler. Kapak verisi kitap kaydında hazır (coverBlob);
+    // pahalı olan kısmı data URL'a çevirmek olduğu için yalnızca görünürken yapılır.
+    #observeCoverLazy(books, grid) {
+        const byId = new Map(books.map(b => [String(b.id), b]));
+        const boxes = [...grid.querySelectorAll('.book-cover[data-lazy-cover="1"]')];
+        if (!boxes.length) return;
+        const load = (box) => {
+            if (box.dataset.coverLoaded) return;
+            box.dataset.coverLoaded = '1';
+            const card = box.closest('.book-card');
+            const book = byId.get(String(card?.dataset?.id));
+            this.#loadCoverInto(box, book).catch(() => { /* yer tutucu kalır */ });
+        };
+        if (!('IntersectionObserver' in window)) {
+            boxes.forEach(load);
+            return;
+        }
+        // Önceki gözlemci varsa bırakılır (yeniden çizimde sızıntı olmasın).
+        this.#coverObserver?.disconnect?.();
+        const io = new IntersectionObserver((entries) => {
+            for (const en of entries) {
+                if (!en.isIntersecting) continue;
+                io.unobserve(en.target);
+                load(en.target);
+            }
+        }, { root: grid, rootMargin: '300px 0px' });
+        this.#coverObserver = io;
+        boxes.forEach(box => io.observe(box));
+    }
+
+    async #loadCoverInto(box, book) {
+        if (!box || !book?.coverBlob) return;
+        const url = await this.#blobToDataUrl(book.coverBlob);
+        if (!url) return;
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = String(book.title || '');
+        img.loading = 'lazy';
+        box.querySelector('.book-cover-loading')?.remove();
+        box.insertBefore(img, box.firstChild);
+    }
+
     // Blob'u data URL'a çevir (app:// şemasında blob: çözümlenemiyor)
     async #blobToDataUrl(blob) {
         if (!blob) return '';
@@ -1198,11 +1284,14 @@ class BookLibrary {
             ? `<div class="book-progress" title="${this.#t('lib.progress.title', { pct: progressPct })}"><div class="book-progress-bar" style="width:${progressPct}%"></div></div>`
             : '';
 
+        // Kapak tembel yüklenir: binlerce kitapta tüm kapakları data URL'a çevirmek
+        // kitaplık açılışını kilitliyordu. Kutu görünür olunca #observeCoverLazy kapak
+        // düğümünü kurar (IntersectionObserver; yoksa hemen kurulur).
         return `
             <div class="book-card" data-id="${book.id}">
-                <div class="book-cover">
+                <div class="book-cover" data-lazy-cover="${coverUrl ? '1' : '0'}">
                     ${coverUrl
-                        ? `<img src="${coverUrl}" alt="${libEscapeHtml(book.title)}" loading="lazy">`
+                        ? `<div class="book-cover-placeholder book-cover-loading"><i class="material-icons-outlined">${formatIcon}</i></div>`
                         : `<div class="book-cover-placeholder"><i class="material-icons-outlined">${formatIcon}</i></div>`
                     }
                     <div class="book-format-badge">${book.format.toUpperCase()}</div>

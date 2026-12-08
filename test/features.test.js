@@ -984,7 +984,12 @@ test('kapak blob URL yerine data URL (app:// blob sorunu)', () => {
     assert.ok(LIBRARY.includes('#blobToDataUrl(blob)'));
     assert.ok(LIBRARY.includes('data:${blob.type'));
     assert.ok(!LIBRARY.includes('URL.createObjectURL(book.coverBlob)'));
-    assert.ok(LIBRARY.includes('Promise.all(books.map(book => this.#createBookCard(book)))'));
+    // Kartlar parça parça üretilir (binlerce kitapta tek dev HTML dizisi yok) ve kapaklar
+    // yalnızca görünür kartlar için data URL'a çevrilir (IntersectionObserver).
+    assert.ok(LIBRARY.includes('await this.#createBookCard(book)'));
+    assert.ok(LIBRARY.includes('#observeCoverLazy(books, grid)'));
+    assert.ok(LIBRARY.includes("data-lazy-cover"));
+    assert.ok(LIBRARY.includes('#loadCoverInto(box, book)'));
 });
 
 test('fare ile sayfa sürükleme (pan / el işareti)', () => {
