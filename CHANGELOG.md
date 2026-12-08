@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## 4.0.4 (yapım aşamasında)
+## 4.0.4 (2026-12-08)
 
 ### Okuma ilerlemesi çubuğunda vurgu işaretleri
 
