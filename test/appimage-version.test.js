@@ -33,9 +33,17 @@ test('türetilen varsayılan yol geçerli sürümü kullanır', () => {
     const expected = `dist/ePubViewer-${PKG.version}.AppImage`;
     const s = fs.readFileSync(path.join(ROOT, 'test', 'smoke-appimage.js'), 'utf8');
     // Betik içindeki template literal ile aynı ifadeyi üret
-    const m = s.match(/`dist\/ePubViewer-\$\{require\('\.\.\/package\.json'\)\.version\}\.AppImage`/);
-    assert.ok(m, 'smoke-appimage.js: sürüm türetme template\'i yok');
+    const m = s.match(/`dist\/ePubViewer-\$\{PKG_VERSION\}\.AppImage`/);
+    assert.ok(m, 'smoke-appimage.js: PKG_VERSION tabanlı AppImage template\'i yok');
+    assert.ok(s.includes("const PKG_VERSION = require('../package.json').version;"), 'PKG_VERSION tanımlı değil');
     // Gerçekten üretulan değer:
     const produced = `dist/ePubViewer-${require(path.join(ROOT, 'package.json')).version}.AppImage`;
     assert.strictEqual(produced, expected);
+});
+
+test('smoke-appimage.js tanılama sürüm iddiası sabit 4.0.0 değil, PKG_VERSION kullanır', () => {
+    const s = fs.readFileSync(path.join(ROOT, 'test', 'smoke-appimage.js'), 'utf8');
+    assert.ok(!s.includes("=== '4.0.0'"), 'smoke-appimage.js: sabit sürüm karşılaştırması kaldı');
+    assert.ok(s.includes('dg.version === PKG_VERSION'), 'smoke-appimage.js: PKG_VERSION karşılaştırması yok');
+    assert.ok(s.includes('const PKG_VERSION = require'), 'smoke-appimage.js: PKG_VERSION tanımlı değil');
 });

@@ -6,8 +6,10 @@
 
 - AppImage duman/performans betikleri (`test/*-appimage.js`), `package.json` scriptleri ve
   `ci.yml` AppImage yolunu artık `package.json` sürümünden türetiyor (`ePubViewer-<version>.AppImage`).
-  v4.0.1'e yükseltmede sabit `ePubViewer-4.0.0.AppImage` yüzünden CI duman testi patlamıştı.
-  Regresyon testi: `test/appimage-version.test.js`.
+  Ayrıca `smoke-appimage.js` tanılama raporundaki sürüm iddiası da sabit `'4.0.0'` yerine
+  `PKG_VERSION` (package.json) ile karşılaştırılıyor.
+  v4.0.1'e yükseltmede bu sabit yollar yüzünden CI duman testi iki kez patlamıştı.
+  Regresyon testi: `test/appimage-version.test.js` (4 test).
 
 ### Notlar sekmesi vurgu sayısı rozeti
 

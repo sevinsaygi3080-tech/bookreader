@@ -7,7 +7,8 @@ const { spawn, execFileSync } = require('child_process');
 const { PDFDocument, StandardFonts } = require('pdf-lib');
 const { buildTaggedPdf } = require('./fixtures/tagged-pdf.js');
 
-const APP = path.resolve(process.argv[2] || `dist/ePubViewer-${require('../package.json').version}.AppImage`);
+const PKG_VERSION = require('../package.json').version;
+const APP = path.resolve(process.argv[2] || `dist/ePubViewer-${PKG_VERSION}.AppImage`);
 const PORT = 9300 + Math.floor(Math.random() * 400);
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-smoke-'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -586,7 +587,7 @@ async function waitForTarget() {
     })()`, true);
     const dg = JSON.parse(diagState);
     assert(!dg.error, `tanılama raporu üretilemedi: ${diagState}`);
-    assert(dg.generatedAt && dg.version === '4.0.0' && dg.pdfjs, `sürüm bilgisi eksik: ${diagState}`);
+    assert(dg.generatedAt && dg.version === PKG_VERSION && dg.pdfjs, `sürüm bilgisi eksik (beklenen v${PKG_VERSION}): ${diagState}`);
     assert(dg.total >= 1 && dg.logs >= 0, `kitaplık/log özeti eksik: ${diagState}`);
     assert(dg.badPaths === 0, `raporda mutlak yol sızmış: ${diagState}`);
     assert(dg.actions >= 1, `raporda recentActions yok: ${diagState}`);
