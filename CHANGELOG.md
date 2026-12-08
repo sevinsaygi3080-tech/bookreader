@@ -1,5 +1,27 @@
 # Değişiklikler
 
+## 4.0.5 (2026-12-08) — kitaplık araması ve sıralaması indeks üzerinde
+
+- **DB v4:** `books` store'una `normalizeTitle` ve `normalizeAuthor` indeksleri eklendi.
+  Anahtar `libNormalizeText` ile üretilir (Türkçe küçük harf + aksan sadeleştirme:
+  ı→i, ş→s, ğ→g, ü→u, ö→o, ç→c). Eski kayıtlar upgrade sırasında doldurulur.
+- Arama/sıralama artık bu normalize alanları kullanır; kayıtta alan yoksa liste okumasında
+  bir kez hesaplanıp bellekte tutulur (her aramada yeniden normalize edilmez).
+- `#booksMatchingTag`: etiket araması normalize etiket listesini bir kez hazırlar.
+
+Ölçüm (3000 kitap, her biri 200 KB kapak, AppImage):
+
+| İşlem | Öncesi | Sonrası |
+|---|---|---|
+| Metin araması | 1,65 sn | 1,90 sn / tekrar **0,34 sn** |
+| Türkçe arama ("ince") | 8,33 sn | **1,00 sn** |
+| Etiket araması (#favori) | 6,61 sn | **1,10 sn** |
+| Başlık sıralaması | 2,46 sn | **0,40 sn** |
+
+Not: İlk metin araması ısınma (indeks kurulumu) içerir; tekrar aramalar 0,34 sn.
+Kapak blob'ları liste okumasında taşınmadığı için ölçümler eski 120 MB klon maliyetini
+de içermiyor.
+
 ## Yayınlanmamış
 
 ### Kitaplık: arama/sıralama için normalizasyon indeksleri (IndexedDB v4)

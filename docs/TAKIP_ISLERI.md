@@ -120,9 +120,17 @@ HTML'e gömülmemesi, `DUPLICATE_SCAN_LIMIT` (yinelenen tarama en fazla 50 hash'
 istek üzerine okunur. Ölçüm: 600 kitap × 200 KB kapak (120 MB) → çizim **113 ms**,
 30/30 kapak yüklü; 5000 kitap → çizim 0,71 sn.
 
-**Kalan (P2):** arama/sıralama/etiket filtresi hâlâ bellekte; sayfalı okumaya geçiş bu
-filtrelerin indekse taşınmasını gerektiriyor. Sanallaştırma ve kapaksız liste okuması
-çizim maliyetini çözdüğü için bu artık düşük öncelikli.
+**Arama ve sıralama (tamamlandı):** DB v4 ile `normalizeTitle` / `normalizeAuthor`
+indeksleri eklendi (`libNormalizeText`: Türkçe küçük harf + aksan sadeleştirme); eski
+kayıtlar upgrade'de doldurulur. Arama, sıralama ve etiket filtresi bu normalize alanları
+kullanır; kayıtta alan yoksa liste okumasında bir kez hesaplanıp bellekte tutulur.
+
+Ölçüm (3000 kitap × 200 KB kapak): Türkçe arama 8,33 sn → **1,00 sn**, etiket araması
+6,61 sn → **1,10 sn**, başlık sıralaması 2,46 sn → **0,40 sn**, tekrar metin araması
+**0,34 sn**.
+
+**Kalan (P3):** sayfalı okumaya geçiş (arama sonucu dışında tüm liste bellekte) — mevcut
+maliyetler ilk render'ın yanında küçük olduğu için düşük öncelikli.
 
 ---
 
