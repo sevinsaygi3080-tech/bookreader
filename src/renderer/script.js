@@ -1324,7 +1324,11 @@ class PdfViewer {
                     item.setAttribute('aria-pressed', active ? 'true' : 'false');
                 });
                 this.#notesFilter = SharedHighlightColors.normalizeFilter(chip.dataset.filter);
-                this.#renderNotesPanel();
+                if (!document.body.classList.contains('sidebar-epub-mode')) {
+                    this.#renderNotesPanel();
+                }
+                // EPUB notas paneli aynı renk filtresini uygular (BookReaderApp tarafında).
+                window.bookReaderApp?.setNotesFilter?.(chip.dataset.filter);
             });
         });
     }
@@ -3001,6 +3005,7 @@ class BookReaderApp {
     #ocrDictionary = [];
     #currentBook = null;
     #currentFormat = null;
+    #notesFilter = 'all'; // EPUB not filtresi (PDF #'ninkinden ayrı)
     #pendingSave = null;
     #crashRecoveryTimer = null; // periyodik güvenlik kaydı zamanlayıcısı
     // Okuma istatistikleri takibi
@@ -3899,6 +3904,12 @@ class BookReaderApp {
         this.#renderSearchHistory();
     }
 
+    // Not listesini renge göre filtrele (EPUB notas paneli için; PDF panel PdfViewer'da yönetilir).
+    setNotesFilter(filter) {
+        this.#notesFilter = SharedHighlightColors.normalizeFilter(filter);
+        this.#renderEpubNotes();
+    }
+
     // EPUB kitabının CFI vurgularını Notlar sekmesinde listeler (kullanıcı metni asla innerHTML değil).
     #renderEpubNotes() {
         const listEl = document.querySelector('.sidebar .notes-list');
@@ -3906,12 +3917,15 @@ class BookReaderApp {
         if (!listEl || !book || book.format !== 'epub') return;
         const res = SharedEpubHighlights.load(Storage, book.id);
         if (res.corrupt) setEpubHighlightStatus(res.error);
-        const list = res.list;
+        // Renk filtresi PDF notas paneliyle aynı davranışla uygulanır (#notesFilter).
+        const list = SharedHighlightColors.filter(res.list, this.#notesFilter);
         listEl.replaceChildren();
         if (!list.length) {
             const empty = document.createElement('div');
             empty.className = 'notes-empty';
-            empty.textContent = 'Henüz vurgu yok';
+            empty.textContent = res.list.length
+                ? 'Seçili renkte vurgu yok.'
+                : 'Henüz vurgu yok';
             listEl.appendChild(empty);
             return;
         }

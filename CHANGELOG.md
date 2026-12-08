@@ -11,6 +11,13 @@
   `highlight-export` (render), `reading-progress` (percentFromPosition).
   Ratchet MAX değeri 167 → 159 olarak güncellendi.
 
+### EPUB not rengi filtresi
+
+- **EPUB notas paneli artık renk filtresini uyguluyor**: `SharedHighlightColors.filter` ile
+  seçili renkteki vurgular listelenir; PDF notas paneliyle aynı şekilde. `BookReaderApp`
+  kendi `#notesFilter`'ını tutar ve `setNotesFilter(filter)` genel metoduyle filtre chips'inden
+  güncellenir; filtreye uymayan durumda "Seçili renkte vurgu yok." gösterilir.
+
 ### Vurgu geri yükleme performansı
 
 - **Büyük sayfada çok vurgulu geri yükleme belirgin hızlandı** (2000 metin düğümü /
