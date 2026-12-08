@@ -40,6 +40,12 @@ class BookLibrary {
     }
 
     #coverObserver = null; // kitaplık kapakları için IntersectionObserver
+    // Sanallaştırma: yalnızca görünen kartlar DOM'da tutulur (5000 kitapta 15.000 düğüm
+    // yerine ~60 kart). Kart yüksekliği sabit varsayılır (kapak 2/3 + bilgi satırları).
+    #virtual = null; // { books, grid, cardH, cols, start, end }
+    #virtualObserver = null;
+    #virtualCardH = 0; // ölçülen kart adımı (yükseklik + satır aralığı)
+    #virtualPadTop = 0; // ızgaranın üst iç boşluğu (kaydırma konumu korunurken)
     #coverCache = new Map(); // kapak blob anahtarı -> base64 (kitap başına tekrar çevrilmesin)
 
     #openDB() {
@@ -87,6 +93,13 @@ class BookLibrary {
                 }
             };
         });
+    }
+
+    // Sanallaştırılmış ızgarada şu an DOM'da olan kitaplar (seçim/toplu işlem için).
+    // Yüklenmemiş kartlar için kayıt `books` dizisinde durur; seçim kutuları DOM'da
+    // olmadığından toplu işlem yalnızca yüklü kartları kapsar (kullanıcıya görünenler).
+    #visibleBooks() {
+        return this.#virtual?.books?.slice(this.#virtual.start, this.#virtual.end) || [];
     }
 
     #setupLibraryUI() {
@@ -1149,61 +1162,10 @@ class BookLibrary {
         }
 
         empty?.classList.add('hidden');
-        // Kartlar 60'lık parçalar hâlinde sırayla üretilir: binlerce kitapta tek seferde
-        // dev bir HTML dizisi ve tek uzun Promise.all yerine kısa aralarda çizim yapılır.
-        grid.innerHTML = '';
-        const CHUNK = 60;
-        for (let i = 0; i < books.length; i += CHUNK) {
-            const slice = books.slice(i, i + CHUNK);
-            const chunkCards = [];
-            for (const book of slice) chunkCards.push(await this.#createBookCard(book));
-            grid.insertAdjacentHTML('beforeend', chunkCards.join(''));
-        }
-        // Kapaklar yalnızca görünür kartlar için data URL'a çevrilir (kitap başına bir kez).
-        this.#observeCoverLazy(books, grid);
-
-        // Add click handlers
-        grid.querySelectorAll('.book-card').forEach(card => {
-            card.addEventListener('click', () => {
-                const id = this.#normalizeId(card.dataset.id);
-                this.#openBook(id);
-            });
-        });
-
-        // Toplu silme seçim kutuları (karta tıklamayı engellemez, sayacı günceller)
-        grid.querySelectorAll('.book-select').forEach(box => {
-            box.addEventListener('click', (e) => e.stopPropagation());
-            box.addEventListener('change', () => this.#updateSelectedCount());
-        });
-        this.#updateSelectedCount();
-
-        // Add edit handlers
-        grid.querySelectorAll('.book-edit').forEach(btn => {
-            btn.addEventListener('click', async (e) => {
-                e.stopPropagation();
-                const book = await this.getBook(this.#normalizeId(btn.dataset.id));
-                this.#openBookEdit(book);
-            });
-        });
-
-        // Add delete handlers
-        grid.querySelectorAll('.book-delete').forEach(btn => {
-            btn.addEventListener('click', async (e) => {
-                e.stopPropagation();
-                const id = this.#normalizeId(btn.dataset.id);
-                if (!confirm(this.#t('lib.delete.one.confirm'))) {
-                    try {
-                        const result = await this.deleteBook(id);
-                        if (result?.success === false) {
-                            throw new Error(result.error || 'Silme başarısız');
-                        }
-                    } catch (err) {
-                        alert(this.#t('lib.delete.error', { error: err?.message || err }));
-                    }
-                    await this.renderLibrary();
-                }
-            });
-        });
+        // Sanallaştırılmış çizim: DOM'da yalnızca görünen kartlar + birkaç satır fazlası
+        // bulunur. Kartlar veri olarak `books` dizisinde tutulur; boşluk (spacer) kaydırma
+        // çubuğunun uzunluğunu korur, kaydırma sırasında pencere yeniden doldurulur.
+        await this.#renderVirtualGrid(books, grid);
     }
 
     // Seçili kart sayısını güncelle ve toplu silme düğmesini göster/gizle
@@ -1213,6 +1175,244 @@ class BookLibrary {
         const label = this.#containerEl.querySelector('#library-selected-count');
         if (label) label.textContent = String(count);
         if (btn) btn.hidden = count === 0;
+    }
+
+    // Sanallaştırılmış kitaplık ızgarası. Sabit kart yüksekliği (CARD_H) varsayılır:
+    // görünür pencere + 2 satır fazlası DOM'a yazılır, üstte/altta spacer div'leri
+    // kaydırma uzunluğunu korur. Böylece 5000 kitapta DOM düğüm sayısı sabit kalır.
+    async #renderVirtualGrid(books, grid) {
+        // Kart yüksekliği + satır aralığı: ilk pencerede gerçek karttan ölçülür (CSS'e ve
+        // pencere genişliğine göre değişir); ölçüm yoksa 400 px varsayılır.
+        const CARD_H = this.#virtualCardH || 400;
+        this.#virtualObserver?.disconnect?.();
+        this.#virtualObserver = null;
+        this.#coverObserver?.disconnect?.();
+        this.#coverObserver = null;
+
+        grid.innerHTML = '';
+        const spacerTop = document.createElement('div');
+        spacerTop.className = 'library-grid-spacer-top';
+        const spacerBottom = document.createElement('div');
+        spacerBottom.className = 'library-grid-spacer-bottom';
+        const row = document.createElement('div');
+        row.className = 'library-grid-row';
+        // Gerçek pencereyi saran kutu: alt/üst boşluklar bu kutunun İÇİNDE olmalı, yoksa
+        // CSS grid kapsayıcısındaki boşluk div'leri satır yerine sütun olarak dizilir.
+        const windowEl = document.createElement('div');
+        windowEl.className = 'library-grid-window';
+        windowEl.append(spacerTop, row, spacerBottom);
+        grid.append(windowEl);
+
+        this.#virtual = { books, grid, cardH: CARD_H, cols: 1, start: -1, end: -1 };
+
+        // Izgara kolon sayısı CSS'e göre değişir: gerçek genişlikten ölçülür.
+        const measure = () => {
+            const w = grid.clientWidth || 0;
+            const minCol = w <= 600 ? 140 : (w >= 1200 ? 180 : 160);
+            const gap = w <= 600 ? 16 : 24;
+            const cols = Math.max(1, Math.floor((w + gap) / (minCol + gap)));
+            return { cols, gap };
+        };
+        let m = measure();
+        this.#virtual.cols = m.cols;
+
+        const renderWindow = async (force = false, opts = {}) => {
+            const v = this.#virtual;
+            if (!v) return;
+            const mm = measure();
+            if (mm.cols !== v.cols) { v.cols = mm.cols; force = true; }
+            const total = v.books.length;
+            const rows = Math.max(1, Math.ceil(total / v.cols));
+            const totalH = rows * v.cardH;
+            // Kaydırılan kabın rect'i sabittir (position: fixed), içeriği scrollTop
+            // kadar kayar. Izgaranın içerikteki SABİT üst konumu:
+            //     contentTop = (gridRect.top - kapRect.top) + scrollTop
+            // Görünür alanın içerik koordinatı da bu değerdir.
+            const scroller = this.#containerEl;
+            const scrollTop = scroller?.scrollTop || 0;
+            const scrollRectTop = scroller ? scroller.getBoundingClientRect().top : 0;
+            const gridRectTop = grid.getBoundingClientRect().top;
+            const contentTop = (gridRectTop - scrollRectTop) + scrollTop;
+            // Görünür alanın içerik koordinatı = ekranın üstünde kalan içerik = scrollTop.
+            const viewTop = scrollTop;
+            this.lastVirtualCalc2 = { scrollTop, gridRectTop: Math.round(gridRectTop), contentTop: Math.round(contentTop) };
+            const viewH = scroller?.clientHeight || 800;
+            const extraRows = opts.extraRows ?? 2;
+            // viewTop, ızgaranın ilk kartının görünür alana göre konumu. Penceredeki ilk
+            // kart firstRow*cols sırasında olduğundan satır konumu doğrudan hesaplanır.
+            const firstRow = Math.max(0, Math.floor(viewTop / v.cardH) - extraRows);
+            const lastRow = Math.min(rows - 1, Math.ceil((viewTop + viewH) / v.cardH) + extraRows);
+            const start = firstRow * v.cols;
+            const end = Math.min(total, (lastRow + 1) * v.cols);
+            v.startRow = firstRow;
+            // Tanılama: pencere hesabı (kaydırma testleri için dışarıdan okunur)
+            this.lastVirtualCalc = {
+                scrollTop: scroller?.scrollTop || 0,
+                gridRectTop: Math.round(gridRectTop),
+                scrollRectTop: Math.round(scrollRectTop),
+                viewTop: Math.round(viewTop),
+                viewH,
+                firstRow,
+                lastRow,
+                rows,
+            };
+            if (!force && start === v.start && end === v.end) return;
+            v.start = start;
+            v.end = end;
+            this.lastVirtualState = { total, cols: v.cols, start, end, cardH: v.cardH };
+            // Boşluk yükseklikleri: üstteki satırlar ve alttaki satırlar.
+            const topH = firstRow * v.cardH;
+            const bottomH = Math.max(0, totalH - (lastRow + 1) * v.cardH);
+            this.lastSpacerHeights = [topH, bottomH];
+            // ÖNEMLİ: `style` CSSOM'da canlıdır; çekilen referans aynı öğeyi gösterir.
+            // Boşluklar pencere kutusunun DIŞINDA, ızgaranın doğrudan çocuğu olmalı:
+            // aksi halde pencere kutusu kaydırma alanı içinde konumlanır ve boşluklar
+            // kaydırmayı büyütmez (kaydırma çubuğu boş alanı göstermez).
+            if (spacerTop.parentElement !== grid) {
+                grid.insertBefore(spacerTop, windowEl);
+                grid.append(spacerBottom);
+            }
+            spacerTop.setAttribute('style', `height: ${topH}px; min-height: ${topH}px; display: block;`);
+            spacerBottom.setAttribute('style', `height: ${bottomH}px; min-height: ${bottomH}px; display: block;`);
+            // Kullanıcının kaydırma konumu korunur (yeniden çizim konumu geri almasın).
+            if (scroller && typeof opts.restoreScroll === 'number' && Math.abs(scroller.scrollTop - opts.restoreScroll) > 2) {
+                scroller.scrollTop = opts.restoreScroll;
+            }
+            const slice = v.books.slice(start, end);
+            const cards = [];
+            for (const book of slice) cards.push(await this.#createBookCard(book));
+            row.innerHTML = cards.join('');
+            this.#bindCardHandlers(grid);
+            // Kapaklar yalnızca görünür kartlar için yüklenir
+            this.#observeCoverLazy(slice, grid);
+        };
+
+        // İlk pencere ölçüm için 2 satırlık fazladan çizilir; sonra gerçek kart
+        // yüksekliği ölçülür ve pencere doğru adımla yeniden hesaplanır.
+        await renderWindow(true, { extraRows: 2 });
+        this.#bindCardHandlers(grid);
+        const measured = await this.#measureVirtualCard(grid);
+        if (measured && Math.abs(measured - CARD_H) > 8) {
+            this.#virtualCardH = measured;
+            this.#virtual.cardH = measured;
+            this.#virtual.start = -1;
+            this.#virtual.end = -1;
+            await renderWindow(true);
+        }
+        // Tanılama: sanallaştırma penceresinin durumunu dışarıdan okumak için
+        // (kitaplık ölçümü ve kaydırma testleri).
+        this.lastVirtualState = {
+            total: books.length,
+            cols: this.#virtual.cols,
+            start: this.#virtual.start,
+            end: this.#virtual.end,
+            cardH: this.#virtual.cardH,
+        };
+
+        // Kaydırma ve pencere boyutu değişiminde pencereyi tazele (rAF ile sınırlanır)
+        let scheduled = false;
+        const schedule = () => {
+            if (scheduled) return;
+            scheduled = true;
+            const savedScroll = this.#containerEl?.scrollTop || 0;
+            requestAnimationFrame(() => {
+                scheduled = false;
+                renderWindow(false, { restoreScroll: savedScroll }).catch(() => { /* çizim hatası kitaplığı bozmasın */ });
+            });
+        };
+        const scrollTarget = this.#containerEl || window;
+        scrollTarget.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule);
+        this.#virtualObserver = {
+            disconnect: () => {
+                scrollTarget.removeEventListener('scroll', schedule);
+                window.removeEventListener('resize', schedule);
+            },
+        };
+    }
+
+    // Izgaranın kaydırma kabı içindeki üst konumu (boşluk yüksekliklerinden bağımsız).
+    #gridOffsetTop(grid, scroller) {
+        if (!scroller) return grid.getBoundingClientRect().top;
+        let top = 0;
+        let el = grid;
+        while (el && el !== scroller && el.offsetParent) {
+            top += el.offsetTop || 0;
+            el = el.offsetParent;
+        }
+        // Kabın üst kenarına ulaşıldıysa (offsetParent zinciri kabı aştıysa) kalan farkı
+        // sınırlayıcı kutu farkından al: kaydırılan kabın kendi padding'i/kenarlığı.
+        if (el === scroller) {
+            const delta = grid.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+            const scrollOffset = delta + (scroller.scrollTop || 0) - top;
+            // Küçük ölçüm farkları (padding) içerik konumunu etkilemez; yalnızca
+            // kaydırma konumundan bağımsız sabit farkı ekle.
+            top += scrollOffset - (scroller.scrollTop || 0);
+        }
+        return Math.max(0, top);
+    }
+
+    // İlk pencerede bir kartın gerçek yüksekliğini ölçer (satır aralığı dahil).
+    async #measureVirtualCard(grid) {
+        try {
+            await new Promise(r => requestAnimationFrame(r));
+            const row = grid.querySelector('.library-grid-row');
+            const cards = row ? [...row.querySelectorAll('.book-card')] : [];
+            if (!cards.length) return 0;
+            const cols = this.#virtual?.cols || 1;
+            const h = cards[0].getBoundingClientRect().height;
+            const gap = parseFloat(getComputedStyle(row).rowGap) || 0;
+            const step = h + gap;
+            // Bir satır tamamlanmışsa satır yüksekliğinden doğrula
+            if (cards.length > cols) {
+                const rowsH = row.getBoundingClientRect().height;
+                const rows = Math.ceil(cards.length / cols);
+                return Math.round((rowsH + gap) / rows);
+            }
+            return Math.round(step);
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    // Kart tıklama/seçim/düzenleme/silme bağlayıcıları (sanallaştırmada her pencere için
+    // yeniden kurulur; tek yerde tutulur).
+    #bindCardHandlers(grid) {
+        // Kart düğümleri her kaydırmada yeniden üretildiği için dinleyiciler pencere
+        // kapsayıcısına DELEGASYONLA bağlanır (tek sefer; kart sayısından bağımsız).
+        const row = grid.querySelector('.library-grid-row');
+        if (!row || row.__delegated) return;
+        row.__delegated = true;
+        row.addEventListener('click', async (e) => {
+            const editBtn = e.target.closest?.('.book-edit');
+            if (editBtn) {
+                e.stopPropagation();
+                const book = await this.getBook(this.#normalizeId(editBtn.dataset.id));
+                this.#openBookEdit(book);
+                return;
+            }
+            const delBtn = e.target.closest?.('.book-delete');
+            if (delBtn) {
+                e.stopPropagation();
+                const id = this.#normalizeId(delBtn.dataset.id);
+                if (!confirm(this.#t('lib.delete.one.confirm'))) {
+                    try {
+                        const result = await this.deleteBook(id);
+                        if (result?.success === false) throw new Error(result.error || 'Silme başarısız');
+                    } catch (err) {
+                        alert(this.#t('lib.delete.error', { error: err?.message || err }));
+                    }
+                    await this.renderLibrary();
+                }
+                return;
+            }
+            if (e.target.closest?.('.book-select')) { e.stopPropagation(); return; }
+            const card = e.target.closest?.('.book-card');
+            if (card) this.#openBook(this.#normalizeId(card.dataset.id));
+        });
+        row.addEventListener('change', (e) => {
+            if (e.target.closest?.('.book-select')) this.#updateSelectedCount();
+        });
     }
 
     // Görünür kartların kapağını yükler. Kapak verisi kitap kaydında hazır (coverBlob);
@@ -1247,8 +1447,10 @@ class BookLibrary {
 
     async #loadCoverInto(box, book) {
         if (!box || !book?.coverBlob) return;
-        const url = await this.#blobToDataUrl(book.coverBlob);
-        if (!url) return;
+        // Önbellekli, parçalı base64: kitap başına ~25 ms süren btoa yerine bir kez üretilir.
+        const b64 = await this.#coverBase64(book.coverBlob);
+        if (!b64) return;
+        const url = `data:${book.coverBlob.type || 'image/jpeg'};base64,${b64}`;
         const img = document.createElement('img');
         img.src = url;
         img.alt = String(book.title || '');

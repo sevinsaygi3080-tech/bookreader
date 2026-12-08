@@ -1556,24 +1556,44 @@
 
 .library-grid {
     flex: 1 1 auto;
+    display: block;
+    padding: 24px;
+}
+
+/* Sanallaştırılmış kitaplık: kartlar tek satır-kapsayıcı içinde CSS grid ile dizilir,
+   üst/alt boşluk div'leri kaydırma çubuğunun uzunluğunu korur. Boşluklar pencere
+   kutusunun içinde durur (ızgara kapsayıcısında değil). */
+.library-grid-window {
+    display: block;
+}
+
+.library-grid-row {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     gap: 24px;
-    padding: 24px;
     align-content: start;
 }
 
+/* Boşluk yüksekliği JS ile verilir (satır içi height); varsayılan 0 */
+.library-grid-spacer-top,
+.library-grid-spacer-bottom {
+    width: 100%;
+}
+
 @media (min-width: 1200px) {
-    .library-grid {
+    .library-grid-row {
         grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     }
 }
 
 @media (max-width: 600px) {
     .library-grid {
+        padding: 16px;
+    }
+
+    .library-grid-row {
         grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
         gap: 16px;
-        padding: 16px;
     }
 
     .library-header {

@@ -1,5 +1,30 @@
 # Değişiklikler
 
+## 4.0.5 (2026-12-08) — kitaplık sanallaştırması
+
+Kitaplık ızgarası artık **sanallaştırılmış**: DOM'da yalnızca görünür pencere
+(+2 satır pay) durur, üst/alt boşluk div'leri kaydırma uzunluğunu korur.
+
+Ölçüm (Xvfb, aynı makine, `LIBRARY_SIZE=N`):
+
+| Kitaplık | DOM'daki kart | Kitaplık çizimi | Kapak | İlk render |
+|---|---|---|---|---|
+| 1000 | 30 | **0,61 sn** | 30/30 | 9,6 sn |
+| 5000 | 30 | **0,49 sn** | 30/30 | 15,7 sn |
+
+Öncesi (sanallaştırma yok): 1000 kitap 3,9 sn, 5000 kitap 29,6 sn ve 5000 kitapta
+DOM'da 15.000 düğüm. Raporlar: `dist/startup-virtual5.json`, `dist/startup-virtual6.json`.
+
+Uygulama notları:
+- Kart yüksekliği ilk pencerede **ölçülür** (bu ortamda 486 px); sabit 300 px varsayımı
+  kaydırma uzunluğunu bozuyordu.
+- Boşluk div'leri ızgaranın **doğrudan çocuğu** olmalı; pencere kutusunun içinde
+  dururken kaydırma alanını büyütmüyorlardı.
+- Kart dinleyicileri **delegasyonla** pencere kapsayıcısına bağlanır (her kaydırmada
+  yeniden bağlanmaz).
+- Kaydırma sırasında kullanıcının konumu korunur; pencere yeniden çizimi kaydırmayı
+  geri almaz.
+
 ## 4.0.5 (2026-12-08)
 
 ### Kitaplık ölçeklenmesi: ölçüm sonuçları ve iki gerçek darboğaz

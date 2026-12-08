@@ -84,9 +84,22 @@ eklenecek olan akış testi (vm sandbox) ve AppImage duman adımı.
 
 ---
 
-## 3. Kitaplık ölçeklenmesi: metaveri ayrımı — **KISMEN TAMAMLANDI**
+## 3. Kitaplık ölçeklenmesi: metaveri ayrımı — **TAMAMLANDI (sanallaştırma dahil)**
 
-**Durum:**
+**Sanallaştırma (tamamlandı):**
+- `#renderVirtualGrid`: DOM'da yalnızca görünür pencere (+2 satır pay) tutulur; üst/alt
+  boşluk div'leri kaydırma uzunluğunu korur. Kaydırma/boyut değişimi rAF ile sınırlanır.
+- Kart yüksekliği ilk pencerede **ölçülür** (`#measureVirtualCard`) — sabit varsayım
+  kaydırma uzunluğunu bozuyordu.
+- Boşluklar ızgaranın doğrudan çocuğudur (pencere kutusunun içinde kaydırma alanını
+  büyütmüyorlardı).
+- Kart dinleyicileri delegasyonla bağlanır; kaydırma sırasında kullanıcının konumu korunur.
+
+**Ölçüm (sanallaştırma sonrası, AppImage):** 1000 kitap → DOM'da 30 kart, çizim **0,61 sn**,
+ilk render 9,6 sn; 5000 kitap → DOM'da 30 kart, çizim **0,49 sn**, ilk render 15,7 sn
+(`dist/startup-virtual5.json`, `dist/startup-virtual6.json`).
+
+**Durum (önceki adımlar):**
 - `getAllBooksPaged({ pageSize, onChunk })` eklendi: imleç + `IDBKeyRange` ile metaveri parça
   parça okunur (test: `test/test_library.js` — sıra korunuyor, parçalar akıyor, veri yüklenmiyor).
 - Kitaplık kartları artık 60'lık parçalar hâlinde sırayla üretiliyor (tek dev `Promise.all` +
@@ -104,8 +117,8 @@ HTML'e gömülmemesi, `DUPLICATE_SCAN_LIMIT` (yinelenen tarama en fazla 50 hash'
 
 **Kalan:** `renderLibrary()` hâlâ `getAllBooks()` kullanıyor (tüm metaveri bellekte) — arama,
 sıralama ve etiket filtresi bellekte yapıldığı için sayfalı okumaya geçiş bu filtrelerin
-sunucu tarafına (indeks) taşınmasını gerektiriyor. Ayrıca `npm run startup:profile` ile
-1000+ kitaplık ölçümü alınmalı.
+sunucu tarafına (indeks) taşınmasını gerektiriyor. Sanallaştırma çizimi çözdüğü için bu
+artık P2 düzeyinde bir iş; `getAllBooks()` 5000 kitapta ~100 ms, ilk render'ın yanında küçük.
 
 ---
 

@@ -157,9 +157,11 @@ async function seedLibrary(n, coverBase64) {
         await window.bookReaderApp.library.renderLibrary();
         return true;
       })()`, true);
+      // Sanallaştırılmış ızgarada DOM'da yalnızca görünen kartlar bulunur; tamamlanma
+      // ölçütü "ilk pencere çizildi" (boşluk div'i + en az bir kart).
       for (let i = 0; i < 200; i++) {
         const n = await evaluate("document.querySelectorAll('#library-grid .book-card').length", false);
-        if (n >= LIBRARY_SIZE) break;
+        if (n > 0) break;
         await sleep(100);
       }
       // Ölçüm, bekleyen DOM işleri bitene kadar bekler: kart sayısı hedefe ulaşınca
@@ -171,13 +173,20 @@ async function seedLibrary(n, coverBase64) {
       libraryMs = Date.now() - t0;
       const stats = await evaluate(`JSON.stringify({
         cards: document.querySelectorAll('#library-grid .book-card').length,
+        rows: document.querySelectorAll('#library-grid .library-grid-row').length,
+        spacerTop: document.querySelector('#library-grid .library-grid-spacer-top')?.style?.height || null,
+        spacerBottom: document.querySelector('#library-grid .library-grid-spacer-bottom')?.style?.height || null,
         lazy: document.querySelectorAll('#library-grid .book-cover[data-lazy-cover="1"]').length,
         loaded: document.querySelectorAll('#library-grid .book-cover[data-cover-loaded="1"]').length,
         imgs: document.querySelectorAll('#library-grid .book-cover img').length,
       })`, false);
       const parsed = typeof stats === 'string' ? JSON.parse(stats) : stats;
       libraryCards = parsed.cards;
-      coverLazy = { lazy: parsed.lazy, loaded: parsed.loaded, imgs: parsed.imgs };
+      coverLazy = {
+        lazy: parsed.lazy, loaded: parsed.loaded, imgs: parsed.imgs,
+        rows: parsed.rows, spacerTop: parsed.spacerTop, spacerBottom: parsed.spacerBottom,
+        covers: parsed.imgs,
+      };
       // Kitaplık ölçümü yeni bir kitap AÇMAZ: görünümü değiştirmek kitabı boşaltır
       // (#showLibrary mevcut kitabı kapatır). Bu yüzden görünüme dokunulmaz.
     }
