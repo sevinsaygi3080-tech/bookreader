@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## 4.0.1 (yapım aşamasında)
+## 4.0.1 (2026-12-08)
 
 ### Test kalitesi: kırılgan iddialar daraltıldı (#8 ratchet)
 
