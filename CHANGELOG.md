@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## 4.0.3 (yapım aşamasında)
+## 4.0.3 (2026-12-08)
 
 ### EPUB içindekiler (TOC) listesinde vurgu rozetleri
 
