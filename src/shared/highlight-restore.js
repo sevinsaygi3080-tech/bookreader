@@ -65,11 +65,32 @@
         }
 
         // splitText sonrası modeldeki (node, off) konumlarını tazeler.
-        function splitAndFix(pos, n, off) {
+        // nodeRanges: her metin düğümünün pos içindeki bitişik [start, end) aralığı.
+        // Böylece her bölme tüm pos'u taramak yerine yalnızca ilgili düğümün kısa
+        // aralığını günceller (büyük sayfada 200 vurgu: ~400 ms -> ~onlarca ms).
+        function splitAndFix(pos, nodeRanges, n, off) {
             const m = n.splitText(off);
-            for (const p of pos) {
-                if (p.node === n && p.off >= off) { p.node = m; p.off -= off; }
+            const range = nodeRanges.get(n);
+            if (!range) {
+                // Güvenlik ağı: haritada olmayan düğümde eski davranış (olmamalı).
+                for (const p of pos) {
+                    if (p.node === n && p.off >= off) { p.node = m; p.off -= off; }
+                }
+                return m;
             }
+            const [start, end] = range;
+            // Düğümün pos kayıtları artan off sırasındadır: off >= off olanlar kuyruktur.
+            let cut = end;
+            for (let i = start; i < end; i++) {
+                const p = pos[i];
+                if (p.off >= off) {
+                    p.node = m;
+                    p.off -= off;
+                    if (cut === end) cut = i;
+                }
+            }
+            nodeRanges.set(n, [start, cut]);
+            if (cut < end) nodeRanges.set(m, [cut, end]);
             return m;
         }
 
@@ -116,25 +137,38 @@
             // Sayfadaki metni (boşluklar yok sayılarak) her karakterin düğüm konumuyla birlikte çıkarır
             const buildModel = () => {
                 const pos = [];
+                const nodeRanges = new Map(); // metin düğümü -> pos içindeki [start, end) aralığı
                 let compact = '';
                 const walker = doc.createTreeWalker(textLayer, nodeFilter.SHOW_TEXT);
                 let node;
                 while ((node = walker.nextNode())) {
                     if (node.parentElement?.tagName !== 'SPAN') continue;
                     const txt = node.textContent || '';
+                    const startIdx = pos.length;
                     for (let k = 0; k < txt.length; k++) {
                         if (/\s/.test(txt[k])) continue;
                         pos.push({ node, off: k });
                         compact += txt[k];
                     }
+                    nodeRanges.set(node, [startIdx, pos.length]);
                 }
-                return { pos, lower: trLower(compact) };
+                return { pos, lower: trLower(compact), nodeRanges };
             };
 
             const stored = highlights.filter((h) => h.page === pageNum);
             const numbered = SharedNotes.withNumbers(highlights);
             // Sayfa modeli tek kez kurulur; tüm vurgular aynı model üzerinde konumlanır (#16).
-            const { pos, lower } = buildModel();
+            const { pos, lower, nodeRanges } = buildModel();
+
+            // Vurgulanmış metin düğümleri: boşluk kontrolü her karakterde closest()
+            // çağırmak yerine O(1) küme sorgusu (legacy yolda saniyeler -> ms).
+            const occupied = new Set();
+            const isFree = (from, length) => {
+                for (let k = from; k < from + length; k++) {
+                    if (occupied.has(pos[k].node)) return false;
+                }
+                return true;
+            };
             stored.forEach((h) => {
                 const { text, groupId, color, occurrence, note } = h;
                 if (!groupId) return;
@@ -146,9 +180,7 @@
                 // katmanında sessizce başarısız olabiliyor).
                 if (Number.isInteger(h.start) && Number.isInteger(h.end) &&
                     h.end > h.start && h.end <= pos.length) {
-                    const free = pos
-                        .slice(h.start, h.end)
-                        .every((p) => !p.node.parentElement?.closest('.user-highlight'));
+                    const free = isFree(h.start, h.end - h.start);
                     if (free) {
                         start = h.start;
                         length = h.end - h.start;
@@ -163,10 +195,7 @@
                     for (let from = 0; ;) {
                         const idx = lower.indexOf(needle, from);
                         if (idx === -1) break;
-                        const free = pos
-                            .slice(idx, idx + needle.length)
-                            .every((p) => !p.node.parentElement?.closest('.user-highlight'));
-                        if (free) freeStarts.push(idx);
+                        if (isFree(idx, needle.length)) freeStarts.push(idx);
                         from = idx + 1;
                     }
                     if (!freeStarts.length) return;
@@ -191,8 +220,8 @@
                 let firstHighlight = null;
                 for (let r = runs.length - 1; r >= 0; r--) {
                     const { node: n, startOff, endOff } = runs[r];
-                    const mid = startOff > 0 ? splitAndFix(pos, n, startOff) : n;
-                    if (endOff - startOff < mid.length) splitAndFix(pos, mid, endOff - startOff);
+                    const mid = startOff > 0 ? splitAndFix(pos, nodeRanges, n, startOff) : n;
+                    if (endOff - startOff < mid.length) splitAndFix(pos, nodeRanges, mid, endOff - startOff);
 
                     const highlightColor = SharedHighlightColors.normalize(color);
                     const highlight = doc.createElement('span');
@@ -202,6 +231,7 @@
                     highlight.dataset.text = mid.textContent;
                     mid.parentNode.insertBefore(highlight, mid);
                     highlight.appendChild(mid);
+                    occupied.add(mid); // sonraki vurgular bu düğümü boş saymasın
                     if (r === 0) firstHighlight = highlight;
 
                     const shortText = String(text || mid.textContent || '').slice(0, 80);

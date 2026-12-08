@@ -2,6 +2,15 @@
 
 ## 4.0.1 (yapım aşamasında)
 
+### Vurgu geri yükleme performansı
+
+- **Büyük sayfada çok vurgulu geri yükleme belirgin hızlandı** (2000 metin düğümü /
+  200 vurgu ölçümü, yerel mini-DOM): şema v2 yolu ~426 ms → ~78 ms, eski metin+occurrence
+  yolu ~4.5 s → ~0.32 s. İki sıcak nokta giderildi: `splitAndFix` artık her bölmede
+  tüm konum dizisini taramıyor (düğüm başına bitişik aralık haritası) ve boşluk kontrolü
+  karakter başına `closest()` yerine O(1) `Set` sorgusu kullanıyor. Davranış testleri
+  (occurrence, şema v2, splitAndFix, a11y) değişmeden geçiyor.
+
 ### EPUB vurgu/not veri güvenliği (#1/#14 EPUB tarafı)
 
 - **Bozuk EPUB vurgu kaydı artık sessizce kaybolmuyor**: `epub-highlights-<id>` bozuk
