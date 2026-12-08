@@ -47,6 +47,8 @@ class BookLibrary {
     #virtualCardH = 0; // ölçülen kart adımı (yükseklik + satır aralığı)
     #virtualPadTop = 0; // ızgaranın üst iç boşluğu (kaydırma konumu korunurken)
     #coverCache = new Map(); // kapak blob anahtarı -> base64 (kitap başına tekrar çevrilmesin)
+    #metaCache = null; // books store metaverisi (kapak blob'u hariç), liste sürümüne bağlı
+    #booksWithCover = new Set(); // kapağı olan kitap kimlikleri
 
     #openDB() {
         return new Promise((resolve, reject) => {
@@ -620,13 +622,39 @@ class BookLibrary {
     }
 
     async getAllBooks() {
-        return new Promise((resolve, reject) => {
+        // Kapak blob'ları kart çiziminde kullanılmaz (tembel yüklenir); büyük kütüphanede
+        // her kapak blob'unu IndexedDB'den klonlamamak için metaveri kapaksız okunur ve
+        // kapak gerektiğinde #getBookCoverBlob(id) ile tek tek alınır.
+        const all = await new Promise((resolve, reject) => {
             const transaction = this.#db.transaction([STORE_NAME], 'readonly');
             const store = transaction.objectStore(STORE_NAME);
             const index = store.index('addedAt');
             const request = index.getAll();
 
             request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+        const hadCover = new Set();
+        const books = all.map(record => {
+            const { coverBlob, ...rest } = record;
+            if (coverBlob) {
+                rest.hasCover = true;
+                hadCover.add(String(record.id));
+            }
+            return rest;
+        });
+        if (hadCover.size) this.#booksWithCover = hadCover;
+        this.#metaCache = books;
+        return books;
+    }
+
+    // Bir kitabın kapak blob'unu istek üzerine okur (kart kapağı yüklenirken).
+    async #getBookCoverBlob(id) {
+        const key = this.#normalizeId(id);
+        return new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([STORE_NAME], 'readonly');
+            const request = transaction.objectStore(STORE_NAME).get(key);
+            request.onsuccess = () => resolve(request.result?.coverBlob || null);
             request.onerror = () => reject(request.error);
         });
     }
@@ -1446,11 +1474,15 @@ class BookLibrary {
     }
 
     async #loadCoverInto(box, book) {
-        if (!box || !book?.coverBlob) return;
+        if (!box || !book) return;
+        // Kapak blob'u liste okumasında taşınmaz; yalnızca görünür kart için istek üzerine
+        // okunur. (book.coverBlob varsa — eski çağrılar — doğrudan kullanılır.)
+        const blob = book.coverBlob || (book.hasCover ? await this.#getBookCoverBlob(book.id) : null);
+        if (!blob) return;
         // Önbellekli, parçalı base64: kitap başına ~25 ms süren btoa yerine bir kez üretilir.
-        const b64 = await this.#coverBase64(book.coverBlob);
+        const b64 = await this.#coverBase64(blob);
         if (!b64) return;
-        const url = `data:${book.coverBlob.type || 'image/jpeg'};base64,${b64}`;
+        const url = `data:${blob.type || 'image/jpeg'};base64,${b64}`;
         const img = document.createElement('img');
         img.src = url;
         img.alt = String(book.title || '');
@@ -1505,7 +1537,7 @@ class BookLibrary {
     async #createBookCard(book) {
         // Kapak base64'ü burada, önbellekli ve parçalı olarak hazırlanır; kart HTML'i
         // data URL taşımaz (binlerce kartta dev HTML dizisi ve donma olmasın).
-        await this.#coverBase64(book.coverBlob);
+        if (book.coverBlob) await this.#coverBase64(book.coverBlob);
 
         const formatIcon = book.format === 'epub' ? 'menu_book' : 'picture_as_pdf';
         const lastRead = book.lastReadAt
@@ -1521,7 +1553,7 @@ class BookLibrary {
         // Kapak görseli kart HTML'ine KONMAZ: binlerce kartta data URL'lardan oluşan dev
         // bir HTML dizisi oluşuyor ve arayüz donuyordu. Kutu görünür olunca
         // #observeCoverLazy -> #loadCoverInto kapağı yerleştirir.
-        const hasCover = Boolean(book.coverBlob);
+        const hasCover = Boolean(book.coverBlob || book.hasCover);
         return `
             <div class="book-card" data-id="${book.id}">
                 <div class="book-cover" data-lazy-cover="${hasCover ? '1' : '0'}">

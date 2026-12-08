@@ -995,6 +995,11 @@ test('kapak blob URL yerine data URL (app:// blob sorunu)', () => {
     assert.ok(LIBRARY.includes('#coverBase64(blob)'));
     assert.ok(LIBRARY.includes('this.#coverCache'));
     assert.ok(!LIBRARY.includes('data-lazy-cover="${coverUrl'), 'kapak hâlâ HTML içinde');
+    // Liste okuması kapak blob'larını taşımaz; kapak yalnızca görünür kart için
+    // istek üzerine okunur (büyük kütüphanede her blob klonlanmasın).
+    assert.ok(LIBRARY.includes('this.#getBookCoverBlob(book.id)'), 'kapak istek üzerine okunmalı');
+    assert.ok(LIBRARY.includes('const { coverBlob, ...rest } = record'), 'liste okuması kapak blob’unu ayırmalı');
+    assert.ok(LIBRARY.includes('rest.hasCover = true'), 'kapak varlığı hasCover ile taşınmalı');
     // Yinelenen kitap taraması sınırlı: hash'siz kayıtlar için en fazla 50 kitap okunur.
     assert.ok(SCRIPT.includes('DUPLICATE_SCAN_LIMIT'));
     // #loadPdf sıra jetonu: eski yükleme yeni kitabın durumunu ezmesin

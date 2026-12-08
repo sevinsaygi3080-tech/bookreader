@@ -15,6 +15,16 @@ Kitaplık ızgarası artık **sanallaştırılmış**: DOM'da yalnızca görün�
 Öncesi (sanallaştırma yok): 1000 kitap 3,9 sn, 5000 kitap 29,6 sn ve 5000 kitapta
 DOM'da 15.000 düğüm. Raporlar: `dist/startup-virtual5.json`, `dist/startup-virtual6.json`.
 
+**Metaveri okuması kapaksız:** `getAllBooks()` artık kitap kaydındaki `coverBlob`'u
+listeye taşımıyor (`hasCover` bayrağı + `#getBookCoverBlob(id)`); kapak yalnızca görünür
+kart için istek üzerine okunur. Böylece büyük kütüphanede her kapak blob'u her
+`renderLibrary()` çağrısında IndexedDB'den klonlanmıyor.
+
+| Senaryo | Öncesi | Sonrası |
+|---|---|---|
+| 600 kitap × 200 KB kapak (120 MB) | her çizimde 120 MB blob klonu | **çizim 113 ms**, 30/30 kapak yüklendi |
+| 5000 kitap | çizim 0,49 sn | **çizim 0,71 sn**, ilk render 16,0 sn |
+
 Uygulama notları:
 - Kart yüksekliği ilk pencerede **ölçülür** (bu ortamda 486 px); sabit 300 px varsayımı
   kaydırma uzunluğunu bozuyordu.

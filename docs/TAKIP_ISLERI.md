@@ -115,10 +115,14 @@ kapak base64 önbelleği + parçalı üretim (kitap başına 25,9 ms → 0,14 ms
 HTML'e gömülmemesi, `DUPLICATE_SCAN_LIMIT` (yinelenen tarama en fazla 50 hash'siz kayıt),
 `#pdfLoadToken` (eski yükleme yeni kitabı ezmesin).
 
-**Kalan:** `renderLibrary()` hâlâ `getAllBooks()` kullanıyor (tüm metaveri bellekte) — arama,
-sıralama ve etiket filtresi bellekte yapıldığı için sayfalı okumaya geçiş bu filtrelerin
-sunucu tarafına (indeks) taşınmasını gerektiriyor. Sanallaştırma çizimi çözdüğü için bu
-artık P2 düzeyinde bir iş; `getAllBooks()` 5000 kitapta ~100 ms, ilk render'ın yanında küçük.
+**Metaveri okuması (tamamlandı):** `getAllBooks()` kapak blob'unu taşımıyor; liste kaydı
+`hasCover` bayrağı ile döner, kapak yalnızca görünür kart için `#getBookCoverBlob(id)` ile
+istek üzerine okunur. Ölçüm: 600 kitap × 200 KB kapak (120 MB) → çizim **113 ms**,
+30/30 kapak yüklü; 5000 kitap → çizim 0,71 sn.
+
+**Kalan (P2):** arama/sıralama/etiket filtresi hâlâ bellekte; sayfalı okumaya geçiş bu
+filtrelerin indekse taşınmasını gerektiriyor. Sanallaştırma ve kapaksız liste okuması
+çizim maliyetini çözdüğü için bu artık düşük öncelikli.
 
 ---
 
