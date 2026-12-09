@@ -2,6 +2,16 @@
 
 ## Yayınlanmamış
 
+### Yayın hattı: ortak verify adımı + test listesi tek kaynak (#16)
+
+- `.github/actions/verify` composite action: bundle/varlık/lint/**docs:check**/test+kapsam
+  adımları artık ci.yml ve release.yml'de tek yerden koşuyor (kopya bloklar kaldırıldı).
+  `docs:check` artık CI kapısı: belge↔kod sapması kırmızı verir.
+- `package.json` test scripti elle listeden glob desenlerine geçti
+  (`test/*.test.js test/test_*.js`). Desen öncesi listede olmayan `test/docs-check.test.js`
+  (6 test) sessizce atlanıyordu; artık pakete dahil (411 test).
+- README/CONTRIBUTING AppImage adı 4.0.5 → 4.0.6 (docs:check sapması düzeltildi ve kapı oldu).
+
 ### Test kalitesi: ratchet 140 → 133 (#8 devamı)
 
 - `test/features.test.js`: 8 kablo iddiası daha kaldırıldı (7'si kırılgan sayaçta),

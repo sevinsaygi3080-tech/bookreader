@@ -1,0 +1,26 @@
+name: Verify
+description: >
+  Ortak doğrulama adımları (ci.yml + release.yml tek kaynağı):
+  bundle sürümü, varlık bütünlüğü, lint, belge denetimi, test + kapsam eşiği.
+runs:
+  using: composite
+  steps:
+    - name: Bundle sürümünü doğrula
+      shell: bash
+      run: |
+        test -f libs/pdf.worker.mjs
+        grep -q '5\.7\.284' libs/pdf.mjs
+        test -f libs/ocr/lang/tur.traineddata.gz
+        test -f libs/ocr/lang/eng.traineddata.gz
+    - name: Varlık bütünlüğü (SHA-256)
+      shell: bash
+      run: npm run verify:assets
+    - name: Lint
+      shell: bash
+      run: npm run lint
+    - name: Belge denetimi (docs:check)
+      shell: bash
+      run: npm run docs:check
+    - name: Test + kapsam eşiği
+      shell: bash
+      run: npm run coverage:check

@@ -186,7 +186,9 @@ test('Yerel fontlar, lisans bildirimleri ve CSP ağ kısıtı', () => {
     assert.ok(PKG.scripts['build:assets']);
     assert.ok(PKG.scripts['coverage:check']);
     assert.ok(PKG.scripts['coverage:check'].includes('--check-coverage'));
-    assert.ok(CI.includes('coverage:check'));
+    assert.ok(CI.includes('actions/verify'));
+    const verifyAction = read('.github/actions/verify/action.yml');
+    assert.ok(verifyAction.includes('coverage:check'));
     assert.ok(PKG.scripts.benchmark);
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'benchmark-appimage.js')));
     assert.ok(CI.includes('benchmark'));
@@ -198,7 +200,7 @@ test('Yerel fontlar, lisans bildirimleri ve CSP ağ kısıtı', () => {
     assert.ok(fs.existsSync(path.join(ROOT, 'docs', 'RELEASE.md')));
     assert.ok(CI.includes('update:check'));
     assert.ok(PKG.scripts['verify:assets']);
-    assert.ok(CI.includes('verify:assets'));
+    assert.ok(verifyAction.includes('verify:assets'));
     assert.ok(PKG.scripts['tts:check']);
     assert.ok(CI.includes('tts:check'));
     assert.ok(SCRIPT.includes('Sistemde konuşma sesi yok'));
@@ -768,7 +770,7 @@ test('Büyük PDF araması: ilerleme, iptal ve metin önbelleği', () => {
     assert.ok(HTML.includes('../shared/lru-cache.js'));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'lru-cache.test.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'fixtures', 'search-oracle.json')));
-    assert.ok(PKG.scripts.test.includes('test/search-oracle.test.js'));
+    assert.ok(PKG.scripts.test.includes('test/*.test.js'), 'test scripti glob deseni kullanmalı');
     const shared = fs.readFileSync(path.join(ROOT, 'src', 'shared', 'search-pages.js'), 'utf8');
     assert.ok(shared.includes('signal = null,'));
     assert.ok(shared.includes('onProgress = null,'));
@@ -1026,12 +1028,10 @@ test('PDF gece modu', () => {
 // ============================================================
 
 test('package.json test scripti tüm test dosyalarını çalıştırıyor', () => {
-    assert.ok(PKG.scripts.test.includes('unit.test.js'));
-    assert.ok(PKG.scripts.test.includes('toml.test.js'));
-    assert.ok(PKG.scripts.test.includes('features.test.js'));
-    assert.ok(PKG.scripts.test.includes('test_library.js'));
-    assert.ok(PKG.scripts.test.includes('test_highlights.js'));
-    assert.ok(PKG.scripts.test.includes('test_main.js'));
+    // Tek kaynak: dosya listesi elle tutulmaz; desenler tüm test dosyalarını kapsar
+    // (yeni dosya unutulursa sessiz atlama yok — docs-check.test.js'in listedışılığı bunu kanıtladı).
+    assert.ok(PKG.scripts.test.includes('test/*.test.js'));
+    assert.ok(PKG.scripts.test.includes('test/test_*.js'));
 });
 
 test('BookReaderApp arama vurgularını temizleyen ortak metoda sahip', () => {
@@ -1358,7 +1358,7 @@ test('tag-tabanlı release workflow ve OTA feed aracı tanımlı (#2)', () => {
     assert.ok(PKG.scripts['ota:feed'].includes('make-ota-feed.js'));
     // Yerelde GITHUB_REF_NAME yok: sürüm package.json'dan geçilmezse feed üretimi sessizce başarısız olur
     assert.ok(PKG.scripts['ota:feed'].includes("require('./package.json').version"), 'ota:feed sürüm argümanı yok');
-    assert.ok(PKG.scripts.test.includes('test/ota-feed.test.js'));
+    assert.ok(PKG.scripts.test.includes('test/*.test.js'));
 });
 
 test('gerçek OCR doğrulama aracı (#5): script, atlama ve fixture kontrolü tanımlı', () => {

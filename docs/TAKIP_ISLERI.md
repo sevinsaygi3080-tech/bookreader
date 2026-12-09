@@ -22,8 +22,8 @@ belgede geçen dosya yolları ve `npm run X` adları. Sapma varsa `EXIT=1`.
 4.0.5, "375 test"/"297 test" → sabit sayı yerine `npm test`, ARCHITECTURE IndexedDB
 sürüm 2 → 3 (+ `ocrText` store ve v2→v3 migration notu).
 
-**Kalan (isteğe bağlı):** `.github/workflows` içine `npm run docs:check` adımı eklemek —
-CI dosyası bu depoda yoksa yayın hattında ayrıca yapılmalı.
+**Durum (güncelleme):** `docs:check` artık `.github/actions/verify` composite action'ı içinde
+ci + release hatlarında koşuyor (aşağıda #16). README/CONTRIBUTING AppImage adı 4.0.6'ya çekildi.
 
 ---
 
@@ -322,6 +322,11 @@ ve `reading-stats` alanları bunu beslemeye hazır.
 
 ## 16. Teknik borç: yinelenen yayın doğrulama blokları — **P4, yarım gün**
 
+**Durum:** TAMAMLANDI — ortak adımlar `.github/actions/verify/action.yml` composite action'ında
+(bundle/varlık/lint/docs:check/test+kapsam tek kaynaktan); test listesi glob deseninde
+(`test/*.test.js test/test_*.js`). Desen, listede olmayıp sessizce atlanan
+`test/docs-check.test.js`'i (6 test) pakete kattı.
+
 **Ne:** `ci.yml` ile `release.yml` içindeki "Bundle sürümünü doğrula / varlık bütünlüğü /
 lint / test" adımları birebir kopya; ayrıca test dosyası listesi `package.json`'daki
 `test` scriptinde **62 dosya** olarak elle sayılıyor (yeni test dosyası eklenince
@@ -359,4 +364,4 @@ adımını composite action'a almak küçük ama tekrar eden bir kazayı kapatı
 | 13 | Okuma oturumu (odak) modu — *yeni fikir* | P3 | 1–2 gün |
 | 14 | ISBN ile isteğe bağlı üstveri — *yeni fikir* | P4 | 2–3 gün |
 | 15 | Kayıtlı akıllı listeler/raflar — *yeni fikir* | P4 | 2–3 gün |
-| 16 | CI/yayın adımları ve test listesi tekilleştirme | P4 | 0,5 gün |
+| 16 | CI/yayın adımları ve test listesi tekilleştirme | P4 | tamamlandı |
