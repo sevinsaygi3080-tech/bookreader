@@ -24,6 +24,14 @@ async function makePdf() {
 // Kapak bilinçli olarak ~40 KB'lik sahte bir görüntü: "tüm kapaklar açılışta data URL'a
 // çevriliyor" regresyonu ölçümde kendini gösterir.
 const LIBRARY_SIZE = Number(process.env.LIBRARY_SIZE || 0);
+// Tohumlama DB sürümü library.js'teki DB_VERSION'dan türetilir (sabit sayı sürüklenmesin).
+const LIBRARY_DB_VERSION = (() => {
+  try {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'library.js'), 'utf8');
+    const m = src.match(/const DB_VERSION = (\d+)/);
+    return m ? Number(m[1]) : 4;
+  } catch (e) { return 4; }
+})();
 
 function fakeCoverBase64(bytes = 40000) {
   const buf = Buffer.alloc(bytes);
@@ -31,9 +39,9 @@ function fakeCoverBase64(bytes = 40000) {
   return buf.toString('base64');
 }
 
-async function seedLibrary(n, coverBase64) {
+async function seedLibrary(n, coverBase64, dbVersion) {
   const db = await new Promise((resolve, reject) => {
-    const r = indexedDB.open('BookLibrary', 3);
+    const r = indexedDB.open('BookLibrary', dbVersion || 4);
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
   });
@@ -124,7 +132,7 @@ async function seedLibrary(n, coverBase64) {
       for (let i = 0; i < 40; i++) {
         seedDone = await evaluate(`(async () => {
           const seed = ${seedLibrary.toString()};
-          try { await seed(${LIBRARY_SIZE}, ${JSON.stringify(fakeCoverBase64())}); return true; }
+          try { await seed(${LIBRARY_SIZE}, ${JSON.stringify(fakeCoverBase64())}, ${LIBRARY_DB_VERSION}); return true; }
           catch (e) { return 'hata: ' + (e?.message || e); }
         })()`, true);
         if (seedDone === true) break;
@@ -263,6 +271,26 @@ async function seedLibrary(n, coverBase64) {
     console.log(`rapor: ${OUTPUT}`);
     // Paylaşılan makinede yük yüksek olabileceğinden eşik 30 sn; yük rapora yazılır.
     if (report.firstRenderMs > 30000) console.warn('UYARI: soğuk başlangıç 30 saniyeyi aştı');
+    // Performans bütçesi kapısı (CI): env ile verilirse aşım çıkış kodunu kırmızı yapar.
+    // Sanallaştırma yapısal denetimi zamandan bağımsızdır (DOM'daki kart sayısı sınırlı olmalı).
+    const violations = [];
+    const startupBudget = Number(process.env.STARTUP_BUDGET_MS || 0);
+    if (startupBudget > 0 && report.firstRenderMs > startupBudget) {
+      violations.push(`soğuk başlangıç bütçesi aşıldı: ${report.firstRenderMs} ms > ${startupBudget} ms`);
+    }
+    const libraryBudget = Number(process.env.LIBRARY_BUDGET_MS || 0);
+    if (report.library) {
+      if (libraryBudget > 0 && report.library.renderMs > libraryBudget) {
+        violations.push(`kitaplık çizim bütçesi aşıldı: ${report.library.renderMs} ms > ${libraryBudget} ms`);
+      }
+      if (report.library.size >= 1000 && report.library.cards > 200) {
+        violations.push(`sanallaştırma şüphesi: DOM'da ${report.library.cards} kart (sınır 200, kitaplık ${report.library.size})`);
+      }
+    }
+    if (violations.length) {
+      console.error('PERFORMANS BÜTÇESİ AŞILDI:\n - ' + violations.join('\n - '));
+      process.exitCode = 1;
+    }
     ws.close();
   } catch (err) {
     console.error('BAŞLANGIÇ ÖLÇÜMÜ BAŞARISIZ:', err.message);

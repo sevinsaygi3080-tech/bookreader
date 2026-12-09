@@ -132,6 +132,8 @@ kullanır; kayıtta alan yoksa liste okumasında bir kez hesaplanıp bellekte tu
 
 **Kalan (P3):** sayfalı okumaya geçiş (arama sonucu dışında tüm liste bellekte) — mevcut
 maliyetler ilk render'ın yanında küçük olduğu için düşük öncelikli.
+Performans bütçesi: CI startup adımı `LIBRARY_SIZE=1000` + bütçe kapılarıyla koşar;
+sanallaştırma yapısal denetimi (DOM kart sayısı ≤200) zamandan bağımsızdır.
 
 ---
 

@@ -35,6 +35,10 @@ jobs:
         run: npm run memory:profile
       - name: Soğuk başlangıç profili (hazır olma + ilk render)
         run: npm run startup:profile
+        env:
+          LIBRARY_SIZE: '1000'
+          STARTUP_BUDGET_MS: '60000'
+          LIBRARY_BUDGET_MS: '15000'
       - name: OTA kanalı doğrulaması
         run: npm run update:check
       - name: Gerçek TTS davranışı

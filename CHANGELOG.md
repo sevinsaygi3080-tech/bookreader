@@ -2,6 +2,19 @@
 
 ## Yayınlanmamış
 
+### Performans bütçesi kapısı: restore + başlangıç eşikleri CI'da (#9-yeni)
+
+- **Restore bütçesi** (`test/highlight-restore-perf.test.js`): 2000 span / 200 vurguda
+  şema-v2 (~52 ms yerel) ve legacy (~137 ms) yolları best-of-3 ile ölçülür; eşikler
+  (1500/4000 ms) saniyeler mertebesindeki regresyonu yakalar.
+- **Başlangıç bütçesi**: `startup-appimage.js` artık `STARTUP_BUDGET_MS` /
+  `LIBRARY_BUDGET_MS` env'leriyle aşımda kırmızı verir; CI adımı `LIBRARY_SIZE=1000`
+  ile koşar. Sanallaştırma ayrıca zamandan bağımsız yapısal denetimle korunur
+  (DOM'da ≤200 kart).
+- **Düzeltme:** tohumlama betiği IndexedDB'yi sürüm 3 ile açıyordu (uygulama v4);
+  sürüm artık `library.js`'teki `DB_VERSION`'dan türetiliyor. Bu yol CI'da hiç
+  koşmadığı için bug fark edilmemişti.
+
 ### Test kalitesi: ratchet 104 → 97 + üç davranış kanıtı (#8-yeni)
 
 - **selectionCompactRange** (şema v2 aralığı yazımı): `test_highlights.js` 14. senaryosu
