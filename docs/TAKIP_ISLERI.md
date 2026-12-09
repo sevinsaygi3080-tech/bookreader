@@ -60,7 +60,8 @@ yok olması, CI'ın en değerli testini sessizce kaybetmek demektir; bu **hemen*
 + `BookReaderApp.startOcrBatch` + araç çubuğunda "Kitabı OCR ile tara" ve "OCR iptal" düğmeleri.
 Önbellekteki sayfalar atlanır, ilerleme `#ocr-progress`'te, iptal kitap kapanışı/dil değişimiyle de
 çalışır. `test/ocr-batch.test.js` 7 test (aralık, sıra, önbellek, iptal, motor hatası, görüntüsüz sayfa).
-**Kalan (isteğe bağlı):** AppImage duman adımı — gerçek taranmış fixture ile toplu tarama.
+**Kalan:** Yok — duman adımına eklendi (`startOcrBatch` tamamlanma + ilerleme + önbellek/katman
+doğrulaması ve koşu sırasında iptal; `scanned-clean` fixture, smoke sonunda koşar).
 
 ---
 

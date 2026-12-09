@@ -5395,7 +5395,12 @@ class BookReaderApp {
         if (!viewer?.recognizePages) return null;
         diagAction('ocr-batch-start', { lang: this.#ocrLanguage, range });
         const el = document.querySelector('#ocr-progress');
-        const t = (key, fallback, vars) => (window.I18n?.t?.(key, vars) || fallback);
+        // I18n.t(key, lang) imzalıdır; değişkenler burada alt edilir (aksi halde {done} yer tutucuları ham kalır).
+        const t = (key, fallback, vars) => {
+            let s = window.I18n?.t?.(key) || fallback;
+            if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
+            return s;
+        };
         const cancelBtn = document.querySelector('.pdf-toolbar [data-action="ocr-cancel"]');
         const setProgress = (text) => {
             if (el) { el.textContent = text; el.hidden = !text; }

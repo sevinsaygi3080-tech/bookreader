@@ -2,6 +2,17 @@
 
 ## Yayınlanmamış
 
+### Toplu OCR: paketlenmiş duman kanıtı + ilerleme metni düzeltmesi (#2 kalanı)
+
+- `test/smoke-appimage.js`: yeni uçtan-uca adım — `scanned-clean` fixture'ında önbellek
+  temizlenip `startOcrBatch('all')` koşulur; ilerleme gösterimi, sonuç özeti, OCR
+  önbelleği ve sayfa katmanı doğrulanır. İkinci denemede koşu sırasında iptal düğmesiyle
+  iptal kanıtlanır (birim testlerine ek olarak paketlenmiş uygulamada da).
+- **Düzeltme:** `startOcrBatch` içindeki `t()` yardımcısı değişkenleri yanlış imzaya
+  (`I18n.t(key, lang)`) geçiriyordu; ilerleme metninde `{done}/{total}` yer tutucuları
+  ham kalıyordu. Artık doğru alt ediliyor ("OCR bitti: 1 sayfa tanındı, 0 önbellekten").
+- Smoke sağlamlaştırması: yedek içe aktarma adımında durum metni de beklenir (zamanlama yarışı).
+
 ### Bildirim katmanı (toast) + açılışta güncelleme denetimi (#5/#6)
 
 - **`src/shared/notify.js`**: saf bildirim kuyruğu (seviye, süre dolumu, yinelenen
