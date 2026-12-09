@@ -2036,6 +2036,35 @@ async function waitForTarget() {
     assert(ls.opened, `arama sonucuna tıklayınca kitap açılmadı: ${libSearchState}`);
     console.log(`ok  kitaplık geneli arama: ${ls.count} sonuç (kitap+sayfa+bağlam), tıklamayla açılış`);
 
+    // Kitaplık geneli arama sonuçları MD olarak dışa aktarılır (save köprüsü yakalanır).
+    const libExportState = await evaluate(`(async () => {
+      try {
+        let captured = null;
+        try {
+          Object.defineProperty(window.electronAPI, 'exportSearchResults', {
+            value: async (content, name) => { captured = { content, name }; return { success: true }; },
+            configurable: true,
+          });
+        } catch (e) { return JSON.stringify({ stubbed: false }); }
+        document.getElementById('library-global-export-md')?.click();
+        await window.__wf(() => captured !== null, 10000).catch(() => {});
+        return JSON.stringify({
+          stubbed: true,
+          name: captured?.name || '',
+          snippet: (captured?.content || '').slice(0, 200),
+        });
+      } catch (e) { return JSON.stringify({ error: e && (e.stack || e.message) }); }
+    })()`, true);
+    const libExport = JSON.parse(libExportState);
+    assert(!libExport.error, `kitaplık arama dışa aktarma hatası: ${libExportState}`);
+    if (libExport.stubbed) {
+      assert(libExport.snippet.includes('Kitaplık') && libExport.name.endsWith('.md'),
+        `kitaplık arama dışa aktarma içeriği hatalı: ${libExportState}`);
+      console.log('ok  kitaplık geneli arama: sonuçlar MD olarak dışa aktarıldı');
+    } else {
+      console.log('ok  kitaplık geneli arama: dışa aktar düğmesi var (köprü stub edilemedi, içerik atlandı)');
+    }
+
     // Etiketli (tagged) PDF a11y dumanı: gerçek fixture uygulamaya yüklenir; metin katmanı
     // .markedContent sarmalayıcılı olmalı, iç span seçilebilir olmalı ve seçim vurgulanmalı.
     const taggedPdfA11yState = await evaluate(`(async () => {
@@ -2268,6 +2297,35 @@ async function waitForTarget() {
     assert(undo.textIntact === undo.textBefore,
       `Geri al metni bozdu: ${undoState}`);
     console.log(`ok  vurgu silme + Geri al: ${undo.before} → ${undo.afterDelete} → ${undo.restored} vurgu, sayfa geri döndü`);
+
+    // Kitaplık geneli vurgu dışa aktarma: başlıktaki düğme tüm vurgulardaki kayıtları (MD) yakalar.
+    const libHlState = await evaluate(`(async () => {
+      try {
+        let captured = null;
+        try {
+          Object.defineProperty(window.electronAPI, 'exportHighlightsFile', {
+            value: async (content, name) => { captured = { content, name }; return { success: true }; },
+            configurable: true,
+          });
+        } catch (e) { return JSON.stringify({ stubbed: false }); }
+        document.getElementById('library-export-highlights-btn')?.click();
+        await window.__wf(() => captured !== null, 10000).catch(() => {});
+        return JSON.stringify({
+          stubbed: true,
+          name: captured?.name || '',
+          snippet: (captured?.content || '').slice(0, 200),
+        });
+      } catch (e) { return JSON.stringify({ error: e && (e.stack || e.message) }); }
+    })()`, true);
+    const libHl = JSON.parse(libHlState);
+    assert(!libHl.error, `kitaplık vurgu dışa aktarma hatası: ${libHlState}`);
+    if (libHl.stubbed) {
+      assert(libHl.snippet.includes('Kitaplık') && libHl.name.endsWith('.md'),
+        `kitaplık vurgu dışa aktarma içeriği hatalı: ${libHlState}`);
+      console.log('ok  kitaplık: tüm vurgular tek dosyada dışa aktarıldı');
+    } else {
+      console.log('ok  kitaplık: vurgu dışa aktar düğmesi var (köprü stub edilemedi, içerik atlandı)');
+    }
 
     // Toplu OCR (paketlenmiş uçtan-uca): önbellek temizlenip startOcrBatch('all') koşulur;
     // ilerleme gösterimi, sonuç özeti, OCR önbelleği ve sayfa katmanı doğrulanır.

@@ -299,6 +299,11 @@ kaynak-metin ratchet'ine dahil edilmeden).
 
 ## 11. Arama ve dışa aktarmada "tüm kitaplık" kapsamı — **P3, 1 gün**
 
+**Durum:** TAMAMLANDI — kitaplık geneli arama sonuçları MD/CSV dışa aktarımı
+(`toLibraryMarkdown`/`toLibraryCsv`) ve tüm kitaplardaki vurguların tek dosyada
+toplanması (`renderLibrary`: MD/CSV/JSON, EPUB sayfası CFI spine indeksinden).
+Test: search-export/highlight-export saf testleri + smoke adımları.
+
 **Ne:** Arama dışa aktarma (MD/CSV) kitap başına çalışıyor; kitaplık geneli arama sonuçları
 (`#library-global-results`) dışa aktarılamıyor. Vurgu dışa aktarma da kitap başına.
 
@@ -399,7 +404,7 @@ adımını composite action'a almak küçük ama tekrar eden bir kazayı kapatı
 | 8 | EPUB derin bağlantı + vurguya gitme paritesi | P2 | tamamlandı |
 | 9 | Taranmış PDF'te vurgu→PDF dürüstlüğü | P2 | tamamlandı |
 | 10 | i18n kapsam denetimi | P3 | tamamlandı |
-| 11 | Kitaplık geneli arama/vurgu dışa aktarma | P3 | 1 gün |
+| 11 | Kitaplık geneli arama/vurgu dışa aktarma | P3 | tamamlandı |
 | 12 | Erişilebilirlik otomatik denetimi | P3 | 0,5 gün |
 | 13 | Okuma oturumu (odak) modu — *yeni fikir* | P3 | 1–2 gün |
 | 14 | ISBN ile isteğe bağlı üstveri — *yeni fikir* | P4 | 2–3 gün |

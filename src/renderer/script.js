@@ -4834,6 +4834,7 @@ class BookReaderApp {
 
     #bindDiagnosticsButton() {
         document.getElementById('btn-export-diagnostics')?.addEventListener('click', () => this.exportDiagnostics());
+        document.getElementById('library-export-highlights-btn')?.addEventListener('click', () => this.#exportLibraryHighlightsFlow());
     }
 
     // Derin bağlantı: mevcut açık kitabın konumunu epubviewer:// bağlantısı olarak panoya kopyalar.
@@ -5493,6 +5494,62 @@ class BookReaderApp {
     }
 
     // Duman testi için: açık kitabın vurgularını md/csv/json olarak metne çevirir.
+    // Kitaplık geneli vurgu dışa aktarma: tüm kitaplardaki (PDF+EPUB) vurguları tek dosyada toplar.
+    async exportLibraryHighlights(format = 'md') {
+        const lib = this.#library;
+        if (!lib || !window.SharedHighlightExport?.renderLibrary) return null;
+        const books = await lib.getAllBooks();
+        const collected = [];
+        for (const book of books) {
+            let raw;
+            try {
+                if (book.format === 'epub') {
+                    const res = SharedEpubHighlights.load(Storage, book.id);
+                    raw = (res.list || []).map(h => {
+                        const idx = window.SharedHighlightMap?.spineIndexFromCfi?.(h.cfi) ?? -1;
+                        return { ...h, page: idx >= 0 ? idx + 1 : 1 };
+                    });
+                } else {
+                    raw = SharedHighlightStore.load(localStorage, book.id).highlights || [];
+                }
+            } catch (e) { raw = []; }
+            const normalized = SharedHighlightExport.normalize(raw);
+            if (normalized.length) collected.push({ title: book.title || String(book.id), highlights: normalized });
+        }
+        if (!collected.length) return null;
+        return SharedHighlightExport.renderLibrary(format, { books: collected });
+    }
+
+    async #exportLibraryHighlightsFlow() {
+        const status = document.getElementById('backup-status');
+        const setStatus = (text) => { if (status) status.textContent = text; };
+        try {
+            const content = await this.exportLibraryHighlights('md');
+            if (!content) {
+                setStatus('Dışa aktarılacak vurgu yok');
+                window.showToast?.('warning', 'Dışa aktarılacak vurgu yok');
+                return;
+            }
+            if (!window.electronAPI?.exportHighlightsFile) {
+                setStatus('Dışa aktarma kullanılamıyor');
+                return;
+            }
+            const defaultName = `vurgular-kitaplik-${new Date().toISOString().slice(0, 10)}.md`;
+            const result = await window.electronAPI.exportHighlightsFile(content, defaultName);
+            if (result?.canceled) setStatus('İptal edildi');
+            else if (result?.success) {
+                setStatus('Dışa aktarıldı');
+                window.showToast?.('success', 'Dışa aktarıldı');
+            } else {
+                setStatus('Dışa aktarma hatası');
+                window.showToast?.('error', 'Dışa aktarma hatası');
+            }
+        } catch (err) {
+            setStatus(`Dışa aktarma hatası: ${err?.message || err}`);
+            window.showToast?.('error', 'Dışa aktarma hatası');
+        }
+    }
+
     exportHighlights(format = 'md') {
         return this.#pdfViewer?.renderHighlights?.(format) ?? null;
     }

@@ -38,6 +38,8 @@ class BookLibrary {
     #editingBookId = null;
     #globalSearchAbort = null;
     #globalSearchBooks = new Map();
+    #globalSearchResults = []; // son kitaplık geneli arama sonuçları (dışa aktarma için)
+    #globalSearchQuery = '';
     #searchIndex = null; // lazy: SharedSearchIndex (kalıcı sayfa metni endeksi)
 
     constructor(containerSelector, onBookOpen) {
@@ -187,6 +189,7 @@ class BookLibrary {
                     </label>
                     <input type="password" id="backup-password" class="backup-password" placeholder="Parola" aria-label="Yedek parolası" autocomplete="off" hidden data-i18n-placeholder="lib.backup.password.placeholder" data-i18n-aria="lib.backup.password.aria">
                     <button class="library-add-btn" id="backup-import-btn" data-i18n="lib.backup.import">Yedeği Yükle</button>
+                    <button class="library-add-btn" id="library-export-highlights-btn" data-i18n="lib.exportLibraryHighlights" data-i18n-title="lib.exportLibraryHighlights.title" title="Tüm kitaplardaki vurguları dışa aktar">Vurguları Dışa Aktar</button>
                     <button class="library-add-btn danger" id="library-delete-selected" hidden>
                         <span data-i18n="lib.deleteSelected">Seçilenleri Sil</span> (<span id="library-selected-count">0</span>)
                     </button>
@@ -209,6 +212,8 @@ class BookLibrary {
                 <button type="button" id="library-global-search-cancel" class="library-add-btn danger" hidden data-i18n="lib.globalSearch.cancel">İptal</button>
                 <button type="button" id="library-global-search-close" class="link-button" hidden data-i18n="lib.globalSearch.close">Kapat</button>
                 <span id="library-global-status" class="library-backup-status" aria-live="polite"></span>
+                <button type="button" id="library-global-export-md" class="library-add-btn" hidden data-i18n="lib.globalSearch.exportMd">Sonuçları Dışa Aktar (MD)</button>
+                <button type="button" id="library-global-export-csv" class="library-add-btn" hidden data-i18n="lib.globalSearch.exportCsv">Tablo (CSV)</button>
                 <div id="library-global-results" class="library-global-results" hidden></div>
             </div>
             <div class="book-edit-panel" id="book-edit-panel" hidden>
@@ -233,6 +238,8 @@ class BookLibrary {
         // Kütüphane arama ve sıralama
         this.#containerEl.querySelector('#library-search')?.addEventListener('input', () => this.renderLibrary());
         this.#containerEl.querySelector('#library-global-search-btn')?.addEventListener('click', () => this.#runGlobalSearch());
+        this.#containerEl.querySelector('#library-global-export-md')?.addEventListener('click', () => this.#exportGlobalResults('md'));
+        this.#containerEl.querySelector('#library-global-export-csv')?.addEventListener('click', () => this.#exportGlobalResults('csv'));
         this.#containerEl.querySelector('#library-global-search')?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') this.#runGlobalSearch();
         });
@@ -873,6 +880,9 @@ class BookLibrary {
         const resultsEl = this.#containerEl.querySelector('#library-global-results');
         const query = (input?.value || '').trim();
         if (!query || !resultsEl || searchBtn?.disabled) return;
+        this.#globalSearchResults = [];
+        this.#globalSearchQuery = query;
+        this.#setGlobalExportVisible(false);
 
         const allBooks = await this.getAllBooks();
         const books = allBooks.filter(b => !b.needsFile && b.format);
@@ -962,9 +972,13 @@ class BookLibrary {
                     if (status) status.textContent = this.#t('lib.search.searching', { done, total, found });
                 },
             });
+            this.#globalSearchResults = results;
+            this.#setGlobalExportVisible(results.length > 0);
             this.#renderGlobalResults(resultsEl, results, query);
             if (status) status.textContent = this.#t('lib.search.done', { count: results.length });
         } catch (err) {
+            this.#globalSearchResults = [];
+            this.#setGlobalExportVisible(false);
             if (err?.name === 'AbortError') {
                 if (status) status.textContent = this.#t('lib.search.cancelled');
             } else {
@@ -980,6 +994,44 @@ class BookLibrary {
             if (searchBtn) searchBtn.disabled = false;
             if (cancelBtn) cancelBtn.hidden = true;
             if (closeBtn) closeBtn.hidden = false;
+        }
+    }
+
+    #setGlobalExportVisible(visible) {
+        for (const id of ['#library-global-export-md', '#library-global-export-csv']) {
+            const btn = this.#containerEl.querySelector(id);
+            if (btn) btn.hidden = !visible;
+        }
+    }
+
+    // Kitaplık geneli arama sonuçlarını Markdown/CSV dosyası olarak kaydeder.
+    async #exportGlobalResults(format = 'md') {
+        const results = this.#globalSearchResults;
+        const status = this.#containerEl.querySelector('#library-global-status');
+        if (!results?.length || !window.electronAPI?.exportSearchResults || !window.SharedSearchExport) return;
+        const mapped = results.map((r, i) => ({
+            book: r.title || String(r.bookId || ''),
+            page: r.page,
+            index: i + 1,
+            text: r.excerpt || r.text || '',
+        }));
+        const isCsv = format === 'csv';
+        const content = isCsv
+            ? SharedSearchExport.toLibraryCsv({ query: this.#globalSearchQuery, results: mapped })
+            : SharedSearchExport.toLibraryMarkdown({ query: this.#globalSearchQuery, results: mapped });
+        const defaultName = `arama-kitaplik-${this.#globalSearchQuery || 'sonuclar'}-${new Date().toISOString().slice(0, 10)}.${isCsv ? 'csv' : 'md'}`;
+        try {
+            const result = await window.electronAPI.exportSearchResults(content, defaultName);
+            if (result?.success) {
+                if (status) status.textContent = this.#t('lib.globalSearch.exported');
+                window.showToast?.('success', this.#t('lib.globalSearch.exported'));
+            } else if (!result?.canceled) {
+                if (status) status.textContent = this.#t('lib.globalSearch.exportError');
+                window.showToast?.('error', this.#t('lib.globalSearch.exportError'));
+            }
+        } catch (err) {
+            if (status) status.textContent = this.#t('lib.globalSearch.exportError');
+            window.showToast?.('error', this.#t('lib.globalSearch.exportError'));
         }
     }
 

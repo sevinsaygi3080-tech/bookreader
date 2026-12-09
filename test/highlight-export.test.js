@@ -63,3 +63,33 @@ test('defaultFileName güvenli uzantı ve slug üretir', () => {
         SharedHighlightExport.defaultFileName('', 'md', new Date('2026-01-02T00:00:00Z')).startsWith('vurgular-kitap-')
     );
 });
+
+test('renderLibrary kitapları gruplar (MD/CSV/JSON)', () => {
+    const books = [
+        { title: 'Kitap A', highlights: [{ page: 2, text: 'b metni', note: 'n1' }, { page: 1, text: 'a metni' }] },
+        { title: 'Kitap B', highlights: [{ page: 1, text: 'c metni', label: 'etiket' }] },
+        { title: 'Boş Kitap', highlights: [] },
+    ];
+    const md = SharedHighlightExport.renderLibrary('md', { books });
+    assert.ok(md.includes('# Vurgular (Kitaplık)'));
+    assert.ok(md.includes('Toplam: 3'));
+    assert.ok(md.indexOf('## Kitap A') < md.indexOf('## Kitap B'));
+    assert.ok(md.indexOf('### Sayfa 1') < md.indexOf('### Sayfa 2'));
+    assert.ok(md.includes('> b metni — Not: n1'));
+    assert.ok(md.includes('> c metni [etiket]'));
+    assert.ok(!md.includes('Boş Kitap'));
+
+    const csv = SharedHighlightExport.renderLibrary('csv', { books });
+    const lines = csv.split('\n');
+    assert.strictEqual(lines[0], '"kitap","sayfa","metin","renk","etiket","not"');
+    assert.strictEqual(lines.length, 1 + 3);
+    assert.ok(csv.includes('"Kitap A"'));
+    assert.ok(csv.includes('"Kitap B"'));
+
+    const json = JSON.parse(SharedHighlightExport.renderLibrary('json', { books }));
+    assert.strictEqual(json.library, true);
+    assert.strictEqual(json.count, 3);
+    assert.strictEqual(json.highlights[0].book, 'Kitap A');
+
+    assert.throws(() => SharedHighlightExport.renderLibrary('xml', { books }), /Bilinmeyen/);
+});

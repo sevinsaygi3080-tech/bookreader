@@ -22,6 +22,8 @@ yapılır. Kitaplık üstündeki **“Tüm kitaplarda ara…”** kutusu yalnız
 kitaplıktaki **her kitabın içeriğinde** metin arar: sonuçlar kitap adı, biçim, sayfa/bölüm ve bağlam parçası
 olarak listelenir; bir sonuca tıklamak o kitabı ilgili yerde açar. Uzun kitaplıklarda ilerleme
 gösterilir, **İptal** düğmesi aramayı durdurur; taranmış sayfalarda OCR metni de aranır.
+Sonuçlar panelden **MD/CSV** olarak dışa aktarılabilir; başlıktaki **Vurguları Dışa Aktar**
+ise tüm kitaplardaki vurguları tek Markdown dosyasında toplar.
 Son açılan ve henüz bitirilmemiş kitaplar kitaplık üstündeki şeritte ilerleme yüzdesiyle
 görünür; biten kitaplar şeritten düşer.
 

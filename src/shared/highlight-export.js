@@ -92,5 +92,75 @@
         return `vurgular-${slugify(title)}-${date.toISOString().slice(0, 10)}.${ext}`;
     }
 
-    return { csvCell, normalize, toMarkdown, toCsv, toJson, render, slugify, defaultFileName, FORMATS };
+    // Kitaplık geneli dışa aktarma: [{ title, highlights }] -> kitap başlıklı düz kayıtlar.
+    function libraryEntries(books) {
+        const out = [];
+        for (const b of Array.isArray(books) ? books : []) {
+            const title = String(b?.title || 'Kitap');
+            for (const h of normalize(b?.highlights)) out.push({ ...h, book: title });
+        }
+        return out;
+    }
+
+    function toLibraryMarkdown({ books = [] } = {}) {
+        const entries = libraryEntries(books);
+        const lines = ['# Vurgular (Kitaplık)', '', `Toplam: ${entries.length}`, ''];
+        const byBook = new Map();
+        entries.forEach(h => {
+            if (!byBook.has(h.book)) byBook.set(h.book, []);
+            byBook.get(h.book).push(h);
+        });
+        for (const [book, items] of byBook.entries()) {
+            lines.push(`## ${book}`, '');
+            const byPage = new Map();
+            items.forEach(h => {
+                if (!byPage.has(h.page)) byPage.set(h.page, []);
+                byPage.get(h.page).push(h);
+            });
+            [...byPage.keys()].sort((a, b) => a - b).forEach(page => {
+                lines.push(`### Sayfa ${page}`);
+                byPage.get(page).forEach(h => {
+                    const tag = h.label ? ` [${h.label}]` : '';
+                    lines.push(h.note ? `> ${h.text}${tag} — Not: ${h.note}` : `> ${h.text}${tag}`);
+                });
+                lines.push('');
+            });
+        }
+        return lines.join('\n');
+    }
+
+    function toLibraryCsv({ books = [] } = {}) {
+        const entries = libraryEntries(books);
+        const lines = [
+            [csvCell('kitap'), csvCell('sayfa'), csvCell('metin'), csvCell('renk'), csvCell('etiket'), csvCell('not')].join(','),
+        ];
+        entries.forEach(h => {
+            lines.push(
+                [csvCell(h.book), csvCell(h.page), csvCell(h.text), csvCell(h.color), csvCell(h.label), csvCell(h.note)].join(',')
+            );
+        });
+        return lines.join('\n');
+    }
+
+    function toLibraryJson({ books = [] } = {}) {
+        const entries = libraryEntries(books);
+        return JSON.stringify(
+            {
+                library: true,
+                exportedAt: new Date().toISOString(),
+                count: entries.length,
+                highlights: entries,
+            },
+            null,
+            2
+        );
+    }
+
+    function renderLibrary(format, args) {
+        const fn = { md: toLibraryMarkdown, csv: toLibraryCsv, json: toLibraryJson }[String(format).toLowerCase()];
+        if (!fn) throw new Error(`Bilinmeyen dışa aktarma biçimi: ${format}`);
+        return fn(args);
+    }
+
+    return { csvCell, normalize, toMarkdown, toCsv, toJson, render, slugify, defaultFileName, FORMATS, libraryEntries, toLibraryMarkdown, toLibraryCsv, toLibraryJson, renderLibrary };
 });

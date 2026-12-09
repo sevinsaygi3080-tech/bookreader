@@ -2,6 +2,17 @@
 
 ## Yayınlanmamış
 
+### Kitaplık geneli dışa aktarma: arama sonuçları + tüm vurgular (#11)
+
+- **Arama sonuçları:** kitaplık geneli arama sonuçlarını kayıtlı tutup panelden
+  **MD/CSV** olarak dışa aktarma düğmeleri eklendi (`toLibraryMarkdown`/`toLibraryCsv`:
+  kitap → sayfa gruplamalı MD, satır başına kitap sütunlu CSV).
+- **Tüm vurgular:** başlıktaki **Vurguları Dışa Aktar**, tüm kitaplardaki PDF+EPUB
+  vurgularını tek dosyada toplar (MD; EPUB sayfa konumu CFI spine indeksinden);
+  seçim yoksa/sonuç yoksa durum satırı + bildirimle bildirilir.
+- **Testler:** search-export/highlight-export saf birim testleri (gruplama, kaçış,
+  boş kitap atlama) + smoke adımları (köprü stub'lanabiliyorsa içerik de doğrulanır).
+
 ### i18n kapsam denetimi: anahtar eşitliği + sabit metin tabanı kapısı (#10)
 
 - `docs:check` artık sözlüğü de denetliyor: tr/en anahtar kümeleri eşit olmalı
