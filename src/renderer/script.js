@@ -64,6 +64,7 @@ function highlightTextContent(el) {
 function setEpubHighlightStatus(text) {
     const el = document.querySelector('.sidebar .notes-status');
     if (el) el.textContent = text || '';
+    if (text) window.showToast?.('error', text);
 }
 
 // Notlar sekmesi rozeti: aktif kitabın toplam vurgu sayısını gösterir (0 ise gizli).
@@ -79,6 +80,66 @@ function updateNotesTabBadge(count) {
         badge.hidden = true;
     }
 }
+
+// Bildirim katmanı (toast): SharedNotify kuyruğu -> #toasts. Hata yolları ve güncelleme akışı buradan görünür.
+const notifyQueue = window.SharedNotify?.createNotifier?.() || null;
+let notifyTimer = null;
+
+function toastText(key, vars, fallback) {
+    let s = window.I18n?.t?.(key) || fallback || key;
+    if (vars) {
+        for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
+    }
+    return s;
+}
+
+function renderToasts() {
+    const wrap = document.getElementById('toasts');
+    if (!wrap || !notifyQueue) return;
+    const items = notifyQueue.list();
+    wrap.replaceChildren();
+    for (const item of items) {
+        const el = document.createElement('div');
+        el.className = `toast toast-${item.level}`;
+        el.dataset.id = String(item.id);
+        el.setAttribute('role', 'status');
+        const msg = document.createElement('span');
+        msg.className = 'toast-message';
+        msg.textContent = item.message;
+        el.appendChild(msg);
+        if (item.action?.label) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'toast-action';
+            btn.textContent = item.action.label;
+            btn.addEventListener('click', () => {
+                try { item.action.fn?.(); } finally { notifyQueue.dismiss(item.id); }
+            });
+            el.appendChild(btn);
+        }
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'toast-close';
+        close.setAttribute('aria-label', 'Kapat');
+        close.textContent = '×';
+        close.addEventListener('click', () => notifyQueue.dismiss(item.id));
+        el.appendChild(close);
+        wrap.appendChild(el);
+    }
+    if (notifyTimer) { clearTimeout(notifyTimer); notifyTimer = null; }
+    const expiryTimes = items.filter(i => i.expiresAt).map(i => i.expiresAt);
+    if (expiryTimes.length) {
+        const delay = Math.max(50, Math.min(...expiryTimes) - Date.now());
+        notifyTimer = setTimeout(renderToasts, delay);
+    }
+}
+
+function showToast(level, message, opts = {}) {
+    if (!notifyQueue || !message) return null;
+    return notifyQueue.push({ level, message, action: opts.action || null, ttlMs: opts.ttlMs });
+}
+
+if (notifyQueue) notifyQueue.subscribe(renderToasts);
 
 // Okuma ilerlemesi çubuğuna vurgu işaretleri basar (marks: [{ percent, color }]).
 function updateProgressMarkers(marks) {
@@ -4603,9 +4664,16 @@ class BookReaderApp {
     }
 
     #bindUpdateButtons() {
-        document.getElementById('check-updates-btn')?.addEventListener('click', async () => {
-            const status = document.getElementById('update-status');
-            const install = document.getElementById('install-update-btn');
+        const status = document.getElementById('update-status');
+        const install = document.getElementById('install-update-btn');
+        const autoBox = document.getElementById('update-autocheck');
+        if (autoBox) {
+            autoBox.checked = Storage.get('updateAutoCheck', '1') !== '0';
+            autoBox.addEventListener('change', () => {
+                Storage.set('updateAutoCheck', autoBox.checked ? '1' : '0');
+            });
+        }
+        const runCheck = async ({ silent = false } = {}) => {
             if (!window.electronAPI?.checkForUpdates) return;
             try {
                 const result = await window.electronAPI.checkForUpdates();
@@ -4614,19 +4682,48 @@ class BookReaderApp {
                     if (install) install.hidden = true;
                 } else if (result.error) {
                     if (status) status.textContent = `Hata: ${result.error}`;
+                    if (!silent) window.showToast?.('error', toastText('notify.error', { error: result.error }, `Hata: ${result.error}`));
                 } else if (result.available) {
                     if (status) status.textContent = `Sürüm ${result.version} hazır.`;
                     if (install) install.hidden = false;
-                } else if (status) {
-                    status.textContent = 'Güncel sürümdesiniz.';
+                    window.showToast?.('info', toastText('notify.update.available', { version: result.version }, `Yeni sürüm hazır: ${result.version}`), {
+                        action: { label: toastText('notify.update.install', null, 'Yükle'), fn: () => window.electronAPI?.installUpdate?.() },
+                        ttlMs: 0,
+                    });
+                } else {
+                    if (status) status.textContent = 'Güncel sürümdesiniz.';
+                    if (!silent) window.showToast?.('success', toastText('notify.update.upToDate', null, 'Güncel sürümdesiniz.'));
                 }
             } catch (err) {
                 if (status) status.textContent = `Kontrol başarısız: ${err?.message || err}`;
+                if (!silent) window.showToast?.('error', toastText('notify.error', { error: err?.message || err }));
             }
-        });
-        document.getElementById('install-update-btn')?.addEventListener('click', () => {
+        };
+        document.getElementById('check-updates-btn')?.addEventListener('click', () => runCheck());
+        install?.addEventListener('click', () => {
             window.electronAPI?.installUpdate?.();
         });
+        window.electronAPI?.onUpdateAvailable?.((info) => {
+            if (install) install.hidden = false;
+            window.showToast?.('info', toastText('notify.update.available', { version: info?.version || '' }, 'Yeni sürüm hazır.'), {
+                action: { label: toastText('notify.update.install', null, 'Yükle'), fn: () => window.electronAPI?.installUpdate?.() },
+                ttlMs: 0,
+            });
+        });
+        window.electronAPI?.onUpdateDownloaded?.((info) => {
+            if (install) install.hidden = false;
+            window.showToast?.('success', toastText('notify.update.downloaded', { version: info?.version || '' }, 'Güncelleme yüklendi.'), {
+                action: { label: toastText('notify.update.restart', null, 'Şimdi yeniden başlat'), fn: () => window.electronAPI?.installUpdate?.() },
+                ttlMs: 0,
+            });
+        });
+        window.electronAPI?.onUpdateError?.((info) => {
+            window.showToast?.('error', toastText('notify.error', { error: info?.error || '' }));
+        });
+        // Açılışta sessiz denetim (kullanıcı kapatmadıysa): yalnızca sonuç varsa bildirir.
+        if (autoBox?.checked) {
+            setTimeout(() => { runCheck({ silent: true }).catch(() => {}); }, 3000);
+        }
     }
 
     #bindDiagnosticsButton() {
@@ -4757,7 +4854,7 @@ class BookReaderApp {
             const result = await window.electronAPI.backupSave(
                 payload,
                 `bookreader${encrypt ? '-sifreli' : ''}-backup${suffix}-${new Date().toISOString().slice(0, 10)}.json`);
-            if (status) status.textContent = result.canceled ? 'İptal edildi' :
+            const msg = result.canceled ? 'İptal edildi' :
                 (result.success
                     ? `${books.length} kitap yedeklendi` + (encrypt ? ' (parola ile şifreli)' : '') +
                       (full
@@ -4765,8 +4862,13 @@ class BookReaderApp {
                             (missingFiles ? `, ${missingFiles} dosya eksik` : '') + ')'
                           : ' (kitap dosyaları dahil değil)')
                     : `Hata: ${result.error || 'bilinmiyor'}`);
+            if (status) status.textContent = msg;
+            if (result?.success) window.showToast?.('success', msg);
+            else if (!result?.canceled) window.showToast?.('error', msg);
         } catch (err) {
-            if (status) status.textContent = `Yedek alınamadı: ${err?.message || err}`;
+            const msg = `Yedek alınamadı: ${err?.message || err}`;
+            if (status) status.textContent = msg;
+            window.showToast?.('error', msg);
         }
     }
 
@@ -4834,20 +4936,20 @@ class BookReaderApp {
             }
             this.refreshBookmarksUI?.();
 
-            if (status) {
-                if (result.success) {
-                    status.textContent = `${result.restored} kitap geri yüklendi` +
-                        (result.filesRestored ? ` (${result.filesRestored} dosya dahil)` : '') +
-                        (result.missingFiles ? ` — ${result.missingFiles} kitap dosyası yedekte yok; açmak için dosyayı yeniden ekleyin` : '');
-                } else {
-                    status.textContent = `Geri yükleme başarısız: ${result.error}` +
-                        (result.rollbackErrors?.length
-                            ? ` (önceki durum kısmen geri alındı: ${result.rollbackErrors.join(', ')})`
-                            : ' — önceki durum geri yüklendi');
-                }
-            }
+            const msg = result.success
+                ? `${result.restored} kitap geri yüklendi` +
+                  (result.filesRestored ? ` (${result.filesRestored} dosya dahil)` : '') +
+                  (result.missingFiles ? ` — ${result.missingFiles} kitap dosyası yedekte yok; açmak için dosyayı yeniden ekleyin` : '')
+                : `Geri yükleme başarısız: ${result.error}` +
+                  (result.rollbackErrors?.length
+                      ? ` (önceki durum kısmen geri alındı: ${result.rollbackErrors.join(', ')})`
+                      : ' — önceki durum geri yüklendi');
+            if (status) status.textContent = msg;
+            window.showToast?.(result.success ? 'success' : 'error', msg);
         } catch (err) {
-            if (status) status.textContent = `Yedek okunamadı: ${err?.message || err}`;
+            const msg = `Yedek okunamadı: ${err?.message || err}`;
+            if (status) status.textContent = msg;
+            window.showToast?.('error', msg);
         }
     }
 

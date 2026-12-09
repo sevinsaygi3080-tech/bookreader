@@ -175,6 +175,10 @@ Alternatif (daha ucuz): silme sonrası 10 sn "Geri al" şeridi + bekleyen temizl
 
 ## 5. Okuma durumu göstergesi: hata ve işlem geri bildirimi birleşsin (toast katmanı) — **P1, ~1 gün**
 
+**Durum:** TAMAMLANDI — `src/shared/notify.js` saf kuyruk + `#toasts` DOM katmanı
+(`script.js` `showToast`); güncelleme akışı, EPUB vurgu hataları ve yedek
+tamamlanma/hataları toast'a taşındı. Test: `test/notify.test.js` (6 test).
+
 **Ne:** Bildirimler dağınık: `#backup-status`, `#diagnostics-status`, `#library-global-status`,
 `notes-status`, `#setTtsStatus`, hata paneli (`ErrorBoundary`), `alert/confirm`. Ortak bir
 erişilebilir bildirim (toast / `role="status"` + `aria-live`) katmanı yok.
@@ -191,6 +195,10 @@ mevcut `*-status` span'lerini buraya taşımak → i18n anahtarları (`notify.*`
 ---
 
 ## 6. Güncelleme akışının kullanıcıya görünür hâle gelmesi — **P1, ~1 gün**
+
+**Durum:** TAMAMLANDI — açılışta sessiz denetim (varsayılan açık, Ayarlar'dan kapatılabilir),
+`update-available`/`update-downloaded`/`update-error` olayları main→preload→renderer
+toast'ı (Yükle / Şimdi yeniden başlat eylemleri). Test: test_main 8c + notify.
 
 **Ne:** OTA altyapısı olgun (`electron-updater`, `app-update.yml`, `UPDATE_FEED_URL`,
 imzalı AppImage, `install-update` IPC). Ama güncelleme **varsayılan kapalı** ve tek giriş
@@ -358,8 +366,8 @@ adımını composite action'a almak küçük ama tekrar eden bir kazayı kapatı
 | 2 | Toplu OCR (mevcut kuyruğun üstüne) | P0 | 1–2 gün |
 | 3 | Kitaplık ölçeklenmesi (sayfalı okuma, tembel kapak) | P1 | 2–3 gün |
 | 4 | Silmede geri alınabilirlik / çöp kutusu | P1 | tamamlandı |
-| 5 | Ortak bildirim (toast) katmanı | P1 | 1 gün |
-| 6 | Güncelleme akışının görünür hâle gelmesi | P1 | 1 gün |
+| 5 | Ortak bildirim (toast) katmanı | P1 | tamamlandı |
+| 6 | Güncelleme akışının görünür hâle gelmesi | P1 | tamamlandı |
 | 7 | `script.js` kademeli ayrıştırma | P2 | sürekli |
 | 8 | EPUB derin bağlantı + vurguya gitme paritesi | P2 | 1 gün |
 | 9 | Taranmış PDF'te vurgu→PDF dürüstlüğü | P2 | 0,5 gün |

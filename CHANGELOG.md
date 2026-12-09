@@ -2,6 +2,19 @@
 
 ## Yayınlanmamış
 
+### Bildirim katmanı (toast) + açılışta güncelleme denetimi (#5/#6)
+
+- **`src/shared/notify.js`**: saf bildirim kuyruğu (seviye, süre dolumu, yinelenen
+  bildirimi birleştirme, üst üste yığılma sınırı, abonelik) + `#toasts` DOM katmanı
+  (`script.js` içinde `showToast`). EPUB vurgu hataları (bozuk kayıt/kota), yedek
+  alma/geri yükleme sonuçları ve güncelleme olayları artık sağ altta bildirim olarak
+  görünüyor; eski durum satırları korundu.
+- **Güncelleme görünürlüğü:** main süreci `update-available`/`update-downloaded`/`error`
+  olaylarını renderer'a iletir; açılışta sessiz denetim varsayılan açık (Ayarlar'da
+  kapatılabilir). "Yükle" ve indirilince "Şimdi yeniden başlat" bildirim eylemi sunulur.
+- **Testler:** `test/notify.test.js` (6 saf test), `test_main.js` 8c (olay iletimi),
+  features kablosu. Not: paketli uygulamada kanal `app-update.yml` (GitHub) üzerinden çalışır.
+
 ### Kitap silmede çöp kutusu: taşıma, geri yükleme, 30 gün sonra kalıcı silme (#4)
 
 - **Silme artık taşımadır**: karttaki sil düğmesi ve toplu silme kitabı çöp kutusuna

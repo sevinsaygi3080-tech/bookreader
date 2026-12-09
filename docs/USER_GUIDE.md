@@ -199,6 +199,10 @@ Seçim kitabın kendi CSS'ini de ezer; yani paragraf/span stilleri olan kitaplar
 "Tüm Ayarları Sıfırla" yalnızca okuma ayarlarını siler; kitap konumları ve vurgular korunur.
 **Tam Ekran** pencereyi tam ekran yapar (`Ctrl/Cmd + H`), **Görünümü PDF olarak kaydet** ise
 o anki görünümü (PDF sayfası veya EPUB bölümü) PDF dosyasına kaydeder.
+**Güncellemeler:** "Açılışta güncellemeleri denetle" işaretliyken uygulama açıldıktan kısa
+süre sonra sessizce yeni sürüm denetler; sürüm hazır/indirilmiş ise ekranın sağ altındaki
+bildirimden **Yükle / Şimdi yeniden başlat** ile uygulayabilirsiniz. Denetim yalnızca
+yapılandırılmış güncelleme kanalına gider.
 
 ## SSS
 

@@ -1362,6 +1362,15 @@ test('tag-tabanlı release workflow ve OTA feed aracı tanımlı (#2)', () => {
     assert.ok(PKG.scripts.test.includes('test/*.test.js'));
 });
 
+test('bildirim katmanı (toast) ve güncelleme olayları bağlı', () => {
+    assert.ok(HTML.includes('id="toasts"'));
+    assert.ok(HTML.includes('shared/notify.js'));
+    assert.ok(SCRIPT.includes('showToast'));
+    assert.ok(SCRIPT.includes('update-autocheck'));
+    assert.ok(PRELOAD.includes('onUpdateDownloaded'));
+    assert.ok(MAIN.includes('update-downloaded'));
+});
+
 test('gerçek OCR doğrulama aracı (#5): script, atlama ve fixture kontrolü tanımlı', () => {
     const script = read('test/ocr-real-appimage.js');
     assert.ok(script.includes("fixtures', 'real-ocr'"), 'fixture yolu yok');

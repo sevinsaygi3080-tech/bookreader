@@ -984,6 +984,18 @@ ipcMain.handle('export-annotated-pdf', async (event, { data, fileName, annotatio
 // Otomatik güncelleme: env UPDATE_FEED_URL varsa o adres (fork/test için), yoksa
 // electron-builder'ın pakete koyduğu app-update.yml (GitHub Releases) kullanılır.
 // Geliştirme ortamında app-update.yml yoksa kanal kapalıdır (güvenli varsayılan).
+let updaterListenersBound = false;
+function ensureUpdaterListeners(autoUpdater) {
+    if (updaterListenersBound || typeof autoUpdater?.on !== 'function') return;
+    updaterListenersBound = true;
+    const notifyRenderer = (channel, payload) => {
+        try { mainWindow?.webContents?.send(channel, payload); } catch (_) {}
+    };
+    autoUpdater.on('update-available', (info) => notifyRenderer('update-available', { version: info?.version || null }));
+    autoUpdater.on('update-downloaded', (info) => notifyRenderer('update-downloaded', { version: info?.version || null }));
+    autoUpdater.on('error', (err) => notifyRenderer('update-error', { error: err?.message || String(err) }));
+}
+
 ipcMain.handle('check-for-updates', async () => {
     const url = process.env.UPDATE_FEED_URL;
     const updateFile = path.join(process.resourcesPath || '', 'app-update.yml');
@@ -992,6 +1004,7 @@ ipcMain.handle('check-for-updates', async () => {
     try {
         const { autoUpdater } = require('electron-updater');
         if (url) autoUpdater.setFeedURL({ provider: 'generic', url });
+        ensureUpdaterListeners(autoUpdater);
         const result = await autoUpdater.checkForUpdates();
         return {
             available: !!result?.updateInfo?.version,

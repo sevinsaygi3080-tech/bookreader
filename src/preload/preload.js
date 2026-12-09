@@ -74,6 +74,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // Güncellemeler (UPDATE_FEED_URL tanımlıysa etkin)
     checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
     installUpdate: () => ipcRenderer.invoke('install-update'),
+    onUpdateAvailable: (callback) => ipcRenderer.on('update-available', (event, info) => callback(info)),
+    onUpdateDownloaded: (callback) => ipcRenderer.on('update-downloaded', (event, info) => callback(info)),
+    onUpdateError: (callback) => ipcRenderer.on('update-error', (event, info) => callback(info)),
 
     // Yedek alma / geri yükleme
     backupSave: (content, defaultName) => ipcRenderer.invoke('backup-save', { content, defaultName }),

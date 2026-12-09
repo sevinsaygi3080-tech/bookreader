@@ -265,7 +265,8 @@
                         <div class="setting">
                             <div class="setting-label" data-i18n="settings.updates">Güncellemeler</div>
                             <div class="setting-content">
-                                <button type="button" class="link-button" id="check-updates-btn" data-i18n="settings.checkUpdates">Güncellemeyi kontrol et</button>
+                                <label><input type="checkbox" id="update-autocheck" checked> <span data-i18n="settings.updateAutoCheck">Açılışta güncellemeleri denetle</span></label>
+                                <br /><button type="button" class="link-button" id="check-updates-btn" data-i18n="settings.checkUpdates">Güncellemeyi kontrol et</button>
                                 <button type="button" class="link-button" id="install-update-btn" hidden data-i18n="settings.installUpdate">Güncellemeyi yükle</button>
                                 <br /><small id="update-status" data-i18n="settings.updateStatus.default">Güncelleme kanalı yapılandırılmadı.</small>
                             </div>
@@ -331,6 +332,7 @@
                 <div id="reading-progress-bar"></div>
                 <span id="reading-progress-text" class="sr-only"></span>
             </div>
+            <div id="toasts" aria-live="polite"></div>
             <!-- EPUB Viewer Container -->
             <div id="epub-container" role="region" aria-label="EPUB kitap içeriği" data-i18n-aria="reader.epub.aria"></div>
             <!-- PDF sayfa minyatürleri paneli -->
@@ -418,6 +420,7 @@
     <!-- OCR (Taranmış PDF) — motor yalnızca kullanıcı isterse başlar -->
     <script src="../shared/ocr-languages.js"></script>
     <script src="../shared/reading-progress.js"></script>
+    <script src="../shared/notify.js"></script>
     <script src="../shared/reading-time.js"></script>
     <script src="../../libs/ocr/tesseract.min.js"></script>
     <script src="ocr/ocr-manager.js"></script>

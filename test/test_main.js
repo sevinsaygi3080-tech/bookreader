@@ -29,11 +29,13 @@ const appEvents = new Map();
 const registeredSchemes = [];
 const permissionHandlers = [];
 const updaterCalls = [];
+const updaterListeners = {};
 const fakeUpdater = {
     autoUpdater: {
         setFeedURL: (cfg) => updaterCalls.push({ setFeedURL: cfg }),
         checkForUpdates: async () => ({ updateInfo: { version: '4.9.9' } }),
         quitAndInstall: () => updaterCalls.push({ quit: true }),
+        on: (ev, fn) => { updaterListeners[ev] = fn; },
     },
 };
 const ipcMain = {
@@ -429,6 +431,12 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     wcOnceHandlers['flush-before-quit-done']();
     assert.strictEqual(exitCode, 0, 'yanıt sonrası app.exit(0) çağrılmalı');
     console.log('ok  before-quit: flush-before-quit gönderildi, yanıtta app.exit(0)');
+
+    // 8c) updater olayları renderer'a iletilir (7f2'deki denetimde kayıtlandı; pencere hazır olunca gönderilir)
+    assert.strictEqual(typeof updaterListeners['update-downloaded'], 'function', 'update-downloaded dinleyicisi kayıtlı değil');
+    updaterListeners['update-downloaded']({ version: '4.9.9' });
+    assert.ok(sentChannels.includes('update-downloaded'), "renderer'a 'update-downloaded' gönderilmedi");
+    console.log("ok  güncelleme: update-downloaded olayı renderer'a iletiliyor");
 
     // 9) Kurtarma: eksik library.toml açılışta .bak dosyasından geri yüklenir
     const backupFile = metadataFile + '.bak';
