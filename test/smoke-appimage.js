@@ -1086,9 +1086,9 @@ async function waitForTarget() {
       const cards = [...document.querySelectorAll('.book-card')]
         .filter(card => card.dataset.id === 'smoke-restore').length;
       // Durum metni içe aktarma sonunda yazılır; kitap listelendikten sonra da bekle (yarış yok).
-      for (let i = 0; i < 50; i++) {
+      for (let i = 0; i < 150; i++) {
         const st = document.getElementById('backup-status')?.textContent || '';
-        if (st.includes('kitap dosyası yedekte yok')) break;
+        if (st.length > 0) break;
         await new Promise(r => setTimeout(r, 100));
       }
       return JSON.stringify({

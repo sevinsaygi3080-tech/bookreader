@@ -566,7 +566,7 @@ test('Sesli okuma (TTS) kontrolleri', () => {
     assert.ok(TOOLBAR.includes('class="tts-status"'));
     assert.ok(TOOLBAR.includes('id="tts-rate-select"'));
     assert.ok(TOOLBAR.includes('id="tts-continuous"'));
-    assert.ok(SCRIPT.includes('SharedTts.shouldContinue'));
+    assert.ok(SCRIPT.includes('planContinue'));
     assert.ok(SCRIPT.includes('#continueTtsIfNeeded'));
     assert.ok(SCRIPT.includes('utterance.rate = this.#ttsRate'));
     assert.ok(SCRIPT.includes('utterance.onstart'));

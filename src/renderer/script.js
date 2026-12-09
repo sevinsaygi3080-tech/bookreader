@@ -4135,15 +4135,16 @@ class BookReaderApp {
     #updateTtsButtons() {
         const play = document.getElementById('tts-play');
         const stop = document.getElementById('tts-stop');
-        const active = this.#ttsState !== 'idle';
+        const btnState = window.SharedTtsState?.toggleButtonState?.(this.#ttsState)
+            || { pressed: this.#ttsState !== 'idle', icon: this.#ttsState === 'playing' ? 'pause' : 'play_arrow', stopDisabled: this.#ttsState === 'idle' };
         if (play) {
-            play.setAttribute('aria-pressed', active ? 'true' : 'false');
+            play.setAttribute('aria-pressed', btnState.pressed ? 'true' : 'false');
             play.setAttribute('aria-label', this.#ttsState === 'playing'
                 ? 'Sesli okumayı duraklat'
                 : 'Sesli okumayı başlat veya sürdür');
-            play.querySelector('i').textContent = this.#ttsState === 'playing' ? 'pause' : 'play_arrow';
+            play.querySelector('i').textContent = btnState.icon;
         }
-        if (stop) stop.disabled = !active;
+        if (stop) stop.disabled = btnState.stopDisabled;
     }
 
     async #currentTtsText() {
@@ -4159,34 +4160,40 @@ class BookReaderApp {
 
     async #toggleTts() {
         const synth = window.speechSynthesis;
-        if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
+        const supported = !!synth && typeof window.SpeechSynthesisUtterance === 'function';
+        const voices = supported && typeof synth.getVoices === 'function' ? synth.getVoices() : [];
+        // Karar mantığı SharedTtsState'te (saf); burada yalnızca synth yürütülür.
+        const plan = window.SharedTtsState?.planToggle?.({
+            status: this.#ttsState, supported, hasVoices: Array.isArray(voices) && voices.length > 0,
+        }) || (supported
+            ? (this.#ttsState === 'playing' ? 'pause' : this.#ttsState === 'paused' ? 'resume' : (voices.length ? 'start' : 'wait-voices'))
+            : 'unsupported');
+        if (plan === 'unsupported') {
             this.#setTtsStatus('Desteklenmiyor');
             return;
         }
-        if (this.#ttsState === 'playing') {
+        if (plan === 'pause') {
             synth.pause();
             this.#ttsState = 'paused';
             this.#updateTtsButtons();
             this.#setTtsStatus('Duraklatıldı');
             return;
         }
-        if (this.#ttsState === 'paused') {
+        if (plan === 'resume') {
             synth.resume();
             this.#ttsState = 'playing';
             this.#updateTtsButtons();
             this.#setTtsStatus('Okunuyor');
             return;
         }
-
-        const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
-        if (Array.isArray(voices) && voices.length === 0) {
+        if (plan === 'wait-voices') {
             // Chrome sesleri asenkron yükleyebilir: voiceschanged ile tekrar dene,
             // gelmezse kullanıcıya açık mesaj ver.
             this.#ttsPending = true;
             this.#setTtsStatus('Sesler yükleniyor...');
             this.#bindTtsVoiceLoad();
             setTimeout(() => {
-                if (this.#ttsPending) {
+                if (window.SharedTtsState?.pendingVoiceTimeout?.({ pending: this.#ttsPending }) === 'fail-no-voice') {
                     this.#ttsPending = false;
                     this.#setTtsStatus('Sistemde konuşma sesi yok');
                 }
@@ -4207,9 +4214,9 @@ class BookReaderApp {
         if (this.#ttsVoicesBound || !window.speechSynthesis) return;
         this.#ttsVoicesBound = true;
         window.speechSynthesis.addEventListener('voiceschanged', () => {
-            if (!this.#ttsPending) return;
             const voices = window.speechSynthesis.getVoices?.() || [];
-            if (!voices.length) return;
+            const action = window.SharedTtsState?.pendingVoiceAction?.({ pending: this.#ttsPending, hasVoices: voices.length > 0 });
+            if (action !== 'retry') return;
             this.#ttsPending = false;
             this.#toggleTts();
         });
@@ -4239,12 +4246,12 @@ class BookReaderApp {
                 if (completed === chunks.length) this.#continueTtsIfNeeded();
             };
             utterance.onerror = (event) => {
-                if (event?.error === 'interrupted' || event?.error === 'canceled') return;
+                const kind = window.SharedTtsState?.classifyUtteranceError?.(event?.error) || 'error';
+                if (kind === 'ignore') return;
                 this.#ttsState = 'idle';
                 this.#ttsUtterances = [];
                 this.#updateTtsButtons();
-                const noVoice = event?.error === 'no-speech' || event?.error === 'voice-unavailable';
-                this.#setTtsStatus(noVoice ? 'Sistemde konuşma sesi yok' : 'Okuma hatası');
+                this.#setTtsStatus(kind === 'no-voice' ? 'Sistemde konuşma sesi yok' : 'Okuma hatası');
             };
             try {
                 synth.speak(utterance);
@@ -4267,14 +4274,18 @@ class BookReaderApp {
     // Sürekli okuma açıksa sayfa bitince sonraki sayfaya geçer.
     async #continueTtsIfNeeded() {
         const viewer = this.#pdfViewer;
-        if (this.#ttsState !== 'playing') return;
-        const canContinue = SharedTts.shouldContinue({
+        const plan = window.SharedTtsState?.planContinue?.({
+            status: this.#ttsState,
             continuous: this.#ttsContinuous,
             format: this.#currentFormat,
             page: viewer?.getCurrentPage(),
             totalPages: viewer?.getTotalPages(),
-        });
-        if (canContinue) {
+        }) || (this.#ttsState === 'playing'
+            ? (this.#ttsContinuous && this.#currentFormat === 'pdf'
+                && Number(viewer?.getCurrentPage()) < Number(viewer?.getTotalPages()) ? 'next-page' : 'finish')
+            : 'none');
+        if (plan === 'none') return;
+        if (plan === 'next-page') {
             viewer.nextPage();
             const text = SharedTts.sanitizeText(await this.#currentTtsText());
             if (text) {

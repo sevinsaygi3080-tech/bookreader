@@ -2,6 +2,14 @@
 
 ## Yayınlanmamış
 
+### Kod ayrıştırma: TTS karar mantığı `shared/tts-state.js`'e taşındı (#7)
+
+- **Saf karar modülü:** toggle planı (destek/duraklat/sürdür/ses bekle/başlat),
+  utterance hata sınıflandırması, sayfa sonu devam kararı, bekleyen ses isteği
+  kararları ve düğme durumu artık `SharedTtsState` içinde; renderer yalnızca
+  synth/DOM yürütmesini yapar. Davranış birebir korundu (smoke TTS adımları yeşil).
+- **Testler:** `test/tts-state.test.js` (5 saf test: tüm karar tabloları).
+
 ### Performans bütçesi kapısı: restore + başlangıç eşikleri CI'da (#9-yeni)
 
 - **Restore bütçesi** (`test/highlight-restore-perf.test.js`): 2000 span / 200 vurguda

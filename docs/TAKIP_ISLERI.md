@@ -223,6 +223,8 @@ gerekiyor. Kapalı varsayılan güvenli, ama kullanıcıya **"denetle" seçeneğ
 **Durum:** Sürüyor — kırılgan iddia ratchet'i 159 → 97'ye indi; korunan son bekçiler
 (şema-v2 yazımı, crash-recovery, kuyruk flush) davranış testlerine taşındı
 (`test_highlights` 14, `test/crash-recovery.test.js`, `test_main` 8d).
+TTS karar mantığı `shared/tts-state.js`'e taşındı (toggle planı, hata sınıflandırması,
+devam kararı, düğme durumu); synth/DOM yürütmesi renderer'da kaldı.
 
 **Ne:** `BookReaderApp` + `PdfViewer` + `EpubViewer` + `ErrorBoundary` tek dosyada; kapsam
 ölçümünden **bilinçli olarak hariç** (`coverage:check`), UI davranışı yalnızca AppImage duman
