@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Test kalitesi: ratchet 140 → 133 (#8 devamı)
+
+- `test/features.test.js`: 8 kablo iddiası daha kaldırıldı (7'si kırılgan sayaçta),
+  MAX 140 → 133. Davranışlar zaten saf testlerde: `updateBookPosition` (test_library),
+  döndürme açısı atan2 (pdf-annotations, 0°/90°), bozuk yedek reddi (backup/normalizeBackup),
+  occurrence seçimi + clamp (search-highlights, sınır dışı dahil), normalize alan
+  fallback (test_library v4 migration).
+
 ## 4.0.6 (2026-12-09)
 
 ### Kitaplık araması ve sıralaması indeks üzerinde (DB v4)

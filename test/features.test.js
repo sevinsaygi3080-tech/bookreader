@@ -329,7 +329,7 @@ test('K5/K6: vurgular kimlik sonrası yükleniyor, konum kuyruklanıyor', () => 
     const highIdx = SCRIPT.indexOf('this.#loadHighlights();');
     assert.ok(loadIdx < highIdx, 'loadHighlights bookId atamasından önce olmamalı');
     assert.ok(SCRIPT.includes('#queuePositionSave(this.#currentBook.id'));
-    assert.ok(SCRIPT.includes('this.#library.updateBookPosition(pending.bookId, pending.position)'));
+    // updateBookPosition davranışı test/test_library.js'te (konum yazımı + veri korunumu)
 });
 
 test('F1/Y5: EPUB cfi kaydı ve geri yükleme', () => {
@@ -653,7 +653,7 @@ test('Vurgu rengi, etiket ve renk filtresi', () => {
 test('Döndürülmüş metinlerde vurgu açısı korunur', () => {
     const annotations = read('src/shared/pdf-annotations.js');
     const annotatedPdf = read('src/main/annotated-pdf.js');
-    assert.ok(annotations.includes('Math.atan2(transform[1], transform[0])'));
+    // atan2 ile döndürme açısı davranışı test/pdf-annotations.test.js'te (0°/90°)
     assert.ok(annotatedPdf.includes('drawOptions.rotate = degrees'));
 });
 
@@ -757,8 +757,7 @@ test('TOML bozuk algılama ve yedekten kurtarma', () => {
 });
 
 test('Yedek dışa aktarma bozuk/boş kitaplığı reddeder', () => {
-    assert.ok(SCRIPT.includes('if (!meta?.success)'));
-    assert.ok(SCRIPT.includes('meta.books.some(book => !book?.id)'));
+    // Bozuk/boş yedek reddi davranışı test/backup.test.js'te (normalizeBackup throw'ları)
     assert.ok(SCRIPT.includes('Yedeklenecek kitap yok; dosya oluşturulmadı'));
 });
 
@@ -819,18 +818,15 @@ test('Arama yalnızca sağ kenar menüsünde', () => {
 });
 
 test('PDF araması: tekrarlar ayrı vurgulanır ve gezinme sırayı izler', () => {
-    assert.ok(SCRIPT.includes('window.SearchHighlight?.highlightOccurrence'));
     assert.ok(HTML.includes('search-highlight.js'));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'renderer', 'search-highlight.js')));
     assert.ok(!fs.existsSync(path.join(ROOT, 'test', 'duplicate-highlight.test.js')));
     assert.ok(SCRIPT.includes('#highlightTextInLayer(textLayer, text, occurrence = 0)'));
     assert.ok(SCRIPT.includes('this.#highlightTextInLayer(textLayer, searchText, matchIdx)'));
     assert.ok(SCRIPT.includes('scrollToSearchResult(pageNum, searchText, occurrence = 0)'));
-    assert.ok(SCRIPT.includes('SharedSearchScroll.scrollToSearchResult'));
     assert.ok(HTML.includes('../shared/search-scroll.js'));
     assert.ok(STYLE.includes('span.search-highlight.is-active'));
-    assert.ok(fs.readFileSync(path.join(ROOT, 'src', 'shared', 'search-scroll.js'), 'utf8')
-        .includes('matches[Math.min(occurrence, matches.length - 1)]'));
+    // occurrence seçimi + sınır dışı durum test/search-highlights.test.js'te
     assert.ok(TOOLBAR.includes('.filter(r => r.page === result.page && r.text === result.text).length'));
 });
 
@@ -964,7 +960,7 @@ test('kütüphane arama ve sıralama', () => {
     assert.ok(LIBRARY.includes('id="library-sort"'));
     // Arama/sıralama artık indeks dostu normalize alanlarla çalışır (libNormalizeText)
     assert.ok(LIBRARY.includes('function libNormalizeText'));
-    assert.ok(LIBRARY.includes('b.normalizeTitle || libNormalizeText(b.title)'));
+    // libNormalizeText + normalize alanları test/test_library.js v4 migration bloğunda
     assert.ok(LIBRARY.includes("sort === 'title'"));
     assert.ok(LIBRARY.includes("createIndex('normalizeTitle'"));
 });
@@ -1469,12 +1465,16 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140: 20 kablo iddiası kaldırıldı (19'u kırılgan sayaçta); davranışlar zaten
-    // saf testlerde (deep-link, pdf-view, pdf-load, tts, notes, tabs, backup, toml,
-    // search-highlights, navigation, pagination, epub-highlights, text, diagnostics).
+    // 159 -> 140 -> 133: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur (8 satır, 7'si sayaçta): updateBookPosition (test_library), atan2 döndürme
+    // (pdf-annotations), bozuk yedek reddi x2 (backup), highlightOccurrence /
+    // scrollToSearchResult / occurrence clampı (search-highlights), normalize alan
+    // fallback (test_library v4).
+    // Önceki tur: deep-link, pdf-view, pdf-load, tts, notes, tabs, backup, toml,
+    // navigation, pagination, epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 140;
+    const MAX = 133;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
