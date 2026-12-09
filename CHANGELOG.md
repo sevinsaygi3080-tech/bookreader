@@ -1,6 +1,8 @@
 # Değişiklikler
 
-## 4.0.5 (2026-12-08) — kitaplık araması ve sıralaması indeks üzerinde
+## 4.0.6 (2026-12-09)
+
+### Kitaplık araması ve sıralaması indeks üzerinde (DB v4)
 
 - **DB v4:** `books` store'una `normalizeTitle` ve `normalizeAuthor` indeksleri eklendi.
   Anahtar `libNormalizeText` ile üretilir (Türkçe küçük harf + aksan sadeleştirme:
@@ -22,7 +24,7 @@ Not: İlk metin araması ısınma (indeks kurulumu) içerir; tekrar aramalar 0,3
 Kapak blob'ları liste okumasında taşınmadığı için ölçümler eski 120 MB klon maliyetini
 de içermiyor.
 
-## Yayınlanmamış
+
 
 ### Kitaplık: arama/sıralama için normalizasyon indeksleri (IndexedDB v4)
 
@@ -33,7 +35,7 @@ de içermiyor.
 - `test/test_library.js`: v4 migration senaryosu — indeks varlığı upgrade transaction'ı
   içinde, normalize alanların dolması tam liste okumasında doğrulanıyor.
 
-## 4.0.5 (2026-12-08) — kitaplık sanallaştırması
+### Kitaplık sanallaştırması
 
 Kitaplık ızgarası artık **sanallaştırılmış**: DOM'da yalnızca görünür pencere
 (+2 satır pay) durur, üst/alt boşluk div'leri kaydırma uzunluğunu korur.
@@ -68,7 +70,7 @@ Uygulama notları:
 - Kaydırma sırasında kullanıcının konumu korunur; pencere yeniden çizimi kaydırmayı
   geri almaz.
 
-## 4.0.5 (2026-12-08)
+
 
 ### Kitaplık ölçeklenmesi: ölçüm sonuçları ve iki gerçek darboğaz
 
