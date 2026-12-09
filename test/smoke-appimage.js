@@ -2322,6 +2322,58 @@ async function waitForTarget() {
       `toplu OCR önbelleği/katmanı dolmadı: ${batchState}`);
     console.log('ok  toplu OCR: startOcrBatch tamamlandı (ilerleme + önbellek + katman)');
 
+    // Taranmış sayfa vurgusu dışa aktarmada OCR konumlarıyla çizilir (yalnızca özet değil).
+    const ocrExportState = await evaluate(`(async () => {
+      try {
+        window.bookReaderApp.setOcrLanguage?.('tur');
+        const bin = atob('${batchPdfB64}');
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        await window.bookReaderApp.loadBookFromBuffer(arr.buffer, 'scanned-clean.pdf', 'pdf');
+        for (let i = 0; i < 80; i++) {
+          if (document.querySelector('#pdf-container .pdf-page-container canvas')) break;
+          await new Promise(r => setTimeout(r, 250));
+        }
+        const viewer = window.bookReaderApp.getPdfViewer();
+        await viewer.recognizePage(1);
+        for (let i = 0; i < 240; i++) {
+          if (document.querySelectorAll('.ocr-word').length > 0) break;
+          await new Promise(r => setTimeout(r, 250));
+        }
+        const firstWord = [...document.querySelectorAll('.ocr-word')]
+          .map(el => (el.textContent || '').trim()).find(Boolean) || '';
+        if (!firstWord) return JSON.stringify({ error: 'OCR kelimesi yok' });
+        const bookId = viewer.getBookId?.() ?? null;
+        localStorage.setItem('pdf-highlights-' + bookId, JSON.stringify([
+          { page: 1, text: firstWord, groupId: 'smoke-ocr-hl', color: 'yellow' },
+        ]));
+        const bin2 = atob('${batchPdfB64}');
+        const arr2 = new Uint8Array(bin2.length);
+        for (let i = 0; i < bin2.length; i++) arr2[i] = bin2.charCodeAt(i);
+        await window.bookReaderApp.loadBookFromBuffer(arr2.buffer, 'scanned-clean.pdf', 'pdf');
+        for (let i = 0; i < 80; i++) {
+          if (document.querySelector('#pdf-container .pdf-page-container canvas')) break;
+          await new Promise(r => setTimeout(r, 250));
+        }
+        let captured = null;
+        await window.bookReaderApp.getPdfViewer().exportAnnotatedPdf({
+          save: async (bytes, opts) => { captured = opts.annotations; return { success: true }; },
+        });
+        const ann = captured || [];
+        return JSON.stringify({
+          firstWord,
+          annPages: ann.length,
+          rects: ann.reduce((n, a) => n + (a.rects?.length || 0), 0),
+          status: document.querySelector('.sidebar .notes-status')?.textContent || '',
+        });
+      } catch (e) { return JSON.stringify({ error: e && (e.stack || e.message) }); }
+    })()`, true);
+    const ocrExport = JSON.parse(ocrExportState);
+    assert(!ocrExport.error, `OCR dışa aktarma hatası: ${ocrExportState}`);
+    assert(ocrExport.annPages >= 1 && ocrExport.rects >= 1,
+      `taranmış sayfa vurgusu çizilmedi: ${ocrExportState}`);
+    console.log('ok  taranmış PDF: vurgu OCR konumlarıyla PDF\'e çizildi');
+
     // Toplu OCR iptali: koşu sürerken ocr-cancel düğmesiyle iptal edilir.
     let cancelOutcome = null;
     for (let attempt = 0; attempt < 2 && !cancelOutcome?.result?.cancelled; attempt++) {
@@ -2349,6 +2401,7 @@ async function waitForTarget() {
     assert(cancelOutcome.running && cancelOutcome.result?.cancelled === true && cancelOutcome.stateAfter === null,
       `toplu OCR iptali çalışmadı: ${JSON.stringify(cancelOutcome)}`);
     console.log('ok  toplu OCR: koşu sırasında iptal çalışıyor');
+
 
     console.log('\nAPPIMAGE DUMAN TESTİ GEÇTİ');
     ws.close();

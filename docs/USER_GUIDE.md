@@ -133,8 +133,9 @@ vurgunun kendisine döner. Üstteki renk
 düğmeleriyle not listesini renge göre filtreleyebilirsiniz. Notlar ve etiketler vurgu
 kayıtlarıyla birlikte saklanır, yedekte ve dışa aktarmada yer alır. **Vurguları PDF'e göm**
 düğmesi vurguları seçilen renkte kaynak sayfalara çizer, sonuna numaralı not özeti ekler ve
-yeni bir PDF kaydeder. Taranmış sayfalarda metin PDF katmanında yoksa yalnızca özet sayfası
-oluşur. **Etiketli (tagged/erişilebilir) PDF'lerde de metin seçimi ve vurgu çalışır:**
+yeni bir PDF kaydeder. Taranmış sayfalarda metin katmanı yoksa vurgulanan metin, OCR
+kelime konumlarından çizilir (sayfa döndürülmüşse veya OCR yoksa yalnızca özet sayfası
+oluşur; çizilemeyen vurgu sayısı dışa aktarma sonunda bildirilir). **Etiketli (tagged/erişilebilir) PDF'lerde de metin seçimi ve vurgu çalışır:**
 metin katmanı pdf.js'in `markedContent` yapısına uygun olarak konumlandırılır.
 
 ## Yedekleme

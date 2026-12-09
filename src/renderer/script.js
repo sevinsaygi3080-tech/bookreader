@@ -3152,17 +3152,44 @@ class PdfViewer {
             }
 
             const annotations = [];
+            let annotatedCount = 0;
             for (const [pageNum, highlights] of [...byPage.entries()].sort((a, b) => a[0] - b[0])) {
                 const page = await this.#pdf.getPage(pageNum);
                 const textContent = await page.getTextContent();
                 const model = SharedPdfAnnotations.buildTextModel(textContent.items);
                 const used = new Set();
+                const usedOcr = new Set();
                 const rects = [];
+                let ocrModel = null;
+                let ocrResult = null;
+                let ocrTried = false;
                 for (const highlight of highlights) {
                     const found = SharedPdfAnnotations.findRects(highlight.text, model, used);
                     if (found) {
                         const color = SharedHighlightColors.normalize(highlight.color);
                         rects.push(...found.map(rect => ({ ...rect, color })));
+                        annotatedCount++;
+                        continue;
+                    }
+                    // Taranmış sayfa: metin katmanında eşleşme yoksa OCR kelime konumlarından çiz.
+                    if (!model.lower && this.#ocr && !ocrTried) {
+                        ocrTried = true;
+                        try { ocrResult = await this.#ocr.getCached(this.#ocrBookId(), pageNum); } catch (e) { ocrResult = null; }
+                        if (ocrResult?.words?.length && page.rotate === 0) {
+                            ocrModel = SharedPdfAnnotations.buildOcrModel(ocrResult.words);
+                        }
+                    }
+                    if (ocrModel) {
+                        const foundOcr = SharedPdfAnnotations.findOcrRects(highlight.text, ocrModel, usedOcr);
+                        if (foundOcr) {
+                            const color = SharedHighlightColors.normalize(highlight.color);
+                            const view = page.getViewport({ scale: 1 });
+                            for (const r of foundOcr) {
+                                const pdfRect = SharedPdfAnnotations.imageRectToPdf(r, ocrResult.width, ocrResult.height, view.width, view.height);
+                                if (pdfRect) rects.push({ ...pdfRect, color });
+                            }
+                            annotatedCount++;
+                        }
                     }
                 }
                 page.cleanup();
@@ -3174,6 +3201,7 @@ class PdfViewer {
                             y: Math.round(rect.y * 100) / 100,
                             width: Math.round(rect.width * 100) / 100,
                             height: Math.round(rect.height * 100) / 100,
+                            rotate: rect.rotate || 0,
                             color: rect.color,
                         })),
                     });
@@ -3198,7 +3226,14 @@ class PdfViewer {
                 summary,
             });
             if (result?.canceled) setStatus('İptal edildi');
-            else if (result?.success) setStatus('PDF kaydedildi');
+            else if (result?.success) {
+                const missed = this.#highlights.length - annotatedCount;
+                const msg = missed > 0
+                    ? `PDF kaydedildi (${missed} vurgu çizilemedi)`
+                    : 'PDF kaydedildi';
+                setStatus(msg);
+                if (missed > 0) window.showToast?.('warning', msg);
+            }
             else setStatus(`Hata: ${result?.error || 'bilinmeyen'}`);
         } catch (error) {
             console.warn('[PDF] Vurgulanmış PDF dışa aktarılamadı:', error);

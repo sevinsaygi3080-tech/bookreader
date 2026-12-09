@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { buildTextModel, findRects } = require('../src/shared/pdf-annotations.js');
+const { buildTextModel, findRects, buildOcrModel, findOcrRects, imageRectToPdf } = require('../src/shared/pdf-annotations.js');
 
 const item = (str, x, width, y = 700) => ({
     str,
@@ -56,3 +56,29 @@ assert.strictEqual(joined[0].width, 60);
 assert.strictEqual(findRects('yok', model, new Set()), null);
 
 console.log('ok  PDF vurgu dikdörtgenleri: eşleşme, tekrar, birleştirme');
+
+// Taranmış sayfa: OCR kelime bbox'larından dikdörtgenler (dışa aktarma dürüstlüğü).
+const ocrWords = [
+    { text: 'Merhaba', bbox: { x0: 100, y0: 200, x1: 300, y1: 240 } },
+    { text: 'dünya', bbox: { x0: 320, y0: 200, x1: 460, y1: 240 } },
+    { text: 'ikinci', bbox: { x0: 100, y0: 300, x1: 260, y1: 340 } },
+];
+const ocrModel = buildOcrModel(ocrWords);
+const ocrUsed = new Set();
+const hello = findOcrRects('Merhaba dünya', ocrModel, ocrUsed);
+assert.strictEqual(hello.length, 1, 'aynı satırdaki kelimeler tek dikdörtgende birleşmeli');
+assert.ok(Math.abs(hello[0].x - 100) < 0.01);
+assert.ok(Math.abs(hello[0].width - 360) < 0.01); // 100..460
+assert.ok(Math.abs(hello[0].y - 200) < 0.01);
+assert.strictEqual(findOcrRects('dünya', ocrModel, ocrUsed), null, 'kullanılmış aralık tekrar eşleşmemeli');
+const secondLine = findOcrRects('ikinci', ocrModel, ocrUsed);
+assert.strictEqual(secondLine.length, 1);
+assert.ok(Math.abs(secondLine[0].y - 300) < 0.01);
+assert.strictEqual(findOcrRects('yok', ocrModel, new Set()), null);
+assert.strictEqual(buildOcrModel(null).lower, '');
+
+// Görüntü pikseli -> PDF noktası: y ekseni çevrilir (sol alt origin).
+const pdfRect = imageRectToPdf({ x: 100, y: 200, width: 360, height: 40 }, 1000, 2000, 500, 1000);
+assert.deepStrictEqual(pdfRect, { x: 50, y: 880, width: 180, height: 20, rotate: 0 });
+assert.strictEqual(imageRectToPdf({ x: 0, y: 0, width: 1, height: 1 }, 0, 100, 100, 100), null);
+console.log('ok  OCR vurgu dikdörtgenleri: eşleşme, birleştirme, PDF koordinatı');

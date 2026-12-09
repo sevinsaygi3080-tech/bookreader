@@ -2,6 +2,19 @@
 
 ## Yayınlanmamış
 
+### Taranmış PDF vurguları dışa aktarmada OCR konumlarıyla çizilir (#9)
+
+- **Vurguyu PDF'e göm** artık taranmış sayfalarda da çalışıyor: metin katmanında
+  eşleşme bulunamazsa OCR kelime konumları (`bbox`) kullanılarak dikdörtgenler
+  çiziliyor (`buildOcrModel`/`findOcrRects`/`imageRectToPdf`, saf modülde).
+  Önceden bu sayfalar sessizce yalnızca özet sayfasına düşüyordu.
+- **Dürüstlük:** çizilemeyen vurgu sayısı dışa aktarma sonunda durum satırında ve
+  bildirimle gösteriliyor ("PDF kaydedildi (N vurgu çizilemedi)"). Döndürülmüş
+  sayfalarda OCR dikdörtgenleri güvenlik nedeniyle atlanıyor (metin katmanı yolu
+  döndürmeyi korur; renderer artık `rotate` değerini de iletiyor).
+- **Testler:** pdf-annotations OCR eşleşme/birleştirme/koordinat dönüşümü (saf),
+  smoke'a taranmış sayfa dışa aktarma adımı.
+
 ### "Kaldığın yerden devam et" rafı: bitenler düşer, yüzde görünür (#6-yeni)
 
 - Son açılanlar şeridi artık yalnızca **yarım kalan** kitapları gösterir (bitenler

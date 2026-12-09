@@ -254,6 +254,11 @@ Küçük, net, ölçülebilir bir parite boşluğu; `test/deep-link.test.js` gen
 
 ## 9. Taranmış PDF'lerde vurgu → PDF'e gömme dürüstlüğü — **P2, yarım gün**
 
+**Durum:** TAMAMLANDI — taranmış sayfalarda vurgular OCR kelime konumlarından
+(`buildOcrModel`/`findOcrRects`/`imageRectToPdf`) çizilir; çizilemeyen vurgu sayısı
+dışa aktarma sonunda bildirilir (toast + durum satırı). Döndürülmüş sayfalarda OCR
+dikdörtgenleri atlanır. Test: pdf-annotations (saf) + smoke adımı.
+
 **Ne:** `exportAnnotatedPdf` taranmış sayfada metin katmanı yoksa yalnızca özet sayfası
 üretiyor (README'de yazılı). Kullanıcı bunu ancak çıktıyı açınca fark ediyor.
 
@@ -379,7 +384,7 @@ adımını composite action'a almak küçük ama tekrar eden bir kazayı kapatı
 | 6 | Güncelleme akışının görünür hâle gelmesi | P1 | tamamlandı |
 | 7 | `script.js` kademeli ayrıştırma | P2 | sürekli |
 | 8 | EPUB derin bağlantı + vurguya gitme paritesi | P2 | tamamlandı |
-| 9 | Taranmış PDF'te vurgu→PDF dürüstlüğü | P2 | 0,5 gün |
+| 9 | Taranmış PDF'te vurgu→PDF dürüstlüğü | P2 | tamamlandı |
 | 10 | i18n kapsam denetimi | P3 | 0,5 gün |
 | 11 | Kitaplık geneli arama/vurgu dışa aktarma | P3 | 1 gün |
 | 12 | Erişilebilirlik otomatik denetimi | P3 | 0,5 gün |
