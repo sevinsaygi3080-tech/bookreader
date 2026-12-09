@@ -69,6 +69,8 @@ class BookLibrary {
     #metaCache = null; // books store metaverisi (kapak blob'u hariç)
     #metaCacheDirty = true; // liste değişti mi (ekleme/silme/güncelleme sonrası true)
     #booksWithCover = new Set(); // kapağı olan kitap kimlikleri
+    #trashMode = false; // çöp kutusu görünümü açık mı
+    #trashPurgeChecked = false; // süresi dolan çöp kayıtları bu oturumda temizlendi mi
 
     #openDB() {
         return new Promise((resolve, reject) => {
@@ -188,6 +190,13 @@ class BookLibrary {
                     <button class="library-add-btn danger" id="library-delete-selected" hidden>
                         <span data-i18n="lib.deleteSelected">Seçilenleri Sil</span> (<span id="library-selected-count">0</span>)
                     </button>
+                    <button class="library-add-btn" id="library-trash-toggle" data-i18n-title="lib.trash.title" title="Çöp Kutusu">
+                        <i class="material-icons-outlined">delete_outline</i>
+                        <span data-i18n="lib.trash.title">Çöp Kutusu</span>
+                    </button>
+                    <button class="library-add-btn danger" id="library-empty-trash" hidden>
+                        <span data-i18n="lib.trash.emptyAll">Çöp Kutusunu Boşalt</span>
+                    </button>
                     <input type="file" id="backup-file-input" accept="application/json,.json" hidden>
                     <button class="library-add-btn" id="btn-export-diagnostics" title="Hata bildirimine eklemek için log + sürüm + kitaplık özeti JSON" data-i18n="lib.diagnostics" data-i18n-title="lib.diagnostics.title">Tanılama Raporu</button>
                     <span id="backup-status" class="library-backup-status"></span>
@@ -236,14 +245,29 @@ class BookLibrary {
         this.#containerEl.querySelector('#library-sort')?.addEventListener('change', () => this.renderLibrary());
         this.#containerEl.querySelector('#library-format-filter')?.addEventListener('change', () => this.renderLibrary());
 
-        // Toplu silme düğmesi (başlık statik; kartlardaki kutular renderLibrary'de bağlanır)
+        // Toplu taşıma düğmesi: seçilenler çöp kutusuna gider (30 gün içinde geri yüklenebilir);
+        // kartlardaki kutular renderLibrary'de bağlanır, başlık statiktir.
         this.#containerEl.querySelector('#library-delete-selected')?.addEventListener('click', async () => {
             const ids = [...this.#containerEl.querySelectorAll('.book-select:checked')]
                 .map(box => this.#normalizeId(box.dataset.id));
             if (!ids.length) return;
-            if (!confirm(this.#t('lib.delete.confirm', { count: ids.length }))) return;
+            if (!confirm(this.#t('lib.trash.confirm', { count: ids.length }))) return;
             for (const id of ids) {
-                try { await this.deleteBook(id); } catch (err) { console.error('[Library] Toplu silme hatası:', err); }
+                try { await this.trashBook(id); } catch (err) { console.error('[Library] Toplu taşıma hatası:', err); }
+            }
+            await this.renderLibrary();
+        });
+
+        // Çöp kutusu görünümü aç/kapat + boşaltma (kalıcı silme onayı ayrı).
+        this.#containerEl.querySelector('#library-trash-toggle')?.addEventListener('click', () => {
+            this.#trashMode = !this.#trashMode;
+            this.renderLibrary();
+        });
+        this.#containerEl.querySelector('#library-empty-trash')?.addEventListener('click', async () => {
+            if (!confirm(this.#t('lib.purge.all.confirm'))) return;
+            const trashed = await this.getTrashedBooks();
+            for (const book of trashed) {
+                try { await this.deleteBook(book.id); } catch (err) { console.error('[Library] Çöp boşaltma hatası:', err); }
             }
             await this.renderLibrary();
         });
@@ -651,31 +675,33 @@ class BookLibrary {
         const all = [];
         let lastKey = null;
         for (;;) {
-            const chunk = await new Promise((resolve, reject) => {
+            const { rows: chunk, done } = await new Promise((resolve, reject) => {
                 const store = this.#db.transaction([STORE_NAME], 'readonly').objectStore(STORE_NAME);
                 const index = store.index('addedAt');
                 const range = lastKey === null ? null : IDBKeyRange.lowerBound(lastKey, true);
                 const request = index.openCursor(range);
                 const rows = [];
+                let scanned = 0;
                 request.onsuccess = () => {
                     const cursor = request.result;
-                    if (!cursor) { resolve(rows); return; }
-                    rows.push(cursor.value);
+                    if (!cursor) { resolve({ rows, done: true }); return; }
+                    // Çöp kutusundaki kayıtlar listeye girmez; sayfa boyutu taranan kayda göre sayılır.
+                    if (!cursor.value?.deletedAt) rows.push(cursor.value);
+                    scanned++;
                     lastKey = cursor.key;
-                    if (rows.length >= size) { resolve(rows); return; }
+                    if (scanned >= size) { resolve({ rows, done: false }); return; }
                     cursor.continue();
                 };
                 request.onerror = () => reject(request.error);
             });
-            if (!chunk.length) break;
             all.push(...chunk);
-            if (typeof onChunk === 'function') onChunk(chunk, all.length);
-            if (chunk.length < size) break;
+            if (typeof onChunk === 'function' && chunk.length) onChunk(chunk, all.length);
+            if (done) break;
         }
         return all;
     }
 
-    async getAllBooks() {
+    async getAllBooks({ includeTrashed = false } = {}) {
         // Kapak blob'ları kart çiziminde kullanılmaz (tembel yüklenir); büyük kütüphanede
         // her kapak blob'unu IndexedDB'den klonlamamak için metaveri kapaksız okunur ve
         // kapak gerektiğinde #getBookCoverBlob(id) ile tek tek alınır.
@@ -704,9 +730,65 @@ class BookLibrary {
             if (!book.normalizeTitle) book.normalizeTitle = libNormalizeText(book.title);
             if (!book.normalizeAuthor) book.normalizeAuthor = libNormalizeText(book.author);
         }
-        this.#metaCache = books;
+        // Çöp kutusundaki kitaplar varsayılan listede/arama sonuçlarında görünmez.
+        const active = books.filter(book => !book.deletedAt);
+        this.#metaCache = active;
         this.#metaCacheDirty = false;
-        return books;
+        return includeTrashed ? books : active;
+    }
+
+    // Çöp kutusundaki kitaplar (deletedAt işaretli), en son atılan önce.
+    async getTrashedBooks() {
+        const all = await this.getAllBooks({ includeTrashed: true });
+        return all.filter(book => book.deletedAt)
+            .sort((x, y) => (y.deletedAt || 0) - (x.deletedAt || 0));
+    }
+
+    #putBookMeta(meta) {
+        return new Promise((resolve, reject) => {
+            const transaction = this.#db.transaction([STORE_NAME], 'readwrite');
+            transaction.objectStore(STORE_NAME).put(meta);
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+        });
+    }
+
+    // Kitabı çöp kutusuna taşır: dosya, OCR ve vurgu kayıtları dokunulmadan kalır;
+    // kitap yalnızca listeden/arama sonuçlarından düşer (30 gün içinde geri yüklenebilir).
+    async trashBook(id) {
+        const key = this.#normalizeId(id);
+        const meta = await this.#getBookMeta(key);
+        if (!meta) throw new Error('Kitap bulunamadı');
+        meta.deletedAt = Date.now();
+        await this.#putBookMeta(meta);
+        this.#metaCacheDirty = true;
+        return { success: true };
+    }
+
+    // Çöp kutusundaki kitabı geri yükler (dosya/OCR/vurgular zaten yerinde).
+    async restoreBook(id) {
+        const key = this.#normalizeId(id);
+        const meta = await this.#getBookMeta(key);
+        if (!meta) throw new Error('Kitap bulunamadı');
+        delete meta.deletedAt;
+        await this.#putBookMeta(meta);
+        this.#metaCacheDirty = true;
+        return { success: true };
+    }
+
+    // Süresi dolan çöp kayıtlarını kalıcı siler (deleteBook). Kaç kaydın silindiğini döner.
+    async purgeExpiredTrash(days = 30, now = Date.now()) {
+        const cutoff = now - days * 24 * 60 * 60 * 1000;
+        const trashed = await this.getTrashedBooks();
+        let purged = 0;
+        for (const book of trashed) {
+            if (book.deletedAt && book.deletedAt <= cutoff) {
+                await this.deleteBook(book.id);
+                purged++;
+            }
+        }
+        return purged;
     }
 
     // Etikete göre kitap listesi. IndexedDB'de dizi alanı indeksi yok; bu yüzden
@@ -1206,10 +1288,21 @@ class BookLibrary {
         const empty = this.#containerEl?.querySelector('#library-empty');
         if (!grid) return;
 
+        // Süresi dolan çöp kayıtlarını oturumda bir kez kalıcı temizle.
+        if (!this.#trashPurgeChecked) {
+            this.#trashPurgeChecked = true;
+            await this.purgeExpiredTrash().catch(() => {});
+        }
+        const trashToggle = this.#containerEl.querySelector('#library-trash-toggle');
+        trashToggle?.classList.toggle('active', this.#trashMode);
+        const emptyTrashBtn = this.#containerEl.querySelector('#library-empty-trash');
+        if (emptyTrashBtn) emptyTrashBtn.hidden = !this.#trashMode;
+        grid.classList.toggle('trash-mode', this.#trashMode);
+
         // Y16: önceki kart kapak URL'lerini serbest bırak
         grid.querySelectorAll('img[src^="blob:"]').forEach(img => URL.revokeObjectURL(img.src));
 
-        const allBooks = await this.getAllBooks();
+        const allBooks = this.#trashMode ? await this.getTrashedBooks() : await this.getAllBooks();
         let books = allBooks;
 
         // Son açılanlar şeridi
@@ -1221,7 +1314,7 @@ class BookLibrary {
             this.#containerEl.insertBefore(recentStrip, grid);
         }
         try {
-            const recentIds = JSON.parse(localStorage.getItem('recent-books') || '[]');
+            const recentIds = this.#trashMode ? [] : JSON.parse(localStorage.getItem('recent-books') || '[]');
             const recentBooks = recentIds.map(id => allBooks.find(b => b.id === id)).filter(Boolean);
             recentStrip.innerHTML = recentBooks.length
                 ? `<span class="recent-label">${this.#t('lib.recent')}</span> ` +
@@ -1241,7 +1334,12 @@ class BookLibrary {
         const query = (this.#containerEl.querySelector('#library-search')?.value || '').trim();
         const formatFilter = this.#containerEl.querySelector('#library-format-filter')?.value || 'all';
         if (query.startsWith('#')) {
-            books = await this.#booksMatchingTag(query.slice(1));
+            if (this.#trashMode) {
+                const wanted = SharedBookTags.normalizeTag(query.slice(1));
+                books = books.filter(b => SharedBookTags.parseTags(b.tags).includes(wanted));
+            } else {
+                books = await this.#booksMatchingTag(query.slice(1));
+            }
         } else if (query) {
             const needle = libNormalizeText(query);
             books = books.filter(b =>
@@ -1270,7 +1368,7 @@ class BookLibrary {
                 empty.classList.remove('hidden');
                 empty.querySelector('p').textContent = query
                     ? this.#t('lib.emptySearch')
-                    : this.#t('lib.empty');
+                    : this.#t(this.#trashMode ? 'lib.trash.empty' : 'lib.empty');
             }
             return;
         }
@@ -1288,7 +1386,7 @@ class BookLibrary {
         const btn = this.#containerEl.querySelector('#library-delete-selected');
         const label = this.#containerEl.querySelector('#library-selected-count');
         if (label) label.textContent = String(count);
-        if (btn) btn.hidden = count === 0;
+        if (btn) btn.hidden = count === 0 || this.#trashMode;
     }
 
     // Sanallaştırılmış kitaplık ızgarası. Sabit kart yüksekliği (CARD_H) varsayılır:
@@ -1498,6 +1596,18 @@ class BookLibrary {
         if (!row || row.__delegated) return;
         row.__delegated = true;
         row.addEventListener('click', async (e) => {
+            const restoreBtn = e.target.closest?.('.book-restore');
+            if (restoreBtn) {
+                e.stopPropagation();
+                const id = this.#normalizeId(restoreBtn.dataset.id);
+                try {
+                    await this.restoreBook(id);
+                } catch (err) {
+                    alert(this.#t('lib.trash.restoreError', { error: err?.message || err }));
+                }
+                await this.renderLibrary();
+                return;
+            }
             const editBtn = e.target.closest?.('.book-edit');
             if (editBtn) {
                 e.stopPropagation();
@@ -1509,20 +1619,30 @@ class BookLibrary {
             if (delBtn) {
                 e.stopPropagation();
                 const id = this.#normalizeId(delBtn.dataset.id);
-                if (!confirm(this.#t('lib.delete.one.confirm'))) {
+                if (this.#trashMode) {
+                    // Çöp kutusunda sil düğmesi kalıcı siler (ayrı onay, geri dönüş yok).
+                    if (!confirm(this.#t('lib.purge.confirm'))) return;
                     try {
                         const result = await this.deleteBook(id);
                         if (result?.success === false) throw new Error(result.error || 'Silme başarısız');
                     } catch (err) {
-                        alert(this.#t('lib.delete.error', { error: err?.message || err }));
+                        alert(this.#t('lib.purge.error', { error: err?.message || err }));
                     }
-                    await this.renderLibrary();
+                } else {
+                    // Normal listede sil düğmesi çöp kutusuna taşır (30 gün içinde geri yüklenebilir).
+                    if (!confirm(this.#t('lib.trash.one.confirm'))) return;
+                    try {
+                        await this.trashBook(id);
+                    } catch (err) {
+                        alert(this.#t('lib.trash.error', { error: err?.message || err }));
+                    }
                 }
+                await this.renderLibrary();
                 return;
             }
             if (e.target.closest?.('.book-select')) { e.stopPropagation(); return; }
             const card = e.target.closest?.('.book-card');
-            if (card) this.#openBook(this.#normalizeId(card.dataset.id));
+            if (card && !this.#trashMode) this.#openBook(this.#normalizeId(card.dataset.id));
         });
         row.addEventListener('change', (e) => {
             if (e.target.closest?.('.book-select')) this.#updateSelectedCount();
@@ -1646,10 +1766,14 @@ class BookLibrary {
                     <div class="book-cover-placeholder${hasCover ? ' book-cover-loading' : ''}"><i class="material-icons-outlined">${formatIcon}</i></div>
                     <div class="book-format-badge">${book.format.toUpperCase()}</div>
                     <input type="checkbox" class="book-select" data-id="${book.id}" title="${this.#t('lib.card.select.title')}" aria-label="${this.#t('lib.card.select.aria')}">
-                    <button class="book-edit" data-id="${book.id}" title="${this.#t('lib.card.edit.title')}">
-                        <i class="material-icons-outlined">edit</i>
-                    </button>
-                    <button class="book-delete" data-id="${book.id}" title="${this.#t('lib.card.delete.title')}">
+                    ${book.deletedAt
+                        ? `<button class="book-restore" data-id="${book.id}" title="${this.#t('lib.card.restore.title')}">
+                               <i class="material-icons-outlined">restore_from_trash</i>
+                           </button>`
+                        : `<button class="book-edit" data-id="${book.id}" title="${this.#t('lib.card.edit.title')}">
+                               <i class="material-icons-outlined">edit</i>
+                           </button>`}
+                    <button class="book-delete" data-id="${book.id}" title="${this.#t(book.deletedAt ? 'lib.card.purge.title' : 'lib.card.delete.title')}">
                         <i class="material-icons-outlined">delete</i>
                     </button>
                 </div>

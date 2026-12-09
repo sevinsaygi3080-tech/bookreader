@@ -1889,6 +1889,32 @@ async function waitForTarget() {
     assert(bulk.remaining === 0, `toplu silme çalışmadı: ${bulkState}`);
     console.log('ok  kitaplıkta toplu silme: seçilen 2 kitap silindi');
 
+    // Çöp kutusu: toplu silmeyle atılan 2 kitap çöp görünümünde; biri geri yüklenince aktif listeye döner.
+    const trashState = await evaluate(`(async () => {
+      Object.defineProperty(window, 'confirm', { value: () => true, configurable: true });
+      document.getElementById('library-trash-toggle')?.click();
+      await new Promise(r => setTimeout(r, 900));
+      const trashedCards = document.querySelectorAll('.book-card').length;
+      const restoreBtn = document.querySelector('.book-restore');
+      const restoreId = restoreBtn?.dataset.id || '';
+      restoreBtn?.click();
+      await new Promise(r => setTimeout(r, 900));
+      document.getElementById('library-trash-toggle')?.click();
+      await new Promise(r => setTimeout(r, 900));
+      const lib = window.bookReaderApp.getLibrary();
+      const books = await lib.getAllBooks();
+      const trashed = await lib.getTrashedBooks();
+      return JSON.stringify({
+        trashedCards, restoreId,
+        back: books.some(b => String(b.id) === String(restoreId)),
+        stillTrashed: trashed.length,
+      });
+    })()`, true);
+    const trash = JSON.parse(trashState);
+    assert(trash.trashedCards >= 2 && trash.back && trash.stillTrashed === 1,
+      `çöp kutusu akışı hatalı: ${trashState}`);
+    console.log('ok  çöp kutusu: toplu silinenler çöp görünümünde, geri yükleme çalışıyor');
+
     // Biçim filtresi: EPUB seçilince tüm kartlar EPUB rozetli olmalı, sonra tümü geri dönmeli.
     const fmtState = await evaluate(`(async () => {
       const sel = document.getElementById('library-format-filter');

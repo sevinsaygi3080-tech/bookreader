@@ -132,13 +132,15 @@ test('i18n: kitaplık ekranı (library.js) sözlüğe bağlı — statik şablon
     assert.ok(LIB.includes('#t(key, vars)'), '#t yardımcısı yok');
     // tüm dinamik kullanıcıya açık metinler sözlük anahtarı üzerinden
     for (const key of [
-        'lib.delete.confirm', 'lib.add.error', 'lib.unsupportedFormat',
+        'lib.trash.confirm', 'lib.add.error', 'lib.unsupportedFormat',
         'lib.search.noBooks', 'lib.search.searching', 'lib.search.done', 'lib.search.cancelled',
         'lib.search.error', 'lib.search.noResults', 'lib.recent', 'lib.emptySearch', 'lib.empty',
-        'lib.delete.one.confirm', 'lib.neverRead', 'lib.progress.title',
+        'lib.trash.one.confirm', 'lib.neverRead', 'lib.progress.title',
         'lib.card.select.title', 'lib.card.select.aria', 'lib.card.edit.title', 'lib.card.delete.title',
+        'lib.card.restore.title', 'lib.card.purge.title',
         'lib.card.needsFile', 'lib.card.needsFile.title', 'lib.needsFile.confirm', 'lib.attach.error',
-        'lib.edit.save.error', 'lib.delete.error',
+        'lib.edit.save.error', 'lib.purge.confirm', 'lib.purge.all.confirm', 'lib.purge.error',
+        'lib.trash.error', 'lib.trash.restoreError', 'lib.trash.empty',
     ]) {
         assert.ok(LIB.includes(`'${key}'`), `dinamik anahtar kullanılmıyor: ${key}`);
     }

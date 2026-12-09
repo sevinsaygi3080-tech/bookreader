@@ -2,6 +2,23 @@
 
 ## Yayınlanmamış
 
+### Kitap silmede çöp kutusu: taşıma, geri yükleme, 30 gün sonra kalıcı silme (#4)
+
+- **Silme artık taşımadır**: karttaki sil düğmesi ve toplu silme kitabı çöp kutusuna
+  taşır (`deletedAt`); dosya, OCR metni ve vurgu kayıtları korunur, kitap listeden ve
+  aramadan düşer. Üst bardaki **Çöp Kutusu** görünümünde geri yükleme, tek tek kalıcı
+  silme ve **Çöp Kutusunu Boşalt** var; 30 günden eski kayıtlar oturum başında otomatik
+  kalıcı silinir (`purgeExpiredTrash`). Kalıcı silme mevcut `deleteBook` yoludur
+  (TOML + IndexedDB + vurgu temizliği, rollback'li).
+- **Düzeltme:** tekil kart silmede onay penceresi ters bağlanmıştı (İptal siliyor,
+  Tamam hiçbir şey yapmıyordu); akış toplu silmeyle aynı doğru hâle getirildi. Smoke'un
+  `confirm` stub'ı `() => true` olduğu için bug fark edilmiyordu.
+- **Yedek notu:** çöp kutusundaki kitaplar TOML'da kaldığı için yedeğe de dahil edilir;
+  yedekten geri yüklenince aktif kitap olarak döner.
+- **Testler:** `test/test_library.js` 13b senaryosu (taşıma/geri yükleme/süre dolumu/
+  sayfalı liste dışlama), smoke'a çöp kutusu uçtan-uca adımı, `test/i18n.test.js`
+  dinamik anahtar listesi yeni `lib.trash.*`/`lib.purge.*` anahtarlarıyla güncellendi.
+
 ### Yayın hattı: ortak verify adımı + test listesi tek kaynak (#16)
 
 - `.github/actions/verify` composite action: bundle/varlık/lint/**docs:check**/test+kapsam

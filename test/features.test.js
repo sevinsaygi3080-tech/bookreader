@@ -748,8 +748,9 @@ test('Yedek dışa aktarma bozuk/boş kitaplığı reddeder', () => {
 test('Kitap silme iki depoda tutarlı ve hata bildirimi açık', () => {
     assert.ok(LIBRARY.includes('TOML kaydı silinemedi'));
     assert.ok(LIBRARY.includes('await this.deleteBook(id)'));
-    // hata mesajı artık i18n anahtarı üzerinden (lib.delete.error)
-    assert.ok(LIBRARY.includes("this.#t('lib.delete.error'"), 'silme hatası i18n anahtarı üzerinden değil');
+    // hata mesajı i18n anahtarı üzerinden (kalıcı silme: lib.purge.error; taşıma: lib.trash.error)
+    assert.ok(LIBRARY.includes("this.#t('lib.purge.error'"), 'silme hatası i18n anahtarı üzerinden değil');
+    assert.ok(LIBRARY.includes("this.#t('lib.trash.error'"));
     assert.ok(LIBRARY.includes('#getOcrEntriesFor(key)'));
     assert.ok(!LIBRARY.includes('window.BookLibrary'), 'kullanılmayan global köprü kalmamalı');
 });

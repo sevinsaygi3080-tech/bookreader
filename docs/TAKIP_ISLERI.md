@@ -152,6 +152,11 @@ okuma (`getAll` yerine imleç + sayfa boyutu), arama/sıralamayı indeks üzerin
 
 ## 4. Yıkıcı işlemler için geri alınabilirlik (undo) ve çöp kutusu — **P1, 1–2 gün**
 
+**Durum:** TAMAMLANDI — `trashBook`/`restoreBook`/`getTrashedBooks` (soft delete),
+Çöp Kutusu görünümü, 30 gün süre dolumu otomatik kalıcı silme, Çöp Kutusunu Boşalt.
+Kalıcı silme mevcut `deleteBook` yolu. Test: test_library 13b + smoke adımı.
+Yan bulgu: tekil kart silmede ters onay bug'ı düzeltildi.
+
 **Ne:** Kitap silme ve toplu silme `confirm()` + "Bu işlem geri alınamaz" diyor; silme anında
 TOML kaydını, `bookFiles` verisini, vurguları, OCR metnini ve EPUB vurgularını **kalıcı**
 kaldırıyor (`deleteBook`, `purgeBook`). Vurgu silme de onaydan sonra kalıcı.
@@ -352,7 +357,7 @@ adımını composite action'a almak küçük ama tekrar eden bir kazayı kapatı
 | 1 | Belge ↔ kod gerçeği denetimi (smoke dosyası + şema + test sayısı) | P0 | 0,5 gün |
 | 2 | Toplu OCR (mevcut kuyruğun üstüne) | P0 | 1–2 gün |
 | 3 | Kitaplık ölçeklenmesi (sayfalı okuma, tembel kapak) | P1 | 2–3 gün |
-| 4 | Silmede geri alınabilirlik / çöp kutusu | P1 | 1–2 gün |
+| 4 | Silmede geri alınabilirlik / çöp kutusu | P1 | tamamlandı |
 | 5 | Ortak bildirim (toast) katmanı | P1 | 1 gün |
 | 6 | Güncelleme akışının görünür hâle gelmesi | P1 | 1 gün |
 | 7 | `script.js` kademeli ayrıştırma | P2 | sürekli |

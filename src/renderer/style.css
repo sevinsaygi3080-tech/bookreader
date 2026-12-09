@@ -1668,7 +1668,8 @@
     letter-spacing: 0.5px;
 }
 
-.book-edit {
+.book-edit,
+.book-restore {
     position: absolute;
     top: 8px;
     right: 8px;
@@ -1684,7 +1685,8 @@
     transition: opacity .2s;
 }
 
-.book-card:hover .book-edit {
+.book-card:hover .book-edit,
+.book-card:hover .book-restore {
     opacity: 1;
 }
 
@@ -1740,6 +1742,11 @@
 .book-delete:hover {
     background: #b71c1c !important;
 }
+
+/* Çöp kutusu görünümü */
+.library-add-btn.active { box-shadow: inset 0 0 0 2px #fff; }
+.library-grid.trash-mode .book-select { display: none; }
+.library-grid.trash-mode .book-card { opacity: .75; }
 
 .book-info {
     padding: 12px 4px 4px;

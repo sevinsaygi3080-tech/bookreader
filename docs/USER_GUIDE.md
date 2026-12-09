@@ -12,7 +12,11 @@
 
 Kitap kartının sol üst köşesindeki **onay kutusu** ile birden fazla kitabı seçip üst bardaki
 **Seçilenleri Sil** düğmesiyle toplu silebilirsiniz (onay ister). Tek karttaki çöp düğmesi
-yalnızca o kitabı siler. Üst bardaki kontrollerle başlık/yazara göre arama (`#etiket` ile
+yalnızca o kitabı siler. Silme, kitabı **çöp kutusuna taşır**: dosya, OCR metni ve vurgular
+korunur; kitap listeden ve arama sonuçlarından düşer. Üst bardaki **Çöp Kutusu** düğmesiyle
+görünümü açıp kitabı geri yükleyebilir veya kalıcı olarak silebilirsiniz; 30 günden eski
+kayıtlar otomatik kalıcı silinir (**Çöp Kutusunu Boşalt** ile hepsini hemen de silebilirsiniz).
+Üst bardaki kontrollerle başlık/yazara göre arama (`#etiket` ile
 etiket), sıralama (eklenme tarihi / son okunan / başlık) ve **biçim filtresi** (Tümü/PDF/EPUB)
 yapılır. Kitaplık üstündeki **“Tüm kitaplarda ara…”** kutusu yalnızca açık kitapta değil,
 kitaplıktaki **her kitabın içeriğinde** metin arar: sonuçlar kitap adı, biçim, sayfa/bölüm ve bağlam parçası
@@ -202,7 +206,8 @@ o anki görünümü (PDF sayfası veya EPUB bölümü) PDF dosyasına kaydeder.
 
 **Çevrimdışı çalışır mı?** Evet. Fontlar ve kütüphaneler pakete dahil; açılışta ağ isteği yok.
 
-**Kitabı sildim, konumu kaldı mı?** Hayır; silme hem IndexedDB'deki kaydı/veriyi hem de
-TOML kaydını kaldırır.
+**Kitabı sildim, konumu kaldı mı?** Çöp kutusuna taşıma konumu korur; kitap geri yüklenirse
+kaldığınız yerden devam edersiniz. Kalıcı silme (çöp kutusundan) hem IndexedDB'deki kaydı/veriyi
+hem de TOML kaydını kaldırır. Not: çöp kutusundaki kitaplar da yedeğe dahil edilir.
 
 **EPUB'da kaldığım yerden devam ediyor mu?** Evet; CFI hem IndexedDB hem TOML'da saklanır.

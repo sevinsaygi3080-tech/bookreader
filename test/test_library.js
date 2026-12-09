@@ -204,6 +204,36 @@ function rawStores() {
     'korunacak', 'benzer kimlikli kitabın OCR kaydı silindi');
   console.log('ok  deleteBook: dil ekli OCR kayıtları silindi, benzer kimlik korundu');
 
+  // 13b) Çöp kutusu: taşıma listeden düşürür (dosya+OCR korunur), geri yükleme, süre dolumu
+  const trashId = await lib.addBook({ title: 'Çöp Kitap', author: 'Yazar', format: 'pdf', totalPages: 3, addedAt: 1000, data: new Uint8Array([9, 9]).buffer });
+  await lib.setOcrText(trashId, 1, { text: 'cop metni', words: [], width: 1, height: 1 });
+  await lib.trashBook(trashId);
+  assert.ok(!(await lib.getAllBooks()).some(b => String(b.id) === String(trashId)), 'çöp kitabı aktif listede görünüyor');
+  const trashedNow = await lib.getTrashedBooks();
+  assert.strictEqual(trashedNow.length, 1, 'çöp listesi yanlış');
+  assert.ok(trashedNow[0].deletedAt > 0, 'deletedAt yazılmadı');
+  assert.strictEqual((await lib.getAllBooksPaged()).some(b => String(b.id) === String(trashId)), false, 'çöp kitabı sayfalı listede görünüyor');
+  assert.strictEqual((await lib.getBook(trashId))?.data?.byteLength, 2, 'çöp kitabın dosya verisi kayboldu');
+  assert.strictEqual((await lib.getOcrText(trashId, 1))?.text, 'cop metni', 'çöp kitabın OCR kaydı kayboldu');
+  console.log('ok  çöp kutusu: taşıma listeden düşürür, dosya+OCR korunur');
+
+  await lib.restoreBook(trashId);
+  assert.ok((await lib.getAllBooks()).some(b => String(b.id) === String(trashId)), 'geri yüklenen kitap listede yok');
+  assert.strictEqual((await lib.getTrashedBooks()).length, 0, 'geri yükleme sonrası çöp listesi boş değil');
+  console.log('ok  çöp kutusu: geri yükleme çalışıyor');
+
+  // Süre dolumu: 31 gün sonrasına göre çağrılınca eski çöp kalıcı silinir; taze çöp korunur.
+  await lib.trashBook(trashId);
+  assert.strictEqual(await lib.purgeExpiredTrash(30, Date.now() + 31 * 24 * 3600 * 1000), 1, 'süresi dolan çöp kalıcı silinmedi');
+  assert.strictEqual(await lib.getBook(trashId), undefined, 'süresi dolan kitabın kaydı kaldı');
+  const freshId = await lib.addBook({ title: 'Taze Çöp', format: 'pdf', totalPages: 1, addedAt: 1001, data: new Uint8Array([5]).buffer });
+  await lib.trashBook(freshId);
+  assert.strictEqual(await lib.purgeExpiredTrash(30), 0, 'taze çöp erken silindi');
+  assert.strictEqual((await lib.getTrashedBooks()).length, 1, 'taze çöp listede değil');
+  await lib.deleteBook(freshId);
+  assert.strictEqual(await lib.getBook(freshId), undefined, 'çöpten kalıcı silme çalışmadı');
+  console.log('ok  çöp kutusu: süre dolumu kalıcı siler, taze kayıt korunur');
+
   // 14) Tam yedek rollback için dosya kaydı silinebiliyor
   await lib.restoreBookMeta(sharedBackup.toLibraryMeta({ id: 'b-file', title: 'Dosya', format: 'pdf' }));
   await lib.attachBookFile('b-file', new Uint8Array([1, 2]).buffer);
