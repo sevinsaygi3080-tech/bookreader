@@ -60,12 +60,15 @@ const app = {
 let resolveReady;
 const sentChannels = [];        // webContents.send ile gönderilen kanallar
 const wcOnceHandlers = {};      // webContents.once ile kayıtlanan dinleyiciler
+const wcOnHandlers = {};        // webContents.on ile kayıtlanan dinleyiciler (kanal -> [fn])
+let wcLoading = false;          // sahte isLoading durumu (kuyruk flush kanıtı için)
 let exitCode = null;            // app.exit çağrıları
 class BrowserWindow {
     constructor() {
         this.webContents = {
-            on: () => {}, send: (ch) => { sentChannels.push(ch); }, once: (n, fn) => { wcOnceHandlers[n] = fn; }, setWindowOpenHandler: () => {},
-            print: () => {}, isLoading: () => false,
+            on: (n, fn) => { (wcOnHandlers[n] ||= []).push(fn); },
+            send: (ch) => { sentChannels.push(ch); }, once: (n, fn) => { wcOnceHandlers[n] = fn; }, setWindowOpenHandler: () => {},
+            print: () => {}, isLoading: () => wcLoading,
         };
     }
     isDestroyed() { return false; }
@@ -437,6 +440,24 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     updaterListeners['update-downloaded']({ version: '4.9.9' });
     assert.ok(sentChannels.includes('update-downloaded'), "renderer'a 'update-downloaded' gönderilmedi");
     console.log("ok  güncelleme: update-downloaded olayı renderer'a iletiliyor");
+
+    // 8d) Bekleyen derin bağlantı + açılış dosyası, yükleme bitince flush edilir
+    wcLoading = true;
+    const secondInstance2 = appEvents.get('second-instance');
+    assert.ok(secondInstance2, 'second-instance dinleyicisi yok (8d)');
+    const sentBefore = sentChannels.length;
+    secondInstance2({}, ['epubviewer://open/b1?page=7&cfi=epubcfi(/6/2)', bookPath]);
+    assert.ok(!sentChannels.slice(sentBefore).includes('open-deep-link'), 'yükleme sürerken derin bağlantı erken gönderildi');
+    assert.ok(!sentChannels.slice(sentBefore).includes('open-book'), 'yükleme sürerken açılış dosyası erken gönderildi');
+    wcLoading = false;
+    const finishLoad = wcOnHandlers['did-finish-load'] || [];
+    assert.ok(finishLoad.length >= 1, 'did-finish-load dinleyicisi yok');
+    finishLoad.forEach((fn) => fn());
+    const sentAfter = sentChannels.slice(sentBefore);
+    assert.ok(sentAfter.includes('open-deep-link'), "bekleyen derin bağlantı 'open-deep-link' ile gönderilmedi");
+    assert.ok(sentAfter.includes('open-book'), "bekleyen açılış dosyası 'open-book' ile gönderilmedi");
+    wcLoading = false;
+    console.log('ok  derin bağlantı/dosya: bekleyenler did-finish-load ile flush ediliyor');
 
     // 9) Kurtarma: eksik library.toml açılışta .bak dosyasından geri yüklenir
     const backupFile = metadataFile + '.bak';

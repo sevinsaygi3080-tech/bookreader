@@ -2,6 +2,17 @@
 
 ## Yayınlanmamış
 
+### Test kalitesi: ratchet 104 → 97 + üç davranış kanıtı (#8-yeni)
+
+- **selectionCompactRange** (şema v2 aralığı yazımı): `test_highlights.js` 14. senaryosu
+  kompakt indeks hesabını (düğüm içi, çok düğümlü, öğesel sınır, çökük aralık) doğrular.
+- **Crash-recovery**: yeni `test/crash-recovery.test.js` (vm) — 15 sn periyodik flush,
+  visibilitychange/beforeunload en iyi çaba flush (açık not taslağı dahil), quit
+  isteğine done yanıtı.
+- **Derin bağlantı/dosya kuyruğu**: `test_main.js` 8d — yükleme sürerken kuyruğa alınan
+  bağlantı/dosya `did-finish-load` ile flush edilir (erken gönderim yok).
+- Karşılık gelen kablo iddiaları kaldırıldı; MAX 104 → 97.
+
 ### Taranmış PDF vurguları dışa aktarmada OCR konumlarıyla çizilir (#9)
 
 - **Vurguyu PDF'e göm** artık taranmış sayfalarda da çalışıyor: metin katmanında

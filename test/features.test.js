@@ -344,15 +344,9 @@ test('F1/Y5: EPUB cfi kaydı ve geri yükleme', () => {
 });
 
 test('Kilitlenme kurtarma: periyodik kayıt + beforeunload + before-quit flush tanımlı', () => {
-    // periyodik güvenlik zamanlayıcısı (15 sn)
-    assert.ok(SCRIPT.includes('#bindCrashRecovery()'), 'crash recovery bağlanmalı');
-    assert.ok(SCRIPT.includes('setInterval(() => this.#flushPendingPositionSave(), 15000)'), '15 sn periyodik flush yok');
-    // beforeunload / visibilitychange en iyi çaba flush
-    assert.ok(SCRIPT.includes("window.addEventListener('beforeunload'"), 'beforeunload flush yok');
-    assert.ok(SCRIPT.includes("document.addEventListener('visibilitychange'"), 'visibilitychange flush yok');
-    // ana süreç kapanışta flush ister, renderer yanıt verir — runtime kapsamı test_main.js 8b'de
-    assert.ok(SCRIPT.includes("onFlushBeforeQuit?.("), 'renderer flush listener yok');
-    assert.ok(SCRIPT.includes('flushBeforeQuitDone?.()'), 'flush done yanıtı yok');
+    // Davranış: test/crash-recovery.test.js (vm: 15 sn zamanlayıcı, visibility/beforeunload
+    // en iyi çaba flush, quit isteğine done yanıtı) + test_main.js 8b (main protokolü).
+    // Burada yalnızca preload kanalları doğrulanır.
     assert.ok(read('test/test_main.js').includes("appEvents.get('before-quit')"), 'before-quit runtime testi yok');
     assert.ok(PRELOAD.includes("ipcRenderer.on('flush-before-quit'"), 'preload flush kanalı yok');
     assert.ok(PRELOAD.includes("ipcRenderer.send('flush-before-quit-done')"), 'preload done kanalı yok');
@@ -366,7 +360,7 @@ test('Derin bağlantı (deep link): epubviewer://open protokolü uçtan uca tan�
     assert.ok(MAIN.includes("webContents.send('open-deep-link'"), 'renderer deep link kanalı yok');
     assert.ok(MAIN.includes('isSharedDeepLinkUrl('), 'argv protokol filtresi yok');
     assert.ok(MAIN.includes("app.on('open-url'"), 'macOS open-url yok');
-    assert.ok(MAIN.includes('flushPendingDeepLinks();'), 'did-finish-load flush yok');
+    // did-finish-load kuyruk flush davranışı test_main.js 8d'de.
     // preload
     assert.ok(PRELOAD.includes("ipcRenderer.on('open-deep-link'"), 'preload deep link kanalı yok');
     assert.ok(PRELOAD.includes("'open-deep-link'"), 'allow-list yok');
@@ -400,10 +394,9 @@ test('WCAG erişilebilirlik: reduced-motion, sr-only, aria-live, odak yönetimi 
 
 test('Y2: açılış dosyası kuyruğu ve tek örnek kilidi', () => {
     assert.ok(MAIN.includes('const pendingOpenFiles = []'));
-    assert.ok(MAIN.includes('function flushPendingOpenFiles()'));
+    // Kuyruk flush davranışı (did-finish-load) test_main.js 8d'de davranışsal olarak doğrulanır.
     assert.ok(MAIN.includes("app.requestSingleInstanceLock()"));
     assert.ok(MAIN.includes("app.on('second-instance'"));
-    assert.ok(MAIN.includes("on('did-finish-load', () => { flushPendingOpenFiles(); flushPendingDeepLinks(); })"));
     assert.ok(SCRIPT.includes('this.ready = this.#init()'));
     assert.ok(SCRIPT.includes('await window.bookReaderApp?.ready;'));
 });
@@ -421,7 +414,7 @@ test('Y7/Y8: kısayollar tek yerde ve input koruması', () => {
 });
 
 test('Y14: çok satırlı vurgu geri yükleme (sayfa genelinde, grup bazlı)', () => {
-    assert.ok(SCRIPT.includes('...(compactRange || {})'), 'şema v2: start/end kaydedilmeli');
+    // şema v2 aralığı (selectionCompactRange) davranışı test/test_highlights.js 14'te.
     // Eski kelime kelime arama algoritması yerini sayfa genelinde, boşlukları yok sayan aramaya bıraktı
     assert.ok(RESTORE.includes("const needle = trLower(String(text || '')).replace(/\\s+/g, '');"));
     assert.ok(RESTORE.includes("textLayer.querySelectorAll('span.user-highlight')"));
@@ -434,7 +427,7 @@ test('Y14: çok satırlı vurgu geri yükleme (sayfa genelinde, grup bazlı)', (
 test('vurgu silme: cümle tek grup olarak siliniyor', () => {
     assert.ok(SCRIPT.includes('const groupId = `h-${Date.now()}'));
     assert.ok(SCRIPT.includes('highlight.dataset.group = groupId'));
-    assert.ok(SCRIPT.includes('...(compactRange || {})'), 'şema v2: start/end kaydedilmeli');
+    // şema v2 aralığı (selectionCompactRange) davranışı test/test_highlights.js 14'te.
     assert.ok(SCRIPT.includes('#deleteHighlightGroup(groupId)'));
     // Silme sonrası sayfaların kayıttan yeniden uygulanması test/highlight-delete-policy.test.js'te.
     assert.ok(SCRIPT.includes('removeGroup'), 'silme ortak not fonksiyonuyla yapılmalı');
@@ -1463,22 +1456,24 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
-    // Bu tur (29 sayaçta): app.getVersion/getAppVersion (smoke tanılama), BookOcr
+    // 159 -> 140 -> 133 -> 104 -> 97: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: şema-v2 yazımı selectionCompactRange (test_highlights 14),
+    // crash-recovery davranışı (test/crash-recovery.test.js vm), derin bağlantı/dosya
+    // kuyruğu flush (test_main 8d).
+    // Önceki turlar: app.getVersion/getAppVersion (smoke tanılama), BookOcr
     // needsOcr/effectivePageText + getCached (ocr.test), last_cfi (test_main),
     // buildModel + trLower olumsuz iddiası + silme sonrası yeniden uygulama
     // (test_highlights/highlight-delete-policy), zoom-bekleme bloğu ve
     // renderVisiblePages/canvas/text-layer (smoke + unit), HR-03 atomik yazım/kurtarma
     // kablosu (test_main), arama günlüğü ayarları (test_main), yedek geri-yükleme
-    // orkestrasyonu (backup-import/test_library).
-    // Önceki turlar: updateBookPosition (test_library), atan2 (pdf-annotations),
-    // bozuk yedek reddi (backup), highlightOccurrence/scroll (search-highlights),
-    // normalize fallback (test_library v4), deep-link, pdf-view, pdf-load, tts,
-    // notes, tabs, backup, toml, navigation, pagination, epub-highlights, text,
-    // diagnostics, escapeTomlString.
+    // orkestrasyonu (backup-import/test_library), updateBookPosition (test_library),
+    // atan2 (pdf-annotations), bozuk yedek reddi (backup), highlightOccurrence/scroll
+    // (search-highlights), normalize fallback (test_library v4), deep-link, pdf-view,
+    // pdf-load, tts, notes, tabs, backup, toml, navigation, pagination,
+    // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 104;
+    const MAX = 97;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

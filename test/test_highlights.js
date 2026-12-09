@@ -4,7 +4,7 @@ const path = require('path');
 const assert = require('assert');
 const { JSDOM, skipIfUnavailable } = require('./jsdom-env.js');
 skipIfUnavailable(); // #10: jsdom yoksa dosya SKIP ile hatasız biter (CI Node 22'de gerçek test)
-const { applyStoredHighlights, highlightTextContent } = require('../src/shared/highlight-restore.js');
+const { applyStoredHighlights, highlightTextContent, selectionCompactRange } = require('../src/shared/highlight-restore.js');
 
 function setup(html) {
     const dom = new JSDOM(
@@ -233,6 +233,32 @@ const groupsOf = (doc) =>
     assert.deepStrictEqual(groupsOf(doc).sort(), ['g-a:bir', 'g-a:iki', 'g-b:üç'], 'geri alma sonrası vurgular yanlış');
     assert.strictEqual(doc.querySelector('.textLayer').textContent, 'birikiüç', 'metin bozuldu');
     console.log('ok  sil → geri al döngüsü sayfa metnini bozmuyor');
+}
+
+// 14) selectionCompactRange: seçim sınırları kompakt [start, end) indeksine çevrilir (şema v2 yazımı)
+{
+    const { doc, win } = setup('<span>Merhaba</span><span> dünya</span><span>test</span>');
+    const layer = doc.querySelector('.textLayer');
+    const spans = [...doc.querySelectorAll('.textLayer > span')];
+    const rangeOf = (nodeA, offA, nodeB, offB) => {
+        const r = doc.createRange();
+        r.setStart(nodeA, offA);
+        r.setEnd(nodeB, offB);
+        return r;
+    };
+    const crc = (range) => selectionCompactRange(layer, range, doc, win.NodeFilter);
+    // Kompakt metin: "Merhabadünyatest" (boşluk yok sayılır, indeks 0..15)
+    // "rhaba dü" kısmı: düğüm0 offset2 .. düğüm1 offset3
+    assert.deepStrictEqual(crc(rangeOf(spans[0].firstChild, 2, spans[1].firstChild, 3)), { start: 2, end: 9 });
+    // Tek düğüm içi seçim: "test" tamamı (12..16)
+    assert.deepStrictEqual(crc(rangeOf(spans[2].firstChild, 0, spans[2].firstChild, 4)), { start: 12, end: 16 });
+    // Öğesel sınırlar (span çocuk indeksleri): "Merhaba dünya" (0..12)
+    assert.deepStrictEqual(crc(rangeOf(spans[0], 0, spans[1], 1)), { start: 0, end: 12 });
+    // Çökük aralık ve geçersiz girdiler: null
+    assert.strictEqual(crc(rangeOf(spans[0].firstChild, 2, spans[0].firstChild, 2)), null);
+    assert.strictEqual(selectionCompactRange(layer, null, doc, win.NodeFilter), null);
+    assert.strictEqual(selectionCompactRange(null, rangeOf(spans[0].firstChild, 0, spans[0].firstChild, 1), doc, win.NodeFilter), null);
+    console.log('ok  selectionCompactRange: şema v2 aralığı doğru hesaplanıyor');
 }
 
 console.log('\nVURGU TESTLERİ GEÇTİ');

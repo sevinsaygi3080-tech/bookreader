@@ -218,6 +218,10 @@ gerekiyor. Kapalı varsayılan güvenli, ama kullanıcıya **"denetle" seçeneğ
 
 ## 7. `src/renderer/script.js` (5.373 satır) için kademeli ayrıştırma — **P2, sürekli**
 
+**Durum:** Sürüyor — kırılgan iddia ratchet'i 159 → 97'ye indi; korunan son bekçiler
+(şema-v2 yazımı, crash-recovery, kuyruk flush) davranış testlerine taşındı
+(`test_highlights` 14, `test/crash-recovery.test.js`, `test_main` 8d).
+
 **Ne:** `BookReaderApp` + `PdfViewer` + `EpubViewer` + `ErrorBoundary` tek dosyada; kapsam
 ölçümünden **bilinçli olarak hariç** (`coverage:check`), UI davranışı yalnızca AppImage duman
 testiyle doğrulanıyor.
