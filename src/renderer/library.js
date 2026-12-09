@@ -1316,9 +1316,13 @@ class BookLibrary {
         try {
             const recentIds = this.#trashMode ? [] : JSON.parse(localStorage.getItem('recent-books') || '[]');
             const recentBooks = recentIds.map(id => allBooks.find(b => b.id === id)).filter(Boolean);
-            recentStrip.innerHTML = recentBooks.length
+            // "Devam et" rafı: biten kitaplar gösterilmez; yüzde ilerlemesi düğmede görünür.
+            const ongoing = recentBooks
+                .map(b => ({ book: b, pct: window.SharedReadingProgress?.percentFromPosition?.(b.lastPosition, b.totalPages) ?? 0 }))
+                .filter(x => x.pct < 100);
+            recentStrip.innerHTML = ongoing.length
                 ? `<span class="recent-label">${this.#t('lib.recent')}</span> ` +
-                  recentBooks.map(b => `<button class="recent-btn" data-id="${b.id}">${libEscapeHtml(b.title)}</button>`).join('')
+                  ongoing.map(({ book: b, pct }) => `<button class="recent-btn" data-id="${b.id}" title="${libEscapeHtml(b.title)}${pct > 0 ? ` — %${pct}` : ''}">${libEscapeHtml(b.title)}${pct > 0 ? `<span class="recent-pct">%${pct}</span>` : ''}</button>`).join('')
                 : '';
             recentStrip.querySelectorAll('.recent-btn').forEach(btn => {
                 btn.addEventListener('click', () => this.#openBook(this.#normalizeId(btn.dataset.id)));

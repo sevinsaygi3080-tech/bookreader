@@ -2,6 +2,14 @@
 
 ## Yayınlanmamış
 
+### "Kaldığın yerden devam et" rafı: bitenler düşer, yüzde görünür (#6-yeni)
+
+- Son açılanlar şeridi artık yalnızca **yarım kalan** kitapları gösterir (bitenler
+  `%100` ile elenir) ve her düğmede ilerleme yüzdesi (`%42`) görünür; tıklama kitabı
+  kaldığı konumdan açar (mevcut davranış).
+- Son açılanlar kapasitesi 5 → 8 (şeritten düşen bitenlerin yerine adaylar kalsın).
+- Smoke'a devam rafı adımı (biten düşer / yarım kalan yüzdeyle görünür).
+
 ### EPUB paritesi: derin bağlantıda vurgu odağı + ilerleme işaretine tıklama (#8)
 
 - **EPUB vurgu odağı:** `epubviewer://open/<id>?cfi=…&highlight=<cfi>` bağlantısı EPUB

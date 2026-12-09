@@ -329,6 +329,9 @@ kullanılarak yapılmalı. OPDS zaten ağ erişimini main sürece taşıdığı 
 
 ## 15. Yeni fikir — Kitaplıklar arası "raf" / koleksiyon ve akıllı liste — **P4, 2–3 gün**
 
+**Durum:** Kısmen tamamlandı — "devam et" rafı (son açılan, yarım kalanlar, yüzde)
+eklendi; kayıtlı görünümler/akıllı listeler duruyor.
+
 **Ne:** Etiketler (`#etiket`) ve biçim filtresi var; ama kullanıcı tanımlı **kayıtlı
 görünümler** yok ("Okunmadı", "Bu ay eklenenler", "Yarım bıraktıklarım"). `reading-progress`
 ve `reading-stats` alanları bunu beslemeye hazır.
@@ -382,5 +385,5 @@ adımını composite action'a almak küçük ama tekrar eden bir kazayı kapatı
 | 12 | Erişilebilirlik otomatik denetimi | P3 | 0,5 gün |
 | 13 | Okuma oturumu (odak) modu — *yeni fikir* | P3 | 1–2 gün |
 | 14 | ISBN ile isteğe bağlı üstveri — *yeni fikir* | P4 | 2–3 gün |
-| 15 | Kayıtlı akıllı listeler/raflar — *yeni fikir* | P4 | 2–3 gün |
+| 15 | Kayıtlı akıllı listeler/raflar — *yeni fikir* | P4 | kısmen tamamlandı |
 | 16 | CI/yayın adımları ve test listesi tekilleştirme | P4 | tamamlandı |

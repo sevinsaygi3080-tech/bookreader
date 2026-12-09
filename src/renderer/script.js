@@ -3678,7 +3678,7 @@ class BookReaderApp {
         try {
             const recent = JSON.parse(Storage.get('recent-books', '[]'));
             const filtered = recent.filter(id => id !== book.id);
-            Storage.set('recent-books', JSON.stringify([book.id, ...filtered].slice(0, 5)));
+            Storage.set('recent-books', JSON.stringify([book.id, ...filtered].slice(0, 8)));
         } catch (e) {}
         this.#currentBook = book;
         this.#ocr?.resetBook(book.id);

@@ -1922,6 +1922,32 @@ async function waitForTarget() {
       `çöp kutusu akışı hatalı: ${trashState}`);
     console.log('ok  çöp kutusu: toplu silinenler çöp görünümünde, geri yükleme çalışıyor');
 
+    // Devam rafı: biten kitap şeritten düşer, yarım kalan ilerleme yüzdesiyle görünür.
+    const recentState = await evaluate(`(async () => {
+      const lib = window.bookReaderApp.getLibrary();
+      const books = await lib.getAllBooks();
+      const ongoingBook = books.find(b => b.format === 'epub') || books[0];
+      const finishedBook = books.find(b => b.id !== ongoingBook?.id && b.format === 'pdf') || books.find(b => b.id !== ongoingBook?.id);
+      if (!ongoingBook || !finishedBook) return JSON.stringify({ error: 'yeterli kitap yok' });
+      await lib.updateBookPosition(ongoingBook.id, { percentage: 0.5 });
+      await lib.updateBookPosition(finishedBook.id, { page: finishedBook.totalPages || 1, percentage: 1 });
+      localStorage.setItem('recent-books', JSON.stringify([finishedBook.id, ongoingBook.id]));
+      await lib.renderLibrary();
+      const btns = [...document.querySelectorAll('.recent-btn')];
+      return JSON.stringify({
+        ids: btns.map(b => String(b.dataset.id)),
+        pct: btns.find(b => String(b.dataset.id) === String(ongoingBook.id))?.querySelector('.recent-pct')?.textContent || '',
+        ongoingId: String(ongoingBook.id),
+        finishedId: String(finishedBook.id),
+      });
+    })()`, true);
+    const recent = JSON.parse(recentState);
+    assert(!recent.error, `devam rafı hatası: ${recentState}`);
+    assert(recent.ids.includes(recent.ongoingId) && !recent.ids.includes(recent.finishedId),
+      `devam rafı filtrelemesi hatalı: ${recentState}`);
+    assert(recent.pct === '%50', `devam rafı yüzdesi hatalı: ${recentState}`);
+    console.log('ok  kitaplık: devam rafında yarım kalan yüzdeyle görünür, biten düşer');
+
     // Biçim filtresi: EPUB seçilince tüm kartlar EPUB rozetli olmalı, sonra tümü geri dönmeli.
     const fmtState = await evaluate(`(async () => {
       const sel = document.getElementById('library-format-filter');

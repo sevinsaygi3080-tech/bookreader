@@ -2350,6 +2350,7 @@ body.drop-active::after {
     font-size: 12px;
 }
 .recent-btn:hover { background: var(--color-border, rgba(128,128,128,0.2)); }
+.recent-pct { margin-left: 6px; font-weight: 700; color: var(--color-accent); }
 
 /* ============================================
    Erişilebilirlik (WCAG 2.1): reduced motion, odak görünürlüğü, aria-live
