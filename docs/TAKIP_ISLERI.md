@@ -280,6 +280,11 @@ onayı verilmeli.
 
 ## 10. i18n kapsam denetimi — **P3, yarım gün**
 
+**Durum:** TAMAMLANDI — `docs:check`'e eklendi: tr/en anahtar eşitliği + birebir değer
+denetimi (marka adları hariç) ve sabit Türkçe metin baseline kapısı
+(`test/i18n-baseline.json`, 163 metin; yeni sabit metin baseline'a bilinçli
+eklenmeden geçemez). Sahte depo testleri: `docs-check.test.js`.
+
 **Ne:** `library.js` şablonu i18n'e taşındı, ama `script.js` içinde hâlâ sabit Türkçe metinler
 var (ör. `'OCR iptal edildi'`, `console.warn('[OCR] Sayfa tanınamadı: ...')`, çeşitli
 `title=` metinleri). `i18n.js` tr/en sözlük çiftlerinin anahtar kümeleri eşit mi, test
@@ -393,7 +398,7 @@ adımını composite action'a almak küçük ama tekrar eden bir kazayı kapatı
 | 7 | `script.js` kademeli ayrıştırma | P2 | sürekli |
 | 8 | EPUB derin bağlantı + vurguya gitme paritesi | P2 | tamamlandı |
 | 9 | Taranmış PDF'te vurgu→PDF dürüstlüğü | P2 | tamamlandı |
-| 10 | i18n kapsam denetimi | P3 | 0,5 gün |
+| 10 | i18n kapsam denetimi | P3 | tamamlandı |
 | 11 | Kitaplık geneli arama/vurgu dışa aktarma | P3 | 1 gün |
 | 12 | Erişilebilirlik otomatik denetimi | P3 | 0,5 gün |
 | 13 | Okuma oturumu (odak) modu — *yeni fikir* | P3 | 1–2 gün |

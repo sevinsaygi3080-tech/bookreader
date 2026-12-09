@@ -10,7 +10,7 @@ const { execFileSync } = require('node:child_process');
 
 const CHECK = path.join(__dirname, 'docs-check.js');
 
-function makeRepo({ version = '4.0.5', docs = {}, library = 'const DB_VERSION = 3;\n', scripts = { test: 'node --test' } } = {}) {
+function makeRepo({ version = '4.0.5', docs = {}, library = 'const DB_VERSION = 3;\n', scripts = { test: 'node --test' }, files = {} } = {}) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-check-'));
     fs.mkdirSync(path.join(root, 'test'), { recursive: true });
     fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
@@ -19,6 +19,10 @@ function makeRepo({ version = '4.0.5', docs = {}, library = 'const DB_VERSION = 
     fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version, scripts }, null, 2));
     fs.writeFileSync(path.join(root, 'src', 'renderer', 'library.js'), library);
     for (const [name, text] of Object.entries(docs)) {
+        fs.writeFileSync(path.join(root, name), text);
+    }
+    for (const [name, text] of Object.entries(files)) {
+        fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
         fs.writeFileSync(path.join(root, name), text);
     }
     return root;
@@ -81,4 +85,50 @@ test('tanımsız npm run adı yakalanır', () => {
     const { code, data } = run(root);
     assert.strictEqual(code, 1);
     assert.ok(data.problems.some((p) => p.actual.includes('olmayan-ad')), JSON.stringify(data.problems));
+});
+
+test('i18n: birebir aynı tr/en değeri yakalanır', () => {
+    const root = makeRepo({
+        files: {
+            'src/shared/i18n.js': "globalThis.I18n = { DICTS: { tr: { 'x.a': 'bir', 'x.b': 'ayni deger' }, en: { 'x.a': 'one', 'x.b': 'ayni deger' } } };\n",
+        },
+    });
+    const { code, data } = run(root);
+    assert.strictEqual(code, 1);
+    assert.ok(data.problems.some((p) => p.claim.includes('birebir')), JSON.stringify(data.problems));
+});
+
+test('i18n: anahtar kümesi farkı yakalanır', () => {
+    const root = makeRepo({
+        files: {
+            'src/shared/i18n.js': "globalThis.I18n = { DICTS: { tr: { 'x.a': 'bir', 'x.b': 'iki' }, en: { 'x.a': 'one' } } };\n",
+        },
+    });
+    const { code, data } = run(root);
+    assert.strictEqual(code, 1);
+    assert.ok(data.problems.some((p) => p.actual.includes('x.b')), JSON.stringify(data.problems));
+});
+
+test('i18n: taban dışı yeni sabit Türkçe metin yakalanır, tabandaki geçer', () => {
+    const fakeI18n = "globalThis.I18n = { DICTS: { tr: { 'x.a': 'bir' }, en: { 'x.a': 'one' } } };\n";
+    const bad = makeRepo({
+        files: {
+            'src/shared/i18n.js': fakeI18n,
+            'test/i18n-baseline.json': JSON.stringify({ 'src/renderer/script.js': [] }),
+            'src/renderer/script.js': "const s = 'Merhaba dünya';\n",
+        },
+    });
+    const badRun = run(bad);
+    assert.strictEqual(badRun.code, 1);
+    assert.ok(badRun.data.problems.some((p) => p.doc === 'src/renderer/script.js'), JSON.stringify(badRun.data.problems));
+
+    const good = makeRepo({
+        files: {
+            'src/shared/i18n.js': fakeI18n,
+            'test/i18n-baseline.json': JSON.stringify({ 'src/renderer/script.js': ['Merhaba dünya'] }),
+            'src/renderer/script.js': "const s = 'Merhaba dünya';\n",
+        },
+    });
+    const goodRun = run(good);
+    assert.strictEqual(goodRun.code, 0, JSON.stringify(goodRun.data.problems));
 });

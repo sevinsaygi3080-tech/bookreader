@@ -2,6 +2,16 @@
 
 ## Yayınlanmamış
 
+### i18n kapsam denetimi: anahtar eşitliği + sabit metin tabanı kapısı (#10)
+
+- `docs:check` artık sözlüğü de denetliyor: tr/en anahtar kümeleri eşit olmalı
+  (214 anahtar) ve marka adları dışında hiçbir değer iki dilde birebir aynı olamaz.
+- **Sabit Türkçe metin tabanı** (`test/i18n-baseline.json`, 163 metin): renderer/main
+  dosyalarındaki sabit Türkçe kullanıcı metinleri sayılıyor; yeni sabit metin
+  baseline'a bilinçli eklenmeden CI kırmızı verir (önce i18n anahtarı açılır).
+  Kaldırılan metinler de tabanın güncellenmesini ister (ratchet disiplini).
+- **Testler:** docs-check sahte depo senaryoları (eşitsizlik, birebir değer, taban dışı metin).
+
 ### Kod ayrıştırma: TTS karar mantığı `shared/tts-state.js`'e taşındı (#7)
 
 - **Saf karar modülü:** toggle planı (destek/duraklat/sürdür/ses bekle/başlat),

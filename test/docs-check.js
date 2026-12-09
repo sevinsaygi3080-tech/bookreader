@@ -112,6 +112,65 @@ for (const doc of PATH_DOCS) {
     report(doc, 'npm run adları tanımlı', missing.length ? `tanımsız: ${missing.join(', ')}` : `${used.length} ad uyumlu`, missing.length === 0);
 }
 
+// ---------------------------------------------------------------- i18n kapsamı
+// tr/en anahtar eşitliği + birebir aynı değerler (marka adları hariç) ve sabit Türkçe
+// metin tabanı: yeni sabit metin, baseline'a bilinçli eklenmeden geçemez (önce i18n anahtarı aç).
+const I18N_IDENTICAL_ALLOWED = new Set(['app.title', 'settings.language.tr', 'settings.language.en']);
+function loadI18nDicts() {
+    const src = read('src/shared/i18n.js');
+    if (!src) return null;
+    try {
+        const vm = require('vm');
+        const sandbox = { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} }, console };
+        sandbox.window = sandbox;
+        sandbox.globalThis = sandbox;
+        vm.createContext(sandbox);
+        vm.runInContext(src, sandbox);
+        return sandbox.I18n?.DICTS || null;
+    } catch (e) {
+        return null;
+    }
+}
+const i18nDicts = loadI18nDicts();
+if (i18nDicts?.tr && i18nDicts?.en) {
+    const trKeys = Object.keys(i18nDicts.tr);
+    const enKeys = Object.keys(i18nDicts.en);
+    const onlyTr = trKeys.filter((k) => !(k in i18nDicts.en));
+    const onlyEn = enKeys.filter((k) => !(k in i18nDicts.tr));
+    report('src/shared/i18n.js', 'tr/en anahtar kümeleri eşit',
+        onlyTr.length || onlyEn.length ? `yalnız tr: ${onlyTr.join(', ')}; yalnız en: ${onlyEn.join(', ')}` : `${trKeys.length} anahtar`,
+        onlyTr.length === 0 && onlyEn.length === 0);
+    const identical = trKeys.filter((k) => !I18N_IDENTICAL_ALLOWED.has(k)
+        && i18nDicts.en[k] === i18nDicts.tr[k] && /[A-Za-z]/.test(i18nDicts.tr[k] || ''));
+    report('src/shared/i18n.js', 'tr/en değerleri birebir aynı değil (marka adları hariç)',
+        identical.length ? identical.slice(0, 5).join(', ') : 'farklı', identical.length === 0);
+}
+const I18N_BASELINE = readJson('test/i18n-baseline.json');
+if (I18N_BASELINE) {
+    const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+    const TR_CHARS = /[çÇşŞğĞüÜöÖıİ]/;
+    for (const rel of ['src/renderer/script.js', 'src/renderer/library.js', 'src/renderer/pdf-toolbar.js', 'src/main/main.js']) {
+        const text = read(rel);
+        if (text === null) continue;
+        const found = new Set();
+        const re = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g;
+        let m;
+        const clean = stripComments(text);
+        while ((m = re.exec(clean))) {
+            const s = m[1] ?? m[2] ?? m[3] ?? '';
+            if (s.length > 2 && TR_CHARS.test(s)) found.add(s);
+        }
+        const expected = new Set(Array.isArray(I18N_BASELINE[rel]) ? I18N_BASELINE[rel] : []);
+        const added = [...found].filter((s) => !expected.has(s));
+        const removed = [...expected].filter((s) => !found.has(s));
+        report(rel, 'sabit Türkçe metin tabanı güncel',
+            added.length || removed.length
+                ? `yeni: ${added.slice(0, 3).join(' | ')}; kalkan: ${removed.slice(0, 3).join(' | ')}`
+                : `${found.size} metin`,
+            added.length === 0 && removed.length === 0);
+    }
+}
+
 // ---------------------------------------------------------------- çıktı
 const asJson = process.argv.includes('--json');
 if (asJson) {
