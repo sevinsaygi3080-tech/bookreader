@@ -315,6 +315,9 @@ zaten saf ve test edilmiş — yalnızca çağrı yeri eklemek gerekiyor.
 
 ## 12. Erişilebilirlik: otomatik denetim — **P3, yarım gün**
 
+**Durum:** TAMAMLANDI — smoke'a axe-core adımı eklendi (paketli sayfada kitaplık
+görünümü). Bulunan iki ihlal düzeltildi: `<main>` landmark'i ve boş-durum kontrastı.
+
 **Ne:** WCAG 2.1 için elle yapılmış iyileştirmeler var (`prefers-reduced-motion`,
 `:focus-visible`, `aria-live`, `role=tab/tabpanel`), ama **otomatik denetim yok**.
 `test/epub-a11y.test.js` var; jsdom tabanlı eksen denetimi (ör. `axe-core` ile `index.html`
@@ -405,7 +408,7 @@ adımını composite action'a almak küçük ama tekrar eden bir kazayı kapatı
 | 9 | Taranmış PDF'te vurgu→PDF dürüstlüğü | P2 | tamamlandı |
 | 10 | i18n kapsam denetimi | P3 | tamamlandı |
 | 11 | Kitaplık geneli arama/vurgu dışa aktarma | P3 | tamamlandı |
-| 12 | Erişilebilirlik otomatik denetimi | P3 | 0,5 gün |
+| 12 | Erişilebilirlik otomatik denetimi | P3 | tamamlandı |
 | 13 | Okuma oturumu (odak) modu — *yeni fikir* | P3 | 1–2 gün |
 | 14 | ISBN ile isteğe bağlı üstveri — *yeni fikir* | P4 | 2–3 gün |
 | 15 | Kayıtlı akıllı listeler/raflar — *yeni fikir* | P4 | kısmen tamamlandı |

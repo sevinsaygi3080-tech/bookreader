@@ -1809,13 +1809,14 @@
     justify-content: center;
     padding: 48px;
     text-align: center;
-    color: #999;
+    /* Tema fg'si soluk opaklıkla: açık/koyu temada da yeterli kontrast (axe color-contrast). */
+    color: var(--color-fg);
+    opacity: .72;
 }
 
 .library-empty i {
     font-size: 64px;
     margin-bottom: 16px;
-    opacity: 0.5;
 }
 
 .library-empty p {

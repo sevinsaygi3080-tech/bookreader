@@ -226,6 +226,24 @@ async function waitForTarget() {
     assert(tabAfter && tabAfter !== tabBefore, `'ArrowRight' sekmeyi değiştirmedi: ${tabBefore}`);
     console.log('ok  ARIA sekmeleri ve klavye gezinmesi');
 
+    // Erişilebilirlik otomatik denetimi (axe-core): kitaplık görünümünde ihlal olmamalı.
+    // axe, Runtime.evaluate üzerinden yüklenir (sayfa CSP'sine takılmaz); paketli sayfada koşar.
+    const axeSource = fs.readFileSync(path.join(__dirname, '..', 'node_modules', 'axe-core', 'axe.min.js'), 'utf8');
+    await evaluate(axeSource + '\n;true;', true);
+    const axeState = await evaluate(`(async () => {
+      try {
+        const results = await window.axe.run(document, { resultTypes: ['violations'] });
+        return JSON.stringify(results.violations.map(v => ({
+          id: v.id, impact: v.impact, help: v.help,
+          nodes: v.nodes.slice(0, 3).map(n => n.target.join(' ')),
+        })));
+      } catch (e) { return JSON.stringify({ error: e && (e.stack || e.message) }); }
+    })()`, true);
+    const axeViolations = JSON.parse(axeState);
+    assert(!axeViolations.error, `axe çalışmadı: ${axeState}`);
+    assert(axeViolations.length === 0, `a11y ihlalleri: ${axeState}`);
+    console.log('ok  erişilebilirlik otomatik denetimi (axe): ihlal yok');
+
     const assets = await evaluate(
       `Promise.all(['app://bundle/libs/ocr/worker.min.js',`
       + `'app://bundle/libs/ocr/tesseract-core-lstm.wasm.js',`

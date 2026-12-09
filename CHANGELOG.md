@@ -2,6 +2,14 @@
 
 ## Yayınlanmamış
 
+### Erişilebilirlik otomatik denetimi: axe kapısı + iki ihlal düzeltmesi (#12)
+
+- **Smoke'a axe adımı** (`axe-core` devDependency): paketlenmiş uygulamada kitaplık
+  görünümü WCAG denetiminden geçiyor; ihlal CI'ı kırmızıya düşürür.
+- **Düzeltme — landmark:** kitaplık görünümü `<main>` oldu (region ihlali giderildi).
+- **Düzeltme — kontrast:** boş-durum metni artık tema rengini soluk opaklıkla
+  kullanıyor (önceki sabit `#999` + ikon opaklığı ciddi kontrast ihlaliydi).
+
 ### Kitaplık geneli dışa aktarma: arama sonuçları + tüm vurgular (#11)
 
 - **Arama sonuçları:** kitaplık geneli arama sonuçlarını kayıtlı tutup panelden
