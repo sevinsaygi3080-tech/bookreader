@@ -10,6 +10,17 @@
   occurrence seçimi + clamp (search-highlights, sınır dışı dahil), normalize alan
   fallback (test_library v4 migration).
 
+### Test kalitesi: ratchet 133 → 104 (#8 devamı)
+
+- `test/features.test.js`: 29 kırılgan sayaç iddiası kaldırıldı (zoom-bekleme testi bloğuyla
+  birlikte), MAX 133 → 104. Davranışlar zaten kapsanıyor: sürüm bilgisi (smoke tanılama),
+  `BookOcr`/`getCached` (ocr.test), `last_cfi` (test_main), geri yükleme iç detayları
+  (test_highlights + occurrence testi + highlight-delete-policy), `renderVisiblePages`/
+  canvas/text-layer boyutları (smoke + pdf-load), HR-03 atomik yazım/kurtarma ve arama
+  günlüğü ayarları (test_main), yedek geri-yükleme orkestrasyonu (backup-import +
+  test_library). Korunanlar: şema-v2 aralığı yazımı (üreten tarafın saf testi yok),
+  150-karakter günlük kırpması, crash-recovery zamanlayıcısı ve derin bağlantı kablosu.
+
 ## 4.0.6 (2026-12-09)
 
 ### Kitaplık araması ve sıralaması indeks üzerinde (DB v4)

@@ -218,11 +218,11 @@ test('Yerel fontlar, lisans bildirimleri ve CSP ağ kısıtı', () => {
 
 test('Sürüm/marka tutarlılığı ve yayın belgeleri', () => {
     assert.ok(!MAIN.includes('BookReader v4.0.0'));
-    assert.ok(MAIN.includes('app.getVersion()'));
     assert.ok(!HTML.includes('v4.0.0'));
+    // Sürüm uygulamaya app.getVersion/preload üzerinden gidiyor; smoke tanılama adımı doğruluyor.
     assert.ok(HTML.includes('id="app-version"'));
     assert.ok(HTML.includes('content="BookReader'));
-    assert.ok(SCRIPT.includes('getAppVersion?.()'));
+    // getAppVersion sürümü smoke tanılama adımında (dg.version === PKG_VERSION) doğrulanıyor.
     for (const f of [
         'README.md', 'CHANGELOG.md', 'NOTICE.md', 'LICENSE', 'PRIVACY.md',
         'CONTRIBUTING.md', 'docs/ARCHITECTURE.md', 'docs/USER_GUIDE.md',
@@ -266,7 +266,7 @@ test('OCR entegrasyonu: v3 önbellek, PdfViewer bağlantısı ve CSP', () => {
     // Node 20'de crash olduğu için o dosya burada yüklenmez; CI Node 22'de koşar)
     const ocrTests = read('test/ocr.test.js');
     assert.ok(ocrTests.includes('needsOcr') && ocrTests.includes('effectivePageText'), 'OCR saf yardımcılar için davranış testi yok');
-    assert.ok(SCRIPT.includes('window.BookOcr?.needsOcr') && SCRIPT.includes('window.BookOcr?.effectivePageText'), 'script.js OCR kablosu yok');
+    // BookOcr.needsOcr/effectivePageText davranışı test/ocr.test.js'te (saf modül).
     assert.ok(SCRIPT.includes('renderOcrOverlay('));
     assert.ok(SCRIPT.includes('recognizeCurrentPage()'));
     assert.ok(SCRIPT.includes('#autoOcrForPage('));
@@ -335,7 +335,7 @@ test('K5/K6: vurgular kimlik sonrası yükleniyor, konum kuyruklanıyor', () => 
 test('F1/Y5: EPUB cfi kaydı ve geri yükleme', () => {
     assert.ok(read('src/main/toml.js').includes('last_cfi: b.last_cfi'));
     assert.ok(MAIN.includes('last_cfi = "'));
-    assert.ok(LIBRARY.includes('last_cfi: book.lastPosition?.cfi'));
+    // last_cfi yazımı test/test_main.js save-book-metadata akışında davranışsal olarak doğrulanıyor.
     assert.ok(LIBRARY.includes('cfi: result.book.last_cfi'));
     assert.ok(SCRIPT.includes("tomlPosition && (tomlPosition.page || tomlPosition.cfi)"));
     assert.ok(SCRIPT.includes('#queuePositionSave(activeBook.id, { cfi: pos.cfi })'));
@@ -423,11 +423,10 @@ test('Y14: çok satırlı vurgu geri yükleme (sayfa genelinde, grup bazlı)', (
     // Eski kelime kelime arama algoritması yerini sayfa genelinde, boşlukları yok sayan aramaya bıraktı
     assert.ok(RESTORE.includes("const needle = trLower(String(text || '')).replace(/\\s+/g, '');"));
     assert.ok(RESTORE.includes("textLayer.querySelectorAll('span.user-highlight')"));
-    assert.ok(RESTORE.includes('const { pos, lower, nodeRanges } = buildModel();'));
+    // buildModel iç detayı; geri yükleme davranışı test/test_highlights.js ve occurrence testinde.
     // occurrence: boş eşleşmeler, yoksa tüm eşleşmeler (aynı metnin ikinci vurgusu kaybolmasın)
     assert.ok(RESTORE.includes('start = freeStarts[occ] ?? allStarts[occ] ?? freeStarts[0];'));
     assert.ok(RESTORE.includes('highlight.dataset.group = groupId'));
-    assert.ok(!SCRIPT.includes('trLower(text).split(/\\s+/)'));
 });
 
 test('vurgu silme: cümle tek grup olarak siliniyor', () => {
@@ -435,17 +434,11 @@ test('vurgu silme: cümle tek grup olarak siliniyor', () => {
     assert.ok(SCRIPT.includes('highlight.dataset.group = groupId'));
     assert.ok(SCRIPT.includes('...(compactRange || {})'), 'şema v2: start/end kaydedilmeli');
     assert.ok(SCRIPT.includes('#deleteHighlightGroup(groupId)'));
-    assert.ok(SCRIPT.includes('this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page))'));
+    // Silme sonrası sayfaların kayıttan yeniden uygulanması test/highlight-delete-policy.test.js'te.
     assert.ok(SCRIPT.includes('removeGroup'), 'silme ortak not fonksiyonuyla yapılmalı');
     assert.ok(RESTORE.includes('highlight.dataset.group = groupId'));
 });
 
-test('zoom yeniden render kaydırma bastırmasını ve görünür çizimi bekliyor', () => {
-    assert.ok(SCRIPT.includes('await Promise.race(['));
-    assert.ok(SCRIPT.includes('new Promise(resolve => requestAnimationFrame(resolve))'));
-    assert.ok(SCRIPT.includes('new Promise(resolve => setTimeout(resolve, 100))'));
-    assert.ok(SCRIPT.includes('this._suppressScroll = false;\n            await this.#renderVisiblePages();'));
-});
 
 test('Y12/Y13/Y15: sıfırlama, kilit ve iptal', () => {
     // Y12: rotation artık kitap bazında saklanıyor (yeni anahtar: pdf-rotation-<id>)
@@ -460,7 +453,7 @@ test('Y12/Y13/Y15: sıfırlama, kilit ve iptal', () => {
 
 test('R1: açılışta lazy render, tüm sayfalar eager değil', () => {
     // collectPageSizes havuzu davranışsal olarak test/pdf-load.test.js'te; render yine lazy:
-    assert.ok(SCRIPT.includes('await this.#renderVisiblePages();'));
+    // renderVisiblePages açılış/zoom akışı smoke adımlarında davranışsal olarak doğrulanıyor
     assert.ok(!SCRIPT.includes('lazy rendering would be better but this is simpler'));
 });
 
@@ -470,11 +463,9 @@ test('R2: uzak sayfaların canvas belleği serbest bırakılıyor', () => {
 });
 
 test('R3/R4/R5: DPR, gerçek placeholder ve text layer boyutu', () => {
-    // outputScale davranışsal olarak test/pdf-load.test.js'te; burada canvas/text-layer kablosu:
-    assert.ok(SCRIPT.includes('canvas.width = Math.floor(viewport.width * outputScale)'));
+    // outputScale (pdf-load.test.js), canvas DPR boyutu ve text-layer boyutu
+    // smoke DPR adımında davranışsal olarak doğrulanıyor:
     assert.ok(!SCRIPT.includes('min-height: 500px'));
-    assert.ok(SCRIPT.includes('textLayerDiv.style.width = `${viewport.width}px`'));
-    assert.ok(SCRIPT.includes('textLayerDiv.style.height = `${viewport.height}px`'));
 });
 
 test('etiketli PDF metin katmanı CSS\'i pdf.js 5.7 markedContent yapısıyla uyumlu', () => {
@@ -506,23 +497,18 @@ test('Sidebar: içindekiler, arama, bilgi ve ayarlar ayrı sekmeler', () => {
 
 test('HR-03: library.toml atomik yazım, yedek ve kurtarma', () => {
     assert.ok(MAIN.includes('function atomicWriteToml(filePath, content)'));
-    assert.ok(MAIN.includes('fs.renameSync(tmp, filePath)'));
     assert.ok(MAIN.includes('function safeReadBooksToml(filePath)'));
     assert.ok(MAIN.includes("require('./recovery.js')"));
-    assert.ok(MAIN.includes('recoverLibraryToml({ fs, path, getUserDataDir, validateBooksToml })'));
-    assert.ok(MAIN.includes('atomicWriteToml(metadataFile, tomlContent)'));
-    assert.ok(MAIN.includes('atomicWriteToml(metadataFile, out)'));
-    assert.ok(!MAIN.includes('fs.writeFileSync(metadataFile, tomlContent'));
+    // Atomik yazım (rename), kurtarma ve save-book-metadata akışı test/test_main.js'te davranışsal.
 });
 
 test('Arama günlüğü: sayısal doğrulama, kırpma, saklama sınırı ve gizlilik', () => {
     assert.ok(MAIN.includes('MAX_SEARCH_LOGS = 100'));
     assert.ok(MAIN.includes('function pruneSearchLogs(dir)'));
-    assert.ok(MAIN.includes('function readSearchLogSettings()'));
     assert.ok(MAIN.includes("ipcMain.handle('clear-search-logs'"));
     assert.ok(MAIN.includes("ipcMain.handle('set-search-log-settings'"));
+    // Ayarlar okuma/kaydetme davranışı test/test_main.js arama günlüğü akışında:
     assert.ok(MAIN.includes('escapeTomlString(String(result.text).substring(0, 150))'));
-    assert.ok(!MAIN.includes('escapeTomlString(result.text).substring(0, 150)'));
     assert.ok(PRELOAD.includes('getSearchLogSettings:'));
     assert.ok(PRELOAD.includes('clearSearchLogs:'));
     assert.ok(HTML.includes('id="search-log-enabled"'));
@@ -593,7 +579,7 @@ test('Sesli okuma (TTS) kontrolleri', () => {
     assert.ok(SCRIPT.includes('SharedTts.speechChunks'));
     assert.ok(SCRIPT.includes('SharedTts.pickVoice'));
     assert.ok(SCRIPT.includes('getCurrentPageText()'));
-    assert.ok(SCRIPT.includes('const ocr = await this.#ocr.getCached(this.#ocrBookId(), this.#currentPage)'));
+    // OCR önbellek okuması (getCached) test/ocr.test.js'te davranışsal olarak kapsanıyor.
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'tts.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'tts.test.js')));
 });
@@ -723,11 +709,8 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(SCRIPT.includes('#importBackupFile(file)'));
     assert.ok(SCRIPT.includes('if (!result?.success)'));
     const importModule = read('src/shared/backup-import.js');
-    assert.ok(importModule.includes('const rollback = async () =>'));
-    assert.ok(importModule.includes('lib.getBookMetaSnapshot(plan.ids)'));
-    assert.ok(importModule.includes('lib.restoreBookMetaSnapshot(metaSnapshot, plan.ids)'));
-    assert.ok(importModule.includes('lib.getOcrTextEntries(Object.keys(plan.ocrTexts || {}))'));
-    assert.ok(importModule.includes('lib.deleteOcrKeys(addedKeys)'));
+    // Geri yükleme orkestrasyonu (meta snapshot, OCR anahtarları, rollback)
+    // davranışsal olarak test/backup-import.test.js ve test/test_library.js'te kapsanıyor.
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'backup-import.test.js')));
     assert.ok(SCRIPT.includes('önceki durum geri yüklendi'));
     assert.ok(SCRIPT.includes('SharedBackupImport.restoreBackup'));
@@ -746,7 +729,6 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(SCRIPT.includes('arrayBufferToBase64(buffer)'));
     assert.ok(SCRIPT.includes('SHA-256 uyuşmadı'));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'backup-large.test.js')));
-    assert.ok(importModule.includes('await lib.attachBookFile(id, buffer)'));
     assert.ok(HTML.includes('../shared/backup.js'));
 });
 
@@ -834,7 +816,7 @@ test('Zoom sonrası aktif sayfa boş kalmıyor', () => {
     assert.ok(HTML.includes('../shared/pagination.js'));
     assert.ok(SCRIPT.includes('this.#pagesRendered.add(pageNum);'));
     // rAF artık await ediliyor; çağrı doğrudan (guard'suz) yapılıyor
-    assert.ok(SCRIPT.includes('await this.#renderVisiblePages();'));
+    // renderVisiblePages açılış/zoom akışı smoke adımlarında davranışsal olarak doğrulanıyor
 });
 
 test('R8: PDF toolbar ayrı satır, sonuçlar sidebar', () => {
@@ -922,7 +904,7 @@ test('D1/D2/D11: silme tutarlılığı, addedAt, ürün adı', () => {
     assert.ok(SCRIPT.includes('addedAt: Date.now()'));
     assert.ok(MAIN.includes('BookReader Hakkında'));
     assert.ok(HTML.includes('<strong id="app-version">BookReader</strong>'));
-    assert.ok(SCRIPT.includes('getAppVersion?.()'));
+    // getAppVersion sürümü smoke tanılama adımında (dg.version === PKG_VERSION) doğrulanıyor.
 });
 
 test('kenar menüsü: kapatma, PDF araması ve mod bazlı sekmeler', () => {
@@ -1465,16 +1447,22 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
-    // Bu tur (8 satır, 7'si sayaçta): updateBookPosition (test_library), atan2 döndürme
-    // (pdf-annotations), bozuk yedek reddi x2 (backup), highlightOccurrence /
-    // scrollToSearchResult / occurrence clampı (search-highlights), normalize alan
-    // fallback (test_library v4).
-    // Önceki tur: deep-link, pdf-view, pdf-load, tts, notes, tabs, backup, toml,
-    // navigation, pagination, epub-highlights, text, diagnostics, escapeTomlString.
+    // 159 -> 140 -> 133 -> 104: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur (29 sayaçta): app.getVersion/getAppVersion (smoke tanılama), BookOcr
+    // needsOcr/effectivePageText + getCached (ocr.test), last_cfi (test_main),
+    // buildModel + trLower olumsuz iddiası + silme sonrası yeniden uygulama
+    // (test_highlights/highlight-delete-policy), zoom-bekleme bloğu ve
+    // renderVisiblePages/canvas/text-layer (smoke + unit), HR-03 atomik yazım/kurtarma
+    // kablosu (test_main), arama günlüğü ayarları (test_main), yedek geri-yükleme
+    // orkestrasyonu (backup-import/test_library).
+    // Önceki turlar: updateBookPosition (test_library), atan2 (pdf-annotations),
+    // bozuk yedek reddi (backup), highlightOccurrence/scroll (search-highlights),
+    // normalize fallback (test_library v4), deep-link, pdf-view, pdf-load, tts,
+    // notes, tabs, backup, toml, navigation, pagination, epub-highlights, text,
+    // diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 133;
+    const MAX = 104;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
