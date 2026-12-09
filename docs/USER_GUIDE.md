@@ -123,7 +123,9 @@ bağlantısı) ve **Vurguyu sil**. Notsuz vurguya tıklamak silme onayı ister; 
 `×` düğmesi onay sormadan siler. **Silinen vurgu, Notlar sekmesindeki durum satırında çıkan
 “Geri al” bağlantısıyla geri getirilebilir** (12 saniye boyunca; yeni bir vurgu eklenirse,
 kitap değişirse veya süre dolarsa silme kalıcı olur). “Tüm vurguları sil” de aynı yolu kullanır
-ve geri alınabilir. Notlar listesi klavyeyle gezilebilir: satırlar `Tab` ile odaklanır,
+ve geri alınabilir. EPUB'da da vurgu bağlantısı çalışır: konum tam bir vurgunun başlangıcıysa
+kopyalanan bağlantı vurguyu hedefler ve açan kişi vurguya götürülüp yanıp sönen vurguyu görür.
+Üstteki ilerleme çubuğundaki renkli işaretlere tıklamak da ilgili sayfaya/bölüme gider. Notlar listesi klavyeyle gezilebilir: satırlar `Tab` ile odaklanır,
 `Enter`/`Boşluk` ile not düzenleyici açılır; vurgu menüsü `Escape` ile kapanınca odak
 vurgunun kendisine döner. Üstteki renk
 düğmeleriyle not listesini renge göre filtreleyebilirsiniz. Notlar ve etiketler vurgu

@@ -2255,11 +2255,22 @@ body.sidebar-pdf-mode .tab[data-tab="settings"] {
     position: absolute;
     top: 0;
     bottom: 0;
+    width: 12px;
+    margin-left: -6px;
+    background: transparent;
+    pointer-events: auto;
+    cursor: pointer;
+}
+#reading-progress .progress-marker::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
     width: 3px;
     margin-left: -1.5px;
     background: var(--pm, var(--color-accent));
     border-radius: 1px;
-    pointer-events: none;
 }
 .book { position: relative; }
 

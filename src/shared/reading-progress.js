@@ -35,7 +35,7 @@
 
     // İlerleme çubuğu üzerindeki vurgu işaretleri: [{ percent, color }], yüzeye göre sıralı
     // ve yinelenmez. resolvePercent(h) -> 0..100 arası sayı veya null (çözülemezse işaret konmaz).
-    function markerPercents(highlights, resolvePercent) {
+    function markerPercents(highlights, resolvePercent, resolveTarget) {
         if (!Array.isArray(highlights) || typeof resolvePercent !== 'function') return [];
         const seen = new Set();
         const out = [];
@@ -46,11 +46,34 @@
             const key = String(percent);
             if (seen.has(key)) continue;
             seen.add(key);
-            out.push({ percent, color: h?.color ? String(h.color) : null });
+            const mark = { percent, color: h?.color ? String(h.color) : null };
+            if (typeof resolveTarget === 'function') {
+                const target = resolveTarget(h);
+                if (target && typeof target === 'object') {
+                    if (Number.isInteger(Number(target.page)) && Number(target.page) > 0) mark.page = Number(target.page);
+                    if (typeof target.cfi === 'string' && target.cfi) mark.cfi = target.cfi;
+                }
+            }
+            out.push(mark);
         }
         out.sort((a, b) => a.percent - b.percent);
         return out;
     }
 
-    return { clampPercent, percentFromPosition, describe, markerPercents };
+    // İlerleme çubuğunda tıklanan yüzdeye en yakın işareti bulur (eşik içindeyse).
+    function nearestMarker(marks, percent, maxDelta = 2) {
+        const p = Number(percent);
+        if (!Array.isArray(marks) || !Number.isFinite(p)) return null;
+        let best = null;
+        let bestDelta = Infinity;
+        for (const m of marks) {
+            const mp = Number(m?.percent);
+            if (!Number.isFinite(mp)) continue;
+            const delta = Math.abs(mp - p);
+            if (delta < bestDelta) { best = m; bestDelta = delta; }
+        }
+        return best && bestDelta <= maxDelta ? best : null;
+    }
+
+    return { clampPercent, percentFromPosition, describe, markerPercents, nearestMarker };
 });

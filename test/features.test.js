@@ -1362,6 +1362,12 @@ test('tag-tabanlı release workflow ve OTA feed aracı tanımlı (#2)', () => {
     assert.ok(PKG.scripts.test.includes('test/*.test.js'));
 });
 
+test('EPUB paritesi: vurgu odaklama ve ilerleme işareti tıklama bağlı', () => {
+    assert.ok(SCRIPT.includes('focusHighlight(cfi)'));
+    assert.ok(SCRIPT.includes('bindProgressMarkerClick'));
+    assert.ok(SCRIPT.includes('el.dataset.page'));
+});
+
 test('bildirim katmanı (toast) ve güncelleme olayları bağlı', () => {
     assert.ok(HTML.includes('id="toasts"'));
     assert.ok(HTML.includes('shared/notify.js'));

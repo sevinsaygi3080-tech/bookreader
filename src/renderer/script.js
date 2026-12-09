@@ -153,6 +153,8 @@ function updateProgressMarkers(marks) {
         el.className = 'progress-marker';
         el.style.left = `${Math.max(0, Math.min(100, p))}%`;
         if (m.color) el.style.setProperty('--pm', String(m.color));
+        if (Number.isInteger(m.page) && m.page > 0) el.dataset.page = String(m.page);
+        if (typeof m.cfi === 'string' && m.cfi) el.dataset.cfi = m.cfi;
         el.title = `%${window.SharedReadingProgress?.clampPercent?.(p) ?? Math.round(p)}`;
         wrap.appendChild(el);
     }
@@ -677,6 +679,40 @@ class EpubViewer {
         });
     }
 
+    // Derin bağlantı paritesi: CFI ile hedef EPUB vurgusunu bulur, kaydırır ve yanıp söndürür.
+    focusHighlight(cfi) {
+        if (!cfi || !this.#state.book) return false;
+        const res = window.SharedEpubHighlights?.load?.(Storage, this.#epubBookId || this.#state.book?.key?.());
+        if (!res?.list?.some(h => h.cfi === cfi)) return false;
+        const esc = String(cfi).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+        const tryFlash = () => {
+            for (const contents of this.#state.rendition?.getContents?.() || []) {
+                const doc = contents?.document;
+                if (!doc) continue;
+                const span = doc.querySelector(`span.user-highlight[data-cfi="${esc}"]`);
+                if (!span) continue;
+                if (!doc.getElementById('bookreader-hl-flash-style')) {
+                    const style = doc.createElement('style');
+                    style.id = 'bookreader-hl-flash-style';
+                    style.textContent = '.user-highlight.flash{animation:bookreader-hl-flash .8s ease-in-out 3}'
+                        + '@keyframes bookreader-hl-flash{0%,100%{background:rgba(255,235,59,.55)}50%{background:#ff7043}}';
+                    doc.head?.appendChild(style);
+                }
+                span.classList.add('flash');
+                span.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+                setTimeout(() => span.classList.remove('flash'), 2600);
+                return true;
+            }
+            return false;
+        };
+        if (tryFlash()) return true;
+        // Bölüm henüz çizilmemiş olabilir: sınırlı sayıda yeniden dene (PDF deseni).
+        let tries = 0;
+        const attempt = () => { if (tryFlash() || ++tries > 20) return; setTimeout(attempt, 150); };
+        setTimeout(attempt, 300);
+        return true;
+    }
+
     // İlerleme çubuğu için vurgu işaretleri: CFI -> epub.js location yüzdesi.
     progressMarks() {
         const book = this.#state.book;
@@ -686,7 +722,7 @@ class EpubViewer {
         return window.SharedReadingProgress.markerPercents(res.list, (h) => {
             const p = Number(loc.percentageFromCfi(h.cfi));
             return Number.isFinite(p) ? p * 100 : null;
-        });
+        }, (h) => ({ cfi: h.cfi }));
     }
 
     // epub.js annotation'ları bu sürümde iframe DOM'una vurgu eklemediği için
@@ -3356,7 +3392,7 @@ class PdfViewer {
         return window.SharedReadingProgress.markerPercents(this.#highlights, (h) => {
             const page = Number(h?.page);
             return total > 0 && page > 0 ? (page / total) * 100 : null;
-        });
+        }, (h) => ({ page: Number(h?.page) }));
     }
 }
 
@@ -3423,6 +3459,7 @@ class BookReaderApp {
         this.#bindSearchLogSettings();
         this.#bindBackupButtons();
         this.#bindUpdateButtons();
+        this.#bindProgressMarkerClick();
         this.#bindDiagnosticsButton();
         this.#bindDeepLinkButton();
         this.#bindBookmarkButton();
@@ -3718,9 +3755,12 @@ class BookReaderApp {
                 console.warn('[App] CFI hedefi açılamadı:', target.cfi, err);
             }
         }
-        // #13: derin bağlantı bir PDF vurgusunu hedefliyorsa sayfasına git + yanıp sön
+        // #13: derin bağlantı bir vurguyu hedefliyorsa sayfasına/bölümüne git + yanıp sön.
+        // PDF'te highlight=grup kimliği, EPUB'ta CFI'dır (parite).
         if (target?.highlight && book.format === 'pdf') {
             this.#pdfViewer?.focusHighlight?.(target.highlight);
+        } else if (target?.highlight && book.format === 'epub') {
+            EpubViewer.instance?.focusHighlight?.(target.highlight);
         }
     }
 
@@ -4663,6 +4703,26 @@ class BookReaderApp {
         });
     }
 
+    // İlerleme çubuğundaki vurgu işaretine tıklayınca ilgili sayfaya/CFI'a gider.
+    #bindProgressMarkerClick() {
+        const wrap = document.getElementById('reading-progress');
+        if (!wrap || wrap.dataset.markerBound) return;
+        wrap.dataset.markerBound = '1';
+        wrap.addEventListener('click', (e) => {
+            const markerEl = e.target?.closest?.('.progress-marker');
+            if (!markerEl) return;
+            const format = this.#currentBook?.format || this.#currentFormat;
+            const page = markerEl.dataset.page ? Number(markerEl.dataset.page) : null;
+            const cfi = markerEl.dataset.cfi || null;
+            if (format === 'pdf' && page) {
+                this.#pdfViewer?.goToPage(page);
+            } else if (format === 'epub' && cfi) {
+                const rendition = EpubViewer.instance?.getRendition?.();
+                rendition?.display?.(cfi)?.catch?.(() => {});
+            }
+        });
+    }
+
     #bindUpdateButtons() {
         const status = document.getElementById('update-status');
         const install = document.getElementById('install-update-btn');
@@ -5050,7 +5110,13 @@ class BookReaderApp {
     currentDeepLink() {
         const book = this.#currentBook;
         if (!book?.id) return null;
-        return SharedDeepLink.build(book.id, book.lastPosition || {});
+        const pos = { ...(book.lastPosition || {}) };
+        // EPUB paritesi: açık konum bir vurgunun tam başlangıcıysa bağlantı vurguyu da hedeflesin.
+        if (book.format === 'epub' && pos.cfi && window.SharedEpubHighlights) {
+            const res = SharedEpubHighlights.load(Storage, book.id);
+            if (res.list?.some(h => h.cfi === pos.cfi)) pos.highlight = pos.cfi;
+        }
+        return SharedDeepLink.build(book.id, pos);
     }
 
     // ---- Yer imleri (bookmarks) ----

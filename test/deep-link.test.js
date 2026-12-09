@@ -58,6 +58,7 @@ test('deep-link: build — üretim ve parse ile gidiş-dönüş (round-trip)', (
         ['abc123', { cfi: 'epubcfi(/6/4!/2)' }],
         ['my book id', { page: 3, cfi: 'epubcfi(/6/2)' }],
         ['abc123', { page: 9, highlight: 'h-legacy-9-2' }], // #13: vurgu hedefli link round-trip
+        ['abc123', { cfi: 'epubcfi(/6/8!/2)', highlight: 'epubcfi(/6/8!/2)' }], // EPUB paritesi: konum + vurgu CFI
         ['abc123', { highlight: 'g-1 a/b' }],
     ]) {
         const link = D.build(id, pos);
@@ -113,4 +114,50 @@ test('deep-link #13: vurgu hedefi kablosu — menü, açılış, yanıp sönme',
     const CSS = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'style.css'), 'utf8');
     assert.ok(CSS.includes('user-highlight-flash'), 'flash keyframes yok');
     assert.ok(CSS.includes('.user-highlight.flash'), 'flash sınıfı yok');
+});
+
+test('davranış: EpubViewer.focusHighlight gövdesi fake iframe DOM ile vurguyu yanıp söndürür', () => {
+    const vm = require('vm');
+    const m = SCRIPT.match(/    focusHighlight\(cfi\) \{[\s\S]*?\n    \}/);
+    assert.ok(m, 'EpubViewer.focusHighlight kaynakta bulunamadı');
+    const body = m[0]
+        .replaceAll('this.#state', 'state')
+        .replaceAll('this.#epubBookId', 'epubBookId')
+        .replace('    focusHighlight(cfi) {', '')
+        .replace(/\n    \}$/, '');
+
+    const timers = [];
+    const classes = new Set();
+    const span = {
+        classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) },
+        scrollIntoView(opts) { this._scrollOpts = opts; },
+    };
+    const styleEls = [];
+    const doc = {
+        querySelector: (sel) => (sel.includes('data-cfi') ? span : null),
+        getElementById: () => null,
+        createElement: () => { const s = { id: '', textContent: '' }; styleEls.push(s); return s; },
+        head: { appendChild() {} },
+    };
+    const ctx = {
+        state: { book: { key: () => 'k1' }, rendition: { getContents: () => [{ document: doc }] } },
+        epubBookId: 'epub-1',
+        Storage: {},
+        window: { SharedEpubHighlights: { load: () => ({ list: [{ cfi: 'epubcfi(/6/8!/2)' }] }) } },
+        setTimeout: (fn, ms) => { timers.push([fn, ms]); return timers.length; },
+        clearTimeout: () => {},
+    };
+    vm.runInNewContext(`function run(cfi) {\n${body}\n}`, ctx);
+    const found = vm.runInNewContext("run('epubcfi(/6/8!/2)')", ctx);
+    assert.strictEqual(found, true);
+    assert.ok(classes.has('flash'), "vurgu span'ine flash sınıfı eklenmedi");
+    assert.strictEqual(span._scrollOpts?.block, 'center');
+    assert.strictEqual(span._scrollOpts?.behavior, 'smooth');
+    assert.strictEqual(styleEls.length, 1, 'flash stili eklenmedi');
+    assert.ok(styleEls[0].textContent.includes('@keyframes'), 'flash keyframes yok');
+    assert.ok(timers.some(([, ms]) => ms === 2600), 'flash kaldırma zamanlayıcısı yok');
+    classes.clear();
+    const missing = vm.runInNewContext("run('epubcfi(/6/99!/2)')", ctx);
+    assert.strictEqual(missing, false, 'bilinmeyen CFI false dönmeli');
+    assert.strictEqual(classes.size, 0);
 });

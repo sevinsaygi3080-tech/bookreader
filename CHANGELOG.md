@@ -2,6 +2,18 @@
 
 ## Yayınlanmamış
 
+### EPUB paritesi: derin bağlantıda vurgu odağı + ilerleme işaretine tıklama (#8)
+
+- **EPUB vurgu odağı:** `epubviewer://open/<id>?cfi=…&highlight=<cfi>` bağlantısı EPUB
+  vurguya inip flash + kaydırma yapar (`EpubViewer.focusHighlight`, PDF paritesi).
+  Konum bağlantısı bir vurgunun tam başlangıcındaysa `currentDeepLink` highlight
+  parametresini kendiliğinden ekler.
+- **İşaret tıklama:** ilerleme çubuğundaki vurgu işaretleri artık tıklanabilir
+  (PDF'te sayfaya, EPUB'ta CFI'a gider); işaretler `page`/`cfi` hedefi taşır.
+  İşaret isabet alanı genişletildi (görsel 3px çizgi `::after` ile).
+- **Testler:** deep-link round-trip (cfi+highlight) + focusHighlight vm davranışı,
+  markerPercents hedefleri + nearestMarker (saf), marker dataset (vm).
+
 ### Toplu OCR: paketlenmiş duman kanıtı + ilerleme metni düzeltmesi (#2 kalanı)
 
 - `test/smoke-appimage.js`: yeni uçtan-uca adım — `scanned-clean` fixture'ında önbellek

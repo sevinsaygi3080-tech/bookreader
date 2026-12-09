@@ -236,6 +236,11 @@ test edilebilirliğini belirleyen **çarpan** etkisi yüksek.
 
 ## 8. EPUB vurgularında PDF ile parite: bağlantı paylaşımı ve sayfa haritası — **P2, ~1 gün**
 
+**Durum:** TAMAMLANDI — EPUB derin bağlantısı `highlight=<cfi>` ile vurguya gidip
+odaklanır (flash + kaydırma); ilerleme çubuğu işaretleri tıklanabilir (PDF sayfa /
+EPUB CFI); `currentDeepLink` açık konum vurguyla eşleşirse highlight ekler.
+Test: deep-link vm + reading-progress (marker hedefleri, nearestMarker).
+
 **Ne:** 4.0.x'te PDF tarafına gelen özellikler EPUB'da eksik ya da kısmi:
 derin bağlantıda `&highlight=` yalnızca PDF'te odaklanıyor (`PdfViewer.focusHighlight`);
 `epubviewer://...&cfi=` biçimi `SharedDeepLink.parse` içinde yok; ilerleme çubuğu işaretleri
@@ -370,7 +375,7 @@ adımını composite action'a almak küçük ama tekrar eden bir kazayı kapatı
 | 5 | Ortak bildirim (toast) katmanı | P1 | tamamlandı |
 | 6 | Güncelleme akışının görünür hâle gelmesi | P1 | tamamlandı |
 | 7 | `script.js` kademeli ayrıştırma | P2 | sürekli |
-| 8 | EPUB derin bağlantı + vurguya gitme paritesi | P2 | 1 gün |
+| 8 | EPUB derin bağlantı + vurguya gitme paritesi | P2 | tamamlandı |
 | 9 | Taranmış PDF'te vurgu→PDF dürüstlüğü | P2 | 0,5 gün |
 | 10 | i18n kapsam denetimi | P3 | 0,5 gün |
 | 11 | Kitaplık geneli arama/vurgu dışa aktarma | P3 | 1 gün |

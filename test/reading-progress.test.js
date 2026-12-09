@@ -90,6 +90,48 @@ test('markerPercents: sınırları kırpar, çözülemeyenleri ve bozuk girdiyi 
     );
 });
 
+test('markerPercents: resolveTarget ile tıklama hedefi (page/cfi) işaretlere eklenir', () => {
+    const marks = SharedReadingProgress.markerPercents([
+        { page: 7, color: '#ff0000' },
+        { cfi: 'epubcfi(/6/8!/2)', color: '#00ff00' },
+        { page: -2 },
+        { page: 3 },
+    ], (h) => {
+        if (h.page) return (h.page / 20) * 100;
+        return 40;
+    }, (h) => {
+        if (h.cfi) return { cfi: h.cfi };
+        return { page: h.page };
+    });
+    assert.deepStrictEqual(marks, [
+        { percent: 0, color: null }, // page:-2 -> %0'a kırpılır, hedefi geçersiz sayılır
+        { percent: 15, color: null, page: 3 },
+        { percent: 35, color: '#ff0000', page: 7 },
+        { percent: 40, color: '#00ff00', cfi: 'epubcfi(/6/8!/2)' },
+    ]);
+    // hedef çözücü yoksa işaretlerde hedef alanı olmaz (eski davranış)
+    const plain = SharedReadingProgress.markerPercents([{ page: 5 }], () => 25);
+    assert.deepStrictEqual(plain, [{ percent: 25, color: null }]);
+});
+
+test('nearestMarker: eşik içinde en yakın işareti bulur, dışında null döner', () => {
+    const marks = [
+        { percent: 10, page: 2 },
+        { percent: 25, page: 5 },
+        { percent: 80, cfi: 'epubcfi(/6/4!/2)' },
+    ];
+    assert.strictEqual(SharedReadingProgress.nearestMarker(marks, 24), marks[1]);
+    assert.strictEqual(SharedReadingProgress.nearestMarker(marks, 25), marks[1]);
+    assert.strictEqual(SharedReadingProgress.nearestMarker(marks, 27), marks[1]); // sınırda (delta=2)
+    assert.strictEqual(SharedReadingProgress.nearestMarker(marks, 28), null); // eşik dışında
+    assert.strictEqual(SharedReadingProgress.nearestMarker(marks, 81), marks[2]);
+    assert.strictEqual(SharedReadingProgress.nearestMarker(marks, 81, 0.5), null, 'özel eşik');
+    assert.strictEqual(SharedReadingProgress.nearestMarker([], 50), null);
+    assert.strictEqual(SharedReadingProgress.nearestMarker(null, 50), null);
+    assert.strictEqual(SharedReadingProgress.nearestMarker(marks, NaN), null);
+    assert.strictEqual(SharedReadingProgress.nearestMarker([{ percent: 'x' }], 10), null);
+});
+
 test('davranış: gerçek updateProgressMarkers gövdesi fake DOM ile işaretleri basar', () => {
     const m = SCRIPT.match(/function updateProgressMarkers\(marks\) \{[\s\S]*?\n\}/);
     assert.ok(m, 'updateProgressMarkers kaynakta bulunamadı');
@@ -117,6 +159,7 @@ test('davranış: gerçek updateProgressMarkers gövdesi fake DOM ile işaretler
                 const el = {
                     className: '',
                     title: '',
+                    dataset: {},
                     style: {
                         _p: {},
                         left: '',
@@ -131,14 +174,16 @@ test('davranış: gerçek updateProgressMarkers gövdesi fake DOM ile işaretler
         window: { SharedReadingProgress },
     };
     vm.runInNewContext(m[0], ctx);
-    vm.runInNewContext('updateProgressMarkers([{ percent: 25, color: "#ff0000" }, { percent: 80 }, { percent: NaN }, null])', ctx);
+    vm.runInNewContext('updateProgressMarkers([{ percent: 25, color: "#ff0000", page: 3 }, { percent: 80, cfi: "epubcfi(/6/4!/2)" }, { percent: NaN }, null])', ctx);
     assert.equal(wrap._markers.length, 2, 'geçersiz işaretler atlanmalı');
     assert.equal(wrap._markers[0].className, 'progress-marker');
     assert.equal(wrap._markers[0].style.left, '25%');
     assert.equal(wrap._markers[0].style._p['--pm'], '#ff0000');
     assert.equal(wrap._markers[0].title, '%25');
+    assert.strictEqual(wrap._markers[0].dataset.page, '3', 'tıklama hedefi sayfa dataset\'te olmalı');
     assert.equal(wrap._markers[1].style.left, '80%');
     assert.equal(wrap._markers[1].style._p['--pm'], undefined, 'renksiz işaret varsayılan rengi kullanır');
+    assert.strictEqual(wrap._markers[1].dataset.cfi, 'epubcfi(/6/4!/2)', 'tıklama hedefi CFI dataset\'te olmalı');
     // ikinci çağrı eski işaretleri temizler
     vm.runInNewContext('updateProgressMarkers([{ percent: 50 }])', ctx);
     assert.equal(wrap._markers.length, 1);
