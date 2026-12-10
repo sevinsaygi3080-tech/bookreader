@@ -1398,6 +1398,12 @@ test('okuma sekmeleri bağlı', () => {
     assert.ok(SCRIPT.includes('reader-was-open'));
 });
 
+test('sayfa çevirme düğmeleri şablonda tanımlı', () => {
+    assert.ok(TOOLBAR.includes('id="reader-prev"'));
+    assert.ok(TOOLBAR.includes('id="reader-next"'));
+    assert.ok(SCRIPT.includes('reader-next'));
+});
+
 test('kitap açma hedef planı bağlı', () => {
     assert.ok(HTML.includes('shared/open-flow.js'));
     assert.ok(SCRIPT.includes('SharedOpenFlow'));

@@ -1483,6 +1483,41 @@ async function waitForTarget() {
       `EPUB bölüm çentikleri yok: ${chapterTickState}`);
     console.log('ok  EPUB bölüm çentikleri ilerleme çubuğunda');
 
+    // EPUB sayfa çevirme: düğmeler görünür; tıklama ve iframe içi klavye konumu değiştirir.
+    const epubNavState = await evaluate(`(async () => {
+      const rendition = typeof EpubViewer !== 'undefined' ? EpubViewer.instance?.getRendition?.() : null;
+      const idx = () => rendition?.currentLocation?.()?.start?.index ?? null;
+      const next = document.getElementById('reader-next');
+      const prev = document.getElementById('reader-prev');
+      // Önceki adım son bölümde bırakmış olabilir; ilk bölüme normalize et.
+      const firstHref = document.querySelector('.toc-list .item')?.dataset.href;
+      if (firstHref) await rendition?.display(firstHref).catch(() => {});
+      await window.__wf(() => idx() === 0, 15000).catch(() => {});
+      const start = idx();
+      next?.click();
+      await window.__wf(() => idx() !== null && idx() !== start, 15000).catch(() => {});
+      const afterBtnNext = idx();
+      prev?.click();
+      await window.__wf(() => idx() === start, 15000).catch(() => {});
+      const afterBtnPrev = idx();
+      const idoc = document.querySelector('#epub-container iframe')?.contentDocument;
+      if (idoc) {
+        const ev = new idoc.defaultView.KeyboardEvent('keyup', { key: 'ArrowRight', bubbles: true });
+        try { Object.defineProperty(ev, 'keyCode', { value: 39 }); } catch (e) {}
+        try { Object.defineProperty(ev, 'which', { value: 39 }); } catch (e) {}
+        idoc.dispatchEvent(ev);
+      }
+      await window.__wf(() => idx() !== null && idx() !== afterBtnPrev, 15000).catch(() => {});
+      return JSON.stringify({ start, afterBtnNext, afterBtnPrev, afterKeyNext: idx(), hasNext: !!next, hasPrev: !!prev });
+    })()`, true);
+    const epubNav = JSON.parse(epubNavState);
+    assert(epubNav.hasNext && epubNav.hasPrev && epubNav.start != null, `EPUB düğmeleri yok: ${epubNavState}`);
+    assert(epubNav.afterBtnNext !== epubNav.start && epubNav.afterBtnPrev === epubNav.start,
+      `EPUB düğme çevirmesi çalışmıyor: ${epubNavState}`);
+    assert(epubNav.afterKeyNext !== epubNav.afterBtnPrev,
+      `EPUB iframe klavyesi çalışmıyor: ${epubNavState}`);
+    console.log('ok  EPUB sayfa çevirme düğmeleri + iframe klavyesi');
+
     // EPUB Bilgi sekmesi: okuma süresi spine metninden hesaplanıp yazılmalı.
     await evaluate(`document.querySelector('.tab-list .item[data-tab="info"]')?.click()`, false);
     let epubReadingTime = '';
@@ -1712,6 +1747,36 @@ async function waitForTarget() {
       `sayfa 2 ilerlemesi güncellenmedi: ${progressState}`);
     assert(progress.second.text === '%40 okundu', `ilerleme metni yanlış: ${progressState}`);
     console.log('ok  PDF okuma ilerlemesi sayfa ilerleyince güncelleniyor (%20 -> %40)');
+
+    // Sayfa çevirme düğmeleri: görünür olmalılar; tıklama sayfayı ilerletir/geri alır, sınırlarda takılır.
+    const navBtnState = await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const next = document.getElementById('reader-next');
+      const prev = document.getElementById('reader-prev');
+      const vis = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0; };
+      const start = viewer?.getCurrentPage?.();
+      next?.click();
+      await window.__wf(() => viewer?.getCurrentPage?.() === start + 1, 10000).catch(() => {});
+      const afterNext = viewer?.getCurrentPage?.();
+      prev?.click();
+      await window.__wf(() => viewer?.getCurrentPage?.() === start, 10000).catch(() => {});
+      const afterPrev = viewer?.getCurrentPage?.();
+      next?.click(); next?.click(); next?.click(); next?.click();
+      await new Promise(r => setTimeout(r, 1200));
+      const afterSpamNext = viewer?.getCurrentPage?.();
+      prev?.click(); prev?.click(); prev?.click(); prev?.click(); prev?.click();
+      await new Promise(r => setTimeout(r, 1200));
+      const afterSpamPrev = viewer?.getCurrentPage?.();
+      return JSON.stringify({ hasNext: !!next, hasPrev: !!prev, nextVisible: vis(next), prevVisible: vis(prev), start, afterNext, afterPrev, afterSpamNext, afterSpamPrev });
+    })()`, true);
+    const navBtn = JSON.parse(navBtnState);
+    assert(navBtn.hasNext && navBtn.hasPrev && navBtn.nextVisible && navBtn.prevVisible,
+      `sayfa çevirme düğmeleri yok/görünmez: ${navBtnState}`);
+    assert(navBtn.afterNext === navBtn.start + 1 && navBtn.afterPrev === navBtn.start,
+      `sayfa çevirme düğmeleri çalışmıyor: ${navBtnState}`);
+    assert(navBtn.afterSpamNext === 5 && navBtn.afterSpamPrev === 1,
+      `sayfa sınırları kırpılmıyor: ${navBtnState}`);
+    console.log('ok  PDF sayfa çevirme düğmeleri (ileri/geri + sınırlar + hızlı basış)');
 
     // Sayfa numarası alanı: 3 yazıp Enter -> sayfa 3 / 5 ve ilerleme %60 olmalı.
     const pageJumpState = await evaluate(`(async () => {

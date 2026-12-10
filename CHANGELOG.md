@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Test kapsamı: sayfa çevirme regresyon adımları
+
+- Canlı prob ile doğrulandı: PDF/EPUB düğme tıklamaları, klavye (dış belge + EPUB
+  iframe), sınır kırpma ve hızlı çift basış çalışıyor.
+- Smoke'a düğme tıklama (PDF+EPUB), sınır ve hızlı basış adımları ile EPUB iframe
+  klavyesi eklendi; önceki kapsam yalnızca PDF klavye yolunu ve kaynak-metin
+  kablo iddialarını denetliyordu (düğme yokluğu/görünmezliği yakalanamazdı).
+
 ## 4.0.15 (2026-12-10)
 
 ### Okuma sekmeleri + son oturumu geri açma
