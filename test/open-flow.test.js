@@ -66,6 +66,36 @@ test('open-flow: planOpenTarget — vurgu odağı gezinmeden sonra eklenir', () 
     assert.deepStrictEqual(F.planOpenTarget({ format: 'epub', target: { highlight: 42 } }), [], 'metin olmayan highlight yok sayılır');
 });
 
+test('open-flow: sekme yardımcıları (ekle/güncelle/kapasite/kaldır/komşu/parse)', () => {
+    let tabs = F.upsertTab([], { id: 1, title: 'Bir' });
+    tabs = F.upsertTab(tabs, { id: 2, title: 'İki' });
+    tabs = F.upsertTab(tabs, { id: 1, title: 'Bir (yeni ad)' });
+    assert.deepStrictEqual(tabs, [{ id: 1, title: 'Bir (yeni ad)' }, { id: 2, title: 'İki' }], 'var olan sekme yerinde güncellenir');
+    assert.deepStrictEqual(F.upsertTab(tabs, null), tabs);
+    assert.deepStrictEqual(F.upsertTab(null, { id: 3, title: 'Üç' }), [{ id: 3, title: 'Üç' }]);
+
+    let many = [];
+    for (let i = 1; i <= 15; i++) many = F.upsertTab(many, { id: i, title: `K${i}` });
+    assert.strictEqual(many.length, F.MAX_TABS);
+    assert.strictEqual(many[0].id, 4, 'en eskiler düşürülür');
+
+    assert.deepStrictEqual(F.removeTab(tabs, 1), [{ id: 2, title: 'İki' }]);
+    assert.deepStrictEqual(F.removeTab(tabs, '2'), [{ id: 1, title: 'Bir (yeni ad)' }], 'kimlik biçimi farkı eşleşmeyi bozmaz');
+    assert.deepStrictEqual(F.neighborAfterClose(tabs, 1), { id: 2, title: 'İki' });
+    assert.deepStrictEqual(F.neighborAfterClose(tabs, 2), { id: 1, title: 'Bir (yeni ad)' });
+    assert.strictEqual(F.neighborAfterClose([{ id: 1 }], 1), null);
+    assert.strictEqual(F.neighborAfterClose(tabs, 99), null);
+
+    assert.deepStrictEqual(
+        F.parseTabsValue('[{"id":1,"title":"Bir"},{"id":"f-2"}]'),
+        [{ id: 1, title: 'Bir' }, { id: 'f-2', title: '' }],
+    );
+    assert.deepStrictEqual(F.parseTabsValue('bozuk json'), []);
+    assert.deepStrictEqual(F.parseTabsValue('{"id":1}'), []);
+    assert.deepStrictEqual(F.parseTabsValue(''), []);
+    assert.deepStrictEqual(F.parseTabsValue(null), []);
+});
+
 test('open-flow: epubHighlightForPosition eşleşme/boş durumları', () => {
     const highlights = [{ cfi: 'epubcfi(/6/4!/2)' }, { cfi: 'epubcfi(/6/8!/2)' }];
     assert.strictEqual(F.epubHighlightForPosition({ cfi: 'epubcfi(/6/8!/2)' }, highlights), 'epubcfi(/6/8!/2)');

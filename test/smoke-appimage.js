@@ -365,6 +365,53 @@ async function waitForTarget() {
     assert(enrich.disabled && enrich.status.includes('ISBN'), `ISBN'siz kitapta düğme kapalı olmalı: ${enrichState}`);
     console.log('ok  ISBN zenginleştirme: düğme panelde, ISBN yokken kapalı');
 
+    // Okuma sekmeleri: iki kitap açılır, sekme geçişi ve aktif sekmeyi kapatma komşuya geçer.
+    const tabsState = await evaluate(`(async () => {
+      const lib = window.bookReaderApp.getLibrary();
+      const beforeId = String(localStorage.getItem('reader-active-tab') || '');
+      let books = (await lib.getAllBooks()).filter(b => !b.needsFile);
+      if (books.length < 2 && books[0]) {
+        const rec = await lib.getBookData(books[0].id);
+        if (rec?.data) {
+          const copyId = await lib.addBook({ title: 'Sekme Kopya', author: '', format: books[0].format, totalPages: books[0].totalPages || 1, addedAt: Date.now(), data: rec.data });
+          books = [...books, { id: copyId, title: 'Sekme Kopya', format: books[0].format }];
+        }
+      }
+      if (books.length < 2) return JSON.stringify({ error: 'sekme için yeterli kitap yok' });
+      const [first, second] = books;
+      await window.bookReaderApp.openBookById(first.id);
+      await window.__wf(() => String(localStorage.getItem('reader-active-tab') || '') === String(first.id), 30000).catch(() => {});
+      await window.bookReaderApp.openBookById(second.id);
+      await window.__wf(() => document.querySelectorAll('.reader-tab').length >= 2, 30000).catch(() => {});
+      const tabCount = document.querySelectorAll('.reader-tab').length;
+      document.querySelector('.reader-tab[data-id="' + first.id + '"] .reader-tab-main')?.click();
+      await window.__wf(() => String(localStorage.getItem('reader-active-tab') || '') === String(first.id), 30000).catch(() => {});
+      const afterSwitch = String(localStorage.getItem('reader-active-tab') || '');
+      document.querySelector('.reader-tab.active .reader-tab-close')?.click();
+      await window.__wf(() => String(localStorage.getItem('reader-active-tab') || '') === String(second.id), 30000).catch(() => {});
+      const afterClose = String(localStorage.getItem('reader-active-tab') || '');
+      const wasOpen = localStorage.getItem('reader-was-open') || '';
+      // Sonraki adımların beklediği aktif kitaba geri dön.
+      if (beforeId && beforeId !== afterClose) {
+        await window.bookReaderApp.openBookById(beforeId).catch(() => {});
+        await window.__wf(() => String(localStorage.getItem('reader-active-tab') || '') === beforeId, 30000).catch(() => {});
+      }
+      return JSON.stringify({
+        tabCount,
+        firstId: String(first.id),
+        secondId: String(second.id),
+        afterSwitch,
+        afterClose,
+        wasOpen,
+      });
+    })()`, true);
+    const tabs = JSON.parse(tabsState);
+    assert(!tabs.error, `okuma sekmeleri hatası: ${tabsState}`);
+    assert(tabs.tabCount >= 2 && tabs.afterSwitch === tabs.firstId && tabs.afterClose === tabs.secondId,
+      `sekme geçiş/kapatma hatalı: ${tabsState}`);
+    assert(tabs.wasOpen === '1', `son oturum işareti yazılmadı: ${tabsState}`);
+    console.log('ok  okuma sekmeleri: açma, geçiş, kapatma ve oturum işareti');
+
     // Toplu zenginleştirme düğmesi: stub çalışırsa aday yoksa uyarı yazar, çalışırken kapalıdır.
     const batchEnrichState = await evaluate(`(async () => {
       const btn = document.getElementById('library-enrich-batch-btn');

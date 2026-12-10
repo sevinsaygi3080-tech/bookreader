@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Okuma sekmeleri + son oturumu geri açma
+
+- Açılan her kitap üstte sekme olarak kalır (en fazla 12); sekmeye tıklamak kitabı
+  kaldığı konumdan açar, × sekme kapatır (aktif sekme kapanırsa komşu açılır).
+- Sekmeler ve aktif kitap saklanır; uygulama okuyucu açıkken kapatıldıysa yeniden
+  açılışta aktif kitap geri gelir (kitaplıkta kapatıldıysa gelmez).
+- Saf sekme yardımcıları `shared/open-flow.js`'te (`upsertTab`/`removeTab`/
+  `neighborAfterClose`/`parseTabsValue`); testleri open-flow birimlerinde, akış
+  smoke adımında doğrulanır.
+
 ## 4.0.14 (2026-12-10)
 
 ### Toplu ISBN zenginleştirme: eksik üstveriler tek çalışmada tamamlanır

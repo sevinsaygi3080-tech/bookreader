@@ -95,7 +95,10 @@ Okuyucunun en üstünde ince bir **ilerleme çubuğu** vardır; ekran okuyucular
 "Kitap tamamlandı"). PDF'de sayfa / toplam sayfa, EPUB'da bölüm yüzdesi
 (`location.start.percentage`) üzerinden hesaplanır. Kitaplık kartlarında da aynı
 yüzde ince çubuk olarak görünür. Çubuk üzerindeki ince gri çentikler içindekilerdeki
-bölümleri gösterir; tıklamak ilgili bölüme/sayfaya götürür. EPUB'da çentik
+bölümleri gösterir; tıklamak ilgili bölüme/sayfaya götürür. Açılan kitaplar üstte
+sekme olarak kalır; sekmeye tıklamak kitaba döner, × konumdan ayrılmadan kapatır.
+Kitaplık görünümüne dönerseniz sekmeler korunur; uygulama yeniden açıldığında
+okuyucu açıksa kaldığınız kitap geri gelir. EPUB'da çentik
 konumları, konumlar (locations) hazırsa bölümün ilk konum yüzdesinden hesaplanır;
 hazır değilse spine sırasındaki yaklaşık konum kullanılır.
 

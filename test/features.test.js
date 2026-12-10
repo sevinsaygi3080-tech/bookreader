@@ -1392,6 +1392,12 @@ test('toplu ISBN zenginleştirme bağlı', () => {
     assert.ok(LIBRARY.includes('lib.enrichBatch.button'));
 });
 
+test('okuma sekmeleri bağlı', () => {
+    assert.ok(HTML.includes('id="reader-tabs"'));
+    assert.ok(SCRIPT.includes('activateReaderTab'));
+    assert.ok(SCRIPT.includes('reader-was-open'));
+});
+
 test('kitap açma hedef planı bağlı', () => {
     assert.ok(HTML.includes('shared/open-flow.js'));
     assert.ok(SCRIPT.includes('SharedOpenFlow'));

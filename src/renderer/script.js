@@ -3706,6 +3706,7 @@ class BookReaderApp {
     #currentBook = null;
     #currentFormat = null;
     #focusMode = false;
+    #readerTabs = []; // açık kitap sekmeleri: [{ id, title }]
     #notesFilter = 'all'; // EPUB not filtresi (PDF #'ninkinden ayrı)
     #pendingSave = null;
     #crashRecoveryTimer = null; // periyodik güvenlik kaydı zamanlayıcısı
@@ -3798,6 +3799,19 @@ class BookReaderApp {
         this.#bindEpubLocation();
         this.#bindDropZone();
         this.#bindCrashRecovery();
+
+        // Son oturum: okuyucu açık kaldıysa sekmeleri geri yükle ve aktif kitabı aç.
+        try {
+            const activeTabId = this.#loadReaderTabs();
+            const validIds = new Set((await this.#library.getAllBooks()).map((b) => String(b.id)));
+            const beforeCount = this.#readerTabs.length;
+            this.#readerTabs = this.#readerTabs.filter((t) => validIds.has(String(t.id)));
+            if (this.#readerTabs.length !== beforeCount) this.#saveReaderTabs();
+            this.#renderReaderTabs();
+            if (Storage.get('reader-was-open', '') === '1' && activeTabId != null && !this.#currentBook) {
+                this.openBookById(activeTabId).catch(() => {});
+            }
+        } catch (e) { /* sekme geri yükleme en iyi çaba */ }
 
         // İçindekiler filtresi: girilen metne uymayan girdiler gizlenir; liste yeniden
         // çizilse bile (MutationObserver) filtre korunur.
@@ -3998,6 +4012,7 @@ class BookReaderApp {
 
         // Hide library, show reader
         this.#showReader();
+        this.#activateReaderTab(book);
 
         // Load book based on format
         if (book.format === 'epub') {
@@ -4128,6 +4143,7 @@ class BookReaderApp {
         // sidebar arama ve mod bağlantıları kurulmalı
         this.#currentBook = book;
         this.#currentFormat = format;
+        this.#activateReaderTab(book);
         this.prepareSidebar(document.querySelector('.tab-list .item.active')?.dataset.tab);
 
         // Load the book
@@ -5183,6 +5199,85 @@ class BookReaderApp {
         });
     }
 
+    // ---- Okuma sekmeleri (son oturum geri açma dahil) ----
+    #loadReaderTabs() {
+        try {
+            const raw = Storage.get('reader-tabs', '[]');
+            this.#readerTabs = window.SharedOpenFlow?.parseTabsValue?.(raw) || [];
+            return Storage.get('reader-active-tab', '') || null;
+        } catch (e) {
+            this.#readerTabs = [];
+            return null;
+        }
+    }
+
+    #saveReaderTabs() {
+        try {
+            Storage.set('reader-tabs', JSON.stringify(this.#readerTabs || []));
+            Storage.set('reader-active-tab', this.#currentBook?.id != null ? String(this.#currentBook.id) : '');
+        } catch (e) { /* depolama en iyi çaba */ }
+    }
+
+    #activateReaderTab(book) {
+        if (!book?.id) return;
+        const tab = { id: book.id, title: book.title || '' };
+        this.#readerTabs = window.SharedOpenFlow?.upsertTab?.(this.#readerTabs, tab)
+            || [...(this.#readerTabs || []).filter((t) => String(t.id) !== String(book.id)), tab].slice(-12);
+        try { Storage.set('reader-was-open', '1'); } catch (e) {}
+        this.#saveReaderTabs();
+        this.#renderReaderTabs();
+    }
+
+    #renderReaderTabs() {
+        const strip = document.getElementById('reader-tabs');
+        if (!strip) return;
+        const tabs = this.#readerTabs || [];
+        strip.hidden = tabs.length < 2;
+        strip.replaceChildren();
+        if (strip.hidden) return;
+        const activeId = String(this.#currentBook?.id ?? '');
+        for (const tab of tabs) {
+            const wrap = document.createElement('span');
+            wrap.className = 'reader-tab' + (String(tab.id) === activeId ? ' active' : '');
+            wrap.dataset.id = String(tab.id);
+            const main = document.createElement('button');
+            main.type = 'button';
+            main.className = 'reader-tab-main';
+            main.textContent = tab.title || String(tab.id);
+            main.title = tab.title || '';
+            main.setAttribute('role', 'tab');
+            main.setAttribute('aria-selected', String(String(tab.id) === activeId));
+            main.addEventListener('click', () => {
+                if (String(tab.id) !== activeId) this.openBookById(tab.id).catch(() => {});
+            });
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'reader-tab-close';
+            close.textContent = '×';
+            close.setAttribute('aria-label', `${toastText('reader.tab.close', null, 'Kapat')}: ${tab.title || tab.id}`);
+            close.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.#closeReaderTab(tab.id);
+            });
+            wrap.append(main, close);
+            strip.appendChild(wrap);
+        }
+    }
+
+    async #closeReaderTab(id) {
+        const wasActive = String(this.#currentBook?.id) === String(id);
+        const next = window.SharedOpenFlow?.neighborAfterClose?.(this.#readerTabs, id) || null;
+        this.#readerTabs = window.SharedOpenFlow?.removeTab?.(this.#readerTabs, id)
+            || (this.#readerTabs || []).filter((t) => String(t.id) !== String(id));
+        this.#saveReaderTabs();
+        if (!wasActive) {
+            this.#renderReaderTabs();
+            return;
+        }
+        if (next) await this.openBookById(next.id).catch(() => {});
+        else this.#showLibrary();
+    }
+
     // Odak modu: kenar menüsü + üst/alt barlar gizli; ilerleme çubuğu ve çıkış düğmesi kalır.
     // 'f' tuşu veya üst bar düğmesiyle açılır; Esc/çıkış düğmesi kapatır; kitaplığa dönünce kapanır.
     #bindFocusMode() {
@@ -5548,6 +5643,7 @@ class BookReaderApp {
 
     #showLibrary() {
         this.#toggleFocusMode(false);
+        try { Storage.set('reader-was-open', '0'); } catch (e) {}
         document.title = 'BookReader - EPUB & PDF';
         this.#flushPendingPositionSave();
         this.#stopReadingStats();

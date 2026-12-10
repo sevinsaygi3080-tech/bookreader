@@ -45,5 +45,46 @@
         return highlights.some((h) => h?.cfi === cfi) ? cfi : null;
     }
 
-    return { spineHrefAt, planOpenTarget, epubHighlightForPosition };
+    const MAX_TABS = 12;
+
+    // Sekme listesini kullanıcıya döndürür: kayıtlı (parse edilmiş) girdiler.
+    function parseTabsValue(raw) {
+        try {
+            const value = JSON.parse(String(raw || ''));
+            if (!Array.isArray(value)) return [];
+            return value
+                .filter((t) => t && t.id != null && String(t.id) !== '')
+                .map((t) => ({ id: t.id, title: String(t.title || '') }));
+        } catch (e) {
+            return [];
+        }
+    }
+
+    // Sekmeyi ekler/günceller (varsa yerinde), kapasite aşılırsa en eskileri düşürür.
+    function upsertTab(tabs, tab, max = MAX_TABS) {
+        const list = Array.isArray(tabs) ? tabs.filter((t) => t && t.id != null) : [];
+        if (!tab || tab.id == null || String(tab.id) === '') return list;
+        const entry = { id: tab.id, title: String(tab.title || '') };
+        const idx = list.findIndex((t) => String(t.id) === String(entry.id));
+        if (idx >= 0) list[idx] = entry;
+        else list.push(entry);
+        while (list.length > max) list.shift();
+        return list;
+    }
+
+    function removeTab(tabs, id) {
+        return (Array.isArray(tabs) ? tabs : []).filter((t) => String(t?.id) !== String(id));
+    }
+
+    // Kapanan sekmenin komşusu: aynı dizindeki sonraki (yoksa önceki) sekme; tek sekmede null.
+    function neighborAfterClose(tabs, closedId) {
+        const list = Array.isArray(tabs) ? tabs : [];
+        const idx = list.findIndex((t) => String(t?.id) === String(closedId));
+        if (idx === -1) return null;
+        const rest = list.filter((_, i) => i !== idx);
+        if (!rest.length) return null;
+        return rest[Math.min(idx, rest.length - 1)];
+    }
+
+    return { spineHrefAt, planOpenTarget, epubHighlightForPosition, MAX_TABS, parseTabsValue, upsertTab, removeTab, neighborAfterClose };
 });

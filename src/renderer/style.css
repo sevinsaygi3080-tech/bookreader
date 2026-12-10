@@ -1899,7 +1899,51 @@
 body.focus-mode .sidebar-wrapper,
 body.focus-mode .sidebar,
 body.focus-mode .reader-bar,
-body.focus-mode .pdf-bar { display: none !important; }
+body.focus-mode .pdf-bar,
+body.focus-mode #reader-tabs { display: none !important; }
+
+/* Okuma sekmeleri */
+#reader-tabs {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 4px 8px;
+    overflow-x: auto;
+    background: var(--color-hover);
+}
+#reader-tabs[hidden] { display: none; }
+.reader-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 4px 2px 10px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    white-space: nowrap;
+}
+.reader-tab.active { background: var(--color-bg); border-color: rgba(128, 128, 128, .35); font-weight: 600; }
+.reader-tab-main {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    padding: 2px;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.reader-tab-close {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 50%;
+}
+.reader-tab-close:hover { background: rgba(128, 128, 128, .25); }
 #focus-exit-btn {
     display: none;
     position: fixed;
