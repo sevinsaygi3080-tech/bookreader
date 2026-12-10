@@ -31,5 +31,29 @@
         return (books || []).filter((book) => parseTags(book?.tags).includes(wanted));
     }
 
-    return { parseTags, filterByTag, normalizeTag };
+    // Etiket kullanım sayıları: çokluk azalan, aynı çoklukta alfabetik (tr).
+    function tagCounts(books) {
+        const counts = new Map();
+        for (const book of books || []) {
+            for (const tag of parseTags(book?.tags)) {
+                counts.set(tag, (counts.get(tag) || 0) + 1);
+            }
+        }
+        return [...counts.entries()]
+            .map(([tag, count]) => ({ tag, count }))
+            .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'tr'));
+    }
+
+    // Tek kitabın etiket listesinde yeniden adlandırma (saf): hedef zaten varsa
+    // yineleneni bırakmaz; yeni ad boşsa eski etiket listeden düşer.
+    function renameInTags(tags, oldTag, newTag) {
+        const from = normalizeTag(oldTag);
+        const to = normalizeTag(newTag);
+        const list = parseTags(tags);
+        if (!from) return list;
+        if (!to) return list.filter((tag) => tag !== from);
+        return parseTags(list.map((tag) => (tag === from ? to : tag)));
+    }
+
+    return { parseTags, filterByTag, normalizeTag, tagCounts, renameInTags };
 });

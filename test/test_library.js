@@ -408,5 +408,26 @@ function rawStores() {
     console.log('ok  ISBN zenginleştirme: yalnızca boş alanlar dolar, etiketler birleşir');
   }
 
+  // 22) Etiket yeniden adlandırma: tüm kitaplarda; kısmi güncelleme yazarı korur
+  {
+    const aId = await lib.addBook({ title: 'Etiket A', author: 'Yazar A', format: 'pdf', totalPages: 1, addedAt: 5000, data: new Uint8Array([1]).buffer, tags: ['kanıt', 'deneme'] });
+    const bId = await lib.addBook({ title: 'Etiket B', author: 'Yazar B', format: 'pdf', totalPages: 1, addedAt: 5001, data: new Uint8Array([2]).buffer, tags: ['deneme'] });
+    // Kısmi güncelleme (script.js ISBN yolu da böyle çağırır): yazar/başlık korunur
+    await lib.updateBookMetadata(bId, { tags: ['deneme', 'soru'] });
+    const bAfter = await lib.getBook(bId);
+    assert.strictEqual(bAfter.author, 'Yazar B', 'kısmi güncelleme yazarı sildi');
+    assert.strictEqual(bAfter.title, 'Etiket B', 'kısmi güncelleme başlığı bozdu');
+    const updated = await lib.renameBookTag('Deneme', 'kanıt');
+    assert.ok(updated >= 2, `en az iki kitap güncellenmeliydi: ${updated}`);
+    assert.deepStrictEqual((await lib.getBook(aId))?.tags, ['kanıt'], 'birleştirmede yinelenen kaldı');
+    assert.deepStrictEqual((await lib.getBook(bId))?.tags, ['kanıt', 'soru']);
+    assert.strictEqual(await lib.renameBookTag('kanıt', 'kanıt'), 0, 'aynı ada yeniden adlandırma sayılmamalı');
+    await assert.rejects(lib.renameBookTag('kanıt', '  '), /lib\.tags\.renameEmpty/);
+    const counts = await lib.getTagCounts();
+    assert.ok(counts.find(c => c.tag === 'kanıt')?.count >= 2, 'kanıt sayacı eksik');
+    assert.ok(!counts.some(c => c.tag === 'deneme'), 'deneme etiketi kalmış');
+    console.log('ok  etiket yeniden adlandırma + kısmi güncelleme yazar korur');
+  }
+
 console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

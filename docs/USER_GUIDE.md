@@ -217,7 +217,10 @@ etiketler yedek alıp geri yüklediğinizde de korunur. Panelde **Enter** kayded
 **Esc** vazgeçer; kaydedilmemiş değişiklikte vazgeçme onay sorar, boş başlık kabul edilmez. Kitaplık üzerinden tek kitap
 eklediğinizde (Kitap Ekle düğmesi ya da kitaplık alanına bırakma) bu panel kendiliğinden
 açılır; toplu eklemede açılmaz. ISBN zenginleştirmesi yalnızca boş ya da yer-tutu
-başlık/yazarı doldurur; elle düzelttiğiniz değerleri ezmez, konuları etiketlerinize ekler.
+başlık/yazarı doldurur; elle düzelttiğiniz değerleri ezmez, konuları etiketlerinize ekler. Kitaplık üstündeki etiket çipleri (kullanım
+sayılı) tıklamak `#etiket` filtresini uygular; çipteki kalem simgesi etiketi tüm
+kitaplarda yeniden adlandırır. Düzenleme panelinde etiket alanına yazarken mevcut
+etiketler önerilir.
 
 ## Ayarlar
 

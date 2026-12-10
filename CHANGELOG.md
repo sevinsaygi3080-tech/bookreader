@@ -57,6 +57,16 @@
   Open Library değerleriyle dolar; konular etiketlere eklenmeye devam eder.
 - **Durum:** doldurulacak alan yoksa başarı yerine "mevcut bilgiler korundu" gösterilir.
 
+### Etiket deneyimi: çipler, öneri ve yeniden adlandırma
+
+- **Çipler:** kitaplık üstünde etiketler kullanım sayılarıyla listelenir; çiğe tıklamak
+  `#etiket` aramasını uygular, kalem simgesi satır içi yeniden adlandırma panelini açar.
+- **Yeniden adlandırma:** `renameBookTag` tüm kitaplarda (çöptekiler dahil) günceller;
+  hedef etiket zaten varsa yinelenen bırakmaz.
+- **Öneri:** düzenleme panelindeki etiket alanına mevcut etiketler önerilir.
+- **Düzeltme:** kısmi `updateBookMetadata` çağrıları artık yazarı silmez (ISBN bağlama
+  yolu da etkileniyordu).
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

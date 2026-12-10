@@ -77,6 +77,7 @@ class BookLibrary {
     #trashMode = false; // çöp kutusu görünümü açık mı
     #trashPurgeChecked = false; // süresi dolan çöp kayıtları bu oturumda temizlendi mi
     #tomlToastAt = 0; // son TOML hata toast'ı zamanı (ardışık hataları bastırır)
+    #renamingTag = null; // yeniden adlandırma panelinin açık olduğu etiket
 
     #openDB() {
         return new Promise((resolve, reject) => {
@@ -210,6 +211,14 @@ class BookLibrary {
                     <span id="diagnostics-status" class="library-backup-status"></span>
                 </div>
             </div>
+            <div class="library-tags" id="library-tags" hidden></div>
+            <div class="tag-rename-panel" id="tag-rename-panel" hidden>
+                <span id="tag-rename-old"></span>
+                <input type="text" id="tag-rename-new" class="book-edit-input" placeholder="Yeni etiket adı" aria-label="Yeni etiket adı" autocomplete="off" data-i18n-placeholder="lib.tags.renameNew.placeholder" data-i18n-aria="lib.tags.renameNew.aria">
+                <button type="button" class="library-add-btn" id="tag-rename-save" data-i18n="lib.edit.save">Kaydet</button>
+                <button type="button" class="library-add-btn" id="tag-rename-cancel" data-i18n="lib.edit.cancel">Vazgeç</button>
+                <span id="tag-rename-status" class="library-backup-status" aria-live="polite"></span>
+            </div>
             <div class="library-global-search" id="library-global-search-panel">
                 <input type="search" id="library-global-search" class="library-search" placeholder="Tüm kitaplarda ara..." aria-label="Tüm kitaplarda metin ara" autocomplete="off" data-i18n-placeholder="lib.globalSearch.placeholder" data-i18n-aria="lib.globalSearch.aria">
                 <button type="button" id="library-global-search-btn" class="library-add-btn" data-i18n="lib.globalSearch.btn">Kitaplarda Ara</button>
@@ -224,7 +233,8 @@ class BookLibrary {
             <div class="book-edit-panel" id="book-edit-panel" hidden>
                 <input type="text" id="book-edit-title" class="book-edit-input" placeholder="Kitap başlığı" aria-label="Kitap başlığı" autocomplete="off" data-i18n-placeholder="lib.edit.title.placeholder" data-i18n-aria="lib.edit.title.aria">
                 <input type="text" id="book-edit-author" class="book-edit-input" placeholder="Yazar" aria-label="Yazar" autocomplete="off" data-i18n-placeholder="lib.edit.author.placeholder" data-i18n-aria="lib.edit.author.aria">
-                <input type="text" id="book-edit-tags" class="book-edit-input" placeholder="Etiketler (virgülle)" aria-label="Etiketler" autocomplete="off" data-i18n-placeholder="lib.edit.tags.placeholder" data-i18n-aria="lib.edit.tags.aria">
+                <input type="text" id="book-edit-tags" class="book-edit-input" placeholder="Etiketler (virgülle)" aria-label="Etiketler" autocomplete="off" list="book-edit-tags-list" data-i18n-placeholder="lib.edit.tags.placeholder" data-i18n-aria="lib.edit.tags.aria">
+                <datalist id="book-edit-tags-list"></datalist>
                 <button type="button" class="library-add-btn" id="book-edit-save" data-i18n="lib.edit.save">Kaydet</button>
                 <button type="button" class="library-add-btn" id="book-edit-cancel" data-i18n="lib.edit.cancel">Vazgeç</button>
                 <button type="button" class="library-add-btn" id="book-enrich-btn" data-i18n="lib.enrich.button" data-i18n-title="lib.enrich.title" title="ISBN ile başlık/yazar/konu/kapak bilgisini doldur">Üstveriyi Zenginleştir (ISBN)</button>
@@ -267,6 +277,24 @@ class BookLibrary {
         });
         this.#containerEl.querySelector('#library-sort')?.addEventListener('change', () => this.renderLibrary());
         this.#containerEl.querySelector('#library-format-filter')?.addEventListener('change', () => this.renderLibrary());
+
+        // Etiket çipleri: çiğe tık '#etiket' filtresi uygular; kalem simgesi yeniden adlandırma panelini açar.
+        this.#containerEl.querySelector('#library-tags')?.addEventListener('click', (e) => {
+            const renameBtn = e.target.closest?.('[data-tag-rename]');
+            if (renameBtn) { this.#openTagRename(renameBtn.dataset.tagRename); return; }
+            const filterBtn = e.target.closest?.('[data-tag-filter]');
+            if (filterBtn) {
+                const search = this.#containerEl.querySelector('#library-search');
+                if (search) search.value = `#${filterBtn.dataset.tagFilter}`;
+                this.renderLibrary();
+            }
+        });
+        this.#containerEl.querySelector('#tag-rename-save')?.addEventListener('click', () => this.#saveTagRename());
+        this.#containerEl.querySelector('#tag-rename-cancel')?.addEventListener('click', () => this.#closeTagRename());
+        this.#containerEl.querySelector('#tag-rename-new')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') this.#saveTagRename();
+            else if (e.key === 'Escape') this.#closeTagRename();
+        });
 
         // Toplu taşıma düğmesi: seçilenler çöp kutusuna gider (30 gün içinde geri yüklenebilir);
         // kartlardaki kutular renderLibrary'de bağlanır, başlık statiktir.
@@ -1287,6 +1315,7 @@ class BookLibrary {
                 : this.#t('lib.enrich.noIsbn');
         }
         titleInput?.focus();
+        this.#refreshTagDatalist();
     }
 
     // Kimlikle düzenleme panelini açar (ekleme akışları ve dış çağrıcılar için).
@@ -1385,7 +1414,8 @@ class BookLibrary {
         if (!meta) throw new Error('Kitap bulunamadı');
         const nextTitle = String(title ?? '').trim();
         if (nextTitle) meta.title = nextTitle;
-        meta.author = String(author ?? '').trim();
+        // Kısmi çağrılar (örn. yalnızca ISBN/etiket) yazarı silmesin; bilinçli temizleme '' ile gelir.
+        if (author !== undefined) meta.author = String(author ?? '').trim();
         if (tags !== undefined) meta.tags = SharedBookTags.parseTags(tags);
         if (isbn !== undefined) {
             const normalized = (window.SharedBookIsbn || globalThis.SharedBookIsbn)?.normalizeIsbn?.(isbn) || null;
@@ -1409,6 +1439,109 @@ class BookLibrary {
             throw new Error(this.#t('lib.toml.saveFailed'));
         }
         return meta;
+    }
+
+    // Etiket kullanım sayıları (aktif kitaplar): çipler ve datalist önerisi bunu paylaşır.
+    async getTagCounts() {
+        const books = await this.getAllBooks();
+        return SharedBookTags.tagCounts(books);
+    }
+
+    // Etiketi tüm kitaplarda (çöptekiler dahil) yeniden adlandırır; dönen değer güncellenen kitap sayısı.
+    // TOML yazılamayan kitaplar IDB'ye yazılmış sayılır; ilk hata tur sonunda fırlatılır.
+    async renameBookTag(oldTag, newTag) {
+        const from = SharedBookTags.normalizeTag(oldTag);
+        const to = SharedBookTags.normalizeTag(newTag);
+        if (!from || !to) throw new Error(this.#t('lib.tags.renameEmpty'));
+        if (from === to) return 0;
+        const books = await this.getAllBooks({ includeTrashed: true });
+        let updated = 0;
+        let firstError = null;
+        for (const book of books) {
+            const current = SharedBookTags.parseTags(book.tags);
+            if (!current.includes(from)) continue;
+            try {
+                await this.updateBookMetadata(book.id, { tags: SharedBookTags.renameInTags(current, from, to) });
+                updated++;
+            } catch (err) {
+                firstError ||= err;
+            }
+        }
+        if (firstError) throw firstError;
+        return updated;
+    }
+
+    // Düzenleme panelindeki etiket alanına mevcut etiketleri öneri olarak doldurur.
+    async #refreshTagDatalist() {
+        const list = this.#containerEl?.querySelector?.('#book-edit-tags-list');
+        if (!list) return;
+        try {
+            const counts = await this.getTagCounts();
+            list.innerHTML = counts.map(({ tag }) => `<option value="${libEscapeHtml(tag)}"></option>`).join('');
+        } catch (err) {
+            console.error('[Library] Tag list refresh failed:', err);
+        }
+    }
+
+    // Üst çubuk altı etiket çipleri: sayılara göre sıralı; aktif '#etiket' sorgusu vurgulanır.
+    // Aynı sayımlar datalist önerisini de besler. Çöp görünümünde gizlenir.
+    #renderTagChips(books) {
+        const wrap = this.#containerEl?.querySelector?.('#library-tags');
+        if (!wrap) return;
+        if (this.#trashMode) { wrap.hidden = true; return; }
+        const counts = SharedBookTags.tagCounts(books);
+        wrap.hidden = !counts.length;
+        const query = (this.#containerEl.querySelector('#library-search')?.value || '').trim();
+        const activeTag = query.startsWith('#') ? SharedBookTags.normalizeTag(query.slice(1)) : '';
+        wrap.innerHTML = counts.map(({ tag, count }) =>
+            `<span class="tag-chip${tag === activeTag ? ' active' : ''}">` +
+            `<button type="button" class="tag-chip-filter" data-tag-filter="${libEscapeHtml(tag)}" aria-label="${libEscapeHtml(this.#t('lib.tags.filter', { tag }))}" title="#${libEscapeHtml(tag)}">${libEscapeHtml(tag)} <span class="tag-chip-count">${count}</span></button>` +
+            `<button type="button" class="tag-chip-rename" data-tag-rename="${libEscapeHtml(tag)}" aria-label="${libEscapeHtml(this.#t('lib.tags.rename'))}" title="${libEscapeHtml(this.#t('lib.tags.rename'))}">✎</button>` +
+            `</span>`).join('');
+        const list = this.#containerEl.querySelector('#book-edit-tags-list');
+        if (list) list.innerHTML = counts.map(({ tag }) => `<option value="${libEscapeHtml(tag)}"></option>`).join('');
+    }
+
+    // Satır içi yeniden adlandırma paneli (prompt yerine).
+    #openTagRename(tag) {
+        const panel = this.#containerEl?.querySelector?.('#tag-rename-panel');
+        if (!panel) return;
+        this.#renamingTag = tag;
+        panel.hidden = false;
+        const oldEl = this.#containerEl.querySelector('#tag-rename-old');
+        if (oldEl) oldEl.textContent = `#${tag}`;
+        const input = this.#containerEl.querySelector('#tag-rename-new');
+        if (input) { input.value = tag; input.focus(); input.select?.(); }
+        const status = this.#containerEl.querySelector('#tag-rename-status');
+        if (status) status.textContent = '';
+    }
+
+    #closeTagRename() {
+        const panel = this.#containerEl?.querySelector?.('#tag-rename-panel');
+        if (panel) panel.hidden = true;
+        this.#renamingTag = null;
+    }
+
+    async #saveTagRename() {
+        const from = this.#renamingTag;
+        const input = this.#containerEl?.querySelector?.('#tag-rename-new');
+        const status = this.#containerEl?.querySelector?.('#tag-rename-status');
+        if (!from || !input) return;
+        const to = SharedBookTags.normalizeTag(input.value);
+        if (!to) {
+            if (status) status.textContent = this.#t('lib.tags.renameEmpty');
+            input.focus();
+            return;
+        }
+        try {
+            const count = await this.renameBookTag(from, to);
+            const msg = count ? this.#t('lib.tags.renamed', { old: from, new: to, count }) : '';
+            this.#closeTagRename();
+            await this.renderLibrary();
+            if (msg) window.showToast?.('success', msg);
+        } catch (err) {
+            if (status) status.textContent = this.#t('lib.tags.renameError', { error: err?.message || err });
+        }
     }
 
     async updateBookPosition(id, position) {
@@ -1635,6 +1768,7 @@ class BookLibrary {
 
         const allBooks = this.#trashMode ? await this.getTrashedBooks() : await this.getAllBooks();
         let books = allBooks;
+        this.#renderTagChips(allBooks);
 
         // Son açılanlar şeridi
         let recentStrip = this.#containerEl.querySelector('#recent-strip');

@@ -1719,6 +1719,68 @@
     border-radius: 4px;
 }
 
+.library-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 24px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.library-tags[hidden],
+.tag-rename-panel[hidden] {
+    display: none;
+}
+
+.tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 4px 1px 10px;
+    border-radius: 10px;
+    background: rgba(21, 101, 192, .12);
+    color: #1565c0;
+    font-size: 12px;
+}
+
+.tag-chip.active {
+    background: #1565c0;
+    color: #fff;
+}
+
+.tag-chip-filter,
+.tag-chip-rename {
+    background: none;
+    border: none;
+    padding: 2px;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+}
+
+.tag-chip-count {
+    opacity: .75;
+    font-size: 11px;
+}
+
+.tag-chip-rename {
+    font-size: 11px;
+    opacity: .7;
+}
+
+.tag-chip-rename:hover {
+    opacity: 1;
+}
+
+.tag-rename-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--color-border);
+}
+
 .book-delete {
     position: absolute;
     top: 8px;

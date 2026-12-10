@@ -1546,3 +1546,11 @@ test('ISBN zenginleştirmesi boş-alan politikasıyla yazar', () => {
     assert.ok(LIBRARY.includes('enrichUpdates'), 'saf zenginleştirme planı yok');
     assert.ok(LIBRARY.includes('lib.enrich.nothing'), 'boş-alan durumu anahtarı yok');
 });
+
+test('etiket UX: datalist, çipler ve yeniden adlandırma paneli', () => {
+    assert.ok(LIBRARY.includes('book-edit-tags-list'), 'etiket datalist yok');
+    assert.ok(LIBRARY.includes('id="library-tags"'), 'etiket çipleri alanı yok');
+    assert.ok(LIBRARY.includes('tag-rename-panel'), 'yeniden adlandırma paneli yok');
+    assert.ok(LIBRARY.includes('renameBookTag'), 'renameBookTag API yok');
+    assert.ok(LIBRARY.includes('getTagCounts'), 'getTagCounts yok');
+});
