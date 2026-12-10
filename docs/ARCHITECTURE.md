@@ -66,7 +66,7 @@ isbn = "978..."   # isteğe bağlı; ISBN zenginleştirmesi için kalıcı tutul
 Dosya `<userData>/user/library.toml` altındadır; satır tabanlı ayrıştırıcı kaçışları
 （`\"`, `\\`, `\n`, `\r`, `\t`) çözer. `tags` alanı `SharedBookTags` ile
 normalize edilir (küçük harf, en fazla 10 etiket, etiket başına 30 karakter); yoksa boş
-dizi kabul edilir. Arama günlükleri `<userData>/user/search/` altındadır.
+dizi kabul edilir. Açılışta IndexedDB ile TOML karşılaştırılır; ayrışan kayıtlar IndexedDB lehine TOML'a yeniden yazılır, yazma hatası toast ile bildirilir. Arama günlükleri `<userData>/user/search/` altındadır.
 
 ## Akışlar
 

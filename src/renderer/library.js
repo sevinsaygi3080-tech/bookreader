@@ -58,6 +58,7 @@ class BookLibrary {
     async init() {
         await this.#openDB();
         this.#setupLibraryUI();
+        await this.reconcileTomlMetadata();
         await this.renderLibrary();
     }
 
@@ -74,6 +75,7 @@ class BookLibrary {
     #booksWithCover = new Set(); // kapağı olan kitap kimlikleri
     #trashMode = false; // çöp kutusu görünümü açık mı
     #trashPurgeChecked = false; // süresi dolan çöp kayıtları bu oturumda temizlendi mi
+    #tomlToastAt = 0; // son TOML hata toast'ı zamanı (ardışık hataları bastırır)
 
     #openDB() {
         return new Promise((resolve, reject) => {
@@ -434,35 +436,106 @@ class BookLibrary {
         await this.#saveMetadataToToml(book);
     }
 
+    // TOML yükü: IndexedDB kaydından tek biçim. Yazma ve açılış uzlaştırması bunu
+    // paylaşır ki iki yol alan kümesi bakımından ayrışmasın (bkz. test/schema-parity.test.js).
+    #tomlPayload(book) {
+        return {
+            id: String(book.id),
+            title: book.title,
+            author: book.author,
+            format: book.format,
+            total_pages: book.totalPages || 0,
+            last_page: book.lastPosition?.page || 1,
+            last_cfi: book.lastPosition?.cfi || '',
+            added_at: new Date(book.addedAt).toISOString(),
+            last_read_at: book.lastReadAt ? new Date(book.lastReadAt).toISOString() : '',
+            file_hash: book.fileHash || '',
+            isbn: book.isbn || '',
+            // Etiketler TOML'de virgüllü tek dizede saklanır (yedek ve geri yükleme de buradan okur).
+            tags: SharedBookTags.parseTags(book.tags).join(', ')
+        };
+    }
+
+    // TOML'a yazma: başarıda true. Başarısızlıkta false döner ve kullanıcıya toast ile
+    // duyurulur (30 sn bastırma ile) — yedek TOML'dan beslendiği için sessiz başarısızlık
+    // bayat yedek demektir. electronAPI yoksa (web/test) yazacak yer yok, hata sayılmaz.
     async #saveMetadataToToml(book) {
+        if (!window.electronAPI?.saveBookMetadata) return true;
         try {
-            if (window.electronAPI?.saveBookMetadata) {
-                const tomlData = {
-                    id: String(book.id),
-                    title: book.title,
-                    author: book.author,
-                    format: book.format,
-                    total_pages: book.totalPages || 0,
-                    last_page: book.lastPosition?.page || 1,
-                    last_cfi: book.lastPosition?.cfi || '',
-                    added_at: new Date(book.addedAt).toISOString(),
-                    last_read_at: book.lastReadAt ? new Date(book.lastReadAt).toISOString() : '',
-                    file_hash: book.fileHash || '',
-                    isbn: book.isbn || '',
-                    // Etiketler TOML'de virgüllü tek dizede saklanır (yedek ve geri yükleme de buradan okur).
-                    tags: SharedBookTags.parseTags(book.tags).join(', ')
-                };
-                
-                const result = await window.electronAPI.saveBookMetadata(tomlData);
-                if (result.success) {
-                    console.log('[Library] Metadata saved to TOML:', result.filePath);
-                } else {
-                    console.error('[Library] Failed to save metadata:', result.error);
-                }
+            const result = await window.electronAPI.saveBookMetadata(this.#tomlPayload(book));
+            if (result?.success) {
+                console.log('[Library] Metadata saved to TOML:', result.filePath);
+                return true;
             }
+            return this.#tomlWriteFailed(result?.error || 'bilinmeyen hata');
         } catch (error) {
-            console.error('[Library] Error saving metadata to TOML:', error);
+            return this.#tomlWriteFailed(error?.message || String(error));
         }
+    }
+
+    #tomlWriteFailed(errorText) {
+        console.error('[Library] Failed to save metadata to TOML:', errorText);
+        const now = Date.now();
+        if (now - this.#tomlToastAt > 30000) {
+            this.#tomlToastAt = now;
+            window.showToast?.('error', this.#t('lib.toml.saveError', { error: errorText }));
+        }
+        return false;
+    }
+
+    // Açılış uzlaştırması: IndexedDB ile library.toml arasında ayrışan kitaplar
+    // IndexedDB lehine TOML'a yeniden yazılarak eşitlenir (yarım kalmış ya da sessizce
+    // başarısız olmuş yazımlar bir sonraki açılışta düzelir). TOML'da olup IDB'de olmayan
+    // kayıtlara dokunulmaz: onlar kurtarma/yedek kaynağıdır.
+    async reconcileTomlMetadata() {
+        if (!window.electronAPI?.loadAllBookMetadata || !this.#db) return 0;
+        let tomlBooks;
+        try {
+            const res = await window.electronAPI.loadAllBookMetadata();
+            if (!res?.success) {
+                console.warn('[Library] TOML reconciliation skipped:', res?.error || 'bilinmeyen hata');
+                return 0;
+            }
+            tomlBooks = Array.isArray(res.books) ? res.books : [];
+        } catch (err) {
+            console.warn('[Library] TOML reconciliation skipped:', err?.message || err);
+            return 0;
+        }
+        const byId = new Map(tomlBooks.map(b => [String(b.id), b]));
+        const metas = await this.getAllBooks({ includeTrashed: true }).catch(() => []);
+        let healed = 0;
+        for (const meta of metas) {
+            const toml = byId.get(String(meta.id));
+            if (toml && !this.#tomlDiverges(meta, toml)) continue;
+            if (await this.#saveMetadataToToml(meta)) healed++;
+        }
+        if (healed) {
+            console.warn('[Library] TOML reconciliation healed:', healed);
+            window.showToast?.('success', this.#t('lib.toml.reconciled', { count: healed }));
+        }
+        return healed;
+    }
+
+    #tomlDiverges(meta, toml) {
+        // Yazar: boş ile TOML yazıcısının varsayılanı ('Bilinmeyen') eşdeğerdir.
+        const metaAuthor = meta.author || '';
+        const tomlAuthor = toml.author || '';
+        const authorEq = metaAuthor === tomlAuthor
+            || (metaAuthor === '' && tomlAuthor === 'Bilinmeyen')
+            || (tomlAuthor === '' && metaAuthor === 'Bilinmeyen');
+        const tagsOf = (v) => SharedBookTags.parseTags(v).join(', ');
+        const ts = (v) => { const n = Date.parse(v || ''); return Number.isFinite(n) ? n : 0; };
+        return (meta.title || '') !== (toml.title || '')
+            || !authorEq
+            || (meta.format || '') !== (toml.format || '')
+            || Number(meta.totalPages || 0) !== Number(toml.total_pages || 0)
+            || Number(meta.lastPosition?.page || 1) !== Number(toml.last_page || 1)
+            || (meta.lastPosition?.cfi || '') !== (toml.last_cfi || '')
+            || Number(meta.addedAt || 0) !== ts(toml.added_at)
+            || Number(meta.lastReadAt || 0) !== ts(toml.last_read_at)
+            || (meta.fileHash || '') !== (toml.fileHash || toml.file_hash || '')
+            || (meta.isbn || '') !== (toml.isbn || '')
+            || tagsOf(meta.tags) !== tagsOf(toml.tags);
     }
 
     async #extractEpubMetadata(buffer) {
@@ -1243,7 +1316,12 @@ class BookLibrary {
             transaction.onabort = () => reject(transaction.error);
         });
         this.#metaCacheDirty = true;
-        await this.#saveMetadataToToml(meta);
+        // TOML yazılamazsa hata yukarı taşınır: düzenleme paneli açık kalıp bildirir.
+        // (IndexedDB çoktan yazıldı; TOML bir sonraki başarılı yazımda ya da açılış
+        // uzlaştırmasında eşitlenir.)
+        if (!await this.#saveMetadataToToml(meta)) {
+            throw new Error(this.#t('lib.toml.saveFailed'));
+        }
         return meta;
     }
 

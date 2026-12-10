@@ -309,5 +309,53 @@ function rawStores() {
     console.log('ok  ISBN kaydı + kapak bağlama (setBookCover)');
   }
 
+  // 18) TOML yazma hatası görünür olur; açılış uzlaştırması ayrışmayı eşitler
+  {
+    const toasts = [];
+    ctx.window.showToast = (level, message) => { toasts.push({ level, message }); };
+    let failWrites = false;
+    let tomlSnapshot = [];
+    const savedPayloads = [];
+    ctx.window.electronAPI = {
+      saveBookMetadata: async (data) => {
+        savedPayloads.push(data);
+        return failWrites ? { success: false, error: 'disk dolu' } : { success: true, filePath: '/tmp/library.toml' };
+      },
+      loadAllBookMetadata: async () => ({ success: true, books: tomlSnapshot }),
+    };
+    // (a) yazma hatası: updateBookMetadata fırlatır; toast ilk seferde çıkar, ikincisi bastırılır
+    failWrites = true;
+    await assert.rejects(lib.updateBookMetadata(1, { title: 'Yeni A2' }), /lib\.toml\.saveFailed/);
+    await assert.rejects(lib.updateBookMetadata(1, { title: 'Yeni A3' }), /lib\.toml\.saveFailed/);
+    assert.strictEqual(toasts.filter(t => t.level === 'error').length, 1, 'TOML hata toastı bastırılmadı');
+    failWrites = false;
+    // (b) uzlaştırma: ayrışan kayıt eşitlenir; TOML'a özgü kayda dokunulmaz
+    const current = await lib.getBook(1);
+    tomlSnapshot = [
+      { id: '1', title: 'Eski Başlık', author: 'Eski Yazar', format: current.format, total_pages: current.totalPages, last_page: 1, last_cfi: current.lastPosition?.cfi || '', added_at: new Date(current.addedAt).toISOString(), last_read_at: '', file_hash: '', isbn: '', tags: ['baska'] },
+      { id: 'tomlda-only', title: 'Yalnız TOML', author: 'X', format: 'pdf', total_pages: 1, last_page: 1, last_cfi: '', added_at: '2026-01-01T00:00:00.000Z', last_read_at: '', file_hash: '', isbn: '', tags: [] },
+    ];
+    savedPayloads.length = 0;
+    const healed = await lib.reconcileTomlMetadata();
+    assert.ok(healed >= 1, 'uzlaştırma hiçbir kaydı eşitlemedi');
+    const healedPayload = savedPayloads.find(p => String(p.id) === '1');
+    assert.ok(healedPayload, 'ayrışan kayıt TOML\'a yeniden yazılmadı');
+    assert.strictEqual(healedPayload.title, current.title);
+    assert.ok(!savedPayloads.some(p => String(p.id) === 'tomlda-only'), 'TOML\'a özgü kayda dokunuldu');
+    // (c) yazar yok + TOML'da 'Bilinmeyen' eşdeğerdir: eşit kayıtlar ikinci turda yazılmaz
+    const anonId = await lib.addBook({ title: 'Yazarsız Kitap', author: '', format: 'pdf', totalPages: 3, addedAt: 3000, data: new Uint8Array([7]).buffer });
+    const anonPayload = savedPayloads.find(p => String(p.id) === String(anonId));
+    assert.ok(anonPayload, 'yeni kitap TOML yükü üretmedi');
+    tomlSnapshot = savedPayloads.map(p => ({ ...p }));
+    tomlSnapshot.find(p => String(p.id) === String(anonId)).author = 'Bilinmeyen';
+    const beforeCount = savedPayloads.length;
+    const healed2 = await lib.reconcileTomlMetadata();
+    assert.strictEqual(healed2, 0, 'eşit kayıtlar yeniden yazıldı');
+    assert.strictEqual(savedPayloads.length, beforeCount, 'eşit turda TOML yazımı yapıldı');
+    ctx.window.electronAPI = undefined;
+    delete ctx.window.showToast;
+    console.log('ok  TOML yazma hatası görünür (toast + fırlatma); uzlaştırma ayrışmayı eşitler');
+  }
+
 console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

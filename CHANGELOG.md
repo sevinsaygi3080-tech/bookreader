@@ -18,6 +18,15 @@
 - **Şema paritesi:** TOML ↔ yedek ↔ IndexedDB alan kümeleri `test/schema-parity.test.js`
   ile birbirine bağlandı; bir katmana alan eklenip diğerinde unutulursa test kırmızı verir.
 
+### TOML yazma hatası artık sessiz değil; açılışta uzlaştırma
+
+- **Görünürlük:** `library.toml` yazılamazsa bastırılmış tek toast çıkar; düzenleme
+  Kaydet'i hata bildirir ve panel açık kalır. Konum kaydı gibi arka plan yazımları da
+  hatayı duyurur (önceden yalnızca konsola yazılıyordu).
+- **Uzlaştırma:** açılışta IndexedDB ↔ TOML karşılaştırılır, ayrışan kayıtlar eşitlenir;
+  TOML'a özgü (yalnız yedekte duran) kayıtlara dokunulmaz. Boş yazar ile TOML'un
+  'Bilinmeyen' varsayılanı eşdeğer sayılır.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri
