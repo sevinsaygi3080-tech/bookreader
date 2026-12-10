@@ -131,12 +131,14 @@ Bir metni vurguladığınızda **Notlar** sekmesi otomatik açılır. Metni seç
 çipine veya not kutusuna tıklasanız da seçim korunur; **vurgu düğmesi** son seçime uygulanır.
 Buradan vurgu rengini
 (sarı, yeşil, mavi, pembe) ve isteğe bağlı bir etiket seçebilir, notunuzu yazıp Kaydet'e
-basabilirsiniz; ifadenin sağ üstünde sıra numarası görünür. Notlu bir vurguya tıkladığınızda
+basabilirsiniz; ifadenin sağ üstünde belge sırasına göre sıra numarası görünür. Notlu bir vurguya tıkladığınızda
 bir menü açılır: **Notu aç** (not düzenleyici), **Bağlantıyı kopyala** (`epubviewer://` konum
-bağlantısı) ve **Vurguyu sil**. Notsuz vurguya tıklamak silme onayı ister; Notlar panelindeki
+bağlantısı) ve **Vurguyu sil**. Notsuz vurguda menünün ilk maddesi **Not ekle** olur; Notlar panelindeki
 `×` düğmesi onay sormadan siler. **Silinen vurgu, Notlar sekmesindeki durum satırında çıkan
 “Geri al” bağlantısıyla geri getirilebilir** (12 saniye boyunca; yeni bir vurgu eklenirse,
-kitap değişirse veya süre dolarsa silme kalıcı olur). “Tüm vurguları sil” de aynı yolu kullanır
+kitap değişirse veya süre dolarsa silme kalıcı olur). “Tüm vurguları sil” de aynı yolu kullanır.
+Vurgu kaydı bozulursa uygulama ham veriyi karantinaya alır ve yeni değişiklikleri yazmaz; Notlar
+sekmesindeki **Kurtarmayı dene** düğmesi karantinadaki kayıttan okunabilen vurguları geri yükler
 ve geri alınabilir. EPUB'da da vurgu bağlantısı çalışır: konum tam bir vurgunun başlangıcıysa
 kopyalanan bağlantı vurguyu hedefler ve açan kişi vurguya götürülüp yanıp sönen vurguyu görür.
 Üstteki ilerleme çubuğundaki renkli işaretlere tıklamak da ilgili sayfaya/bölüme gider. Notlar listesi klavyeyle gezilebilir: satırlar `Tab` ile odaklanır,
@@ -192,15 +194,16 @@ Kendi terimlerinizi eklemek için Konsol'dan `ePubViewer.addOcrWords(['Kûfe', '
 ## Vurgular
 
 Bir metin parçasını seçip vurgulayabilirsiniz. Vurgu birden fazla satıra yayılabilir;
-kitap yeniden açıldığında aynı yerde görünür. Notu olan vurguya tıklamak menüyü (notu aç /
-bağlantıyı kopyala / sil), notsuz vurguya tıklamak silme onayını açar; silme “Geri al” ile
-12 saniye içinde geri getirilebilir.
+kitap yeniden açıldığında aynı yerde görünür. Vurguya tıklamak menüyü açar (notu aç /
+bağlantıyı kopyala / sil); notsuz vurguda ilk madde **Not ekle** olur. Hiçbir silme yolu onay
+penceresi açmaz; silme “Geri al” ile 12 saniye içinde geri getirilebilir.
 EPUB'da da aynı şekilde seçim vurgulanır; EPUB vurguları CFI olarak (`epub-highlights-<kitap>`)
-saklanır, bölüm yeniden gösterildiğinde otomatik uygulanır ve vurguya tıklamak silme onayı ister.
+saklanır, bölüm yeniden gösterildiğinde otomatik uygulanır ve vurguya tıklamak onay sormadan
+siler (aynı “Geri al” süresi geçerlidir).
 EPUB vurguları yedeklere de dahil edilir. EPUB kitaplarında **Notlar** sekmesi bu vurguları
 listeler; listedeki **Not ekle / Notu düzenle** düğmesi vurguya bir not yazmanızı sağlar
 (not, vurgunun altında ve dışa aktarımlarda görünür), **Sil** düğmesi (veya içerikte vurguya
-tıklamak) onayla siler.
+tıklamak) onay sormadan siler; Notlar sekmesinin durum satırındaki “Geri al” geri getirir.
 
 Notlar sekmesindeki **MD / CSV / JSON** düğmeleri o anki kitabın tüm vurgularını (sayfa,
 metin, renk, etiket, not) dosya olarak kaydeder; **Vurguları PDF'e göm** aynı vurguları

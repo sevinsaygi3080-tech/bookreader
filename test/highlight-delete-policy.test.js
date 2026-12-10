@@ -1,12 +1,9 @@
 // Vurgu silme politikası: tek giriş noktası + "Geri al" (PdfViewer, script.js).
 // Kaynak metni iddia etmek yerine gerçek PdfViewer metotları vm sandbox'ında koşturulur;
 // yalnızca DOM, document ve confirm sahte. jsdom gerekmez (Node 20/22 uyumlu).
-const fs = require('fs');
-const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
-
-const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'script.js'), 'utf8');
+const { SCRIPT, methodSource } = require('./script-source.js');
 
 // script.js'in üst kısmındaki çalışma zamanı bağımlılıklarını sahte uygula.
 const SANDBOX_HEADER = `
@@ -202,25 +199,8 @@ function makeViewer(overrides = {}) {
     return viewer;
 }
 
-// Gerçek deleteHighlights() gövdesini sınıf dışında koştur: #-özel erişimler erişimcilerle
-// karşılandığı için `this.#x` yerine `this._x` yazan bir kopya üretilir.
-function methodSource(name) {
-    const start = SCRIPT.indexOf(`    ${name}(`);
-    assert.ok(start > 0, `${name} bulunamadı`);
-    const bodyStart = SCRIPT.indexOf('{', start);
-    let depth = 0;
-    let i = bodyStart;
-    for (; i < SCRIPT.length; i++) {
-        if (SCRIPT[i] === '{') depth++;
-        else if (SCRIPT[i] === '}') {
-            depth--;
-            if (depth === 0) break;
-        }
-    }
-    return SCRIPT.slice(start, i + 1)
-        .replace(/#(\w)/g, '_$1') // #özel → _özel (erişimci)
-        .replace(/^    (deleteHighlights|undoDeleteHighlights)\(/, 'function $1(');
-}
+// Gerçek deleteHighlights() gövdesi sınıf dışında koşar: `this.#x` yerine (erişimciyle
+// karşılanan) `this._x` yazan kopyayı script-source.js üretir.
 
 function buildRunner(viewer) {
     const { PdfViewer, undoMs, ctx: sandbox } = loadClass();
@@ -273,14 +253,13 @@ function buildRunner(viewer) {
     console.log('ok  geri al: kayıtlar aynen dönüyor, ikinci kez çalışmıyor');
 }
 
-// 3) Onay reddi: hiçbir şey değişmez.
+// 3) Onay penceresi yok: tümünü silme tek politikayı izler (silme anında, "Geri al" ile).
 {
-    const viewer = buildRunner(makeViewer({ confirmResult: false }));
-    viewer.deleteHighlights();
-    assert.strictEqual(viewer.__state.highlights.length, 2, 'onay reddedilince kayıt değişti');
-    assert.strictEqual((viewer.__state.deleted || []).length, 0, 'onay reddedilince geri alma kaydı oluştu');
-    assert.strictEqual(viewer.__state.saves, 0, 'onay reddedilince yazma oldu');
-    console.log('ok  onay reddi: kayıt ve geri alma durumu değişmiyor');
+    const start = SCRIPT.indexOf('    deleteHighlights() {');
+    assert.ok(start > 0, 'deleteHighlights bulunamadı');
+    const body = SCRIPT.slice(start, SCRIPT.indexOf('\n    }\n', start));
+    assert.ok(!body.includes('confirm('), 'tümünü silme hâlâ confirm() kullanıyor');
+    console.log('ok  tümünü sil: confirm() yok (tek silme politikası)');
 }
 
 // 4) Boş durumda yazma yok.

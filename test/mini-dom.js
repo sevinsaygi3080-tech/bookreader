@@ -1,5 +1,6 @@
-// highlight-restore.js'in kullandığı DOM yüzeyini taklit eden minimal DOM (jsdom gerektirmez;
-// yerel + CI'da her iki Node sürümünde de çalışır). Test helper'ı: test/highlight-restore-occurrence.test.js.
+// script.js'in vurgu/not akışında kullandığı DOM yüzeyini taklit eden minimal DOM (jsdom
+// gerektirmez; her Node sürümünde çalışır). Kullananlar: highlight-flow, highlight-menu,
+// highlight-quarantine-recovery, epub-highlight-delete-policy, highlight-restore-occurrence.
 class TextNode {
     constructor(text) {
         this.nodeType = 3;
@@ -61,6 +62,23 @@ class Element {
         this.childNodes.push(node);
         return node;
     }
+    append(...nodes) {
+        for (const node of nodes) this.appendChild(node);
+    }
+    replaceChildren(...nodes) {
+        for (const c of this.childNodes) c.parentNode = null;
+        this.childNodes = [];
+        this.append(...nodes);
+    }
+    contains(node) {
+        let el = node;
+        while (el) {
+            if (el === this) return true;
+            el = el.parentNode;
+        }
+        return false;
+    }
+    focus() { this.focused = true; }
     insertBefore(node, ref) {
         if (node.parentNode) node.parentNode.removeChild(node);
         node.parentNode = this;
@@ -84,6 +102,7 @@ class Element {
     }
     remove() { if (this.parentNode) this.parentNode.removeChild(this); }
     setAttribute(k, v) { this.attributes[k] = String(v); }
+    getAttribute(k) { return this.attributes[k] === undefined ? null : this.attributes[k]; }
     addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
     matchesClass(cls) { return this.className.split(/\s+/).includes(cls); }
     matches(sel) {
@@ -145,7 +164,14 @@ class Element {
 }
 
 function makeDocument() {
+    const listeners = {};
     return {
+        body: new Element('body'),
+        querySelector: () => null,
+        addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+        removeEventListener(type, fn) {
+            listeners[type] = (listeners[type] || []).filter((f) => f !== fn);
+        },
         createElement: (tag) => new Element(tag),
         createTextNode: (text) => new TextNode(text),
         createTreeWalker(root, whatToShow) {

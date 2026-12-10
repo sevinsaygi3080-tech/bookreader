@@ -55,6 +55,69 @@
         }
     }
 
+    // Karantina anahtarlarını en yeniden eskiye döndürür (damga anahtarın sonunda).
+    function listQuarantine(storage, bookId) {
+        const prefix = `${KEY_PREFIX}broken-${bookId}-`;
+        const keys = [];
+        try {
+            for (let i = 0; i < storage.length; i++) {
+                const k = storage.key(i);
+                if (k && k.startsWith(prefix)) keys.push(k);
+            }
+        } catch (_) { /* yoksay */ }
+        return keys.sort().reverse();
+    }
+
+    function looksLikeHighlight(value) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+        if (typeof value.groupId === 'string' && value.groupId) return true;
+        return Number.isInteger(value.page) && typeof value.text === 'string';
+    }
+
+    // Bozuk/kirpılmış kayıttan okunabilen vurgu nesnelerini çıkarır (kaba onarım).
+    // Dize/kaçış durumu izlenir; iç içe nesneler tek parça olarak denenir.
+    function salvage(raw) {
+        if (typeof raw !== 'string' || !raw) return [];
+        const found = [];
+        const seen = new Set();
+        let depth = 0;
+        let start = -1;
+        let inString = false;
+        let escaped = false;
+        for (let i = 0; i < raw.length; i++) {
+            const ch = raw[i];
+            if (inString) {
+                if (escaped) escaped = false;
+                else if (ch === '\\') escaped = true;
+                else if (ch === '"') inString = false;
+                continue;
+            }
+            if (ch === '"') { inString = true; continue; }
+            if (ch === '{') {
+                if (depth === 0) start = i;
+                depth++;
+            } else if (ch === '}') {
+                depth--;
+                if (depth === 0 && start !== -1) {
+                    try {
+                        const obj = JSON.parse(raw.slice(start, i + 1));
+                        if (looksLikeHighlight(obj)) {
+                            const id = String(obj.groupId || `${obj.page}|${obj.text}`);
+                            if (!seen.has(id)) {
+                                seen.add(id);
+                                found.push(obj);
+                            }
+                        }
+                    } catch (_) { /* bozuk parça atlanır */ }
+                    start = -1;
+                } else if (depth < 0) {
+                    depth = 0;
+                }
+            }
+        }
+        return found;
+    }
+
     function load(storage, bookId, options = {}) {
         const now = typeof options.now === 'function' ? options.now : Date.now;
         let raw;
@@ -117,5 +180,5 @@
         }
     }
 
-    return { keyFor, quarantineKeyFor, isQuotaError, load, save, purgeBook };
+    return { keyFor, quarantineKeyFor, isQuotaError, listQuarantine, salvage, load, save, purgeBook };
 });

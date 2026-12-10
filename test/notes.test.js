@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { withNumbers, setNote, findByGroup, removeGroup } = require('../src/shared/notes.js');
+const { documentOrder, withNumbers, setNote, findByGroup, removeGroup } = require('../src/shared/notes.js');
 
 const highlights = [
     { page: 1, text: 'ilk', groupId: 'a' },
@@ -45,4 +45,30 @@ assert.deepStrictEqual(
 const filtered = withNumbers(threeNotes).filter(h => h.groupId === 'c');
 assert.deepStrictEqual(filtered.map(h => h.number), [3]);
 
-console.log('ok  vurgu notları: boşluksuz yeniden numaralama');
+// Belge sırası: sayfa + sayfa içi konum (start). Liste kayıt sırasından bağımsızdır.
+const outOfOrder = [
+    { page: 2, start: 40, note: 'C', groupId: 'c' },
+    { page: 1, start: 90, note: 'B', groupId: 'b' },
+    { page: 1, start: 10, note: 'A', groupId: 'a' },
+];
+assert.deepStrictEqual(documentOrder(outOfOrder).map(h => h.groupId), ['a', 'b', 'c'], 'belge sırası uygulanmadı');
+assert.deepStrictEqual(withNumbers(outOfOrder).map(h => [h.groupId, h.number]), [['a', 1], ['b', 2], ['c', 3]], 'numaralar belge sırasına göre verilmedi');
+
+// Geri alınan not listenin sonuna düşmez: eklenen kayıt belgedeki yerinde numaralanır.
+const current = [
+    { page: 1, start: 10, note: 'A', groupId: 'a' },
+    { page: 1, start: 30, note: 'C', groupId: 'c' },
+];
+const restored = { page: 1, start: 20, note: 'B', groupId: 'b' };
+const afterUndo = withNumbers([...current, restored]);
+assert.deepStrictEqual(afterUndo.map(h => h.groupId), ['a', 'b', 'c'], 'geri alınan not sona düştü');
+assert.deepStrictEqual(afterUndo.map(h => h.number), [1, 2, 3], 'geri alınan notun numarası yanlış');
+
+// Konum kaydı olmayan (eski) vurgularda sıra bozulmaz.
+assert.deepStrictEqual(
+    withNumbers([{ page: 1, note: 'X', groupId: 'x' }, { page: 1, note: 'Y', groupId: 'y' }]).map(h => h.groupId),
+    ['x', 'y'],
+    'konumsuz kayıtta sıra korunmadı'
+);
+
+console.log('ok  vurgu notları: boşluksuz yeniden numaralama (belge sırası)');

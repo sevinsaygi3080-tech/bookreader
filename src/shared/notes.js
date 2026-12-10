@@ -4,17 +4,32 @@
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) root.SharedNotes = api;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function () {
-    // Numaralar kayıtta tutulmaz; notu olan vurgular listedeki sırasıyla boşluksuz (1..n)
-    // numaralanır. Ortadan bir vurgu silinince kalanlar kaymadan yeniden numaralanır.
+    const pageOf = (h) => (Number.isInteger(h.page) ? h.page : 0);
+    const startOf = (h) => (Number.isInteger(h.start) ? h.start : Number.POSITIVE_INFINITY);
+
+    // Belge sırası: sayfa, sonra sayfa içi konum (şema v2 `start`). Konum yoksa
+    // mevcut sıra korunur: eski kayıtlar kendi aralarında bozulmaz.
+    function documentOrder(highlights) {
+        return (highlights || [])
+            .map((h, index) => ({ h, index }))
+            .sort((a, b) =>
+                (pageOf(a.h) - pageOf(b.h)) ||
+                (startOf(a.h) - startOf(b.h)) ||
+                (a.index - b.index))
+            .map(({ h }) => h);
+    }
+
+    // Numaralar kayıtta tutulmaz; notu olan vurgular belge sırasıyla boşluksuz (1..n)
+    // numaralanır. Böylece geri alınan not sona değil, belgedeki yerine düşer.
     function withNumbers(highlights) {
         let n = 0;
-        return (highlights || []).map(h => {
+        return documentOrder(highlights).map(h => {
             const note = String(h.note || '').trim();
             return { ...h, note, number: note ? ++n : 0 };
         });
     }
 
-    // Notu yazar; boş metin notu siler. Numaralar withNumbers ile listedeki sıradan türetilir.
+    // Notu yazar; boş metin notu siler. Numaralar withNumbers ile belge sırasından türetilir.
     function setNote(highlights, groupId, text) {
         const note = String(text || '').trim();
         return (highlights || []).map(h => (h.groupId === groupId ? { ...h, note } : h));
@@ -29,5 +44,5 @@
         return (highlights || []).filter(h => h.groupId !== groupId);
     }
 
-    return { withNumbers, setNote, findByGroup, removeGroup };
+    return { documentOrder, withNumbers, setNote, findByGroup, removeGroup };
 });

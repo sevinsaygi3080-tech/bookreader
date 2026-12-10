@@ -1,0 +1,172 @@
+// Uçtan uca vurgu akışı: geri yükle -> tıkla -> menü -> sil -> geri al.
+// Gerçek PdfViewer metot gövdeleri ve gerçek modüller kullanılır; DOM mini-dom'dur.
+// Böylece test jsdom'a bağlı değildir ve Node 20'de de koşar.
+const assert = require('assert');
+const test = require('node:test');
+const { setup } = require('./mini-dom.js');
+const { methodSource } = require('./script-source.js');
+const SharedNotes = require('../src/shared/notes.js');
+const SharedHighlightColors = require('../src/shared/highlight-colors.js');
+const SharedHighlightRestore = require('../src/shared/highlight-restore.js');
+
+const METHODS = [
+    '#handleHighlightClick',
+    '#showHighlightMenu',
+    '#closeHighlightMenu',
+    '#deleteHighlightGroup',
+    '#rememberDeletedHighlights',
+    '#clearUndo',
+    '#renderUndoAffordance',
+    '#renderNotesPanel',
+    '#setNotesStatus',
+    'undoDeleteHighlights',
+];
+
+const privates = (fns) => ({
+    _handleHighlightClick: fns.handleHighlightClick,
+    _showHighlightMenu: fns.showHighlightMenu,
+    _closeHighlightMenu: fns.closeHighlightMenu,
+    _deleteHighlightGroup: fns.deleteHighlightGroup,
+    _rememberDeletedHighlights: fns.rememberDeletedHighlights,
+    _clearUndo: fns.clearUndo,
+    _renderUndoAffordance: fns.renderUndoAffordance,
+    _renderNotesPanel: fns.renderNotesPanel,
+    _setNotesStatus: fns.setNotesStatus,
+    _undoDeleteHighlights: fns.undoDeleteHighlights,
+});
+
+function build() {
+    const { doc, container, layer, NodeFilter } = setup('elma', 'armut', 'kiraz');
+    const list = doc.createElement('div');
+    const status = doc.createElement('div');
+    doc.querySelector = (sel) => {
+        if (sel === '.sidebar .notes-list') return list;
+        if (sel === '.sidebar .notes-status') return status;
+        return null;
+    };
+    doc.getElementById = () => null;
+    doc.activeElement = null;
+
+    const log = { saves: 0, opened: [], tabs: [] };
+    const source = [
+        ...METHODS.map(methodSource),
+        `return { ${METHODS.map((name) => name.replace(/^#?(\w+)$/, '$1')).join(', ')} };`,
+    ].join('\n');
+    // `confirm` bilinçli olarak verilmez: silme yolunda çağrılırsa test ReferenceError ile düşer.
+    const fns = new Function(
+        'document',
+        'window',
+        'openSidebarTab',
+        'SharedDeepLink',
+        'navigator',
+        'SharedNotes',
+        'SharedHighlightColors',
+        source
+    )(
+        doc,
+        { innerWidth: 1000, innerHeight: 800 },
+        (name) => log.tabs.push(name),
+        { build: () => 'epubviewer://vurgu' },
+        { clipboard: { writeText: () => Promise.resolve() } },
+        SharedNotes,
+        SharedHighlightColors
+    );
+
+    const viewer = {
+        _bookId: 'b1',
+        _currentPage: 1,
+        _notesFilter: 'all',
+        _highlightsLoadFailed: false,
+        _editingNoteGroup: null,
+        _deletedHighlights: [],
+        _undoTimer: null,
+        _highlightMenu: null,
+        _highlightMenuTrigger: null,
+        _highlightMenuCleanup: null,
+        _pagesRendered: new Set([1]),
+        // Belge sırası: elma (start 0) önce, armut (start 4) sonra.
+        _highlights: [
+            { page: 1, text: 'armut', groupId: 'gA', note: 'nA', start: 4, end: 9, color: 'yellow' },
+            { page: 1, text: 'elma', groupId: 'gB', note: 'nE', start: 0, end: 4, color: 'yellow' },
+        ],
+        _saveHighlights() {
+            log.saves++;
+            return true;
+        },
+        _scheduleUndoExpiry() {},
+        _openNoteEditor(groupId) {
+            log.opened.push(groupId);
+        },
+    };
+    Object.assign(viewer, privates(fns));
+    viewer._applyStoredHighlights = (page) =>
+        SharedHighlightRestore.applyStoredHighlights(
+            {
+                container,
+                highlights: viewer._highlights,
+                document: doc,
+                NodeFilter,
+                onClick: (groupId, pageNum, event) => viewer._handleHighlightClick(groupId, pageNum, event),
+            },
+            page
+        );
+
+    const highlights = () => layer.querySelectorAll('span.user-highlight');
+    const byGroup = (groupId) => highlights().find((el) => el.dataset.group === groupId) || null;
+    const panelNumbers = () =>
+        list.childNodes.map((item) => item.querySelector('.note-num')?.textContent || '');
+    const panelTexts = () =>
+        list.childNodes.map((item) => item.querySelector('.note-body')?.textContent || '');
+    const undoButton = () => status.childNodes.find((node) => node.id === 'notes-undo-btn') || null;
+    const click = (el, extra = {}) =>
+        el.listeners.click[0]({ stopPropagation() {}, target: el, clientX: 12, clientY: 12, ...extra });
+
+    return { viewer, log, list, status, layer, highlights, byGroup, panelNumbers, panelTexts, undoButton, click };
+}
+
+test('restore -> tıkla -> menü -> sil -> geri al akışı bozulmadan döner', () => {
+    const { viewer, log, status, layer, highlights, byGroup, panelNumbers, panelTexts, undoButton, click } =
+        build();
+
+    // 1) Kayıttan geri yükleme: iki notlu vurgu yerleşir, panel belge sırasıyla numaralanır.
+    viewer._applyStoredHighlights(1);
+    viewer._renderNotesPanel();
+    assert.strictEqual(highlights().length, 2, 'iki vurgu yerleşmedi');
+    assert.deepStrictEqual(panelNumbers(), ['1.', '2.'], 'paneller belge sırasıyla numaralanmadı');
+    assert.deepStrictEqual(panelTexts(), ['elma', 'armut'], 'panel sırası belge sırası değil');
+    assert.strictEqual(byGroup('gB').querySelector('.highlight-note-badge').textContent, '1');
+    assert.strictEqual(SharedHighlightRestore.highlightTextContent(byGroup('gA')), 'armut', 'vurgu metni bozuldu');
+
+    // 2) Vurguya tıklama menüyü açar (bloklayan onay yok).
+    click(byGroup('gA'));
+    assert.ok(viewer._highlightMenu, 'menü açılmadı');
+    assert.deepStrictEqual(
+        viewer._highlightMenu.childNodes.map((node) => node.textContent),
+        ['Notu aç', 'Bağlantıyı kopyala', 'Vurguyu sil']
+    );
+
+    // 3) Menüden silme: kayıt, sayfa ve panel aynı anda güncellenir; geri alma sunulur.
+    click(viewer._highlightMenu.childNodes[2]);
+    assert.strictEqual(viewer._highlightMenu, null, 'menü kapanmadı');
+    assert.deepStrictEqual(viewer._highlights.map((h) => h.groupId), ['gB'], 'kayıt silinmedi');
+    assert.strictEqual(highlights().length, 1, 'sayfadaki vurgu kaldırılmadı');
+    assert.strictEqual(byGroup('gA'), null);
+    assert.deepStrictEqual(panelNumbers(), ['1.'], 'panel yeniden numaralanmadı');
+    assert.deepStrictEqual(panelTexts(), ['elma']);
+    const undo = undoButton();
+    assert.ok(undo, '"Geri al" bağlantısı yok');
+    assert.strictEqual(undo.textContent, 'Geri al');
+    assert.ok(String(status.textContent).includes('Vurgu silindi.'), 'silme durumu bildirilmedi');
+    assert.strictEqual(log.saves, 1, 'silme kaydedilmedi');
+
+    // 4) Geri al: silinen vurgu belgedeki yerine, numarasıyla döner.
+    assert.strictEqual(viewer._undoDeleteHighlights(), true, 'geri alma çalışmadı');
+    assert.deepStrictEqual(viewer._highlights.map((h) => h.groupId).sort(), ['gA', 'gB']);
+    assert.strictEqual(highlights().length, 2, 'vurgu sayfaya geri dönmedi');
+    assert.strictEqual(SharedHighlightRestore.highlightTextContent(byGroup('gA')), 'armut');
+    assert.deepStrictEqual(panelNumbers(), ['1.', '2.'], 'geri alınan vurgu numarası yanlış');
+    assert.deepStrictEqual(panelTexts(), ['elma', 'armut']);
+    assert.strictEqual(undoButton(), null, '"Geri al" bağlantısı kalkmadı');
+    assert.strictEqual(status.textContent, 'Vurgu geri alındı.');
+    assert.strictEqual(log.saves, 2, 'geri alma kaydedilmedi');
+});

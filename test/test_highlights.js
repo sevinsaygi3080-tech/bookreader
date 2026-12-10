@@ -143,17 +143,25 @@ const groupsOf = (doc) =>
     console.log('ok  occurrence olmayan eski kayıtlar geriye dönük uyumlu davranıyor');
 }
 
-// 9) Şema v2: kayıtta start/end varsa metin eşleşmesine bakılmadan aralık vurgulanır
+// 9) Şema v2: aralık ancak aralıktaki metin kayıtla uyuşuyorsa kullanılır; uyuşmazsa
+// metin aramasına düşülür ve yanlış cümle vurgulanmaz.
 {
-    const { doc, win } = setup('<span>elma</span><span>,</span><span>elma</span><span>.</span>');
-    run(doc, win, [{ page: 1, text: 'eşleşme-yok', start: 5, end: 9, groupId: 'g-v2' }]);
+    const { doc, win } = setup('<span>elma</span><span>,</span><span>armut</span><span>.</span>');
+    // Yanlış aralık ('elma') ama kayıtlı metin 'armut': metin araması doğru kelimeyi vurgular.
+    run(doc, win, [{ page: 1, text: 'armut', start: 0, end: 4, groupId: 'g-v2' }]);
     const spans = [...doc.querySelectorAll('.textLayer > span')];
-    assert.ok(!spans[0].querySelector('.user-highlight'), 'ilk eşleşme boş kalmalı');
+    assert.ok(!spans[0].querySelector('.user-highlight'), 'uyuşmayan aralık vurgulandı');
     const hl = spans[2].querySelector('.user-highlight');
-    assert.ok(hl && hl.dataset.group === 'g-v2' && hl.textContent === 'elma', 'start/end ile 2. eşleşme vurgulandı');
-    assert.equal(doc.querySelector('.textLayer').textContent, 'elma,elma.', 'metin bozulmadı');
-    console.log('ok  şema v2 (start/end) metin eşleşmesi olmadan doğru konuma oturuyor');
+    assert.ok(hl && hl.dataset.group === 'g-v2' && hl.textContent === 'armut', 'metin araması doğru kelimeyi bulmadı');
+    assert.equal(doc.querySelector('.textLayer').textContent, 'elma,armut.', 'metin bozulmadı');
+    console.log('ok  şema v2: uyuşmayan aralık metin aramasına düşüyor (yanlış kelime vurgulanmıyor)');
+
+    // Aralık ve metin hiç uyuşmuyorsa (metin katmanında yok) vurgu kurulmaz.
+    const { doc: doc2, win: win2 } = setup('<span>elma</span><span>,</span><span>armut</span><span>.</span>');
+    run(doc2, win2, [{ page: 1, text: 'yok-boyle-bir-sey', start: 0, end: 4, groupId: 'g-v2-miss' }]);
+    assert.equal(doc2.querySelectorAll('span.user-highlight').length, 0, 'kayıtla uyuşmayan aralık yine vurgulandı');
 }
+
 
 // 10) Şema v2 aralığı doluysa eski şema metin eşleşmesine geri düşer (occurrence ile)
 {

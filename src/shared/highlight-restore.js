@@ -219,15 +219,16 @@
                         length = needle.length;
                     }
                 }
-                // Şema v2: kayıtta kompakt karakter aralığı [start, end) varsa ve boşsa
-                // doğrudan onu kullan (metin eşleşmesi tire/ligatür/zayıf metin
-                // katmanında sessizce başarısız olabiliyor).
+                // Şema v2: aralık ancak aralıktaki metin kayıtlı `h.text` ile uyuşuyorsa kullanılır
+                // (metin eşleşmesi tire/ligatür/zayıf metin katmanında sessizce başarısız
+                // olabiliyor). Uyuşmazsa aralık güvenilmez: aşağıdaki metin aramasına düşülür.
                 if (start === -1 && Number.isInteger(h.start) && Number.isInteger(h.end) &&
-                    h.end > h.start && h.end <= pos.length) {
-                    const free = isFree(h.start, h.end - h.start);
-                    if (free) {
+                    h.end > h.start && h.end <= pos.length &&
+                    lower.slice(h.start, h.end) === needle) {
+                    const len = h.end - h.start;
+                    if (isFree(h.start, len)) {
                         start = h.start;
-                        length = h.end - h.start;
+                        length = len;
                     }
                 }
                 if (start === -1) {

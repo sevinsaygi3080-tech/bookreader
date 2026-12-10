@@ -1,0 +1,30 @@
+// src/renderer/script.js kaynağından tek bir metot gövdesini çıkarır.
+// Testler sınıfın #-özel metotlarını doğrudan çağıramadığı için gövde kaynaktan alınır ve
+// sınıf dışında koşturulur. Kopyayı tek yerde tutmak, testlerin sessizce ayrışmasını önler.
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'script.js'), 'utf8');
+
+// Gövde, parametre listesinin kapanışından sonraki ") {" ile başlar; böylece varsayılan
+// parametre nesnesi «{ refresh = true }» gövde sanılmaz. `#özel` adlar `_özel` olur.
+function methodSource(name) {
+    const start = SCRIPT.indexOf(`    ${name}(`);
+    assert.ok(start > 0, `${name} bulunamadı`);
+    const bodyStart = SCRIPT.indexOf(') {', start) + 2;
+    let depth = 0;
+    let i = bodyStart;
+    for (; i < SCRIPT.length; i++) {
+        if (SCRIPT[i] === '{') depth++;
+        else if (SCRIPT[i] === '}') {
+            depth--;
+            if (depth === 0) break;
+        }
+    }
+    return SCRIPT.slice(start, i + 1)
+        .replace(/#(\w)/g, '_$1')
+        .replace(/^\s*_?(\w+)\(/, 'function $1(');
+}
+
+module.exports = { SCRIPT, methodSource };

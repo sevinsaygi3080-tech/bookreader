@@ -61,7 +61,7 @@ test('kablo: rozet HTML/CSS/çağrı noktalarında bağlı', () => {
     // Çağrı noktaları: PDF save/load, EPUB render, EPUB apply/silme, kitap açılışı
     assert.ok(SCRIPT.includes('updateNotesTabBadge(this.#highlights.length)'), 'PDF save/load çağrısı yok');
     assert.ok(SCRIPT.includes('updateNotesTabBadge(res.list.length)'), 'EPUB render çağrısı yok');
-    assert.ok(SCRIPT.includes('updateNotesTabBadge(next.length)'), 'EPUB silme sonrası çağrı yok');
+    assert.ok(SCRIPT.includes('this.#renderEpubNotes();\n        EpubViewer.instance?.refreshHighlights?.();'), 'EPUB silme sonrası rozet yenilemesi yok');
     assert.ok(SCRIPT.includes("updateNotesTabBadge(SharedEpubHighlights.load(Storage, book.id).list.length)"), 'kitap açılışı EPUB çağrısı yok');
     assert.ok(SCRIPT.includes('updateNotesTabBadge(this.#pdfViewer?.getHighlights?.()?.length || 0)'), 'kitap açılışı PDF çağrısı yok');
 });

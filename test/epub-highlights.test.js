@@ -138,7 +138,10 @@ test('kablo: bozuk kayıt koruması ve kitap silme temizliği bağlı (#1/#14 EP
     assert.ok(SCRIPT.includes('getItem: (k) => localStorage.getItem(k)'), 'Storage.getItem yok');
     assert.ok(SCRIPT.includes('setItem: (k, v) => localStorage.setItem(k, v)'), 'Storage.setItem yok');
     assert.ok(SCRIPT.includes("SharedEpubHighlights.load(Storage, book.id)"), 'renderEpubNotes load çağrısı yok');
-    assert.ok(SCRIPT.includes('SharedEpubHighlights.remove(list, cfi)'));
+    assert.ok(SCRIPT.includes('SharedEpubHighlights.remove(cur.list, cfi)'));
+    // Silme tek politikada: EpubViewer silmez, BookReaderApp'in "Geri al" akışını çağırır.
+    assert.ok(SCRIPT.includes('if (!this.#highlightDeleteHandler?.(key, cfi)) return;'), 'silme kancası bağlı değil');
+    assert.ok(SCRIPT.includes('setHighlightDeleteHandler((bookId, cfi) => this.#deleteEpubHighlight(bookId, cfi))'), 'silme kancası kurulmuyor');
     // kitap silme: EPUB anahtarları da temizleniyor
     assert.ok(LIBRARY.includes('window.SharedEpubHighlights.purgeBook(window.localStorage, key)'), 'deleteBook EPUB temizliği yok');
 });

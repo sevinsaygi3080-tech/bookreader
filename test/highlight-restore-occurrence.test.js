@@ -48,10 +48,24 @@ test('geriye dönük uyum: occurrence=0 + v2 aralık -> aralık kullanılır (il
     assert.deepStrictEqual(groupsBySpan(env), [['g-a'], [], []]);
 });
 
-test('occurrence > 0 ama metin eşleşmezse -> v2 aralığa düşer (vurgu kaybolmaz)', () => {
+test('metin de aralık da uyuşmuyorsa vurgu kurulmaz (yanlış yere konmaz)', () => {
     const env = setup('elma', ',', 'elma');
     run(env, [{ page: 1, text: 'BASKA', start: 0, end: 4, groupId: 'g-b', occurrence: 1 }]);
-    assert.deepStrictEqual(groupsBySpan(env), [['g-b'], [], []]);
+    assert.deepStrictEqual(groupsBySpan(env), [[], [], []], 'kayıtla uyuşmayan aralık vurgulandı');
+});
+
+test('v2 aralık metni kayıtla uyuşmuyorsa metin aramasına düşer (yanlış kelime vurgulanmaz)', () => {
+    const env = setup('elma', ',', 'armut');
+    run(env, [{ page: 1, text: 'armut', start: 0, end: 4, groupId: 'g-fix' }]);
+    assert.deepStrictEqual(groupsBySpan(env), [[], [], ['g-fix']], 'uyuşmayan aralık vurgulandı');
+    assert.strictEqual(env.layer.textContent, 'elma,armut', 'metin bozuldu');
+});
+
+test('v2 aralıkta büyük/küçük harf ve boşluk farkı eşleşmeyi bozmaz', () => {
+    const env = setup('Elma', ' dünya');
+    run(env, [{ page: 1, text: 'elma dünya', start: 0, end: 9, groupId: 'g-case' }]);
+    assert.deepStrictEqual(groupsBySpan(env), [['g-case'], ['g-case']]);
+    assert.strictEqual(env.layer.textContent, 'Elma dünya', 'metin bozuldu');
 });
 
 test('occurrence=1 ama tek eşleşme varsa -> ilk boş eşleşmeye düşer', () => {

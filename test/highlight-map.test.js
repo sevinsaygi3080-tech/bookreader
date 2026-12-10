@@ -234,7 +234,8 @@ test('highlight-map kablosu — EPUB TOC rozetleri bağlı', () => {
     // çağrı noktaları: nav yüklendiğinde, vurgu uygulandığında, vurgu silindiğinde
     assert.ok(SCRIPT.includes('handleItems(nav.toc, 0);\n        this.#updateTocHighlights();'), 'onNavigationLoaded çağrısı yok');
     assert.ok(SCRIPT.includes('updateNotesTabBadge(list.length);\n            this.#updateTocHighlights();'), 'applyEpubHighlights çağrısı yok');
-    assert.ok(SCRIPT.includes('updateNotesTabBadge(next.length);\n        this.#updateTocHighlights();'), 'silme sonrası çağrı yok');
+    assert.ok(SCRIPT.includes('EpubViewer.instance?.refreshHighlights?.()'), 'silme sonrası vurgu/rozet yenilemesi yok');
+    assert.ok(SCRIPT.includes('refreshHighlights() { this.#applyEpubHighlights(); }'), 'refreshHighlights köprüsü yok');
     // stil: EPUB TOC rozeti
     assert.ok(CSS.includes('.toc-list .item .toc-badge'), 'TOC rozet stili yok');
     assert.ok(CSS.includes('.toc-list .item.has-highlight'), 'TOC has-highlight stili yok');

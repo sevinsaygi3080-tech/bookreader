@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { load, save, purgeBook } = require('../src/shared/highlight-store.js');
+const { load, save, purgeBook, listQuarantine, salvage } = require('../src/shared/highlight-store.js');
 
 function makeStorage(initial = {}, failSetItem = null) {
     const map = new Map(Object.entries(initial));
@@ -91,4 +91,27 @@ assert.equal(JSON.parse(okStorage.map.get('pdf-highlights-b6'))[0].page, 2);
     assert.equal(purgeBook(broken, 'b12'), 0);
 }
 
-console.log('ok  vurgu deposu: bozuk kayıt karantinası, kota hatası, high-water, kitap silme temizliği');
+// Karantina anahtarları en yeniden eskiye listelenir; yalnız bu kitabın kopyaları.
+{
+    const s = makeStorage({
+        'pdf-highlights-broken-b20-100': 'a',
+        'pdf-highlights-broken-b20-200': 'b',
+        'pdf-highlights-broken-b21-300': 'c',
+        'pdf-highlights-b20': '[]',
+    });
+    assert.deepStrictEqual(listQuarantine(s, 'b20'), ['pdf-highlights-broken-b20-200', 'pdf-highlights-broken-b20-100']);
+}
+
+// Kurtarma: kirpılmış dizideki sağlam vurgu nesneleri çıkarılır; bozuk/alakasız parçalar atlanır.
+{
+    const raw = '[{"page":1,"text":"a","groupId":"g1","note":"n1"},{"page":1,"text":"b","groupId":"g2"},{"page":2,"tex';
+    assert.deepStrictEqual(salvage(raw).map(h => h.groupId), ['g1', 'g2']);
+    assert.strictEqual(salvage('[{"groupId":"g1"},{"groupId":"g1"}]').length, 1, 'aynı grup iki kez döndü');
+    assert.deepStrictEqual(salvage('[{"foo":1}]'), [], 'vurguya benzemeyen nesne alındı');
+    assert.deepStrictEqual(salvage(''), [], 'boş girdi sonuç verdi');
+    assert.deepStrictEqual(salvage(null), [], 'null girdi sonuç verdi');
+    assert.deepStrictEqual(salvage('[{"groupId":"g1","text":"a\\"b"}]').map(h => h.text), ['a"b'], 'kaçışlı tırnak bozuldu');
+    assert.deepStrictEqual(salvage('[{"groupId":"g1","rects":{"x":1}}]').length, 1, 'iç içe nesne atıldı');
+}
+
+console.log('ok  vurgu deposu: bozuk kayıt karantinası, kota hatası, kurtarma, kitap silme temizliği');
