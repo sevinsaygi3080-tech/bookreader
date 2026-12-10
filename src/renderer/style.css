@@ -1728,6 +1728,8 @@
 }
 
 .library-tags[hidden],
+.library-views[hidden],
+.library-view-save-panel[hidden],
 .tag-rename-panel[hidden] {
     display: none;
 }
@@ -1779,6 +1781,63 @@
     gap: 8px;
     padding: 10px 24px;
     border-bottom: 1px solid var(--color-border);
+}
+
+.library-views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 24px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.library-views-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-fg);
+}
+
+#library-views-chips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.view-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 4px 1px 10px;
+    border-radius: 10px;
+    background: rgba(21, 101, 192, .12);
+    color: #1565c0;
+    font-size: 12px;
+}
+
+.view-chip.active {
+    background: #1565c0;
+    color: #fff;
+}
+
+.view-chip-apply,
+.view-chip-remove {
+    background: none;
+    border: none;
+    padding: 2px;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+}
+
+.view-chip-remove {
+    font-size: 13px;
+    line-height: 1;
+    opacity: .7;
+}
+
+.view-chip-remove:hover {
+    opacity: 1;
 }
 
 .book-delete {

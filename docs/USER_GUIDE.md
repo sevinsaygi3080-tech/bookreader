@@ -223,7 +223,9 @@ açılır; toplu eklemede açılmaz. ISBN zenginleştirmesi yalnızca boş ya da
 başlık/yazarı doldurur; elle düzelttiğiniz değerleri ezmez, konuları etiketlerinize ekler. Kitaplık üstündeki etiket çipleri (kullanım
 sayılı) tıklamak `#etiket` filtresini uygular; çipteki kalem simgesi etiketi tüm
 kitaplarda yeniden adlandırır. Düzenleme panelinde etiket alanına yazarken mevcut
-etiketler önerilir.
+etiketler önerilir. Arama/biçim/sıralama durumunuzu adıyla kaydedip (Görünümü Kaydet)
+tek tıkla geri yükleyebilirsiniz; çipteki × kaydı siler. Kayıtlı görünümler bu cihazda
+(localStorage) saklanır.
 
 ## Ayarlar
 

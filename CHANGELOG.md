@@ -80,6 +80,12 @@
   ilgili sayfaya götürür; çözüm `src/shared/pdf-destination.js` `resolveDestPage`'te
   toplandı ve bölüm çentikleri de aynı yolu kullanır.
 
+### Kayıtlı kitaplık görünümleri
+
+- **Kaydet/geri yükle:** arama, biçim filtresi ve sıralama adıyla kaydedilir; çiğe tıklamak
+  durumu aynen uygular, × kaydı siler. Aynı ad güncellenir, en fazla 12 görünüm saklanır.
+- **Yerel saklama:** görünümler `localStorage`'da (`library-views`) durur; yedeğe girmez.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

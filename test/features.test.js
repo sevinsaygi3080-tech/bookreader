@@ -1558,3 +1558,9 @@ test('etiket UX: datalist, çipler ve yeniden adlandırma paneli', () => {
 test('EPUB bölüm çentikleri konum yüzdesi kullanır (yedek spine)', () => {
     assert.ok(SCRIPT.includes('epubChapterPercentOf'), 'CFI tabanlı çentik çözücüsü yok');
 });
+
+test('kayıtlı görünümler: çipler ve ad paneli var', () => {
+    assert.ok(LIBRARY.includes('SharedLibraryViews'), 'görünüm modülü kullanılmıyor');
+    assert.ok(LIBRARY.includes('id="library-views"'), 'görünüm çubuğu yok');
+    assert.ok(LIBRARY.includes('library-view-name'), 'görünüm ad girişi yok');
+});

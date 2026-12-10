@@ -219,6 +219,17 @@ class BookLibrary {
                 <button type="button" class="library-add-btn" id="tag-rename-cancel" data-i18n="lib.edit.cancel">Vazgeç</button>
                 <span id="tag-rename-status" class="library-backup-status" aria-live="polite"></span>
             </div>
+            <div class="library-views" id="library-views" hidden>
+                <span class="library-views-label" data-i18n="lib.views.label">Görünümler:</span>
+                <span id="library-views-chips"></span>
+                <button type="button" class="library-add-btn" id="library-views-save-open" data-i18n="lib.views.save">Görünümü Kaydet</button>
+            </div>
+            <div class="tag-rename-panel library-view-save-panel" id="library-view-save-panel" hidden>
+                <input type="text" id="library-view-name" class="book-edit-input" placeholder="Görünüm adı" aria-label="Görünüm adı" autocomplete="off" data-i18n-placeholder="lib.views.name.placeholder" data-i18n-aria="lib.views.name.aria">
+                <button type="button" class="library-add-btn" id="library-view-save-confirm" data-i18n="lib.edit.save">Kaydet</button>
+                <button type="button" class="library-add-btn" id="library-view-save-cancel" data-i18n="lib.edit.cancel">Vazgeç</button>
+                <span id="library-view-status" class="library-backup-status" aria-live="polite"></span>
+            </div>
             <div class="library-global-search" id="library-global-search-panel">
                 <input type="search" id="library-global-search" class="library-search" placeholder="Tüm kitaplarda ara..." aria-label="Tüm kitaplarda metin ara" autocomplete="off" data-i18n-placeholder="lib.globalSearch.placeholder" data-i18n-aria="lib.globalSearch.aria">
                 <button type="button" id="library-global-search-btn" class="library-add-btn" data-i18n="lib.globalSearch.btn">Kitaplarda Ara</button>
@@ -294,6 +305,37 @@ class BookLibrary {
         this.#containerEl.querySelector('#tag-rename-new')?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') this.#saveTagRename();
             else if (e.key === 'Escape') this.#closeTagRename();
+        });
+
+        // Kayıtlı görünümler: çiğe tık durumu uygular, × kaydı siler; kayıt paneli ad ister.
+        this.#containerEl.querySelector('#library-views-chips')?.addEventListener('click', (e) => {
+            const removeBtn = e.target.closest?.('[data-view-remove]');
+            if (removeBtn) { this.#removeLibraryView(removeBtn.dataset.viewRemove); return; }
+            const applyBtn = e.target.closest?.('[data-view-name]');
+            if (applyBtn) {
+                const api = window.SharedLibraryViews;
+                const view = api?.findView?.(api.load(this.#libraryViewStorage()), applyBtn.dataset.viewName);
+                if (view) this.#applyLibraryView(view);
+            }
+        });
+        this.#containerEl.querySelector('#library-views-save-open')?.addEventListener('click', () => {
+            const panel = this.#containerEl.querySelector('#library-view-save-panel');
+            if (!panel) return;
+            panel.hidden = !panel.hidden;
+            if (!panel.hidden) {
+                const status = this.#containerEl.querySelector('#library-view-status');
+                if (status) status.textContent = '';
+                this.#containerEl.querySelector('#library-view-name')?.focus();
+            }
+        });
+        this.#containerEl.querySelector('#library-view-save-confirm')?.addEventListener('click', () => this.#saveCurrentView());
+        this.#containerEl.querySelector('#library-view-save-cancel')?.addEventListener('click', () => {
+            const panel = this.#containerEl.querySelector('#library-view-save-panel');
+            if (panel) panel.hidden = true;
+        });
+        this.#containerEl.querySelector('#library-view-name')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') this.#saveCurrentView();
+            else if (e.key === 'Escape') this.#containerEl.querySelector('#library-view-save-panel').hidden = true;
         });
 
         // Toplu taşıma düğmesi: seçilenler çöp kutusuna gider (30 gün içinde geri yüklenebilir);
@@ -1544,6 +1586,79 @@ class BookLibrary {
         }
     }
 
+    #libraryViewStorage() {
+        try { return window.localStorage; } catch { return null; }
+    }
+
+    // Anlık kitaplık durumu (arama/biçim/sıralama): kayıtlı görünümün içeriği budur.
+    #captureViewState() {
+        const q = (sel) => this.#containerEl?.querySelector?.(sel);
+        return {
+            query: q('#library-search')?.value || '',
+            format: q('#library-format-filter')?.value || 'all',
+            sort: q('#library-sort')?.value || 'added',
+        };
+    }
+
+    #applyLibraryView(view) {
+        const search = this.#containerEl?.querySelector?.('#library-search');
+        if (search) search.value = view.query || '';
+        const format = this.#containerEl?.querySelector?.('#library-format-filter');
+        if (format) format.value = view.format || 'all';
+        const sort = this.#containerEl?.querySelector?.('#library-sort');
+        if (sort) sort.value = view.sort || 'added';
+        this.renderLibrary();
+    }
+
+    #removeLibraryView(name) {
+        const api = window.SharedLibraryViews;
+        if (!api) return;
+        api.save(this.#libraryViewStorage(), api.removeView(api.load(this.#libraryViewStorage()), name));
+        this.#renderLibraryViews();
+    }
+
+    // Kayıtlı görünüm çipleri: aktif durumla eşleşen vurgulanır. Çöp görünümünde gizlenir.
+    #renderLibraryViews() {
+        const bar = this.#containerEl?.querySelector?.('#library-views');
+        if (!bar) return;
+        if (this.#trashMode) { bar.hidden = true; return; }
+        bar.hidden = false;
+        const api = window.SharedLibraryViews;
+        const chips = this.#containerEl.querySelector('#library-views-chips');
+        if (!chips || !api) return;
+        const views = api.load(this.#libraryViewStorage());
+        const current = this.#captureViewState();
+        chips.innerHTML = views.map((view) =>
+            `<span class="view-chip${api.sameState(view, current) ? ' active' : ''}">` +
+            `<button type="button" class="view-chip-apply" data-view-name="${libEscapeHtml(view.name)}" aria-label="${libEscapeHtml(this.#t('lib.views.apply', { name: view.name }))}">${libEscapeHtml(view.name)}</button>` +
+            `<button type="button" class="view-chip-remove" data-view-remove="${libEscapeHtml(view.name)}" aria-label="${libEscapeHtml(this.#t('lib.views.remove'))}" title="${libEscapeHtml(this.#t('lib.views.remove'))}">×</button>` +
+            `</span>`).join('');
+    }
+
+    // Paneldeki adla anlık durumu kaydeder (aynı ad güncellenir).
+    #saveCurrentView() {
+        const api = window.SharedLibraryViews;
+        const panel = this.#containerEl?.querySelector?.('#library-view-save-panel');
+        const input = this.#containerEl?.querySelector?.('#library-view-name');
+        const status = this.#containerEl?.querySelector?.('#library-view-status');
+        if (!api || !panel || !input) return;
+        const normalized = api.normalizeView({ name: input.value, ...this.#captureViewState() });
+        if (!normalized) {
+            if (status) status.textContent = this.#t('lib.views.nameRequired');
+            input.focus();
+            return;
+        }
+        const storage = this.#libraryViewStorage();
+        if (!api.save(storage, api.upsert(api.load(storage), normalized))) {
+            if (status) status.textContent = this.#t('lib.views.saveError');
+            return;
+        }
+        panel.hidden = true;
+        input.value = '';
+        this.#renderLibraryViews();
+        window.showToast?.('success', this.#t('lib.views.saved', { name: normalized.name }));
+    }
+
     async updateBookPosition(id, position) {
         const meta = await this.#getBookMeta(id);
         if (!meta) return;
@@ -1769,6 +1884,7 @@ class BookLibrary {
         const allBooks = this.#trashMode ? await this.getTrashedBooks() : await this.getAllBooks();
         let books = allBooks;
         this.#renderTagChips(allBooks);
+        this.#renderLibraryViews();
 
         // Son açılanlar şeridi
         let recentStrip = this.#containerEl.querySelector('#recent-strip');

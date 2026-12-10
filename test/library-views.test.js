@@ -1,0 +1,75 @@
+const assert = require('assert');
+const test = require('node:test');
+const fs = require('fs');
+const path = require('path');
+const Views = require('../src/shared/library-views.js');
+
+const ROOT = path.join(__dirname, '..');
+const LIBRARY = fs.readFileSync(path.join(ROOT, 'src/renderer/library.js'), 'utf8');
+const INDEX = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
+
+function fakeStorage(initial = {}) {
+    const map = new Map(Object.entries(initial));
+    return {
+        getItem: (k) => (map.has(k) ? map.get(k) : null),
+        setItem: (k, v) => map.set(k, String(v)),
+        map,
+    };
+}
+
+test('normalizeView: ad zorunlu, biçim/sıralama kümeye düşürülür', () => {
+    assert.deepStrictEqual(
+        Views.normalizeView({ name: '  Deneme  ', query: '#kanıt', format: 'pdf', sort: 'title' }),
+        { name: 'Deneme', query: '#kanıt', format: 'pdf', sort: 'title' });
+    assert.strictEqual(Views.normalizeView({ name: '   ' }), null);
+    assert.strictEqual(Views.normalizeView(null), null);
+    assert.deepStrictEqual(
+        Views.normalizeView({ name: 'X', format: 'mobi', sort: 'ağırlık' }),
+        { name: 'X', query: '', format: 'all', sort: 'added' });
+    assert.strictEqual(Views.normalizeView({ name: 'a'.repeat(60) }).name.length, 40);
+});
+
+test('load/save: bozuk veri boş liste, kayıt geri yüklenir', () => {
+    assert.deepStrictEqual(Views.load(fakeStorage({ [Views.KEY]: '{bozuk' })), []);
+    assert.deepStrictEqual(Views.load(fakeStorage({ [Views.KEY]: '{"a":1}' })), []);
+    assert.deepStrictEqual(Views.load(null), []);
+    const storage = fakeStorage();
+    const views = [{ name: 'A', query: 'soru', format: 'epub', sort: 'recent' }];
+    assert.strictEqual(Views.save(storage, views), true);
+    assert.deepStrictEqual(Views.load(storage), views);
+    assert.strictEqual(Views.save({ setItem() { throw new Error('kota'); } }, views), false);
+});
+
+test('upsert: aynı ad (küçük/büyük duyarsız) yerinde güncellenir', () => {
+    let views = Views.upsert([], { name: 'Bir', query: 'a' });
+    views = Views.upsert(views, { name: 'İki', query: 'b' });
+    views = Views.upsert(views, { name: 'bir', query: 'yeni-a', format: 'pdf' });
+    assert.strictEqual(views.length, 2);
+    assert.deepStrictEqual(views[0], { name: 'bir', query: 'yeni-a', format: 'pdf', sort: 'added' });
+    assert.strictEqual(Views.findView(views, 'İKİ').query, 'b');
+    assert.deepStrictEqual(Views.removeView(views, 'BİR').map((v) => v.name), ['İki']);
+    assert.strictEqual(Views.findView(views, 'yok'), null);
+});
+
+test('upsert: sınır aşımında en eski görüş düşer', () => {
+    let views = [];
+    for (let i = 0; i < Views.MAX_VIEWS + 3; i++) views = Views.upsert(views, { name: `v${i}` });
+    assert.strictEqual(views.length, Views.MAX_VIEWS);
+    assert.strictEqual(views[0].name, 'v3');
+    assert.strictEqual(views.at(-1).name, `v${Views.MAX_VIEWS + 2}`);
+});
+
+test('sameState: varsayılanlar denk sayılır', () => {
+    assert.strictEqual(Views.sameState({ name: 'A' }, { query: '', format: 'all', sort: 'added' }), true);
+    assert.strictEqual(Views.sameState({ query: '#x' }, { query: '', format: 'all', sort: 'added' }), false);
+    assert.strictEqual(Views.sameState(null, {}), false);
+});
+
+test('library.js görünüm çiplerini ve kayıt panelini bağlar', () => {
+    assert.ok(LIBRARY.includes('SharedLibraryViews'), 'görünüm modülü kullanılmıyor');
+    assert.ok(LIBRARY.includes('id="library-views-chips"'), 'çip alanı yok');
+    assert.ok(LIBRARY.includes('id="library-view-name"'), 'ad girişi yok');
+    const viewsIdx = INDEX.indexOf('shared/library-views.js');
+    const libIdx = INDEX.indexOf('src="library.js"');
+    assert.ok(viewsIdx > 0 && libIdx > viewsIdx, 'library-views.js library.js öncesi yüklenmiyor');
+});
