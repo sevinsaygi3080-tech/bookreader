@@ -4317,21 +4317,18 @@ class BookReaderApp {
             return;
         }
 
-        const addItems = (items, indent = 0) => {
-            items.forEach(item => {
-                const a = document.createElement('a');
-                a.className = 'item';
-                a.textContent = '\u00A0'.repeat(indent * 2) + String(item.title || '').trim();
-                a.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    this.#gotoPdfDestination(item.dest);
-                });
-                list.appendChild(a);
-                if (item.items?.length) addItems(item.items, indent + 1);
+        const flat = window.SharedPdfDestination?.flattenOutline?.(outline) || [];
+        for (const item of flat) {
+            const a = document.createElement('a');
+            a.className = 'item';
+            a.textContent = '\u00A0'.repeat(item.depth * 2) + String(item.title || '').trim();
+            a.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.#gotoPdfDestination(item.dest);
             });
-        };
-        addItems(outline);
+            list.appendChild(a);
+        }
         this.#updatePdfChapterTicks(outline).catch(() => {});
     }
 
@@ -4360,22 +4357,15 @@ class BookReaderApp {
             updateChapterTicks([]);
             return;
         }
-        const flat = [];
-        const walk = (items) => {
-            for (const item of items || []) {
-                flat.push(item);
-                if (item.items?.length) walk(item.items);
-            }
-        };
-        walk(outline);
+        const flat = window.SharedPdfDestination?.flattenOutline?.(outline) || [];
         const pages = await Promise.all(flat.map(async (item) => {
             try { return await this.#pdfDestPage(item.dest); } catch { return null; }
         }));
         if (this.#currentFormat !== 'pdf') return; // arada kitap değişti
-        const pageOf = new Map(flat.map((item, i) => [item, pages[i]]));
+        flat.forEach((item, i) => { item.page = pages[i]; });
         updateChapterTicks(window.SharedReadingProgress.chapterTicks(flat,
-            (item) => { const p = pageOf.get(item); return p ? (p / total) * 100 : null; },
-            (item) => ({ page: pageOf.get(item) })));
+            (item) => (item.page ? (item.page / total) * 100 : null),
+            (item) => ({ page: item.page })));
     }
 
     // ------- Çok dilli OCR -------

@@ -86,6 +86,11 @@
   durumu aynen uygular, × kaydı siler. Aynı ad güncellenir, en fazla 12 görünüm saklanır.
 - **Yerel saklama:** görünümler `localStorage`'da (`library-views`) durur; yedeğe girmez.
 
+### İç geliştirme: PDF outline yardımcıları shared modülde
+
+- Outline düzleştirme ve hedef çözümünün kalanı `src/shared/pdf-destination.js`'e
+  taşındı; `script.js` yalnızca delege eder. Kullanıcı davranışı değişmedi.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

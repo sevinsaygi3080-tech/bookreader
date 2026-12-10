@@ -2,7 +2,7 @@ const assert = require('assert');
 const test = require('node:test');
 const fs = require('fs');
 const path = require('path');
-const { resolveDestPage } = require('../src/shared/pdf-destination.js');
+const { resolveDestPage, flattenOutline } = require('../src/shared/pdf-destination.js');
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
@@ -60,4 +60,27 @@ test('script.js ve index.html modülü doğru sırada bağlar', () => {
     const destIdx = INDEX.indexOf('shared/pdf-destination.js');
     const scriptIdx = INDEX.indexOf('src="script.js"');
     assert.ok(destIdx > 0 && scriptIdx > destIdx, 'pdf-destination script.js öncesi yüklenmiyor');
+});
+
+test('flattenOutline: derinlik önceliğiyle düzleştirir, girdiyi değiştirmez', () => {
+    const dest = [{ num: 1, gen: 0 }];
+    const outline = [
+        { title: 'Bir', dest, items: [
+            { title: 'Bir.1', dest: 'adli' },
+            { title: 'Bir.2', items: [{ title: 'Bir.2.a' }] },
+        ] },
+        { title: 'İki' },
+        null,
+        'bozuk',
+    ];
+    const flat = flattenOutline(outline);
+    assert.deepStrictEqual(flat.map((f) => [f.title, f.depth]), [
+        ['Bir', 0], ['Bir.1', 1], ['Bir.2', 1], ['Bir.2.a', 2], ['İki', 0],
+    ]);
+    assert.strictEqual(flat[0].dest, dest);
+    assert.strictEqual(flat[1].dest, 'adli');
+    assert.ok(!('page' in outline[0]) && !('depth' in outline[0]), 'özgün girdi değişti');
+    assert.deepStrictEqual(flattenOutline(null), []);
+    assert.deepStrictEqual(flattenOutline('yok'), []);
+    assert.ok(SCRIPT.includes('flattenOutline'), 'script.js düzleştirmeyi kullanmıyor');
 });

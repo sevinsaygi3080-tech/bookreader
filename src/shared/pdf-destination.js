@@ -33,5 +33,16 @@
         }
     }
 
-    return { resolveDestPage };
+    // İç içe outline ağacını derinlik önceliğiyle düzleştirir: [{ title, dest, depth }].
+    // Özgün girdiler değiştirilmez; bozuk girdiler atlanır.
+    function flattenOutline(items, depth = 0, out = []) {
+        for (const item of Array.isArray(items) ? items : []) {
+            if (!item || typeof item !== 'object') continue;
+            out.push({ title: item.title ?? '', dest: item.dest, depth });
+            flattenOutline(item.items, depth + 1, out);
+        }
+        return out;
+    }
+
+    return { resolveDestPage, flattenOutline };
 });
