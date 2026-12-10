@@ -187,6 +187,11 @@ class BookLibrary {
                         <i class="material-icons-outlined">rss_feed</i>
                         <span data-i18n="opds.button">OPDS Katalogları</span>
                     </button>
+                    <input type="url" id="library-url-input" class="library-url-input" placeholder="EPUB/PDF bağlantısı yapıştırın" autocomplete="off" spellcheck="false" data-i18n-placeholder="lib.url.placeholder">
+                    <button class="library-add-btn" id="library-url-add-btn" data-i18n-title="lib.url.button" title="URL'den Ekle">
+                        <i class="material-icons-outlined">link</i>
+                        <span data-i18n="lib.url.button">URL'den Ekle</span>
+                    </button>
                     <button class="library-add-btn" id="backup-export-btn" data-i18n="lib.backup.export">Yedek Al</button>
                     <button class="library-add-btn" id="backup-full-btn" title="Kitap dosyalarını da içeren yedek" data-i18n="lib.backup.full" data-i18n-title="lib.backup.full.title">Tam Yedek Al</button>
                     <label class="backup-encrypt-label">
@@ -264,6 +269,10 @@ class BookLibrary {
 
         const addBtn = this.#containerEl.querySelector('#library-add-btn');
         addBtn?.addEventListener('click', () => this.#handleAddBook());
+        this.#containerEl.querySelector('#library-url-add-btn')?.addEventListener('click', () => this.addBookFromUrl());
+        this.#containerEl.querySelector('#library-url-input')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') this.addBookFromUrl();
+        });
 
         // Kütüphane arama ve sıralama
         this.#containerEl.querySelector('#library-search')?.addEventListener('input', () => this.renderLibrary());
@@ -523,6 +532,54 @@ class BookLibrary {
         // Save metadata to TOML
         await this.#saveMetadataToToml(book);
         return bookId;
+    }
+
+    // URL'den dosya adı türetme (saf): yolun son segmenti; uzantı yoksa içerik
+    // türünden (.pdf ya da varsayılan .epub) tamamlanır. Biçim yine de bayt
+    // imzasıyla doğrulanır (#processAndSaveBookFromBuffer), bu ad başlık yedeğidir.
+    static bookFileNameFromUrl(url, contentType = '') {
+        let name = '';
+        try {
+            name = decodeURIComponent(new URL(String(url || '')).pathname.split('/').filter(Boolean).pop() || '');
+        } catch { name = ''; }
+        name = name.replace(/[/\\:*?"<>|]/g, '-').trim();
+        if (!/\.(epub|pdf)$/i.test(name)) {
+            const ext = /pdf/i.test(String(contentType)) ? 'pdf' : 'epub';
+            name = `${name.replace(/\.[^/.]+$/, '') || 'kitap'}.${ext}`;
+        }
+        return name;
+    }
+
+    // URL'den kitap ekleme: indirme OPDS ile aynı main süreç kanalından
+    // (SSRF/boyut/zaman aşımı korumaları hazır); kayıt dosya eklemeyle aynı yoldan.
+    async addBookFromUrl() {
+        const input = document.getElementById('library-url-input');
+        const btn = document.getElementById('library-url-add-btn');
+        const url = input?.value?.trim();
+        if (!url) { input?.focus(); return null; }
+        if (!window.electronAPI?.opdsFetch) {
+            window.showToast?.('error', this.#t('lib.url.unavailable'));
+            return null;
+        }
+        if (btn) btn.disabled = true;
+        if (input) input.disabled = true;
+        try {
+            const res = await window.electronAPI.opdsFetch({ url, responseType: 'arraybuffer' });
+            if (!res?.success || !res.buffer) throw new Error(res?.error || this.#t('lib.url.unavailable'));
+            const fileName = BookLibrary.bookFileNameFromUrl(res.finalUrl || url, res.contentType);
+            const id = await this.#processAndSaveBookFromBuffer(res.buffer, fileName);
+            input.value = '';
+            await this.renderLibrary();
+            if (id != null) await this.openBookEditById(id);
+            return id;
+        } catch (err) {
+            console.error('Error downloading book from URL:', url, err);
+            window.showToast?.('error', this.#t('lib.url.failed', { error: err.message }));
+            return null;
+        } finally {
+            if (btn) btn.disabled = false;
+            if (input) input.disabled = false;
+        }
     }
 
     // TOML yükü: IndexedDB kaydından tek biçim. Yazma ve açılış uzlaştırması bunu

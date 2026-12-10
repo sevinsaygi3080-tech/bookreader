@@ -1560,6 +1560,14 @@ test('etiket UX: datalist, çipler ve yeniden adlandırma paneli', () => {
     assert.ok(LIBRARY.includes('renameBookTag'), 'renameBookTag API yok');
 });
 
+test('URL’den kitap ekleme: alan, düğme ve indirme yolu', () => {
+    assert.ok(LIBRARY.includes('library-url-input'), 'URL alanı yok');
+    assert.ok(LIBRARY.includes('library-url-add-btn'), 'URL düğmesi yok');
+    assert.ok(LIBRARY.includes('addBookFromUrl'), 'addBookFromUrl yok');
+    assert.ok(LIBRARY.includes("responseType: 'arraybuffer'"), 'arraybuffer indirme yok');
+    assert.ok(LIBRARY.includes('bookFileNameFromUrl'), 'dosya adı türetme yok');
+});
+
 test('EPUB bölüm çentikleri konum yüzdesi kullanır (yedek spine)', () => {
     assert.ok(SCRIPT.includes('epubChapterPercentOf'), 'CFI tabanlı çentik çözücüsü yok');
 });

@@ -45,7 +45,7 @@ function rawStores() {
 
   const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'library.js'), 'utf8');
   const ctx = {
-    indexedDB, IDBKeyRange, structuredClone, console, Uint8Array, ArrayBuffer, Promise, Date, Math, JSON, Object, Array, String, Error, Symbol, Blob, atob,
+    indexedDB, IDBKeyRange, structuredClone, console, Uint8Array, ArrayBuffer, Promise, Date, Math, JSON, Object, Array, String, Error, Symbol, Blob, atob, URL,
     SharedBookIsbn: require('../src/shared/book-isbn.js'),
     SharedBookTags: require('../src/shared/book-tags.js'),
     window: { electronAPI: undefined },
@@ -466,6 +466,52 @@ function rawStores() {
     ctx.window.electronAPI = undefined;
     delete ctx.confirm;
     console.log('ok  toplu ISBN zenginleştirme: aday + doldur-only + onay reddi');
+  }
+
+  // 23) URL'den ekleme: dosya adı türetme (saf) + indirme hata yolları
+  {
+    const f = ctx.BookLibrary.bookFileNameFromUrl;
+    assert.strictEqual(f('https://ornek.com/kitaplar/deneme-kitap.epub'), 'deneme-kitap.epub');
+    assert.strictEqual(f('https://ornek.com/x.pdf?indirme=1'), 'x.pdf');
+    assert.strictEqual(f('https://ornek.com/indir/abc', 'application/pdf'), 'abc.pdf');
+    assert.strictEqual(f('https://ornek.com/indir/abc'), 'abc.epub');
+    assert.strictEqual(f('https://ornek.com/%C3%87%C3%B6z%C3%BCm%20Kitab%C4%B1.pdf'), 'Çözüm Kitabı.pdf');
+    assert.strictEqual(f('https://ornek.com/'), 'kitap.epub');
+    assert.strictEqual(f('bozuk-url', 'application/pdf'), 'kitap.pdf');
+
+    const els = {};
+    const fakeEl = () => ({ value: '', hidden: true, disabled: false, textContent: '', focus() {}, addEventListener() {} });
+    ctx.document.getElementById = (id) => (els[id] ||= fakeEl());
+    const toasts = [];
+    ctx.window.showToast = (level, msg) => toasts.push({ level, msg });
+    const urlInput = ctx.document.getElementById('library-url-input');
+    const urlBtn = ctx.document.getElementById('library-url-add-btn');
+    urlInput.value = 'https://ornek.com/a.epub';
+
+    // API yoksa: null + hata toastı, alan kilitlenmez
+    ctx.window.electronAPI = { saveBookMetadata: async () => ({ success: true }) };
+    assert.strictEqual(await lib.addBookFromUrl(), null, 'APIsiz URL ekleme null dönmeli');
+    assert.strictEqual(toasts.at(-1).level, 'error');
+    assert.strictEqual(urlBtn.disabled, false);
+
+    // İndirme hatası: null + hata toastı, kontroller yeniden etkin
+    ctx.window.electronAPI = { opdsFetch: async () => ({ success: false, error: 'HTTP 404' }), saveBookMetadata: async () => ({ success: true }) };
+    assert.strictEqual(await lib.addBookFromUrl(), null);
+    assert.ok(toasts.at(-1).msg.includes('404') || toasts.at(-1).msg.includes('lib.url.failed'), `hata toastı yanlış: ${toasts.at(-1).msg}`);
+    assert.strictEqual(urlInput.disabled, false, 'hata sonrası alan kapalı kaldı');
+    assert.strictEqual(urlBtn.disabled, false, 'hata sonrası düğme kapalı kaldı');
+
+    // Desteklenmeyen içerik (bayt imzası tutmaz) de hata yoluna düşer, kitap eklenmez
+    ctx.window.electronAPI = { opdsFetch: async () => ({ success: true, buffer: new Uint8Array([1, 2, 3]).buffer, contentType: 'text/html', finalUrl: 'https://ornek.com/a.epub' }), saveBookMetadata: async () => ({ success: true }) };
+    assert.strictEqual(await lib.addBookFromUrl(), null);
+
+    // Boş URL ağa gitmez
+    let called = false;
+    ctx.window.electronAPI.opdsFetch = async () => { called = true; return { success: false }; };
+    urlInput.value = '   ';
+    assert.strictEqual(await lib.addBookFromUrl(), null);
+    assert.strictEqual(called, false, 'boş URL ağa gitmemeli');
+    console.log('ok  URL ekleme: dosya adı türetme + hata yolları');
   }
 
 console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');

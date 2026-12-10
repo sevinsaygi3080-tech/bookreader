@@ -116,6 +116,16 @@
   parametreleri ve `enrichUpdates`'ın elle birleştirme döngüsü budandı.
   Görünüm barı modül yüklenemezse ölü Kaydet düğmesi bırakmak yerine gizleniyor.
 
+### URL'den kitap ekleme
+
+- Kütüphane başlığına **URL alanı + Ekle düğmesi** geldi: doğrudan `.epub`/`.pdf`
+  bağlantısı yapıştırılıp Enter'a basıldığında belge indirilir ve dosya eklemeyle
+  aynı yoldan kütüphaneye kaydedilir (düzenleme paneli kendiliğinden açılır).
+  İndirme OPDS ile aynı main süreç kanalından geçer (SSRF koruması, 200 MB sınır,
+  30 sn zaman aşımı); biçim bayt imzasıyla doğrulanır, dosya adı URL'den
+  (uzantı yoksa içerik türünden) türetilir. JS ile dosya sunan paylaşım sayfaları
+  (örn. Drive sayfası) desteklenmez; doğrudan dosya bağlantısı gerekir.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri
