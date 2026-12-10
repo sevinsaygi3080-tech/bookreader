@@ -711,11 +711,17 @@ class BookLibrary {
         return all;
     }
 
+    // Toplu/dış yazımlarda (test tohumu gibi lib dışı IDB yazımları) önbelleği geçersizler.
+    invalidateMetaCache() {
+        this.#metaCacheDirty = true;
+    }
+
     async getAllBooks({ includeTrashed = false } = {}) {
         // Sıcak yol: değişiklik yoksa IDB okumadan bellek içi listeyi kopya olarak döndür
         // (arama tuş vuruşları gibi sık renderLibrary çağrılarında tam tarama yapma).
-        // includeTrashed her zaman taze okur (çöp görünümü seyrek).
-        if (!includeTrashed && !this.#metaCacheDirty && this.#metaCache) {
+        // includeTrashed her zaman taze okur (çöp görünümü seyrek); boş liste de taze
+        // okunur (tohumlama gibi dış yazımların ilk dolumu yakalaması için).
+        if (!includeTrashed && !this.#metaCacheDirty && this.#metaCache?.length) {
             return [...this.#metaCache];
         }
         // Kapak blob'ları kart çiziminde kullanılmaz (tembel yüklenir); büyük kütüphanede

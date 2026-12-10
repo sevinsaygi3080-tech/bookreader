@@ -155,6 +155,8 @@ async function seedLibrary(n, coverBase64, dbVersion) {
       // bir kez çizdiği için ikinci çizim yeni kayıtları EKLEYEBİLİR; ölçüm öncesi
       // ızgara boşaltılıp tek bir renderLibrary ile başlanır.
       await evaluate(`(async () => {
+        // Tohumlama lib dışı doğrudan IDB yazımıydı; metaveri önbelleğini geçersizle.
+        window.bookReaderApp.getLibrary().invalidateMetaCache?.();
         await window.bookReaderApp.showLibrary();
         return true;
       })()`, true);

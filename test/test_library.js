@@ -271,6 +271,9 @@ function rawStores() {
     cached.push({ id: 'sahte' });
     assert.ok(!(await lib.getAllBooks()).some(b => b.id === 'sahte'), 'dönen dizi cache\'i kirletiyor');
     assert.strictEqual((await lib.getAllBooks()).length, beforeCount);
+    lib.invalidateMetaCache();
+    const afterInvalidate = await lib.getAllBooks();
+    assert.ok(afterInvalidate.some(b => b.id === 'cache-disisi') && afterInvalidate.length === beforeCount + 1, 'invalidateMetaCache sonrası liste tazelenmedi');
     await lib.addBook({ title: 'Cache Tazele', format: 'pdf', totalPages: 1, addedAt: 1000000, data: new Uint8Array([1]).buffer });
     const fresh = await lib.getAllBooks();
     assert.ok(fresh.some(b => b.id === 'cache-disisi') && fresh.length === beforeCount + 2, 'dirty sonrası liste tazelenmedi');
