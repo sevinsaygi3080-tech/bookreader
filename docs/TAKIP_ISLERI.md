@@ -154,6 +154,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | --- | --- |
 | Vurgu silme politikası + Geri al (12 sn) | Tamamlandı (`test/highlight-delete-policy.test.js`) |
 | Döndürülmüş PDF'te metin katmanı/seçim geometrisi | Tamamlandı — katmana `data-main-rotation` yazılıyor, `style.css` katmanı döndürüyor; `fitToWidth` döndürmeyi hesaba katıyor (`test/pdf-view.test.js` + duman adımı) |
+| Döndürmede "sığdır" kipi yeniden uygulanması + sol kırpma | Tamamlandı — W/F kipinde döndürme sonrası otomatik yeniden sığdırma (`#fitMode`); sayfa kapsayıcıları `justify-content: safe center` ile taşmada sol kenar kırpılmıyor; smoke'a `rot-fit` adımı eklendi |
 
 ## Özet sıralama
 

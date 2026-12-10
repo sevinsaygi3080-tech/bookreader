@@ -2,6 +2,22 @@
 
 ## Yayınlanmamış
 
+### PDF döndürme: sığdırma kipi yeniden uygulanıyor, sol kırpma düzeltildi
+
+- **Yeniden sığdırma:** son kullanılan kip "genişliğe sığdır" (W) veya "sayfaya sığdır"
+  (F) ise döndürme (R / Shift+R / düğme) sonrası sayfa yeni yöne otomatik yeniden
+  sığdırılıyor; elle zoom (±/0) kipi kapatır. Önceden döndürülmüş sayfa aynı zoom'da
+  kalıyor ve geniş sayfa görünümden taşıyordu.
+- **Sol kırpma:** sayfa kapsayıcıları `justify-content: safe center` kullanıyor; döndürülmüş
+  (kapsayıcıdan geniş) sayfanın sol kenarı artık kırpılıp erişilemez olmuyor, yatay
+  kaydırma ile tüm sayfa görünür.
+- Canlı prob bulgusu: 90° döndürme düğme ve kısayolla çalışıyordu (canvas 600×800 →
+  800×600); ancak W kipinde döndürmede sayfa 132px soldan kırpılıyordu — bu, "dönmüyor"
+  algısının olası nedeniydi. Odak modunda araç çubuğu gizli (tasarım), R/Shift+R hâlâ
+  döndürüyor; EPUB'ta döndürme düğmeleri gizli (yeniden akış; tasarım).
+- Smoke'a regresyon adımı eklendi: W → sağa döndür ⇒ yeniden sığdırma (zoom düşer),
+  leftDelta ≥ -1, yatay taşma yok, döndürme 0°'ye geri döndürülebiliyor.
+
 ### Test kapsamı: sayfa çevirme regresyon adımları
 
 - Canlı prob ile doğrulandı: PDF/EPUB düğme tıklamaları, klavye (dış belge + EPUB

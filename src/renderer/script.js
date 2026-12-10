@@ -1572,6 +1572,7 @@ class PdfViewer {
     #totalPages = 0;
     #zoom = 1.0;
     #rotation = 0;
+    #fitMode = null; // 'width' | 'page' | null: son kullanılan sığdırma kipi (döndürmede yeniden uygulanır)
     #nightMode = false;
     #bookId = null;
     #onPositionChange = null;
@@ -1766,6 +1767,7 @@ class PdfViewer {
         this.#zoom = 1.0;
         // Y12: döndürme kitap bazında saklanır; yeni kitap 0° ile açılır (kayıt yoksa)
         this.#rotation = SharedPdfView.normalizeRotation(Number(Storage.get(`pdf-rotation-${bookId || ''}`, '0')));
+        this.#fitMode = null; // sığdırma kipi oturumluk; yeni kitapta sıfırlanır
         this.#pagesRendered.clear();
         this.#textCache.clear();
         this.#ocrScannedPages.clear();
@@ -1853,7 +1855,9 @@ class PdfViewer {
             const pageContainer = document.createElement('div');
             pageContainer.className = 'pdf-page-container';
             pageContainer.dataset.page = i;
-            pageContainer.style.cssText = `height: ${size.height}px; width: 100%; display: flex; justify-content: center; position: relative;`;
+            // safe center: sayfa kapsayıcıdan geniş olursa (örn. döndürülmüş sayfa) sola taşma
+            // kırpılmaz, baştan hizalanır ve yatay kaydırma ile tümü erişilir olur.
+            pageContainer.style.cssText = `height: ${size.height}px; width: 100%; display: flex; justify-content: safe center; position: relative;`;
             pagesWrapper.appendChild(pageContainer);
             pageContainers.push(pageContainer);
         }
@@ -2007,7 +2011,7 @@ class PdfViewer {
             canvas.style.height = `${Math.floor(viewport.height)}px`;
 
             container.innerHTML = '';
-            container.style.cssText = `height: ${viewport.height}px; width: 100%; display: flex; justify-content: center; align-items: flex-start; position: relative; overflow: visible;`;
+            container.style.cssText = `height: ${viewport.height}px; width: 100%; display: flex; justify-content: safe center; align-items: flex-start; position: relative; overflow: visible;`;
             wrapper.style.margin = '0 auto';
             container.dataset.baseHeight = viewport.height;
             wrapper.appendChild(canvas);
@@ -2520,12 +2524,14 @@ class PdfViewer {
     }
 
     zoomIn() {
+        this.#fitMode = null; // elle zoom: sığdırma kipi artık geçerli değil
         this.#zoom = SharedPdfView.clampZoom(this.#zoom * 1.2);
         this.#requestZoomRender();
         this.#updateZoomDisplay();
     }
 
     zoomOut() {
+        this.#fitMode = null;
         this.#zoom = SharedPdfView.clampZoom(this.#zoom / 1.2);
         this.#requestZoomRender();
         this.#updateZoomDisplay();
@@ -2533,6 +2539,7 @@ class PdfViewer {
 
     fitToWidth() {
         if (!this.#pdf || !this.#container) return;
+        this.#fitMode = 'width';
 
         const containerWidth = this.#container.clientWidth - 40;
         this.#pdf.getPage(1).then(page => {
@@ -2548,6 +2555,7 @@ class PdfViewer {
     // Tüm sayfa (genişlik + yükseklik) görünüme sığdırılır; zoom 0.5x-3x aralığına kırpılır.
     fitToPage() {
         if (!this.#pdf || !this.#container) return;
+        this.#fitMode = 'page';
         const containerWidth = this.#container.clientWidth - 40;
         const containerHeight = this.#container.clientHeight - 40;
         this.#pdf.getPage(1).then(page => {
@@ -2560,6 +2568,7 @@ class PdfViewer {
     }
 
     resetZoom() {
+        this.#fitMode = null;
         this.#zoom = 1.0;
         this.#requestZoomRender();
         this.#updateZoomDisplay();
@@ -3611,7 +3620,7 @@ class PdfViewer {
         if (!this.#pdf) return;
         this.#rotation = SharedPdfView.normalizeRotation((this.#rotation || 0) - 90);
         this.#saveRotation();
-        this.#rerenderAllPages();
+        this.#rerenderAfterRotate();
         this.#refreshThumbsAfterRotate();
     }
 
@@ -3619,8 +3628,16 @@ class PdfViewer {
         if (!this.#pdf) return;
         this.#rotation = SharedPdfView.normalizeRotation((this.#rotation || 0) + 90);
         this.#saveRotation();
-        this.#rerenderAllPages();
+        this.#rerenderAfterRotate();
         this.#refreshThumbsAfterRotate();
+    }
+
+    // Döndürme sonrası render: son kullanılan sığdırma kipi (W/F) varsa sayfa yeni
+    // yöne yeniden sığdırılır; yoksa mevcut zoom ile yeniden çizilir.
+    #rerenderAfterRotate() {
+        if (this.#fitMode === 'width') this.fitToWidth();
+        else if (this.#fitMode === 'page') this.fitToPage();
+        else this.#rerenderAllPages();
     }
 
     // Döndürme sonrası minyatürler açıksa yeniden çizilir

@@ -2000,6 +2000,74 @@ async function waitForTarget() {
     console.log(`ok  döndürülmüş PDF metin katmanı: 0° düz -> 90° "${rg.at90.layerTransform}" ` +
       `(seçim oranı ${rg.selectionRatio.toFixed(2)}, sığdır zoom ${rg.fitZoom0.toFixed(2)} -> ${rg.fitZoom90.toFixed(2)})`);
 
+    // Döndürme + sığdırma kipi: "genişliğe sığdır" (W) kipindeyken döndürünce sayfa yeni yöne
+    // yeniden sığdırılmalı ve yatay taşmada SOL kenar kırpılmamalı (safe center).
+    // Kendi PDF'ini açar; önceki testlerin durumuna bağlı değildir.
+    const rotFitState = await evaluate(`(async () => {
+      const bytes = new Uint8Array(${JSON.stringify(Array.from(buildTaggedPdf()))});
+      await window.bookReaderApp.loadBookFromBuffer(bytes.buffer, 'rot-fit.pdf', 'pdf');
+      const viewer = window.bookReaderApp.getPdfViewer();
+      await window.__wf(() => viewer.getPdfDocument() !== null, 30000);
+      const key = 'pdf-rotation-' + viewer.getBookId();
+      localStorage.removeItem(key);
+      const geom = () => {
+        const c = document.getElementById('pdf-container');
+        const canvas = document.querySelector('#pdf-container .pdf-page-container[data-page="1"] canvas');
+        if (!c || !canvas) return null;
+        const cr = c.getBoundingClientRect();
+        const kr = canvas.getBoundingClientRect();
+        return {
+          rotation: viewer.getRotation(),
+          zoom: viewer.getScale(),
+          canvasW: Math.round(kr.width),
+          leftDelta: Math.round(kr.left - cr.left),
+          hScroll: c.scrollWidth > c.clientWidth + 1,
+          clientW: c.clientWidth,
+          scrollW: c.scrollWidth,
+        };
+      };
+      // Bilinen duruma (0°) getir
+      while (viewer.getRotation() !== 0) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+        await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 60000);
+      }
+      await window.__wf(() => document.querySelector('#pdf-container canvas'), 30000);
+      // Genişliğe sığdır (W) -> fit kipi aktif olur
+      document.querySelector('[data-action="fit-width"]')?.click();
+      await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 60000);
+      await new Promise(r => setTimeout(r, 500)); // zoom render debounce penceresi
+      await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 60000);
+      const at0 = geom();
+      const zoom0 = viewer.getScale();
+      // Sağa döndür (araç çubuğu düğmesi)
+      document.querySelector('[data-action="rotate-right"]')?.click();
+      // Yeniden sığdırma (zoom değişimi) ve render tamamlanana dek bekle
+      await window.__wf(() => viewer.getRotation() === 90 && viewer.getScale() !== zoom0, 90000);
+      await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 90000);
+      await new Promise(r => setTimeout(r, 500));
+      await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 90000);
+      const at90 = geom();
+      // Temizlik: 0°'ye dön
+      while (viewer.getRotation() !== 0) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+        await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 60000);
+      }
+      return JSON.stringify({ at0, at90, savedBack: localStorage.getItem(key) });
+    })()`, true);
+    const rf = JSON.parse(rotFitState);
+    assert(rf.at0 && rf.at90, `rot-fit ölçümü eksik: ${rotFitState}`);
+    assert(!rf.at0.hScroll, `0°'de beklenmedik yatay taşma: ${rotFitState}`);
+    assert(rf.at90.rotation === 90, `90° uygulanmadı: ${rotFitState}`);
+    assert(rf.at90.zoom < rf.at0.zoom - 0.01,
+      `döndürmede yeniden sığdırma yapılmadı (zoom ${rf.at0.zoom} -> ${rf.at90.zoom}): ${rotFitState}`);
+    assert(rf.at90.leftDelta >= -1,
+      `döndürülmüş sayfa sol kenardan kırpıldı (leftDelta=${rf.at90.leftDelta}): ${rotFitState}`);
+    assert(!rf.at90.hScroll,
+      `90°'de yatay kaydırma çubuğu çıktı (scrollW=${rf.at90.scrollW} > clientW=${rf.at90.clientW}): ${rotFitState}`);
+    assert(rf.savedBack === '0', `döndürme sıfırlanamadı: ${rotFitState}`);
+    console.log(`ok  döndürme + genişliğe sığdır: yeniden sığdırma (zoom ${rf.at0.zoom.toFixed(2)} -> ${rf.at90.zoom.toFixed(2)}), ` +
+      `sol kırpma yok (leftDelta=${rf.at90.leftDelta}), yatay taşma yok`);
+
     // Döndürülmüş sayfada VURGU şeridi de dikine olmalı (::before katmanı ile).
     const rotHlState = await evaluate(`(async () => {
       const bytes = new Uint8Array(${JSON.stringify(Array.from(buildTaggedPdf()))});

@@ -2206,7 +2206,9 @@ body.sidebar-pdf-mode .tab[data-tab="settings"] {
 .pdf-page-container {
     width: 100%;
     display: flex;
-    justify-content: center;
+    /* safe center: kapsayıcıdan geniş sayfa (örn. 90° döndürülmüş) sola kırpılmaz;
+       taşma durumunda baştan hizalanır ve yatay kaydırma ile tümü erişilir. */
+    justify-content: safe center;
     align-items: flex-start;
     position: relative;
     margin-bottom: 30px;
