@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.0.8 (2026-12-10)
 
 ### ISBN üstveri zenginleştirme (opt-in): Open Library'den başlık/yazar/konu/kapak (#14)
 
