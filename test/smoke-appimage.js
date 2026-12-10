@@ -1981,6 +1981,26 @@ async function waitForTarget() {
     assert(recent.pct === '%50', `devam rafı yüzdesi hatalı: ${recentState}`);
     console.log('ok  kitaplık: devam rafında yarım kalan yüzdeyle görünür, biten düşer');
 
+    // Sağ tık bağlam menüsü: kartta Aç/Düzenle/Bağlantıyı Kopyala/Çöp Kutusuna Taşı görünür; Esc kapatır.
+    const ctxMenuState = await evaluate(`(async () => {
+      const card = document.querySelector('.book-card');
+      if (!card) return JSON.stringify({ error: 'kart yok' });
+      card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 120, clientY: 120 }));
+      await window.__wf(() => document.querySelector('.context-menu'), 10000).catch(() => {});
+      const menu = document.querySelector('.context-menu');
+      const items = menu ? [...menu.querySelectorAll('.context-menu-item')].map(b => b.textContent) : [];
+      const danger = menu ? [...menu.querySelectorAll('.context-menu-item.danger')].length : 0;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await new Promise(r => setTimeout(r, 300));
+      return JSON.stringify({ items, danger, closed: !document.querySelector('.context-menu') });
+    })()`, true);
+    const ctxMenu = JSON.parse(ctxMenuState);
+    assert(!ctxMenu.error, `bağlam menüsü hatası: ${ctxMenuState}`);
+    assert(ctxMenu.items.length >= 3 && ctxMenu.items.some(t => t.includes('Çöp')) && ctxMenu.danger >= 1,
+      `bağlam menüsü öğeleri hatalı: ${ctxMenuState}`);
+    assert(ctxMenu.closed, `bağlam menüsü Esc ile kapanmadı: ${ctxMenuState}`);
+    console.log('ok  kitaplık: kart sağ tık menüsü (Aç/Düzenle/Bağlantı/Çöp) ve Esc ile kapanış');
+
     // Biçim filtresi: EPUB seçilince tüm kartlar EPUB rozetli olmalı, sonra tümü geri dönmeli.
     const fmtState = await evaluate(`(async () => {
       const sel = document.getElementById('library-format-filter');
@@ -2139,6 +2159,31 @@ async function waitForTarget() {
     assert(taggedPdfA11y.selectedText.includes('Merhaba'), `tagged PDF: seçim boş: ${taggedPdfA11yState}`);
     assert(taggedPdfA11y.highlights >= 1 && taggedPdfA11y.userHighlights >= 1, `tagged PDF: seçim vurgulanamadı: ${taggedPdfA11yState}`);
     console.log(`ok  etiketli PDF a11y: metin seçilip vurgulandı ("${taggedPdfA11y.selectedText.trim().slice(0, 30)}…", ${taggedPdfA11y.highlights} vurgu)`);
+
+    // Sağ tık bağlam menüsü: metin seçiminde Kopyala/Vurgula görünür; Esc kapatır.
+    const selMenuState = await evaluate(`(async () => {
+      const span = document.querySelector('.markedContent span');
+      if (!span) return JSON.stringify({ error: 'span yok' });
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.querySelector('#pdf-container')?.dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }));
+      await window.__wf(() => document.querySelector('.context-menu'), 10000).catch(() => {});
+      const menu = document.querySelector('.context-menu');
+      const items = menu ? [...menu.querySelectorAll('.context-menu-item')].map(b => b.textContent) : [];
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await new Promise(r => setTimeout(r, 300));
+      return JSON.stringify({ items, closed: !document.querySelector('.context-menu'), selected: sel.toString().slice(0, 20) });
+    })()`, true);
+    const selMenu = JSON.parse(selMenuState);
+    assert(!selMenu.error, `seçim bağlam menüsü hatası: ${selMenuState}`);
+    assert(selMenu.items.some(t => t.includes('Kopyala')) && selMenu.items.some(t => t.includes('Vurgula')),
+      `seçim menüsü öğeleri hatalı: ${selMenuState}`);
+    assert(selMenu.closed, `seçim menüsü Esc ile kapanmadı: ${selMenuState}`);
+    console.log('ok  okuyucu: seçim sağ tık menüsü (Kopyala/Vurgula)');
 
     // Vurgu silme politikası: tek yol + "Geri al". Etiketli PDF'de oluşan vurgu silinir,
     // durum satırındaki Geri al bağlantısıyla geri yazılır; sayfa ve kayıt aynı hâle döner.

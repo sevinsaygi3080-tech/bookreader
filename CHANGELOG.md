@@ -1,5 +1,21 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Arama netliği + sağ tık bağlam menüleri
+
+- **İki arama ayrımı:** kitap arama yer tutucusu kapsamı açık yazar (başlık/yazar/#etiket);
+  içerik araması ipucu metni aldı. Kitap aramasında **Enter**, aynı sorguyu içerik
+  aramasına taşır. İki kutu birbirinin yerine geçmez (biri listeyi filtreler, öteki
+  kitaplarda tam metin arar).
+- **Bağlam menüleri:** ortak `showContextMenu` altyapısı (klavye gezinmeli, odak geri
+  kazanımlı). Kitap kartına sağ tık: Aç/Düzenle/(ISBN varsa) Zenginleştir/Bağlantıyı
+  Kopyala/Çöp Kutusuna Taşı (çöp görünümünde Geri Yükle/Kalıcı Sil). Okuyucuda seçim
+  sağ tıkı: Kopyala + PDF'te Vurgula; PDF vurgusuna sağ tık mevcut vurgu menüsünü açar;
+  EPUB vurgusuna sağ tık: Bağlantıyı Kopyala/Vurguyu Sil. Giriş kutularında Kes/Kopyala/Yapıştır.
+- **Testler:** context-menu vm davranışı (tıklama/Esc/ok tuşları/dış tıklama/konum
+  kırpma), smoke adımları (kart ve seçim menüleri).
+
 ## 4.0.8 (2026-12-10)
 
 ### ISBN üstveri zenginleştirme (opt-in): Open Library'den başlık/yazar/konu/kapak (#14)

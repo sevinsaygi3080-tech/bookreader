@@ -141,6 +141,81 @@ function showToast(level, message, opts = {}) {
 
 if (notifyQueue) notifyQueue.subscribe(renderToasts);
 
+// Sağ tık bağlam menüsü: kitap kartları, metin seçimi ve girdiler ortak kullanır.
+// items: [{ label, danger?, action }] | 'separator'. Klavye: Esc kapatır (odağı tetikleyene
+// geri verir), ↑/↓ öğeler arası gezinir.
+let activeContextMenu = null;
+function closeContextMenu() {
+    if (!activeContextMenu) return;
+    const { menu, cleanup, trigger } = activeContextMenu;
+    activeContextMenu = null;
+    menu.remove();
+    cleanup?.();
+    if (trigger?.isConnected) trigger.focus?.();
+}
+
+function showContextMenu(x, y, items, { trigger = null } = {}) {
+    closeContextMenu();
+    const menu = document.createElement('div');
+    menu.className = 'context-menu';
+    menu.setAttribute('role', 'menu');
+    const buttons = [];
+    for (const item of items) {
+        if (item === 'separator') {
+            const sep = document.createElement('div');
+            sep.className = 'context-menu-separator';
+            sep.setAttribute('role', 'separator');
+            menu.appendChild(sep);
+            continue;
+        }
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'context-menu-item' + (item.danger ? ' danger' : '');
+        btn.setAttribute('role', 'menuitem');
+        btn.textContent = item.label;
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeContextMenu();
+            item.action?.();
+        });
+        menu.appendChild(btn);
+        buttons.push(btn);
+    }
+    if (!buttons.length) return null;
+    document.body.appendChild(menu);
+    const vw = window.innerWidth || document.documentElement.clientWidth;
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const rect = menu.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(x, vw - rect.width - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, vh - rect.height - 8))}px`;
+    const onOutside = (e) => { if (!menu.contains(e.target)) closeContextMenu(); };
+    const onKey = (e) => {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            closeContextMenu();
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const idx = buttons.indexOf(document.activeElement);
+            const next = e.key === 'ArrowDown'
+                ? buttons[(idx + 1) % buttons.length] || buttons[0]
+                : buttons[(idx - 1 + buttons.length) % buttons.length] || buttons[buttons.length - 1];
+            next?.focus();
+        }
+    };
+    document.addEventListener('pointerdown', onOutside, true);
+    document.addEventListener('keydown', onKey, true);
+    activeContextMenu = {
+        menu,
+        trigger,
+        cleanup: () => {
+            document.removeEventListener('pointerdown', onOutside, true);
+            document.removeEventListener('keydown', onKey, true);
+        },
+    };
+    buttons[0].focus();
+    return menu;
+}
+
 // Okuma ilerlemesi çubuğuna vurgu işaretleri basar (marks: [{ percent, color }]).
 function updateProgressMarkers(marks) {
     const wrap = document.getElementById('reading-progress');
@@ -559,6 +634,48 @@ class EpubViewer {
         doc.addEventListener('keyup', (e) => { if (e.shiftKey || e.key === 'Shift') onSelect(); });
         // Vurguya tıklamak silme onayı ister (PDF ile aynı davranış)
         doc.addEventListener('click', (e) => this.#onEpubHighlightClick(e));
+        // Sağ tık: vurgu menüsü (bağlantı kopyala/sil) veya seçim menüsü (kopyala).
+        // Menü üst belgeye çizilir; konum iframe ofsetiyle düzeltilir.
+        doc.addEventListener('contextmenu', (e) => {
+            const frameRect = doc.defaultView?.frameElement?.getBoundingClientRect?.();
+            const x = e.clientX + (frameRect?.left || 0);
+            const y = e.clientY + (frameRect?.top || 0);
+            const span = e.target?.closest?.('span.user-highlight');
+            if (span) {
+                e.preventDefault();
+                const cfi = span.dataset.cfi || '';
+                const items = [];
+                if (cfi) {
+                    items.push({
+                        label: toastText('ctx.copyLink', null, 'Bağlantıyı Kopyala'),
+                        action: () => {
+                            const bookId = this.#epubBookId || this.#state.book?.key?.();
+                            const link = window.SharedDeepLink?.build?.(bookId, { cfi, highlight: cfi });
+                            if (link && window.electronAPI?.copyText) window.electronAPI.copyText(link);
+                            else if (link && navigator.clipboard?.writeText) navigator.clipboard.writeText(link).catch(() => {});
+                        },
+                    });
+                    items.push('separator');
+                }
+                items.push({
+                    label: toastText('ctx.deleteHighlight', null, 'Vurguyu Sil'),
+                    danger: true,
+                    action: () => this.#onEpubHighlightClick({ target: span, preventDefault: () => {}, stopPropagation: () => {} }),
+                });
+                window.showContextMenu?.(x, y, items, { trigger: span });
+                return;
+            }
+            const text = doc.getSelection?.()?.toString?.() || '';
+            if (!text.trim()) return;
+            e.preventDefault();
+            window.showContextMenu?.(x, y, [{
+                label: toastText('ctx.copy', null, 'Kopyala'),
+                action: () => {
+                    if (window.electronAPI?.copyText) window.electronAPI.copyText(text);
+                    else navigator.clipboard?.writeText?.(text)?.catch?.(() => {});
+                },
+            }], { trigger: e.target });
+        });
     }
 
     #onEpubHighlightClick(e) {
@@ -2184,6 +2301,15 @@ class PdfViewer {
         return true;
     }
 
+    // Sağ tık: vurgu menüsünü imleç konumunda açar (BookReaderApp bağlam menüsünden).
+    showHighlightMenuAt(groupId, x, y) {
+        const h = this.#highlights.find(item => item.groupId === groupId);
+        if (!h) return false;
+        const span = this.#container?.querySelector(`.user-highlight[data-group="${groupId}"]`);
+        this.#showHighlightMenu(groupId, h.page, { target: span, clientX: x, clientY: y });
+        return true;
+    }
+
     // Sayfa minyatürleri panelini aç/kapat (araç çubuğu düğmesi)
     toggleThumbs() {
         const panel = document.getElementById('pdf-thumbs');
@@ -3495,6 +3621,7 @@ class BookReaderApp {
         this.#bindBackupButtons();
         this.#bindUpdateButtons();
         this.#bindProgressMarkerClick();
+        this.#bindContextMenus();
         this.#bindDiagnosticsButton();
         this.#bindDeepLinkButton();
         this.#bindBookmarkButton();
@@ -4769,6 +4896,62 @@ class BookReaderApp {
                 const rendition = EpubViewer.instance?.getRendition?.();
                 rendition?.display?.(cfi)?.catch?.(() => {});
             }
+        });
+    }
+
+    // Sağ tık bağlam menüleri: PDF vurgusu (mevcut menü), metin seçimi (kopyala/vurgula),
+    // girdiler (kes/kopyala/yapıştır). Electron yerel menü sunmadığı için elle kurulur.
+    #bindContextMenus() {
+        document.addEventListener('contextmenu', (e) => {
+            const target = e.target;
+            const input = target?.closest?.('input, textarea');
+            if (input && !input.disabled && !input.readOnly) {
+                e.preventDefault();
+                const hasSel = (input.selectionStart ?? 0) !== (input.selectionEnd ?? 0);
+                const items = [];
+                if (hasSel) {
+                    items.push({ label: toastText('ctx.cut', null, 'Kes'), action: () => { input.focus(); document.execCommand('cut'); } });
+                    items.push({ label: toastText('ctx.copy', null, 'Kopyala'), action: () => { input.focus(); document.execCommand('copy'); } });
+                }
+                items.push({
+                    label: toastText('ctx.paste', null, 'Yapıştır'),
+                    action: async () => {
+                        input.focus();
+                        if (document.execCommand('paste')) return;
+                        try {
+                            const text = await navigator.clipboard.readText();
+                            input.setRangeText(text, input.selectionStart ?? 0, input.selectionEnd ?? 0, 'end');
+                            input.dispatchEvent(new Event('input', { bubbles: true }));
+                        } catch (err) {
+                            window.showToast?.('error', toastText('ctx.pasteFailed', null, 'Yapıştırılamadı'));
+                        }
+                    },
+                });
+                window.showContextMenu?.(e.clientX, e.clientY, items, { trigger: input });
+                return;
+            }
+            const hlSpan = target?.closest?.('.user-highlight');
+            if (hlSpan && this.#currentFormat === 'pdf' && hlSpan.dataset.group) {
+                if (this.#pdfViewer?.showHighlightMenuAt?.(hlSpan.dataset.group, e.clientX, e.clientY)) {
+                    e.preventDefault();
+                    return;
+                }
+            }
+            const sel = window.getSelection?.();
+            const text = sel?.toString?.() || '';
+            if (!text.trim()) return;
+            e.preventDefault();
+            const items = [{
+                label: toastText('ctx.copy', null, 'Kopyala'),
+                action: () => {
+                    if (window.electronAPI?.copyText) window.electronAPI.copyText(text);
+                    else navigator.clipboard?.writeText?.(text)?.catch?.(() => {});
+                },
+            }];
+            if (this.#currentFormat === 'pdf' && target?.closest?.('#pdf-container')) {
+                items.push({ label: toastText('ctx.highlight', null, 'Vurgula'), action: () => this.#pdfViewer?.highlightSelection?.() });
+            }
+            window.showContextMenu?.(e.clientX, e.clientY, items, { trigger: target });
         });
     }
 

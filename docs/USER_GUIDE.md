@@ -16,6 +16,10 @@ yalnızca o kitabı siler. Silme, kitabı **çöp kutusuna taşır**: dosya, OCR
 korunur; kitap listeden ve arama sonuçlarından düşer. Üst bardaki **Çöp Kutusu** düğmesiyle
 görünümü açıp kitabı geri yükleyebilir veya kalıcı olarak silebilirsiniz; 30 günden eski
 kayıtlar otomatik kalıcı silinir (**Çöp Kutusunu Boşalt** ile hepsini hemen de silebilirsiniz).
+Kitap kartına sağ tıklamak **Aç / Düzenle / Bağlantıyı Kopyala / Çöp Kutusuna Taşı**
+menüsünü açar (çöp görünümünde geri yükle/kalıcı sil). Metin seçimine sağ tıklamak
+**Kopyala** (PDF'te ayrıca **Vurgula**) sunar; giriş kutularında sağ tık
+**Kes/Kopyala/Yapıştır** sağlar.
 Üst bardaki kontrollerle başlık/yazara göre arama (`#etiket` ile
 etiket), sıralama (eklenme tarihi / son okunan / başlık) ve **biçim filtresi** (Tümü/PDF/EPUB)
 yapılır. Kitaplık üstündeki **“Tüm kitaplarda ara…”** kutusu yalnızca açık kitapta değil,
@@ -23,7 +27,10 @@ kitaplıktaki **her kitabın içeriğinde** metin arar: sonuçlar kitap adı, bi
 olarak listelenir; bir sonuca tıklamak o kitabı ilgili yerde açar. Uzun kitaplıklarda ilerleme
 gösterilir, **İptal** düğmesi aramayı durdurur; taranmış sayfalarda OCR metni de aranır.
 Sonuçlar panelden **MD/CSV** olarak dışa aktarılabilir; başlıktaki **Vurguları Dışa Aktar**
-ise tüm kitaplardaki vurguları tek Markdown dosyasında toplar. Kitap düzenleme
+ise tüm kitaplardaki vurguları tek Markdown dosyasında toplar. İki arama birbirinin
+yerine geçmez: üstteki **Kitap ara** başlık/yazara göre anında filtrelerken alttaki
+**Tüm kitaplarda ara** içeriklerde arar; kitap aramasında **Enter** aynı sorguyu
+içerik aramasına taşır. Kitap düzenleme
 panelindeki **Üstveriyi Zenginleştir (ISBN)** düğmesi, yalnızca basarsanız ISBN'i
 Open Library'ye gönderip başlık/yazar/konu/kapağı doldurur.
 Son açılan ve henüz bitirilmemiş kitaplar kitaplık üstündeki şeritte ilerleme yüzdesiyle

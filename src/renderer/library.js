@@ -215,6 +215,7 @@ class BookLibrary {
                 <span id="library-global-status" class="library-backup-status" aria-live="polite"></span>
                 <button type="button" id="library-global-export-md" class="library-add-btn" hidden data-i18n="lib.globalSearch.exportMd">Sonuçları Dışa Aktar (MD)</button>
                 <button type="button" id="library-global-export-csv" class="library-add-btn" hidden data-i18n="lib.globalSearch.exportCsv">Tablo (CSV)</button>
+                <small class="library-global-hint" data-i18n="lib.globalSearch.hint">Kitapların içeriğinde (metin + OCR) arar; sonuçlar kitap ve sayfa gösterir.</small>
                 <div id="library-global-results" class="library-global-results" hidden></div>
             </div>
             <div class="book-edit-panel" id="book-edit-panel" hidden>
@@ -240,6 +241,15 @@ class BookLibrary {
 
         // Kütüphane arama ve sıralama
         this.#containerEl.querySelector('#library-search')?.addEventListener('input', () => this.renderLibrary());
+        // Bağlantı: kitap aramasında Enter, aynı sorguyu içerik aramasına taşır (#etiket ayrı kalır).
+        this.#containerEl.querySelector('#library-search')?.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            const q = e.target.value.trim();
+            if (!q || q.startsWith('#')) return;
+            const globalInput = this.#containerEl.querySelector('#library-global-search');
+            if (globalInput) globalInput.value = q;
+            this.#runGlobalSearch();
+        });
         this.#containerEl.querySelector('#library-global-search-btn')?.addEventListener('click', () => this.#runGlobalSearch());
         this.#containerEl.querySelector('#library-global-export-md')?.addEventListener('click', () => this.#exportGlobalResults('md'));
         this.#containerEl.querySelector('#library-global-export-csv')?.addEventListener('click', () => this.#exportGlobalResults('csv'));
@@ -1747,6 +1757,59 @@ class BookLibrary {
 
     // Kart tıklama/seçim/düzenleme/silme bağlayıcıları (sanallaştırmada her pencere için
     // yeniden kurulur; tek yerde tutulur).
+    async #trashBookWithConfirm(id) {
+        if (!confirm(this.#t('lib.trash.one.confirm'))) return;
+        try {
+            await this.trashBook(id);
+        } catch (err) {
+            alert(this.#t('lib.trash.error', { error: err?.message || err }));
+        }
+        await this.renderLibrary();
+    }
+
+    async #purgeBookWithConfirm(id) {
+        if (!confirm(this.#t('lib.purge.confirm'))) return;
+        try {
+            const result = await this.deleteBook(id);
+            if (result?.success === false) throw new Error(result.error || 'Silme başarısız');
+        } catch (err) {
+            alert(this.#t('lib.purge.error', { error: err?.message || err }));
+        }
+        await this.renderLibrary();
+    }
+
+    async #restoreBookById(id) {
+        try {
+            await this.restoreBook(id);
+        } catch (err) {
+            alert(this.#t('lib.trash.restoreError', { error: err?.message || err }));
+        }
+        await this.renderLibrary();
+    }
+
+    // Kitabın derin bağlantısını panoya kopyalar (konum: son okunan yer; EPUB'ta vurgu eşleşirse highlight da).
+    async #copyBookLink(id) {
+        const book = await this.getBook(id);
+        if (!book) return;
+        const pos = { ...(book.lastPosition || {}) };
+        if (book.format === 'epub' && pos.cfi && window.SharedEpubHighlights) {
+            const res = SharedEpubHighlights.load(localStorage, book.id);
+            if (res.list?.some(h => h.cfi === pos.cfi)) pos.highlight = pos.cfi;
+        }
+        const link = window.SharedDeepLink?.build?.(book.id, pos);
+        if (!link) {
+            window.showToast?.('error', this.#t('ctx.linkFailed'));
+            return;
+        }
+        try {
+            if (window.electronAPI?.copyText) await window.electronAPI.copyText(link);
+            else await navigator.clipboard.writeText(link);
+            window.showToast?.('success', this.#t('ctx.linkCopied'));
+        } catch (e) {
+            window.showToast?.('error', this.#t('ctx.linkFailed'));
+        }
+    }
+
     #bindCardHandlers(grid) {
         // Kart düğümleri her kaydırmada yeniden üretildiği için dinleyiciler pencere
         // kapsayıcısına DELEGASYONLA bağlanır (tek sefer; kart sayısından bağımsız).
@@ -1757,13 +1820,7 @@ class BookLibrary {
             const restoreBtn = e.target.closest?.('.book-restore');
             if (restoreBtn) {
                 e.stopPropagation();
-                const id = this.#normalizeId(restoreBtn.dataset.id);
-                try {
-                    await this.restoreBook(id);
-                } catch (err) {
-                    alert(this.#t('lib.trash.restoreError', { error: err?.message || err }));
-                }
-                await this.renderLibrary();
+                await this.#restoreBookById(this.#normalizeId(restoreBtn.dataset.id));
                 return;
             }
             const editBtn = e.target.closest?.('.book-edit');
@@ -1777,30 +1834,44 @@ class BookLibrary {
             if (delBtn) {
                 e.stopPropagation();
                 const id = this.#normalizeId(delBtn.dataset.id);
-                if (this.#trashMode) {
-                    // Çöp kutusunda sil düğmesi kalıcı siler (ayrı onay, geri dönüş yok).
-                    if (!confirm(this.#t('lib.purge.confirm'))) return;
-                    try {
-                        const result = await this.deleteBook(id);
-                        if (result?.success === false) throw new Error(result.error || 'Silme başarısız');
-                    } catch (err) {
-                        alert(this.#t('lib.purge.error', { error: err?.message || err }));
-                    }
-                } else {
-                    // Normal listede sil düğmesi çöp kutusuna taşır (30 gün içinde geri yüklenebilir).
-                    if (!confirm(this.#t('lib.trash.one.confirm'))) return;
-                    try {
-                        await this.trashBook(id);
-                    } catch (err) {
-                        alert(this.#t('lib.trash.error', { error: err?.message || err }));
-                    }
-                }
-                await this.renderLibrary();
+                if (this.#trashMode) await this.#purgeBookWithConfirm(id);
+                else await this.#trashBookWithConfirm(id);
                 return;
             }
             if (e.target.closest?.('.book-select')) { e.stopPropagation(); return; }
             const card = e.target.closest?.('.book-card');
             if (card && !this.#trashMode) this.#openBook(this.#normalizeId(card.dataset.id));
+        });
+        row.addEventListener('contextmenu', async (e) => {
+            const card = e.target?.closest?.('.book-card');
+            if (!card || !window.showContextMenu) return;
+            e.preventDefault();
+            const id = this.#normalizeId(card.dataset.id);
+            const book = await this.getBook(id);
+            if (!book) return;
+            const items = [];
+            if (!this.#trashMode) {
+                items.push({ label: this.#t('ctx.open'), action: () => this.#openBook(id) });
+                items.push({
+                    label: this.#t('ctx.edit'),
+                    action: () => this.#openBookEdit(book),
+                });
+                if (book.isbn) {
+                    items.push({
+                        label: this.#t('lib.enrich.button'),
+                        action: async () => { this.#openBookEdit(book); await this.#enrichBook(); },
+                    });
+                }
+            }
+            items.push({ label: this.#t('ctx.copyLink'), action: () => this.#copyBookLink(id) });
+            items.push('separator');
+            if (!this.#trashMode) {
+                items.push({ label: this.#t('ctx.trash'), danger: true, action: () => this.#trashBookWithConfirm(id) });
+            } else {
+                items.push({ label: this.#t('ctx.restore'), action: () => this.#restoreBookById(id) });
+                items.push({ label: this.#t('ctx.purge'), danger: true, action: () => this.#purgeBookWithConfirm(id) });
+            }
+            window.showContextMenu(e.clientX, e.clientY, items, { trigger: card });
         });
         row.addEventListener('change', (e) => {
             if (e.target.closest?.('.book-select')) this.#updateSelectedCount();

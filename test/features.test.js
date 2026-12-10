@@ -1361,6 +1361,13 @@ test('EPUB paritesi: vurgu odaklama ve ilerleme işareti tıklama bağlı', () =
     assert.ok(SCRIPT.includes('el.dataset.page'));
 });
 
+test('sağ tık bağlam menüleri bağlı', () => {
+    assert.ok(SCRIPT.includes('function showContextMenu'));
+    assert.ok(SCRIPT.includes('bindContextMenus'));
+    assert.ok(SCRIPT.includes('showHighlightMenuAt'));
+    assert.ok(LIBRARY.includes('showContextMenu'));
+});
+
 test('bildirim katmanı (toast) ve güncelleme olayları bağlı', () => {
     assert.ok(HTML.includes('id="toasts"'));
     assert.ok(HTML.includes('shared/notify.js'));
