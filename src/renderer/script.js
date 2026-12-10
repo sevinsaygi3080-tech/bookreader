@@ -864,16 +864,26 @@ class EpubViewer {
         }, (h) => ({ cfi: h.cfi }));
     }
 
-    // İlerleme çubuğu bölüm çentikleri: TOC girdisi -> spine yüzdesi (href hedefli).
-    // Yüzde spine oranıyla yaklaşık hesaplanır (bölüm başlangıcı çentiği için yeterli).
+    // İlerleme çubuğu bölüm çentikleri: TOC girdisi -> yüzde (href hedefli).
+    // Locations hazırsa bölümün ilk konum CFI'sının yüzdesi kullanılır; değilse spine oranı.
     chapterTicks() {
         const items = this.#state.book?.spine?.spineItems || [];
         if (!items.length || !this.#tocEntries?.length || !window.SharedReadingProgress?.chapterTicks) return [];
-        const hrefOf = (entry) => String(entry?.href || '').split('#')[0];
-        return window.SharedReadingProgress.chapterTicks(this.#tocEntries, (entry) => {
-            const idx = items.findIndex((s) => s?.href === hrefOf(entry));
-            return idx >= 0 ? (idx / items.length) * 100 : null;
-        }, (entry) => ({ href: entry.href }));
+        const book = this.#state.book;
+        let locationCfis;
+        try { locationCfis = JSON.parse(book?.locations?.save() || '[]'); } catch { locationCfis = []; }
+        const percentOf = window.SharedReadingProgress.epubChapterPercentOf?.({
+            spineHrefs: items.map((s) => s?.href),
+            locationCfis,
+            spineIndexOfCfi: (cfi) => window.SharedHighlightMap?.spineIndexFromCfi?.(cfi) ?? -1,
+            percentOfCfi: (cfi) => {
+                const loc = book?.locations;
+                if (!loc?.percentageFromCfi || !loc.length?.()) return null;
+                const p = Number(loc.percentageFromCfi(cfi));
+                return Number.isFinite(p) ? p : null;
+            },
+        });
+        return window.SharedReadingProgress.chapterTicks(this.#tocEntries, percentOf || (() => null), (entry) => ({ href: entry.href }));
     }
 
     // epub.js annotation'ları bu sürümde iframe DOM'una vurgu eklemediği için
@@ -1267,6 +1277,7 @@ class EpubViewer {
                 if (currentLoc) {
                     this.updatePageIndicator(currentLoc);
                 }
+                updateChapterTicks(this.chapterTicks());
                 return;
             } catch (err) {
                 Logger.warn("Failed to load saved locations:", err);
@@ -1296,6 +1307,7 @@ class EpubViewer {
             if (currentLoc) {
                 this.updatePageIndicator(currentLoc);
             }
+            updateChapterTicks(this.chapterTicks());
             try {
                 Storage.set(this.#state.book.key() + "_locations", this.#state.book.locations.save());
             } catch (err) {}

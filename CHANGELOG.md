@@ -67,6 +67,13 @@
 - **Düzeltme:** kısmi `updateBookMetadata` çağrıları artık yazarı silmez (ISBN bağlama
   yolu da etkileniyordu).
 
+### EPUB bölüm çentikleri konum yüzdesiyle hesaplanıyor
+
+- **CFI tabanlı yüzde:** locations hazırsa her bölüm çentiği, bölümün ilk konum
+  CFI'sının yüzdesine oturur; uzun bölümler çubuğu orantısız doldurmaz.
+- **Yedek:** konumu olmayan bölümde ya da locations üretilmeden önce spine oranı
+  kullanılır. Çentikler locations hazır olduğunda tazelenir.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

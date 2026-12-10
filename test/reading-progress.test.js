@@ -307,3 +307,49 @@ test('kablo: ilerleme çubuğu vurgu işaretleri bağlı', () => {
     assert.ok(CSS.includes('#reading-progress .progress-marker'), 'işaret stili yok');
     assert.ok(CSS.includes('var(--pm, var(--color-accent))'), 'işaret renk değişkeni yok');
 });
+
+test('epubChapterPercentOf: locations CFI yüzdesi spine oranını ezer', () => {
+    const spineIndexOfCfi = (cfi) => {
+        const m = /^epubcfi\(\/6\/(\d+)/.exec(cfi || '');
+        return m ? (Number(m[1]) - 4) / 2 : -1;
+    };
+    const cfis = [
+        'epubcfi(/6/4!/4/2:0)',
+        'epubcfi(/6/4!/4/2:100)',
+        'epubcfi(/6/6!/4/2:0)',
+        'epubcfi(/6/8!/4/2:0)',
+    ];
+    const pct = { [cfis[0]]: 0, [cfis[2]]: 0.5, [cfis[3]]: 0.9 };
+    const of = SharedReadingProgress.epubChapterPercentOf({
+        spineHrefs: ['a.xhtml', 'b.xhtml', 'c.xhtml'],
+        locationCfis: cfis,
+        spineIndexOfCfi,
+        percentOfCfi: (c) => pct[c] ?? null,
+    });
+    assert.strictEqual(of({ href: 'a.xhtml' }), 0);
+    assert.strictEqual(of({ href: 'b.xhtml' }), 50); // spine oranı %33.3 olurdu
+    assert.strictEqual(of({ href: 'c.xhtml#bolum' }), 90); // parça atılır
+    assert.strictEqual(of({ href: 'yok.xhtml' }), null);
+});
+
+test('epubChapterPercentOf: konumu olmayan bölüm ve boş locations spine oranına düşer', () => {
+    const spineIndexOfCfi = (cfi) => {
+        const m = /^epubcfi\(\/6\/(\d+)/.exec(cfi || '');
+        return m ? (Number(m[1]) - 4) / 2 : -1;
+    };
+    const of = SharedReadingProgress.epubChapterPercentOf({
+        spineHrefs: ['a', 'b', 'c'],
+        locationCfis: ['epubcfi(/6/4!/4/2:0)'],
+        spineIndexOfCfi,
+        percentOfCfi: () => 0.1,
+    });
+    assert.strictEqual(of({ href: 'a' }), 10);
+    assert.ok(Math.abs(of({ href: 'b' }) - 100 / 3) < 1e-9, 'konumsuz bölüm spine oranına düşmedi');
+    const bare = SharedReadingProgress.epubChapterPercentOf({
+        spineHrefs: ['a', 'b'], locationCfis: [], spineIndexOfCfi, percentOfCfi: () => 0.5,
+    });
+    assert.strictEqual(bare({ href: 'b' }), 50);
+    assert.strictEqual(SharedReadingProgress.epubChapterPercentOf()({ href: 'a' }), null);
+    assert.ok(SCRIPT.includes('epubChapterPercentOf'), 'script CFI tabanlı çözücüyü kullanmıyor');
+    assert.ok(SCRIPT.includes('locations?.save()'), 'script locations CFI dizisini okumuyor');
+});

@@ -1554,3 +1554,7 @@ test('etiket UX: datalist, çipler ve yeniden adlandırma paneli', () => {
     assert.ok(LIBRARY.includes('renameBookTag'), 'renameBookTag API yok');
     assert.ok(LIBRARY.includes('getTagCounts'), 'getTagCounts yok');
 });
+
+test('EPUB bölüm çentikleri konum yüzdesi kullanır (yedek spine)', () => {
+    assert.ok(SCRIPT.includes('epubChapterPercentOf'), 'CFI tabanlı çentik çözücüsü yok');
+});

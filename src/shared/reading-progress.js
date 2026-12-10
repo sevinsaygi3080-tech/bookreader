@@ -104,5 +104,32 @@
         return out;
     }
 
-    return { clampPercent, percentFromPosition, describe, markerPercents, nearestMarker, chapterTicks };
+    // EPUB TOC girdisi için yüzde çözücü: locations CFI'ları varsa bölümün ilk konum
+    // CFI'sının yüzdesi kullanılır (bölüm uzunlukları yoğunluğa göre düzelir); bölümde
+    // konum yoksa ya da yüzde çözülemezse spine oranına düşülür. spineIndexOfCfi(cfi)
+    // -> spine dizini, percentOfCfi(cfi) -> 0..1 ya da null.
+    function epubChapterPercentOf({ spineHrefs, locationCfis, spineIndexOfCfi, percentOfCfi } = {}) {
+        const hrefs = Array.isArray(spineHrefs) ? spineHrefs : [];
+        const cfis = Array.isArray(locationCfis) ? locationCfis : [];
+        const firstCfiBySpine = new Map();
+        if (typeof spineIndexOfCfi === 'function') {
+            for (const cfi of cfis) {
+                const idx = spineIndexOfCfi(cfi);
+                if (Number.isInteger(idx) && idx >= 0 && !firstCfiBySpine.has(idx)) firstCfiBySpine.set(idx, cfi);
+            }
+        }
+        return (entry) => {
+            const href = String(entry?.href || '').split('#')[0];
+            const idx = hrefs.indexOf(href);
+            if (idx < 0 || !hrefs.length) return null;
+            const cfi = firstCfiBySpine.get(idx);
+            if (cfi && typeof percentOfCfi === 'function') {
+                const p = Number(percentOfCfi(cfi));
+                if (Number.isFinite(p)) return Math.max(0, Math.min(100, p * 100));
+            }
+            return (idx / hrefs.length) * 100;
+        };
+    }
+
+    return { clampPercent, percentFromPosition, describe, markerPercents, nearestMarker, chapterTicks, epubChapterPercentOf };
 });
