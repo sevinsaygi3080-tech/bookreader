@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.0.7 (2026-12-10)
 
 ### Kitaplık metaveri önbelleği: sıcak liste okuması (#14)
 
