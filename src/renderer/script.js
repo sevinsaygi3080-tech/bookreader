@@ -2065,11 +2065,14 @@ class PdfViewer {
             // Taranmış sayfayı işaretle; seçildiğinde yalnızca bu sayfa için OCR istenecek
             const scanned = !!(window.BookOcr?.needsOcr?.(textContent.items));
             if (scanned) this.#ocrScannedPages.add(pageNum);
+            const cachedOverlayPlan = window.SharedOcrPageState?.planCachedOverlay?.({
+                scanned, hasManager: !!this.#ocr, hasBookId: !!this.#bookId,
+            }) ?? (scanned && this.#ocr && this.#bookId ? 'apply' : 'skip');
 
             // #11: metin içermeyen (taranmış) sayfalarda pdf.js TextLayer render'ı atla;
             // pahalı render + rAF yerine yalnızca önbellekteki OCR katmanı uygulanır.
             if (!textContent.items.length) {
-                if (scanned && this.#ocr && this.#bookId) {
+                if (cachedOverlayPlan === 'apply') {
                     await this.#applyCachedOcr(pageNum, textLayerDiv, { width: viewport.width, height: viewport.height });
                 }
                 return;
@@ -2103,7 +2106,7 @@ class PdfViewer {
                 span.style.color = 'transparent';
             });
 
-            if (scanned && this.#ocr && this.#bookId) {
+            if (cachedOverlayPlan === 'apply') {
                 await this.#applyCachedOcr(pageNum, textLayerDiv, { width: viewport.width, height: viewport.height });
             }
         } catch (err) {
@@ -2117,7 +2120,7 @@ class PdfViewer {
         const ov = window.BookOcrOverlay;
         if (!api || !ov || !this.#ocr || !this.#bookId) return;
         const cached = await this.#ocr.getCached(this.#ocrBookId(), pageNum);
-        if (!cached?.words?.length) return;
+        if (!(window.SharedOcrPageState?.hasOcrWords?.(cached) ?? !!cached?.words?.length)) return;
         ov.clearOcrOverlay(textLayerDiv);
         ov.renderOcrOverlay(textLayerDiv, cached.words,
             { width: cached.width, height: cached.height }, viewportSize, api.bboxToViewport);
@@ -2142,7 +2145,7 @@ class PdfViewer {
             width: canvas.width,
             height: canvas.height,
         });
-        if (!result?.words?.length) return false; // iptal edildi
+        if (!(window.SharedOcrPageState?.hasOcrWords?.(result) ?? !!result?.words?.length)) return false; // iptal edildi
 
         const current = this.#container.querySelector(`.pdf-page-container[data-page="${pageNum}"] .textLayer`);
         if (!current) return false; // sayfa bu arada yeniden render edildi
@@ -2157,8 +2160,18 @@ class PdfViewer {
 
     // Seçilen tek sayfa için otomatik OCR; zaten tanınan sayfayı tekrar işlemez.
     #autoOcrForPage(pageNum) {
-        if (!this.#ocr || !this.#bookId) return;
-        if (!this.#ocrScannedPages.has(pageNum) || this.#ocrTriggeredPages.has(pageNum)) return;
+        // Karar SharedOcrPageState'te (saf); tetik işaretinin takibi burada kalır.
+        const plan = window.SharedOcrPageState?.planAutoOcr?.({
+            hasManager: !!this.#ocr,
+            hasBookId: !!this.#bookId,
+            isScanned: this.#ocrScannedPages.has(pageNum),
+            alreadyTriggered: this.#ocrTriggeredPages.has(pageNum),
+        }) ?? (!this.#ocr || !this.#bookId
+            ? 'skip-unavailable'
+            : !this.#ocrScannedPages.has(pageNum)
+                ? 'skip-not-scanned'
+                : this.#ocrTriggeredPages.has(pageNum) ? 'skip-already-triggered' : 'run');
+        if (plan !== 'run') return;
         this.#ocrTriggeredPages.add(pageNum);
         this.recognizePage(pageNum).catch(err => {
             console.warn('[OCR] Sayfa tanınamadı:', err?.message || err);
@@ -2230,7 +2243,7 @@ class PdfViewer {
     #applyOcrResultToPage(pageNum, result) {
         const api = window.BookOcr;
         const ov = window.BookOcrOverlay;
-        if (!api || !ov || !result?.words?.length) return;
+        if (!api || !ov || !(window.SharedOcrPageState?.hasOcrWords?.(result) ?? !!result?.words?.length)) return;
         const textLayerDiv = this.#container
             .querySelector(`.pdf-page-container[data-page="${pageNum}"] .textLayer`);
         if (!textLayerDiv) return;

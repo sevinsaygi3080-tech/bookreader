@@ -1381,6 +1381,12 @@ test('arama durumu modülü bağlı', () => {
     assert.ok(SCRIPT.includes('planResults'));
 });
 
+test('OCR sayfa durumu modülü bağlı', () => {
+    assert.ok(HTML.includes('shared/ocr-page-state.js'));
+    assert.ok(SCRIPT.includes('SharedOcrPageState'));
+    assert.ok(SCRIPT.includes('planAutoOcr'));
+});
+
 test('kitap açma hedef planı bağlı', () => {
     assert.ok(HTML.includes('shared/open-flow.js'));
     assert.ok(SCRIPT.includes('SharedOpenFlow'));
@@ -1483,8 +1489,9 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
     // 159 -> 140 -> 133 -> 104 -> 97 -> 96: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
-    // Bu tur: kitap açma hedef planı SharedOpenFlow (test/open-flow.test.js).
-    // Önceki tur: arama durumu SharedSearchState (test/search-state.test.js; R6 aktif arama
+    // Bu tur: OCR sayfa durumu SharedOcrPageState (test/ocr-page-state.test.js).
+    // Önceki turlar: kitap açma hedef planı SharedOpenFlow (test/open-flow.test.js);
+    // arama durumu SharedSearchState (test/search-state.test.js; R6 aktif arama
     // iddiası kaldırıldı). Daha önceki tur: şema-v2 yazımı selectionCompactRange (test_highlights 14),
     // crash-recovery davranışı (test/crash-recovery.test.js vm), derin bağlantı/dosya
     // kuyruğu flush (test_main 8d).

@@ -2,6 +2,14 @@
 
 ## Yayınlanmamış
 
+### Kod ayrıştırma: OCR sayfa durumu `shared/ocr-page-state.js`'e taşındı (#7 devamı)
+
+- **Saf karar modülü:** otomatik OCR tetikleme planı (yönetici/kitap kimliği → taranmış
+  işareti → oturum içi yinelenen tetik sırasıyla), önbellek katmanı kapısı ve sonuç
+  kelime kontrolü artık `SharedOcrPageState` içinde; tetik/set takibi renderer'da.
+  Başarısızlıkta tetik işaretinin kaldırılıp sonraki seçimde yeniden denenmesi korundu.
+- **Testler:** `test/ocr-page-state.test.js` (3 saf test: tüm dallar + öncelikler).
+
 ### Kod ayrıştırma: kitap açma hedef planı `shared/open-flow.js`'e taşındı (#7 devamı)
 
 - **Saf hedef planı:** sayfa/CFI/vurgu hedefi sıralı adımlara çevrilir
