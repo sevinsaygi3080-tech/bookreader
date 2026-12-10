@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.0.10 (2026-12-10)
 
 ### Hata düzeltmeleri: güncelleme kurulumu + genel aramadan PDF açma
 
