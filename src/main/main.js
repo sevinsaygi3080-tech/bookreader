@@ -1054,6 +1054,7 @@ ipcMain.handle('export-annotated-pdf', async (event, { data, fileName, annotatio
 // electron-builder'ın pakete koyduğu app-update.yml (GitHub Releases) kullanılır.
 // Geliştirme ortamında app-update.yml yoksa kanal kapalıdır (güvenli varsayılan).
 let updaterListenersBound = false;
+let downloadedUpdateInfo = null; // indirilen güncellemenin bilgisi (kurulabilirlik kapısı)
 function ensureUpdaterListeners(autoUpdater) {
     if (updaterListenersBound || typeof autoUpdater?.on !== 'function') return;
     updaterListenersBound = true;
@@ -1061,7 +1062,10 @@ function ensureUpdaterListeners(autoUpdater) {
         try { mainWindow?.webContents?.send(channel, payload); } catch (_) {}
     };
     autoUpdater.on('update-available', (info) => notifyRenderer('update-available', { version: info?.version || null }));
-    autoUpdater.on('update-downloaded', (info) => notifyRenderer('update-downloaded', { version: info?.version || null }));
+    autoUpdater.on('update-downloaded', (info) => {
+        downloadedUpdateInfo = info || {};
+        notifyRenderer('update-downloaded', { version: info?.version || null });
+    });
     autoUpdater.on('error', (err) => notifyRenderer('update-error', { error: err?.message || String(err) }));
 }
 
@@ -1088,6 +1092,14 @@ ipcMain.handle('check-for-updates', async () => {
 ipcMain.handle('install-update', async () => {
     try {
         const { autoUpdater } = require('electron-updater');
+        ensureUpdaterListeners(autoUpdater);
+        // İndirilmediyse önce indir (quitAndInstall, dosya yolu yokken hata fırlatır).
+        if (!downloadedUpdateInfo) {
+            await autoUpdater.downloadUpdate();
+        }
+        if (!downloadedUpdateInfo) {
+            return { success: false, pending: true, error: 'Güncelleme henüz indirilmedi' };
+        }
         autoUpdater.quitAndInstall();
         return { success: true };
     } catch (error) {

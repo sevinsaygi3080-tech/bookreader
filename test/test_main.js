@@ -66,6 +66,7 @@ const fakeUpdater = {
         setFeedURL: (cfg) => updaterCalls.push({ setFeedURL: cfg }),
         checkForUpdates: async () => ({ updateInfo: { version: '4.9.9' } }),
         quitAndInstall: () => updaterCalls.push({ quit: true }),
+        downloadUpdate: async () => { updaterCalls.push({ download: true }); return []; },
         on: (ev, fn) => { updaterListeners[ev] = fn; },
     },
 };
@@ -503,6 +504,12 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(isbnBad.success, false);
     assert.ok(/geçersiz/i.test(isbnBad.error || ''), JSON.stringify(isbnBad));
     console.log('ok  ISBN üstverisi: OL çözümlemesi + geçersiz ISBN reddi');
+
+    // 8f) install-update: indirilmiş güncelleme (8c'de ateşlendi) quitAndInstall ile kurulur
+    const installed = await call('install-update');
+    assert.strictEqual(installed.success, true, JSON.stringify(installed));
+    assert.ok(updaterCalls.some(c => c.quit), 'quitAndInstall çağrılmadı');
+    console.log('ok  güncelleme: indirilmiş sürüm quitAndInstall ile kuruluyor');
 
     // 9) Kurtarma: eksik library.toml açılışta .bak dosyasından geri yüklenir
     const backupFile = metadataFile + '.bak';

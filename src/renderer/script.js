@@ -3833,6 +3833,12 @@ class BookReaderApp {
     }
 
     async #openBookFromLibrary(book, target = null) {
+        // Meta-only kayıtlar (genel arama sonuçları) dosya verisini içermez; tam kaydı al.
+        // (Yoksa PDF/EPUB yükleyici boş veriyle "yüklenemedi" hatası verir.)
+        if (book && !book.data && this.#library?.getBook) {
+            const full = await this.#library.getBook(book.id).catch(() => null);
+            if (full?.data) book = full;
+        }
         this.#flushPendingPositionSave();
         // Önceki kitabın istatistik süresini kapat ve yaz
         this.#stopReadingStats();
@@ -4957,6 +4963,15 @@ class BookReaderApp {
 
     #bindUpdateButtons() {
         const status = document.getElementById('update-status');
+        // Kurulum: indirilmediyse main indirir (pending); indirilmişse quitAndInstall.
+        const doInstall = async () => {
+            const r = await window.electronAPI?.installUpdate?.().catch(() => null);
+            if (r?.pending) {
+                window.showToast?.('info', toastText('notify.update.downloading', null, 'Güncelleme indiriliyor…'));
+            } else if (r && !r.success) {
+                window.showToast?.('error', toastText('notify.error', { error: r.error || '' }));
+            }
+        };
         const install = document.getElementById('install-update-btn');
         const autoBox = document.getElementById('update-autocheck');
         if (autoBox) {
@@ -4979,7 +4994,7 @@ class BookReaderApp {
                     if (status) status.textContent = `Sürüm ${result.version} hazır.`;
                     if (install) install.hidden = false;
                     window.showToast?.('info', toastText('notify.update.available', { version: result.version }, `Yeni sürüm hazır: ${result.version}`), {
-                        action: { label: toastText('notify.update.install', null, 'Yükle'), fn: () => window.electronAPI?.installUpdate?.() },
+                        action: { label: toastText('notify.update.install', null, 'Yükle'), fn: () => doInstall() },
                         ttlMs: 0,
                     });
                 } else {
@@ -4992,20 +5007,18 @@ class BookReaderApp {
             }
         };
         document.getElementById('check-updates-btn')?.addEventListener('click', () => runCheck());
-        install?.addEventListener('click', () => {
-            window.electronAPI?.installUpdate?.();
-        });
+        install?.addEventListener('click', () => { doInstall(); });
         window.electronAPI?.onUpdateAvailable?.((info) => {
             if (install) install.hidden = false;
             window.showToast?.('info', toastText('notify.update.available', { version: info?.version || '' }, 'Yeni sürüm hazır.'), {
-                action: { label: toastText('notify.update.install', null, 'Yükle'), fn: () => window.electronAPI?.installUpdate?.() },
+                action: { label: toastText('notify.update.install', null, 'Yükle'), fn: () => doInstall() },
                 ttlMs: 0,
             });
         });
         window.electronAPI?.onUpdateDownloaded?.((info) => {
             if (install) install.hidden = false;
             window.showToast?.('success', toastText('notify.update.downloaded', { version: info?.version || '' }, 'Güncelleme yüklendi.'), {
-                action: { label: toastText('notify.update.restart', null, 'Şimdi yeniden başlat'), fn: () => window.electronAPI?.installUpdate?.() },
+                action: { label: toastText('notify.update.restart', null, 'Şimdi yeniden başlat'), fn: () => doInstall() },
                 ttlMs: 0,
             });
         });

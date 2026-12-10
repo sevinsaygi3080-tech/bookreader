@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Hata düzeltmeleri: güncelleme kurulumu + genel aramadan PDF açma
+
+- **"No update filepath provided"**: Yükle eylemi indirme tamamlanmadan
+  `quitAndInstall` çağırıyordu. Artık main süreç indirme durumunu izler;
+  indirilmemişse önce indirir ("Güncelleme indiriliyor…" bildirimi), indirilince
+  "Şimdi yeniden başlat" ile kurulur.
+- **Genel aramadan PDF açılamaması**: arama sonuçları meta-only kayıt taşıyordu;
+  açılışta tam kayıt (dosya verisiyle) alınır. Smoke'un genel arama adımı artık
+  içeriğin gerçekten yüklendiğini de doğrular (canvas/EPUB metni).
+
 ## 4.0.9 (2026-12-10)
 
 ### Arama netliği + sağ tık bağlam menüleri

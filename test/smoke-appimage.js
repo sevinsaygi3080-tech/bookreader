@@ -2080,13 +2080,20 @@ async function waitForTarget() {
       // Sonuca tıklamak kitabı açar (hedef sayfaya gider)
       first?.click();
       const opened = await window.__wf(() => !document.querySelector('.reader-view.hidden'), 30000);
-      return JSON.stringify({ query, count: count || 0, sample, status, opened });
+      const loadedKind = await window.__wf(() => {
+        if (document.querySelector('#pdf-container canvas')) return 'pdf';
+        const t = (document.querySelector('#epub-container iframe')?.contentDocument?.body?.innerText || '').trim();
+        return t ? 'epub' : false;
+      }, 20000).catch(() => '');
+      return JSON.stringify({ query, count: count || 0, sample, status, opened, loadedKind: loadedKind || '' });
     })()`, true);
     const ls = JSON.parse(libSearchState);
     assert(!ls.error && ls.count >= 1, `kitaplık araması sonuç bulamadı: ${libSearchState}`);
     assert(ls.sample.title.includes('sayfa') && ls.sample.excerpt.toLowerCase().includes(ls.query.toLowerCase())
       && ls.sample.bookId && Number(ls.sample.page) >= 1, `sonuç bilgisi eksik: ${libSearchState}`);
     assert(ls.opened, `arama sonucuna tıklayınca kitap açılmadı: ${libSearchState}`);
+    assert(ls.loadedKind === 'pdf' || ls.loadedKind === 'epub',
+      `sonuç kitabı gerçekten yüklenmedi (yalnızca görünüm açıldı): ${libSearchState}`);
     console.log(`ok  kitaplık geneli arama: ${ls.count} sonuç (kitap+sayfa+bağlam), tıklamayla açılış`);
 
     // Kitaplık geneli arama sonuçları MD olarak dışa aktarılır (save köprüsü yakalanır).
