@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.0.15 (2026-12-10)
 
 ### Okuma sekmeleri + son oturumu geri açma
 
