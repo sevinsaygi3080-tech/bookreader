@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri
 
