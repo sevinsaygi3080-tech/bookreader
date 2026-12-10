@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.0.9 (2026-12-10)
 
 ### Arama netliği + sağ tık bağlam menüleri
 
