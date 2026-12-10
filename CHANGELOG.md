@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.0.14 (2026-12-10)
 
 ### Kitap etiketleri artık `library.toml`'da ve yedeklerde korunuyor
 
