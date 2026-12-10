@@ -439,6 +439,14 @@ async function waitForTarget() {
       // Sonuç listesi, sayfa vurgularından önce dolabilir: sayfa vurgusu gelene kadar bekle.
       await window.__wf(() =>
         document.querySelectorAll('.pdf-page-container[data-page="1"] .search-highlight').length >= 2, 30000).catch(() => {});
+      if (document.querySelectorAll('.pdf-page-container[data-page="1"] .search-highlight').length < 2) {
+        // Yük altında vurgu katmanı geç gelebilir: aramayı bir kez daha tetikleyip bekle.
+        box.value = 'test';
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        box.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', keyCode: 13, bubbles:true}));
+        await window.__wf(() =>
+          document.querySelectorAll('.pdf-page-container[data-page="1"] .search-highlight').length >= 2, 30000).catch(() => {});
+      }
       const items = document.querySelectorAll('.sidebar .search-results .pdf-toolbar__result-item').length;
       const highlights = document.querySelectorAll('.pdf-page-container[data-page="1"] .search-highlight').length;
       const counter = document.querySelector('.sidebar .search-counter')?.textContent || '';
@@ -695,6 +703,13 @@ async function waitForTarget() {
         if (viewer._rerendering || viewer._zoomPending) return false;
         return width() > before * 1.1 && groups() === groupsBefore ? width() : false;
       }, 30000);
+      if (groups() !== groupsBefore) {
+        // Yük altında vurgu gruplarının geri dönüşü sarkabilir: bir tur daha bekle.
+        await window.__wf(() => {
+          if (viewer._rerendering || viewer._zoomPending) return false;
+          return groups() === groupsBefore ? width() : false;
+        }, 30000);
+      }
       const after = width();
       const groupsAfter = groups();
       const display144 = document.getElementById('zoom-level-display')?.textContent || '';
@@ -982,10 +997,11 @@ async function waitForTarget() {
         checkbox.dispatchEvent(new Event('change', { bubbles: true }));
       }
       document.getElementById('tts-play')?.click();
-      await new Promise(r => setTimeout(r, 300));
+      // Yük altında ilk utterance ve sayfa geçişi sarkabilir: sabit süre yerine durum bekle.
+      await window.__wf(() => (spoken.length >= 1 ? spoken.length : false), 30000);
       const firstCount = spoken.length;
       utterances[0]?.onend?.();
-      await new Promise(r => setTimeout(r, 600));
+      await window.__wf(() => (spoken.length > firstCount && window.bookReaderApp.getPdfViewer().getCurrentPage() === 2 ? spoken.length : false), 30000).catch(() => {});
       return JSON.stringify({
         firstCount,
         after: spoken.length,
@@ -2351,6 +2367,8 @@ async function waitForTarget() {
 
     // Sil: notlar panelindeki × (onay sormaz). Geri al butonunu silmeden ÖNCE yakala.
     const deleteState = await evaluate(`(async () => {
+      // Sayfa yeniden çizilirken katman anlık yok olabilir: vurgulu katmanı bekle.
+      await window.__wf(() => [...document.querySelectorAll('.textLayer')].some(l => l.querySelector('.user-highlight')), 30000).catch(() => {});
       const H = ${undoHelpers};
       const viewer = H.viewer;
       if (!H.layer) return JSON.stringify({ error: 'metin katmanı yok (silme)' });
@@ -2389,6 +2407,8 @@ async function waitForTarget() {
       const groupsOf = (l) => [...new Set([...l.querySelectorAll('.user-highlight')]
         .map((el) => el.dataset.group).filter(Boolean))];
       const H = { viewer: window.bookReaderApp.getPdfViewer() };
+      // Geri al düğmesi durum satırına asenkron yazılabilir: kısaca bekle.
+      await window.__wf(() => { const st = document.querySelector('.sidebar .notes-status'); return !!(st && [...st.querySelectorAll('button')].some(b => /geri al|undo/i.test(b.textContent || ''))); }, 10000).catch(() => {});
       const btn = (() => {
         const st = document.querySelector('.sidebar .notes-status');
         return st ? [...st.querySelectorAll('button')]
