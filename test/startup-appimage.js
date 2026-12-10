@@ -79,8 +79,11 @@ async function seedLibrary(n, coverBase64, dbVersion) {
   if (!fs.existsSync(APP)) throw new Error(`AppImage bulunamadı: ${APP}`);
   const pdfBase64 = await makePdf();
   const startedAt = Date.now();
+  // ELECTRON_RUN_AS_NODE miras alınırsa Electron, Node gibi koşar ve CDP hiç açılmaz.
+  const childEnv = { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config') };
+  delete childEnv.ELECTRON_RUN_AS_NODE;
   const child = spawn('xvfb-run', ['-a', APP, `--remote-debugging-port=${PORT}`], {
-    env: { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config') },
+    env: childEnv,
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true,
   });

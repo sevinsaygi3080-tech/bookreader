@@ -37,8 +37,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   if (!fs.existsSync(APP)) throw new Error(`AppImage bulunamadı: ${APP}`);
 
   const t0 = Date.now();
+  // ELECTRON_RUN_AS_NODE miras alınırsa Electron, Node gibi koşar ve CDP hiç açılmaz.
+  const childEnv = { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config') };
+  delete childEnv.ELECTRON_RUN_AS_NODE;
   const child = spawn('xvfb-run', ['-a', APP, `--remote-debugging-port=${PORT}`, PDF], {
-    env: { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config') },
+    env: childEnv,
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true,
   });

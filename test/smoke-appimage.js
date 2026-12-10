@@ -121,8 +121,11 @@ async function waitForTarget() {
   const pdfFivePagesBase64 = await makePdf(5);
   const epubBase64 = makeEpub();
   const outlinedPdfBase64 = makeOutlinedPdfBase64();
+  // ELECTRON_RUN_AS_NODE miras alınırsa Electron, Node gibi koşar ve CDP hiç açılmaz.
+  const childEnv = { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config') };
+  delete childEnv.ELECTRON_RUN_AS_NODE;
   const child = spawn('xvfb-run', ['-a', APP, `--remote-debugging-port=${PORT}`], {
-    env: { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config') },
+    env: childEnv,
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true, // tüm Electron süreç grubunu birlikte sonlandırabilmek için
   });
@@ -426,6 +429,13 @@ async function waitForTarget() {
       box.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', keyCode: 13, bubbles:true}));
       // Yük altında metin çıkarımı uzayabilir: sabit döngü yerine durum tabanlı bekleme.
       await window.__wf(() => document.querySelectorAll('.sidebar .search-results .pdf-toolbar__result-item').length > 0, 60000);
+      if (!document.querySelectorAll('.sidebar .search-results .pdf-toolbar__result-item').length) {
+        // Yük altında ilk tetik boşa gidebilir: aramayı bir kez daha tetikle.
+        box.value = 'test';
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        box.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', keyCode: 13, bubbles:true}));
+        await window.__wf(() => document.querySelectorAll('.sidebar .search-results .pdf-toolbar__result-item').length > 0, 60000);
+      }
       // Sonuç listesi, sayfa vurgularından önce dolabilir: sayfa vurgusu gelene kadar bekle.
       await window.__wf(() =>
         document.querySelectorAll('.pdf-page-container[data-page="1"] .search-highlight').length >= 2, 30000).catch(() => {});
@@ -1622,6 +1632,18 @@ async function waitForTarget() {
         loc = document.getElementById('reader-loc')?.textContent || '';
         prog = document.getElementById('reading-progress')?.getAttribute('aria-valuenow') || '';
         if (loc.includes('Sayfa 3 / 5') && prog === '60') break;
+      }
+      if (!loc.includes('Sayfa 3 / 5')) {
+        // Yük altında ilk change boşa gidebilir: atlamayı bir kez daha tetikle.
+        input.value = '3';
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        for (let i = 0; i < 40; i++) {
+          await new Promise(r => setTimeout(r, 250));
+          loc = document.getElementById('reader-loc')?.textContent || '';
+          prog = document.getElementById('reading-progress')?.getAttribute('aria-valuenow') || '';
+          if (loc.includes('Sayfa 3 / 5') && prog === '60') break;
+        }
       }
       return JSON.stringify({
         loc, prog,

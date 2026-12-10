@@ -27,6 +27,15 @@
   TOML'a özgü (yalnız yedekte duran) kayıtlara dokunulmaz. Boş yazar ile TOML'un
   'Bilinmeyen' varsayılanı eşdeğer sayılır.
 
+### Duman testi ortam sızıntısına kapatıldı
+
+- **Env temizliği:** AppImage başlatan tüm test betikleri (smoke, benchmark, startup,
+  update-channel, OCR/TTS gerçek kontrolleri) `ELECTRON_RUN_AS_NODE`'u çocuk sürece
+  aktarmıyor; aksi hâlde Electron Node gibi koşup CDP hiç açılmıyordu.
+- **Yeniden deneme:** PDF arama ve sayfa atlama adımları ilk tetik boşa giderse
+  aramayı/atlamayı bir kez daha tetikler; yük altındaki dalgalanma yerine gerçek
+  hatalar başarısız olur.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

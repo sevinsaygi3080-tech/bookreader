@@ -37,13 +37,16 @@ releaseDate: '2026-12-01T00:00:00.000Z'
   const port = server.address().port;
   const cdpPort = 9200 + Math.floor(Math.random() * 300);
 
+  // ELECTRON_RUN_AS_NODE miras alınırsa Electron, Node gibi koşar ve CDP hiç açılmaz.
+  const childEnv = {
+    ...process.env,
+    HOME,
+    XDG_CONFIG_HOME: path.join(HOME, '.config'),
+    UPDATE_FEED_URL: `http://127.0.0.1:${port}`,
+  };
+  delete childEnv.ELECTRON_RUN_AS_NODE;
   const child = spawn('xvfb-run', ['-a', APP, `--remote-debugging-port=${cdpPort}`], {
-    env: {
-      ...process.env,
-      HOME,
-      XDG_CONFIG_HOME: path.join(HOME, '.config'),
-      UPDATE_FEED_URL: `http://127.0.0.1:${port}`,
-    },
+    env: childEnv,
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true,
   });

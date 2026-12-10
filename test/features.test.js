@@ -1522,3 +1522,10 @@ test('#11: kökteki eski script.js kopyası silinmiş kalmalı (gerçek kaynak s
         'kök script.js geri gelmiş — bu dosya kullanılmıyor, düzeltmeler src/renderer/script.js üzerinde yapılmalı'
     );
 });
+
+test('AppImage test betikleri ELECTRON_RUN_AS_NODE sızıntısını keser', () => {
+    // Aksi hâlde Electron Node gibi koşar, CDP hiç açılmaz ve test "uygulama açılmadı" der.
+    const smoke = fs.readFileSync(path.join(__dirname, 'smoke-appimage.js'), 'utf8');
+    assert.ok(smoke.includes('ELECTRON_RUN_AS_NODE'), 'smoke env temizliği yok');
+    assert.ok(smoke.includes('delete childEnv'), 'smoke childEnv temizliği yok');
+});
