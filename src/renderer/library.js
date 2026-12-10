@@ -557,7 +557,11 @@ class BookLibrary {
                 newId = request.result;
                 if (data !== undefined) files.put({ id: newId, data });
             };
-            transaction.oncomplete = () => resolve(newId);
+            transaction.oncomplete = () => {
+                // Liste hemen geçersizleşsin: TOML yazımı sürerken bile yeni kayıt görünür.
+                this.#metaCacheDirty = true;
+                resolve(newId);
+            };
             transaction.onerror = () => reject(transaction.error);
             transaction.onabort = () => reject(transaction.error);
         });
@@ -580,9 +584,8 @@ class BookLibrary {
         const bookId = await this.#saveBook(book);
         book.id = bookId;
 
-        // Save metadata to TOML
+        // Save metadata to TOML (dirty işareti #saveBook'ta IDB yazımı sonrasında konur)
         await this.#saveMetadataToToml(book);
-        this.#metaCacheDirty = true;
 
         return bookId;
     }
@@ -1144,8 +1147,8 @@ class BookLibrary {
             transaction.onerror = () => reject(transaction.error);
             transaction.onabort = () => reject(transaction.error);
         });
-        await this.#saveMetadataToToml(meta);
         this.#metaCacheDirty = true;
+        await this.#saveMetadataToToml(meta);
         return meta;
     }
 
@@ -1340,6 +1343,7 @@ class BookLibrary {
             }
             throw err;
         }
+        this.#metaCacheDirty = true; // IDB silme tamam; liste artık kitabı içermemeli
         // #14: kitap silinince localStorage'daki vurgu kayıtları (ana, seq, karantina) da temizlenir
         if (typeof window !== 'undefined' && window.SharedHighlightStore) {
             window.SharedHighlightStore.purgeBook(window.localStorage, key);
@@ -1348,7 +1352,6 @@ class BookLibrary {
         if (typeof window !== 'undefined' && window.SharedEpubHighlights) {
             window.SharedEpubHighlights.purgeBook(window.localStorage, key);
         }
-        this.#metaCacheDirty = true;
         return { success: true };
     }
 

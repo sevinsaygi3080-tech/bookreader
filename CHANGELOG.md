@@ -11,7 +11,9 @@
 - **Kapsam notu:** tam sayfalı (paged) okuma bilinçli ertelendi — kapaksız metaveri
   5000 kitapta ~1 MB ve çizim 0,5 sn altında; sanallaştırma + bu cache yeterli kazancı veriyor.
 - **Düzeltme (CI):** tohumlama gibi lib dışı IDB yazımları için `invalidateMetaCache()`;
-  boş önbellek her zaman taze okunur (startup ölçümünde 0 kart bug'ı).
+  boş önbellek her zaman taze okunur (startup ölçümünde 0 kart bug'ı). Ayrıca `dirty`
+  işareti IDB yazımı hemen sonrasına çekildi (TOML beklerken liste güncel görünür —
+  bırakma adımındaki stale okuma bug'ı).
 - **Test:** test_library 16 (cache okuma, dirty tazeleme, kopya izolasyonu, konum tazeleme).
 
 ### Erişilebilirlik otomatik denetimi: axe kapısı + iki ihlal düzeltmesi (#12)
