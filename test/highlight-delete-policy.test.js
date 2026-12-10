@@ -18,7 +18,7 @@ const diagCollector = null;
 const SharedNotes = {
     findByGroup: (list, id) => (list || []).find(h => h.groupId === id) || null,
     removeGroup: (list, id) => (list || []).filter(h => h.groupId !== id),
-    setNote: (list) => ({ highlights: list, maxNote: 0 }),
+    setNote: (list) => list,
     withNumbers: (list) => list,
 };
 const SharedHighlightColors = { normalize: (c) => c || 'yellow', normalizeLabel: (l) => String(l || '') };
@@ -123,7 +123,6 @@ function makeViewer(overrides = {}) {
         applied: [],
         panels: 0,
         editing: null,
-        highWater: 0,
         ...overrides,
     };
     viewer.__state = state;
@@ -140,12 +139,6 @@ function makeViewer(overrides = {}) {
         get: () => state.editing,
         set: (v) => {
             state.editing = v;
-        },
-    });
-    Object.defineProperty(viewer, '_noteHighWater', {
-        get: () => state.highWater,
-        set: (v) => {
-            state.highWater = v;
         },
     });
     Object.defineProperty(viewer, '_deletedHighlights', {

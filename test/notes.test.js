@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { withNumbers, setNote, findByGroup, removeGroup, nextNumber } = require('../src/shared/notes.js');
+const { withNumbers, setNote, findByGroup, removeGroup } = require('../src/shared/notes.js');
 
 const highlights = [
     { page: 1, text: 'ilk', groupId: 'a' },
@@ -10,44 +10,39 @@ const highlights = [
 assert.deepStrictEqual(withNumbers(highlights).map(h => h.number), [0, 0, 0]);
 
 const added = setNote(highlights, 'b', 'Bu not');
-assert.ok(added.found);
-const numbered = withNumbers(added.highlights);
+const numbered = withNumbers(added);
 assert.deepStrictEqual(numbered.map(h => h.number), [0, 1, 0]);
 assert.equal(findByGroup(numbered, 'b').note, 'Bu not');
 
-const updated = setNote(added.highlights, 'b', '  Yeni not  ');
-assert.equal(findByGroup(updated.highlights, 'b').note, 'Yeni not');
-// #5: aynı gruba tekrar not yazılınca numara değişmez (kayıtta sabit).
-assert.equal(findByGroup(updated.highlights, 'b').number, 1);
+const updated = setNote(added, 'b', '  Yeni not  ');
+assert.equal(findByGroup(updated, 'b').note, 'Yeni not');
+assert.deepStrictEqual(withNumbers(updated).map(h => h.number), [0, 1, 0]);
 
-const removed = setNote(updated.highlights, 'b', '   ');
-assert.equal(findByGroup(removed.highlights, 'b').note, undefined);
-// Not silinse bile numara kayıtta rezerve kalır; görüntü only-when-noted olduğu için 0.
-assert.equal(findByGroup(removed.highlights, 'b').number, 1);
-assert.deepStrictEqual(withNumbers(removed.highlights).map(h => h.number), [0, 0, 0]);
+const removed = setNote(updated, 'b', '   ');
+assert.equal(findByGroup(removed, 'b').note, '');
+assert.deepStrictEqual(withNumbers(removed).map(h => h.number), [0, 0, 0]);
 
-const missing = setNote(highlights, 'yok', 'not');
-assert.equal(missing.found, false);
+// Bilinmeyen grup listeyi değiştirmez.
+assert.deepStrictEqual(setNote(highlights, 'yok', 'not'), highlights);
 
-// Tek grup silinince kalan notların numaraları kaymaz; silinen numara boşluk bırakır.
-const removedGroup = removeGroup(added.highlights, 'b');
-assert.equal(findByGroup(removedGroup, 'b'), null);
-assert.deepStrictEqual(withNumbers(removedGroup).map(h => h.number), [0, 0]);
-const twoNotes = setNote(setNote(highlights, 'a', 'A').highlights, 'c', 'C').highlights;
-assert.deepStrictEqual(withNumbers(twoNotes).map(h => h.number), [1, 0, 2]);
-const firstGone = removeGroup(twoNotes, 'a');
-assert.deepStrictEqual(withNumbers(firstGone).map(h => h.number), [0, 2], '1 numaralı not silinince 2 kaymamalı');
+// Numaralar listedeki sıradan türetilir: 1..n, boşluksuz.
+const threeNotes = setNote(setNote(setNote(highlights, 'a', 'A'), 'b', 'B'), 'c', 'C');
+assert.deepStrictEqual(withNumbers(threeNotes).map(h => h.number), [1, 2, 3]);
 
-// High-water: kayıt dışından gelen en büyük numara da bir sonraki numarayı belirler (#5).
-const hw = setNote(highlights, 'b', 'x', 5);
-assert.equal(findByGroup(hw.highlights, 'b').number, 6);
-assert.equal(hw.maxNote, 6);
-assert.equal(nextNumber(twoNotes), 2);
-assert.equal(nextNumber(twoNotes, 9), 9);
-// Eski kayıtlar (numara yok) geriye dönük uyumlu: 1'den sırayla numaralanır.
+// Ortadan bir vurgu silinince kalanlar boşluksuz yeniden numaralanır (1,3 → 1,2).
+const middleGone = removeGroup(threeNotes, 'b');
+assert.deepStrictEqual(withNumbers(middleGone).map(h => h.number), [1, 2], 'ortadan silinince numara boşluğu kaldı');
+const lastGone = removeGroup(threeNotes, 'c');
+assert.deepStrictEqual(withNumbers(lastGone).map(h => h.number), [1, 2], 'sondan silinince numara boşluğu kaldı');
+// Panelde görülen durum: kayıtta 1 ve 3 numaralı iki not kalmış olsa da rozetler 1, 2 olur.
 assert.deepStrictEqual(
-    withNumbers([{ note: 'a', groupId: 'x' }, { groupId: 'y' }, { note: 'b', groupId: 'z' }]).map(h => h.number),
-    [1, 0, 2]
+    withNumbers([{ note: 'a', groupId: 'x', number: 1 }, { note: 'b', groupId: 'y', number: 3 }]).map(h => h.number),
+    [1, 2],
+    'kayıttaki numara boşluğu rozetlere yansıdı'
 );
 
-console.log('ok  vurgu notları: sabit numaralar, boşluklu silme, high-water');
+// Notlar paneli önce tüm listeyi numaralar, sonra renk filtresini uygular: filtre numarayı değiştirmez.
+const filtered = withNumbers(threeNotes).filter(h => h.groupId === 'c');
+assert.deepStrictEqual(filtered.map(h => h.number), [3]);
+
+console.log('ok  vurgu notları: boşluksuz yeniden numaralama');

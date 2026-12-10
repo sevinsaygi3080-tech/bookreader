@@ -1538,7 +1538,6 @@ class PdfViewer {
     #highlights = [];
     #highlightsLoadFailed = false; // bozuk kayıt: üzerine otomatik kaydetme yapılmaz
     #highlightsLoadWarning = false; // son yükleme uyarı gösterdi mi (yeni kitapta temizle)
-    #noteHighWater = 0; // not numaralarının kalıcı en büyüğü (#5: silinen numara yeniden kullanılmaz)
     #highlightMenu = null; // sayfadaki vurgu için aç/sil menüsü
     #highlightMenuCleanup = null;
     #highlightMenuTrigger = null; // menüyü açan vurgu (kapanışta odak geri verilir)
@@ -2919,8 +2918,7 @@ class PdfViewer {
             color === SharedHighlightColors.normalize(stored.color) &&
             label === SharedHighlightColors.normalizeLabel(stored.label);
         if (unchanged) return false;
-        const { highlights, maxNote } = SharedNotes.setNote(this.#highlights, groupId, input.value, this.#noteHighWater);
-        this.#noteHighWater = Math.max(this.#noteHighWater, maxNote || 0);
+        const highlights = SharedNotes.setNote(this.#highlights, groupId, input.value);
         this.#highlights = highlights.map(item => item.groupId === groupId ? { ...item, color, label } : item);
         this.#saveHighlights();
         if (refresh) {
@@ -2946,7 +2944,8 @@ class PdfViewer {
         if (!list) return;
         list.replaceChildren();
         // Tüm vurgular listelenir (notu olmayanlar da); boş durum yalnızca hiç vurgu yokken gösterilir.
-        const items = SharedNotes.withNumbers(SharedHighlightColors.filter(this.#highlights, this.#notesFilter));
+        // Numaralar tüm listeden türetilir, sonra renk filtresi uygulanır: filtre numarayı değiştirmez.
+        const items = SharedHighlightColors.filter(SharedNotes.withNumbers(this.#highlights), this.#notesFilter);
         if (!items.length) {
             const empty = document.createElement('div');
             empty.className = 'note-item';
@@ -3407,20 +3406,12 @@ class PdfViewer {
             this.#setNotesStatus(result.error);
             return false;
         }
-        // Not numarası high-water'ı da kalıcı yazılır (#5: silinen en büyük numara yeniden kullanılmaz).
-        let max = this.#noteHighWater;
-        for (const h of this.#highlights) {
-            if (Number.isInteger(h?.number) && h.number > max) max = h.number;
-        }
-        this.#noteHighWater = max;
-        SharedHighlightStore.saveSeq(localStorage, this.#bookId, max);
         return true;
     }
 
     #loadHighlights() {
         const result = SharedHighlightStore.load(localStorage, this.#bookId);
         this.#highlightsLoadFailed = !!result.corrupt;
-        this.#noteHighWater = SharedHighlightStore.loadSeq(localStorage, this.#bookId);
         // Eski kayıtlarda groupId yoktu; not düzenleyici/silme grup kimliğiyle çalıştığı için tamamla.
         let changed = false;
         this.#highlights = (result.highlights || []).map((h, i) => {
