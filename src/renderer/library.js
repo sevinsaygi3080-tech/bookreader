@@ -325,15 +325,19 @@ class BookLibrary {
             root.classList.remove('drop-active');
             const files = Array.from(e.dataTransfer?.files || []).filter(isBookFile);
             if (files.length === 0) return;
+            const addedIds = [];
             for (const file of files) {
                 try {
-                    await this.#processAndSaveBook(file);
+                    const id = await this.#processAndSaveBook(file);
+                    if (id != null) addedIds.push(id);
                 } catch (err) {
                     console.error('Error processing dropped book:', file.name, err);
                     alert(this.#t('lib.add.error', { file: file.name, error: err.message }));
                 }
             }
             await this.renderLibrary();
+            // Tek kitap eklendiyse başlık/yazar/etiket hemen düzeltilebilsin diye panel açılır.
+            if (addedIds.length === 1) await this.openBookEditById(addedIds[0]);
         });
 
         // Kütüphane dışına bırakılan dosyalar pencereyi dosyaya yönlendirmesin
@@ -350,17 +354,20 @@ class BookLibrary {
                 const filePaths = await window.electronAPI.openBookDialog();
                 if (!filePaths || filePaths.length === 0) return;
 
+                const addedIds = [];
                 for (const filePath of filePaths) {
                     try {
                         const buffer = await window.electronAPI.readFile(filePath);
                         const fileName = filePath.split(/[\\/]/).pop();
-                        await this.#processAndSaveBookFromBuffer(buffer, fileName);
+                        const id = await this.#processAndSaveBookFromBuffer(buffer, fileName);
+                        if (id != null) addedIds.push(id);
                     } catch (err) {
                         console.error('Error processing book:', filePath, err);
                         alert(this.#t('lib.add.error', { file: filePath, error: err.message }));
                     }
                 }
                 await this.renderLibrary();
+                if (addedIds.length === 1) await this.openBookEditById(addedIds[0]);
             } catch (err) {
                 console.error('Dialog error:', err);
             }
@@ -377,15 +384,18 @@ class BookLibrary {
             const files = Array.from(input.files);
             if (files.length === 0) return;
 
+            const addedIds = [];
             for (const file of files) {
                 try {
-                    await this.#processAndSaveBook(file);
+                    const id = await this.#processAndSaveBook(file);
+                    if (id != null) addedIds.push(id);
                 } catch (err) {
                     console.error('Error processing book:', file.name, err);
                     alert(this.#t('lib.add.error', { file: file.name, error: err.message }));
                 }
             }
             await this.renderLibrary();
+            if (addedIds.length === 1) await this.openBookEditById(addedIds[0]);
         };
 
         input.click();
@@ -436,9 +446,10 @@ class BookLibrary {
 
         const bookId = await this.#saveBook(book);
         book.id = bookId;
-        
+
         // Save metadata to TOML
         await this.#saveMetadataToToml(book);
+        return bookId;
     }
 
     // TOML yükü: IndexedDB kaydından tek biçim. Yazma ve açılış uzlaştırması bunu
@@ -641,6 +652,8 @@ class BookLibrary {
 
             // Y16: meta kaydı 'books', veri 'bookFiles' store'una tek transaction'da yazılır
             const { data, ...meta } = book;
+            // Etiketler kayıt anında normalize edilir (dizi ya da virgüllü metin gelebilir).
+            meta.tags = SharedBookTags.parseTags(meta.tags);
             // v4: arama/sıralama indeksleri için normalize alanlar
             meta.normalizeTitle = libNormalizeText(meta.title);
             meta.normalizeAuthor = libNormalizeText(meta.author);
@@ -1274,6 +1287,13 @@ class BookLibrary {
                 : this.#t('lib.enrich.noIsbn');
         }
         titleInput?.focus();
+    }
+
+    // Kimlikle düzenleme panelini açar (ekleme akışları ve dış çağrıcılar için).
+    async openBookEditById(id) {
+        const book = await this.getBook(id);
+        if (book) this.#openBookEdit(book);
+        return book || null;
     }
 
     // ISBN ile üstveri zenginleştirme (opt-in): Open Library'den başlık/yazar/konu/kapak

@@ -43,6 +43,14 @@
 - **Boş başlık:** artık sessizce eski başlık korunmuyor — uyarı çıkar, odak başlığa
   döner ve panel açık kalır. Yazar alanı eskisi gibi temizlenebilir.
 
+### Kitaplık üzerinden eklenen kitapta panel kendiliğinden açılır
+
+- **Ekleme akışı:** Kitap Ekle düğmesi veya kitaplık alanına bırakma ile tek kitap
+  eklendiğinde düzenleme paneli, çıkarılan başlık/yazar dolu açılır; toplu eklemede
+  açılmaz. Okuyucuda doğrudan açılan (sürükle-bırak/komut satırı) kitaplarda davranış
+  değişmedi.
+- **Etiketler:** `#saveBook` kayıt yolu etiketleri ekleme anında normalize eder.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

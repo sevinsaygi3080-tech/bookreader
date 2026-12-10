@@ -1536,3 +1536,8 @@ test('düzenleme paneli: Enter/Esc, kirli onayı ve boş-başlık uyarısı bağ
     assert.ok(LIBRARY.includes('#closeBookEdit'), 'ortak kapatma yolu yok');
     assert.ok(LIBRARY.includes('Escape'), 'Esc dinleyicisi yok');
 });
+
+test('ekleme akışı tek kitapta düzenleme panelini kendiliğinden açar', () => {
+    assert.ok(LIBRARY.includes('openBookEditById'), 'kimlikle panel açma yolu yok');
+    assert.ok(LIBRARY.includes('addedIds.length === 1'), 'tek ekleme koşulu yok');
+});

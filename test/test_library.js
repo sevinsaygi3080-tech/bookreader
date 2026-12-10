@@ -368,5 +368,31 @@ function rawStores() {
     console.log('ok  düzenleme paneli kirli denetimi');
   }
 
+  // 20) Ekleme akışı: etiketler normalize saklanır; tek eklemede panel kirli onayıyla açılır
+  {
+    const payloads20 = [];
+    ctx.window.electronAPI = { saveBookMetadata: async (d) => { payloads20.push(d); return { success: true, filePath: '/tmp/x' }; } };
+    const newId = await lib.addBook({ title: 'Eklenen Kitap', author: 'Eken Yazar', format: 'pdf', totalPages: 5, addedAt: 4000, data: new Uint8Array([9]).buffer, tags: 'Kanıt, deneme, KANIT' });
+    assert.deepStrictEqual((await lib.getBook(newId))?.tags, ['kanıt', 'deneme'], 'eklemede etiketler normalize edilmedi');
+    assert.strictEqual(payloads20.at(-1).tags, 'kanıt, deneme', 'ekleme TOML yükünde etiket yok');
+    const els = {};
+    const fakeEl = () => ({ value: '', hidden: true, disabled: false, textContent: '', focus() {}, addEventListener() {} });
+    ctx.document.getElementById = (id) => (els[id] ||= fakeEl());
+    ctx.confirm = () => false;
+    await lib.openBookEditById(newId);
+    assert.strictEqual(els['book-edit-panel'].hidden, false, 'eklenen kitap için panel açılmadı');
+    assert.strictEqual(els['book-edit-title'].value, 'Eklenen Kitap');
+    els['book-edit-title'].value = 'Değişti';
+    await lib.openBookEditById(1);
+    assert.strictEqual(els['book-edit-title'].value, 'Değişti', 'kirli panel onaysız değiştirildi');
+    ctx.confirm = () => true;
+    await lib.openBookEditById(1);
+    assert.strictEqual(els['book-edit-title'].value, 'Yeni A3', 'onay sonrası panel yeni kitaba geçmedi');
+    delete ctx.confirm;
+    delete ctx.document.getElementById;
+    ctx.window.electronAPI = undefined;
+    console.log('ok  ekleme: etiket normalize + panel otomatik açılır (kirli onayı dahil)');
+  }
+
 console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });
