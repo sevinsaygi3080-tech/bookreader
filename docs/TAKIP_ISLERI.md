@@ -130,10 +130,11 @@ kullanır; kayıtta alan yoksa liste okumasında bir kez hesaplanıp bellekte tu
 6,61 sn → **1,10 sn**, başlık sıralaması 2,46 sn → **0,40 sn**, tekrar metin araması
 **0,34 sn**.
 
-**Kalan (P3):** sayfalı okumaya geçiş (arama sonucu dışında tüm liste bellekte) — mevcut
-maliyetler ilk render'ın yanında küçük olduğu için düşük öncelikli.
-Performans bütçesi: CI startup adımı `LIBRARY_SIZE=1000` + bütçe kapılarıyla koşar;
-sanallaştırma yapısal denetimi (DOM kart sayısı ≤200) zamandan bağımsızdır.
+**Kalan (P3):** sayfalı okumaya geçiş — bilinçli ertelendi: kapaksız metaveri 5000 kitapta
+~1 MB ve çizim 0,5 sn altında; bunun yerine metaveri önbelleği sıcak okuma yolu eklendi
+(dirty işaretli, kopya dönen). Performans bütçesi: CI startup adımı `LIBRARY_SIZE=1000`
++ bütçe kapılarıyla koşar; sanallaştırma yapısal denetimi (DOM kart sayısı ≤200)
+zamandan bağımsızdır.
 
 ---
 

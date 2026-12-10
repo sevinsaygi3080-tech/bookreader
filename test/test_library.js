@@ -250,5 +250,37 @@ function rawStores() {
   assert.strictEqual(edited.data.byteLength, 4, 'düzenleme kitap verisini sildi');
   console.log('ok  updateBookMetadata: başlık/yazar güncellendi, veri korundu');
 
-  console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
+    // 16) Metaveri önbelleği: dirty değilken IDB okumadan döner; değişiklikte tazelenir
+  {
+    const before = await lib.getAllBooks();
+    const beforeCount = before.length;
+    // Doğrudan IDB yazımı (lib dışı): cache varken görünmemeli
+    await new Promise((resolve, reject) => {
+      const r = indexedDB.open('BookLibrary', 4);
+      r.onsuccess = () => {
+        const db = r.result;
+        const tx = db.transaction('books', 'readwrite');
+        tx.objectStore('books').put({ id: 'cache-disisi', title: 'Dışarıdan Eklenen', addedAt: 999999, format: 'pdf', totalPages: 1 });
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      };
+      r.onerror = () => reject(r.error);
+    });
+    const cached = await lib.getAllBooks();
+    assert.ok(!cached.some(b => b.id === 'cache-disisi'), 'cache varken doğrudan IDB değişikliği görünmemeli');
+    cached.push({ id: 'sahte' });
+    assert.ok(!(await lib.getAllBooks()).some(b => b.id === 'sahte'), 'dönen dizi cache\'i kirletiyor');
+    assert.strictEqual((await lib.getAllBooks()).length, beforeCount);
+    await lib.addBook({ title: 'Cache Tazele', format: 'pdf', totalPages: 1, addedAt: 1000000, data: new Uint8Array([1]).buffer });
+    const fresh = await lib.getAllBooks();
+    assert.ok(fresh.some(b => b.id === 'cache-disisi') && fresh.length === beforeCount + 2, 'dirty sonrası liste tazelenmedi');
+    // updateBookPosition da cache'i geçersizler (son okuma bilgisi taze gelir)
+    const firstId = fresh.find(b => b.id !== 'cache-disisi')?.id;
+    await lib.updateBookPosition(firstId, { page: 2 });
+    const afterPos = await lib.getAllBooks();
+    assert.strictEqual(afterPos.find(b => String(b.id) === String(firstId))?.lastPosition?.page, 2, 'konum güncellemesi cache\'te görünmüyor');
+    console.log('ok  metaveri önbelleği: cache okuma + dirty tazeleme + kopya izolasyonu');
+  }
+
+console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

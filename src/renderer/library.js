@@ -608,6 +608,7 @@ class BookLibrary {
             transaction.onerror = () => reject(transaction.error);
             transaction.onabort = () => reject(transaction.error);
         });
+        this.#metaCacheDirty = true;
         return { id, needsFile: record.needsFile };
     }
 
@@ -636,6 +637,7 @@ class BookLibrary {
             transaction.onerror = () => reject(transaction.error);
             transaction.onabort = () => reject(transaction.error);
         });
+        this.#metaCacheDirty = true;
     }
 
     // Rollback için kitap dosyası kaydını siler.
@@ -670,6 +672,7 @@ class BookLibrary {
                 transaction.onerror = () => reject(transaction.error);
                 transaction.onabort = () => reject(transaction.error);
             });
+            this.#metaCacheDirty = true;
         }
         return key;
     }
@@ -709,6 +712,12 @@ class BookLibrary {
     }
 
     async getAllBooks({ includeTrashed = false } = {}) {
+        // Sıcak yol: değişiklik yoksa IDB okumadan bellek içi listeyi kopya olarak döndür
+        // (arama tuş vuruşları gibi sık renderLibrary çağrılarında tam tarama yapma).
+        // includeTrashed her zaman taze okur (çöp görünümü seyrek).
+        if (!includeTrashed && !this.#metaCacheDirty && this.#metaCache) {
+            return [...this.#metaCache];
+        }
         // Kapak blob'ları kart çiziminde kullanılmaz (tembel yüklenir); büyük kütüphanede
         // her kapak blob'unu IndexedDB'den klonlamamak için metaveri kapaksız okunur ve
         // kapak gerektiğinde #getBookCoverBlob(id) ile tek tek alınır.
@@ -741,7 +750,7 @@ class BookLibrary {
         const active = books.filter(book => !book.deletedAt);
         this.#metaCache = active;
         this.#metaCacheDirty = false;
-        return includeTrashed ? books : active;
+        return includeTrashed ? books : [...active];
     }
 
     // Çöp kutusundaki kitaplar (deletedAt işaretli), en son atılan önce.
@@ -1149,6 +1158,8 @@ class BookLibrary {
             request.onsuccess = () => resolve();
             request.onerror = () => reject(request.error);
         });
+
+        this.#metaCacheDirty = true;
 
         // Also update TOML metadata
         await this.#saveMetadataToToml(meta);

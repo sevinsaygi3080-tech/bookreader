@@ -2,6 +2,16 @@
 
 ## Yayınlanmamış
 
+### Kitaplık metaveri önbelleği: sıcak liste okuması (#14)
+
+- `getAllBooks()` artık temiz önbellekten kopya dönüyor (değişiklik yoksa IDB taraması
+  yok); arama tuş vuruşları gibi sık `renderLibrary` çağrıları tam liste okumadan kaçınır.
+  Tüm yazma yolları (ekleme/silme/taşıma/geri yükleme/konum/meta güncelleme/dosya bağlama)
+  `dirty` işaretler; dönen dizi kopya olduğundan çağıran sıralaması cache'i kirletemez.
+- **Kapsam notu:** tam sayfalı (paged) okuma bilinçli ertelendi — kapaksız metaveri
+  5000 kitapta ~1 MB ve çizim 0,5 sn altında; sanallaştırma + bu cache yeterli kazancı veriyor.
+- **Test:** test_library 16 (cache okuma, dirty tazeleme, kopya izolasyonu, konum tazeleme).
+
 ### Erişilebilirlik otomatik denetimi: axe kapısı + iki ihlal düzeltmesi (#12)
 
 - **Smoke'a axe adımı** (`axe-core` devDependency): paketlenmiş uygulamada kitaplık
