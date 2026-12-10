@@ -394,5 +394,19 @@ function rawStores() {
     console.log('ok  ekleme: etiket normalize + panel otomatik açılır (kirli onayı dahil)');
   }
 
+  // 21) ISBN zenginleştirme yazma planı (saf): elle düzeltme ezilmez
+  {
+    const up = ctx.BookLibrary.enrichUpdates;
+    const plain = (v) => JSON.parse(JSON.stringify(v)); // vm nesnelerinin prototipi host'tan farklı
+    assert.deepStrictEqual(
+      plain(up({ title: 'Benim Başlığım', author: 'Benim Yazarım', tags: ['x'] }, { title: 'OpenLib', author: 'OL Yazar', subjects: ['Deneme', 'x'] })),
+      { tags: 'x, deneme' }, 'dolu başlık/yazar ezildi');
+    assert.deepStrictEqual(
+      plain(up({ title: '', author: 'Bilinmeyen Yazar', tags: [] }, { title: 'T', author: 'A' })),
+      { title: 'T', author: 'A' }, 'boş alanlar doldurulmadı');
+    assert.deepStrictEqual(plain(up({ title: 'T', author: 'A', tags: [] }, {})), {}, 'boş sonuçta yazma planı çıkarıldı');
+    console.log('ok  ISBN zenginleştirme: yalnızca boş alanlar dolar, etiketler birleşir');
+  }
+
 console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

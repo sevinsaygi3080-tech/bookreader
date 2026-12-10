@@ -1541,3 +1541,8 @@ test('ekleme akışı tek kitapta düzenleme panelini kendiliğinden açar', () 
     assert.ok(LIBRARY.includes('openBookEditById'), 'kimlikle panel açma yolu yok');
     assert.ok(LIBRARY.includes('addedIds.length === 1'), 'tek ekleme koşulu yok');
 });
+
+test('ISBN zenginleştirmesi boş-alan politikasıyla yazar', () => {
+    assert.ok(LIBRARY.includes('enrichUpdates'), 'saf zenginleştirme planı yok');
+    assert.ok(LIBRARY.includes('lib.enrich.nothing'), 'boş-alan durumu anahtarı yok');
+});

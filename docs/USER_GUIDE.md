@@ -216,7 +216,8 @@ virgülle ayırın; kitaplık aramasında `#etiket` yazarak o etikete sahip kita
 etiketler yedek alıp geri yüklediğinizde de korunur. Panelde **Enter** kaydeder,
 **Esc** vazgeçer; kaydedilmemiş değişiklikte vazgeçme onay sorar, boş başlık kabul edilmez. Kitaplık üzerinden tek kitap
 eklediğinizde (Kitap Ekle düğmesi ya da kitaplık alanına bırakma) bu panel kendiliğinden
-açılır; toplu eklemede açılmaz.
+açılır; toplu eklemede açılmaz. ISBN zenginleştirmesi yalnızca boş ya da yer-tutu
+başlık/yazarı doldurur; elle düzelttiğiniz değerleri ezmez, konuları etiketlerinize ekler.
 
 ## Ayarlar
 

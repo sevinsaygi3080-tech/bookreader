@@ -51,6 +51,12 @@
   değişmedi.
 - **Etiketler:** `#saveBook` kayıt yolu etiketleri ekleme anında normalize eder.
 
+### ISBN zenginleştirmesi elle düzeltmeyi ezmiyor
+
+- **Boş-alan politikası:** başlık/yazar yalnızca boş ya da yer-tutu ('Bilinmeyen') ise
+  Open Library değerleriyle dolar; konular etiketlere eklenmeye devam eder.
+- **Durum:** doldurulacak alan yoksa başarı yerine "mevcut bilgiler korundu" gösterilir.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

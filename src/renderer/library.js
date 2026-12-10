@@ -1298,6 +1298,24 @@ class BookLibrary {
 
     // ISBN ile üstveri zenginleştirme (opt-in): Open Library'den başlık/yazar/konu/kapak
     // çeker ve yalnızca dolu alanları yazar; kapak ayrıca bağlanır.
+    // Zenginleştirme yazma planı (saf): başlık/yazar yalnızca boş ya da yer-tutu ise
+    // doldurulur (elle düzeltmeler ezilmez); konular mevcut etiketlere eklenir.
+    static enrichUpdates(book, res) {
+        const isBlank = (v) => !String(v || '').trim() || v === 'Bilinmeyen' || v === 'Bilinmeyen Yazar';
+        const updates = {};
+        if (res?.title && isBlank(book?.title)) updates.title = res.title;
+        if (res?.author && isBlank(book?.author)) updates.author = res.author;
+        if (Array.isArray(res?.subjects) && res.subjects.length) {
+            const merged = [...SharedBookTags.parseTags(book?.tags)];
+            for (const sub of res.subjects) {
+                const tag = SharedBookTags.normalizeTag(sub);
+                if (tag && !merged.includes(tag) && merged.length < 10) merged.push(tag);
+            }
+            updates.tags = merged.join(', ');
+        }
+        return updates;
+    }
+
     async #enrichBook() {
         const id = this.#editingBookId;
         const statusEl = document.getElementById('book-enrich-status');
@@ -1320,25 +1338,19 @@ class BookLibrary {
                     : this.#t('lib.enrich.error', { error: res?.error || '' }));
                 return;
             }
-            const updates = {};
-            if (res.title) updates.title = res.title;
-            if (res.author) updates.author = res.author;
-            if (Array.isArray(res.subjects) && res.subjects.length) {
-                const merged = [...SharedBookTags.parseTags(book.tags)];
-                for (const s of res.subjects) {
-                    const tag = SharedBookTags.normalizeTag(s);
-                    if (tag && !merged.includes(tag) && merged.length < 10) merged.push(tag);
-                }
-                updates.tags = merged.join(', ');
-            }
+            const updates = BookLibrary.enrichUpdates(book, res);
             if (Object.keys(updates).length) await this.updateBookMetadata(id, updates);
             if (res.cover?.data) {
                 try { await this.setBookCover(id, res.cover.data); } catch (e) { /* kapak atlandı */ }
             }
             const fresh = await this.getBook(id);
             if (fresh) this.#openBookEdit(fresh);
-            setStatus(this.#t('lib.enrich.done'));
-            window.showToast?.('success', this.#t('lib.enrich.done'));
+            if (Object.keys(updates).length || res.cover?.data) {
+                setStatus(this.#t('lib.enrich.done'));
+                window.showToast?.('success', this.#t('lib.enrich.done'));
+            } else {
+                setStatus(this.#t('lib.enrich.nothing'));
+            }
             await this.renderLibrary();
         } catch (err) {
             setStatus(this.#t('lib.enrich.error', { error: err?.message || err }));
