@@ -560,8 +560,12 @@ class EpubViewer {
         this.doSearch(query).then(results => {
             Logger.log("Search results:", results.length);
             
-            this.#searchResults = results.slice(0, 200);
-            this.#searchIndex = this.#searchResults.length ? 0 : -1;
+            const plan = window.SharedSearchState?.planResults?.(results) || {
+                results: (Array.isArray(results) ? results : []).slice(0, 200),
+                index: results?.length ? 0 : -1,
+            };
+            this.#searchResults = plan.results;
+            this.#searchIndex = plan.index;
             const resultsContainer = this.#getEl(".sidebar .search-results");
             if (!resultsContainer) return;
             
@@ -874,8 +878,10 @@ class EpubViewer {
         const counter = document.querySelector(".sidebar .search-counter");
         const hasResults = this.#searchResults.length > 0;
         if (nav) nav.hidden = !hasResults;
-        if (counter) counter.textContent = hasResults
-            ? `${this.#searchIndex + 1}/${this.#searchResults.length}` : "0/0";
+        if (counter) {
+            counter.textContent = window.SharedSearchState?.counterText?.(this.#searchIndex, this.#searchResults.length)
+                ?? (hasResults ? `${this.#searchIndex + 1}/${this.#searchResults.length}` : "0/0");
+        }
         document.querySelectorAll(".sidebar .search-results .item").forEach((el, i) => {
             el.classList.toggle("active", i === this.#searchIndex);
         });
@@ -892,9 +898,10 @@ class EpubViewer {
 
     clearSearchHighlights() {
         this.#removeSearchAnnotations();
-        this.#searchQuery = '';
-        this.#searchResults = [];
-        this.#searchIndex = -1;
+        const cleared = window.SharedSearchState?.clearedState?.() || { query: '', results: [], index: -1 };
+        this.#searchQuery = cleared.query;
+        this.#searchResults = cleared.results;
+        this.#searchIndex = cleared.index;
         const container = this.#getEl(".sidebar .search-results");
         if (container) container.replaceChildren();
         this.#updateSearchIndicator();
@@ -2696,7 +2703,8 @@ class PdfViewer {
     }
 
     highlightSearchResults(results, query) {
-        this.#activeSearch = results && results.length ? { results } : null; // R6
+        this.#activeSearch = window.SharedSearchState?.activeSearch?.(results)
+            ?? (results && results.length ? { results } : null); // R6
         console.log(`[PDFViewer] Highlighting ${results.length} pages for query: "${query}"`);
         
         // Clear previous highlights (restore text instead of deleting it)

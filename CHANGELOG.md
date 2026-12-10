@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Kod ayrıştırma: arama durumu `shared/search-state.js`'e taşındı (#7 devamı)
+
+- **Saf karar modülü:** sonuç planı (200'e kırpma + ilk indeks + sayaç), sayaç metni
+  (kırpmalı "n/total", boşta "0/0"), PdfViewer R6 aktif arama kararı ve temizlenmiş
+  durum artık `SharedSearchState` içinde; EpubViewer/PdfViewer aynı kuralları kullanır.
+- **Testler:** `test/search-state.test.js` (5 saf test); features R6 kablo iddiası
+  kaldırıldı, ratchet MAX 97 → 96.
+
 ## 4.0.11 (2026-12-10)
 
 ### Odak modu: kenar menüsü ve barlar gizli, yalnızca içerik

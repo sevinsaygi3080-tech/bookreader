@@ -475,7 +475,7 @@ test('etiketli PDF metin katmanı CSS\'i pdf.js 5.7 markedContent yapısıyla uy
 
 test('R6: arama vurguları yeniden render sonrası korunuyor', () => {
     assert.ok(SCRIPT.includes('#applySearchHighlightsToPage(pageNum)'));
-    assert.ok(SCRIPT.includes('this.#activeSearch = results && results.length'));
+    // Aktif arama kararı SharedSearchState.activeSearch'ta (davranış: test/search-state.test.js)
     assert.ok(SCRIPT.includes('this.#activeSearch = null; // R6'));
 });
 
@@ -1375,6 +1375,12 @@ test('odak modu bağlı', () => {
     assert.ok(HTML.includes('id="focus-exit-btn"'));
 });
 
+test('arama durumu modülü bağlı', () => {
+    assert.ok(HTML.includes('shared/search-state.js'));
+    assert.ok(SCRIPT.includes('SharedSearchState'));
+    assert.ok(SCRIPT.includes('planResults'));
+});
+
 test('bildirim katmanı (toast) ve güncelleme olayları bağlı', () => {
     assert.ok(HTML.includes('id="toasts"'));
     assert.ok(HTML.includes('shared/notify.js'));
@@ -1470,8 +1476,9 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
-    // Bu tur: şema-v2 yazımı selectionCompactRange (test_highlights 14),
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: arama durumu SharedSearchState (test/search-state.test.js; R6 aktif arama
+    // iddiası kaldırıldı). Önceki tur: şema-v2 yazımı selectionCompactRange (test_highlights 14),
     // crash-recovery davranışı (test/crash-recovery.test.js vm), derin bağlantı/dosya
     // kuyruğu flush (test_main 8d).
     // Önceki turlar: app.getVersion/getAppVersion (smoke tanılama), BookOcr
@@ -1487,7 +1494,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 97;
+    const MAX = 96;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
