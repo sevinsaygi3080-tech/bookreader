@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, normalizeBackup, toLibraryMeta, prepareImport } = require('../src/shared/backup.js');
+const { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, prepareImport } = require('../src/shared/backup.js');
 
 const backup = createBackup({
     books: [{ id: 'b1', title: 'Kitap' }],
@@ -88,4 +88,22 @@ assert.throws(() => prepareImport({ format: FORMAT, version: VERSION, books: [{ 
 assert.throws(() => prepareImport({ format: FORMAT, version: VERSION, books: [{ id: '' }] }),
     /kimliği olmayan/);
 
+// Dışa aktarma toplama planı: ayrıştırma yedekleri + dahil etme kuralları
+const assembled = assembleExport({
+    books: [{ id: 'b1' }, { id: 'b2' }],
+    rawHighlights: { b1: '[{"page":1}]', b2: 'bozuk json' },
+    rawEpubHighlights: { b1: '{"tekil":true}', b2: '[{"cfi":"x"}]' },
+    bookmarks: { b1: [{ page: 2 }], b2: [] },
+    stats: { b1: { totalSeconds: 0, sessions: 0 }, b2: { totalSeconds: 0, sessions: 3 } },
+    ocrTexts: { 'b1:1': { text: 'OCR' } },
+});
+assert.deepStrictEqual(assembled.highlights.b1, [{ page: 1 }]);
+assert.deepStrictEqual(assembled.highlights.b2, [], 'bozuk JSON boş listeye düşmeli');
+assert.deepStrictEqual(assembled.epubHighlights.b1, [], 'dizi olmayan vurgu boş listeye düşmeli');
+assert.deepStrictEqual(assembled.epubHighlights.b2, [{ cfi: 'x' }]);
+assert.deepStrictEqual(assembled.bookmarks, { b1: [{ page: 2 }] }, 'boş yer imi alınmamalı');
+assert.deepStrictEqual(assembled.readingStats, { b2: { totalSeconds: 0, sessions: 3 } }, 'sıfır istatistik alınmamalı');
+assert.equal(assembled.files, undefined, 'dosyasız yedekte files alanı olmamalı');
+
 console.log('ok  yedek biçimi: doğrulama, kitaplık kaydı ve içe aktarma planı');
+console.log('ok  yedek dışa aktarma toplaması: ayrıştırma ve dahil etme kuralları');

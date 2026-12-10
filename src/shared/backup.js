@@ -48,6 +48,31 @@
         return backup;
     }
 
+    // Dışa aktarma toplama planı (saf): renderer ham depolama değerlerini okur,
+    // burası ayrıştırma + dahil etme kurallarını uygular. Bozuk ya da dizi olmayan
+    // vurgu JSON'ı boş listeye düşer; boş yer imi ve sıfır istatistik alınmaz.
+    function assembleExport({ books = [], rawHighlights = {}, rawEpubHighlights = {}, bookmarks = {}, stats = {}, ocrTexts = {}, files = {}, fileHashes = {} } = {}) {
+        const parseList = (raw) => {
+            try {
+                const value = JSON.parse(raw ?? '[]');
+                return Array.isArray(value) ? value : [];
+            } catch { return []; }
+        };
+        const highlights = {};
+        const epubHighlights = {};
+        const bmOut = {};
+        const stOut = {};
+        for (const book of Array.isArray(books) ? books : []) {
+            const id = book?.id;
+            highlights[id] = parseList(rawHighlights?.[id]);
+            epubHighlights[id] = parseList(rawEpubHighlights?.[id]);
+            if (Array.isArray(bookmarks?.[id]) && bookmarks[id].length) bmOut[id] = bookmarks[id];
+            const st = stats?.[id];
+            if (st && (st.totalSeconds > 0 || st.sessions > 0)) stOut[id] = st;
+        }
+        return createBackup({ books, highlights, epubHighlights, ocrTexts, files, fileHashes, bookmarks: bmOut, readingStats: stOut });
+    }
+
     function parseDate(value) {
         const time = Date.parse(String(value == null ? '' : value));
         return Number.isFinite(time) ? time : null;
@@ -129,5 +154,5 @@
         };
     }
 
-    return { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, normalizeBackup, toLibraryMeta, toTomlBook, prepareImport };
+    return { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, toTomlBook, prepareImport };
 });

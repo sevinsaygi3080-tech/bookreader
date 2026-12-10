@@ -133,6 +133,13 @@
   oturumluk çalışır; arama ve biçim filtresiyle birlikte uygulanır, kayıtlı
   görünümlerden bağımsızdır. Çöp görünümünde kurallar uygulanmaz.
 
+### İç geliştirme: yedek toplama planı shared modülde
+
+- Dışa aktarma toplama kuralları (vurgu ayrıştırma yedekleri, yer imi ve okuma
+  istatistiği dahil etme) `SharedBackup.assembleExport` saf planına taşındı;
+  geri yükleme zaten `SharedBackupImport` orkestratöründeydi. Kullanıcı davranışı
+  değişmedi (bozuk vurgu JSON'ı artık dizi olmayan değerler için de boş listeye düşer).
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

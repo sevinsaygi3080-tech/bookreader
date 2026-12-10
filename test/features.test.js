@@ -1567,6 +1567,11 @@ test('akıllı listeler: kural çipleri ve filtre uygulama noktası', () => {
     assert.ok(LIBRARY.includes('lib.smart.empty'), 'akıllı liste boş durumu yok');
 });
 
+test('yedek dışa aktarma toplama planı shared modülde', () => {
+    assert.ok(SCRIPT.includes('SharedBackup.assembleExport'), 'assembleExport kullanılmıyor');
+    assert.ok(SCRIPT.includes('SharedBackupImport.restoreBackup'), 'geri yükleme orkestratörü kullanılmıyor');
+});
+
 test('URL’den kitap ekleme: alan, düğme ve indirme yolu', () => {
     assert.ok(LIBRARY.includes('library-url-input'), 'URL alanı yok');
     assert.ok(LIBRARY.includes('library-url-add-btn'), 'URL düğmesi yok');

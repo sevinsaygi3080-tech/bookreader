@@ -5354,22 +5354,21 @@ class BookReaderApp {
                 return;
             }
             const books = meta.books;
-            const highlights = {};
-            const epubHighlights = {};
+            // Toplama kuralları shared/backup assembleExport'ta; burada yalnızca ham okuma yapılır.
+            const rawHighlights = {};
+            const rawEpubHighlights = {};
             const bookmarks = {};
             const readingStats = {};
             books.forEach(book => {
-                try { highlights[book.id] = JSON.parse(Storage.get(`pdf-highlights-${book.id}`, '[]')); }
-                catch (e) { highlights[book.id] = []; }
-                try { epubHighlights[book.id] = JSON.parse(Storage.get(`epub-highlights-${book.id}`, '[]')); }
-                catch (e) { epubHighlights[book.id] = []; }
+                rawHighlights[book.id] = Storage.get(`pdf-highlights-${book.id}`, '[]');
+                rawEpubHighlights[book.id] = Storage.get(`epub-highlights-${book.id}`, '[]');
                 if (window.SharedBookmarks) {
                     const bm = SharedBookmarks.load(Storage, book.id);
                     if (bm.length) bookmarks[book.id] = bm;
                 }
                 if (window.SharedReadingStats) {
                     const st = SharedReadingStats.load(Storage, book.id);
-                    if (st && (st.totalSeconds > 0 || st.sessions > 0)) readingStats[book.id] = st;
+                    if (st) readingStats[book.id] = st;
                 }
             });
             const ocrTexts = await this.#library?.getAllOcrText?.() || {};
@@ -5397,7 +5396,7 @@ class BookReaderApp {
                     fileHashes[id] = await this.#sha256(buffer);
                 }
             }
-            const backup = SharedBackup.createBackup({ books, highlights, epubHighlights, ocrTexts, files, fileHashes, bookmarks, readingStats });
+            const backup = SharedBackup.assembleExport({ books, rawHighlights, rawEpubHighlights, bookmarks, stats: readingStats, ocrTexts, files, fileHashes });
             const encrypt = !!document.getElementById('backup-encrypt-check')?.checked;
             const password = encrypt ? (document.getElementById('backup-password')?.value || '') : '';
             if (encrypt && !password.trim()) {

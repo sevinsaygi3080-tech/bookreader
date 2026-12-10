@@ -130,15 +130,13 @@ library-views `matchesRule` + features.
 Ortak adımlar `.github/actions/verify` composite action'ında; test listesi glob
 deseninde (`test/*.test.js test/test_*.js`), elle sayılan dosya listesi yok.
 
-## 17. Yedek orkestrasyonunun tek modülde toplanması — **P3, ~1 gün** (açık)
+## 17. Yedek orkestrasyonunun tek modülde toplanması — **TAMAMLANDI**
 
-Yedek dışa/içe aktarma akışı `library.js` (düğmeler, parola alanı), ana süreç
-IPC işleyicileri ve `shared/backup.js` (dönüşümler) arasına dağılmış durumda; geri
-yükleme orkestrasyonu davranış testleriyle korunuyor (`test/backup-import.test.js`,
-test_library) ama yürütme tek bir shared orkestratörde toplanmadı. İş: dışa aktarma
-planı + geri yükleme adımlarının (meta anlık görüntüsü, OCR anahtarları, rollback)
-saf planını `shared/` altına alıp renderer'ı yalnızca yürütmeye bırakmak; ratchet
-(#7) ile birlikte ilerler.
+Geri yükleme yürütmesi zaten `shared/backup-import.js` orkestratöründeydi (fazlı
+yazım, anlık görüntü + rollback; enjekte edilen api/lib/storage). Dışa aktarma
+toplama kuralları da `shared/backup.js` `assembleExport` saf planına taşındı
+(ayrıştırma yedekleri, yer imi/istatistik dahil etme kuralları); renderer yalnızca
+ham okuma + şifreleme + kaydetme yürütür. Test: backup, backup-import, features.
 
 ## 18. Prettier kararı — **P4, karar** (açık)
 
@@ -176,5 +174,5 @@ devre dışı bırakma. Karar verilmeden CI'da format kapısı yok; bilinçli er
 | 14 | ISBN ile isteğe bağlı üstveri | P4 | tamamlandı (opt-in) |
 | 15 | Kayıtlı akıllı listeler/raflar | P4 | tamamlandı |
 | 16 | CI/yayın adımları ve test listesi tekilleştirme | P4 | tamamlandı |
-| 17 | Yedek orkestrasyonunu tek modülde toplama | P3 | açık (~1 gün) |
+| 17 | Yedek orkestrasyonunu tek modülde toplama | P3 | tamamlandı |
 | 18 | Prettier kararı | P4 | açık (karar) |
