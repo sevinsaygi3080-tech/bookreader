@@ -91,6 +91,12 @@
 - Outline düzleştirme ve hedef çözümünün kalanı `src/shared/pdf-destination.js`'e
   taşındı; `script.js` yalnızca delege eder. Kullanıcı davranışı değişmedi.
 
+### Belge tazeleme: TAKIP_ISLERI
+
+- Tamamlanan işler budandı, özgün notlar tek satıra indi; odak modu (4.0.11) ve
+  kayıtlı görünümler (4.0.14) tamamlandı işaretlendi. Yedek orkestrasyonu ve
+  prettier kararı açık iş olarak eklendi (#17, #18).
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri
