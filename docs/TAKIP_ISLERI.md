@@ -342,6 +342,11 @@ ekran okuyucu kullanıcısını tamamen dışlar. Otomatik denetim, elle yapıla
 
 ## 14. Yeni fikir — ISBN ile üstveri zenginleştirme (isteğe bağlı, çevrimdışı-varsayılan) — **P4, 2–3 gün**
 
+**Durum:** TAMAMLANDI (opt-in) — açılışta EPUB/PDF tanımlayıcılarından ISBN çıkarılıp
+kayda işlenir; düzenleme panelinden kullanıcı eylemiyle Open Library üstverisi
+(başlık/yazar/konu/kapak) ana süreçten çekilir. Test: book-isbn (saf), test_main 8e
+(OL taklidi), test_library 17 (kayıt + kapak).
+
 **Ne:** EPUB `dc.identifier` ve PDF XMP'den ISBN/DOI çıkarımı (`libs/epub.js` metadata'da
 `identifier` var); kullanıcı **açıkça isterse** Open Library/Wikidata'dan kapak+yazar+konu
 çekmek. Varsayılan kapalı, `PRIVACY.md`'ye yeni bir "ağ erişimi" satırı, SSRF/kota
@@ -411,6 +416,6 @@ adımını composite action'a almak küçük ama tekrar eden bir kazayı kapatı
 | 11 | Kitaplık geneli arama/vurgu dışa aktarma | P3 | tamamlandı |
 | 12 | Erişilebilirlik otomatik denetimi | P3 | tamamlandı |
 | 13 | Okuma oturumu (odak) modu — *yeni fikir* | P3 | 1–2 gün |
-| 14 | ISBN ile isteğe bağlı üstveri — *yeni fikir* | P4 | 2–3 gün |
+| 14 | ISBN ile isteğe bağlı üstveri — *yeni fikir* | P4 | tamamlandı (opt-in) |
 | 15 | Kayıtlı akıllı listeler/raflar — *yeni fikir* | P4 | kısmen tamamlandı |
 | 16 | CI/yayın adımları ve test listesi tekilleştirme | P4 | tamamlandı |

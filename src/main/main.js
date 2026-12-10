@@ -480,6 +480,75 @@ ipcMain.handle('opds-fetch', async (event, { url, responseType = 'text', maxByte
     }
 });
 
+// ISBN üstveri zenginleştirme (opt-in): Open Library'den başlık/yazar/konu/kapak çeker.
+// Ağ yalnızca kullanıcı düğmesine basınca çalışır; istekler opds-fetch ile aynı
+// doğrulama/boyut/zaman aşımı desenini izler (SSRF koruması SharedOpds üzerinden).
+ipcMain.handle('fetch-isbn-metadata', async (event, { isbn } = {}) => {
+    const SharedBookIsbn = require('../shared/book-isbn.js');
+    const normalized = SharedBookIsbn.normalizeIsbn(isbn);
+    if (!normalized) return { success: false, error: 'Geçersiz ISBN' };
+
+    const fetchLimited = async (url, { binary = false, cap, timeoutMs = 15000 } = {}) => {
+        const validation = SharedOpds.validateFetchUrl(url);
+        if (!validation.ok) throw new Error(validation.error);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const res = await net.fetch(validation.url, { signal: controller.signal, redirect: 'follow' });
+            const finalCheck = SharedOpds.validateFetchUrl(res.url || validation.url);
+            if (!finalCheck.ok) throw new Error(`Yönlendirme engellenen adrese gitti (${finalCheck.error})`);
+            if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText || ''}`.trim());
+            const contentType = res.headers.get('content-type') || '';
+            if (binary) {
+                const buf = Buffer.from(await res.arrayBuffer());
+                if (buf.length > cap) throw new Error(`Yanıt çok büyük (${buf.length} bayt, sınır ${cap})`);
+                return { contentType, buf };
+            }
+            const text = await res.text();
+            if (text.length > cap) throw new Error(`Yanıt çok büyük (${text.length} karakter, sınır ${cap})`);
+            return { contentType, text };
+        } finally {
+            clearTimeout(timer);
+        }
+    };
+
+    try {
+        const bookRes = await fetchLimited(`https://openlibrary.org/isbn/${normalized}.json`, { cap: 256 * 1024 });
+        let book;
+        try { book = JSON.parse(bookRes.text); } catch (e) { return { success: false, error: 'Open Library yanıtı ayrıştırılamadı' }; }
+        const authorNames = [];
+        for (const a of (Array.isArray(book.authors) ? book.authors.slice(0, 3) : [])) {
+            const key = String(a?.key || '');
+            if (!/^\/authors\/OL\d+A$/.test(key)) continue;
+            try {
+                const authorRes = await fetchLimited(`https://openlibrary.org${key}.json`, { cap: 64 * 1024 });
+                const authorJson = JSON.parse(authorRes.text);
+                if (authorJson?.name) authorNames.push(String(authorJson.name));
+            } catch (e) { /* yazar atlandı */ }
+        }
+        let cover = null;
+        const coverId = Array.isArray(book.covers) ? book.covers[0] : null;
+        if (Number.isInteger(coverId) && coverId > 0) {
+            try {
+                const coverRes = await fetchLimited(`https://covers.openlibrary.org/b/id/${coverId}-L.jpg`, { binary: true, cap: 2 * 1024 * 1024 });
+                if (coverRes.contentType.startsWith('image/')) {
+                    cover = { contentType: coverRes.contentType, data: coverRes.buf.toString('base64') };
+                }
+            } catch (e) { /* kapak atlandı */ }
+        }
+        return {
+            success: true,
+            title: String(book.title || ''),
+            author: authorNames.join(', '),
+            subjects: (Array.isArray(book.subjects) ? book.subjects : []).slice(0, 8).map(String),
+            cover,
+        };
+    } catch (error) {
+        const msg = error?.name === 'AbortError' ? 'Zaman aşımı (15 sn)' : String(error?.message || error);
+        return { success: false, notFound: /HTTP 404/.test(msg), error: msg };
+    }
+});
+
 ipcMain.handle('copy-text', async (event, text) => {
     try {
         clipboard.writeText(text);

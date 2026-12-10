@@ -77,6 +77,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     onUpdateAvailable: (callback) => ipcRenderer.on('update-available', (event, info) => callback(info)),
     onUpdateDownloaded: (callback) => ipcRenderer.on('update-downloaded', (event, info) => callback(info)),
     onUpdateError: (callback) => ipcRenderer.on('update-error', (event, info) => callback(info)),
+    fetchIsbnMetadata: (isbn) => ipcRenderer.invoke('fetch-isbn-metadata', { isbn }),
 
     // Yedek alma / geri yükleme
     backupSave: (content, defaultName) => ipcRenderer.invoke('backup-save', { content, defaultName }),

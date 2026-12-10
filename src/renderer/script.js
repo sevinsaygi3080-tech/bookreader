@@ -3765,6 +3765,9 @@ class BookReaderApp {
             updateProgressMarkers(this.#pdfViewer?.getProgressMarks?.() || []);
         }
 
+        // ISBN çıkarımı (ilk açılışta bir kez; kayıtlıysa atlanır)
+        await this.#extractAndStoreIsbn(book);
+
         // Yer imi düğmesini/listeyi güncelle
         this.refreshBookmarksUI();
 
@@ -5141,6 +5144,25 @@ class BookReaderApp {
     // Public accessor for PDF viewer
     getPdfViewer() {
         return this.#pdfViewer;
+    }
+
+    // ISBN çıkarımı (en iyi çaba): EPUB tanımlayıcıları / PDF XMP dc:identifier;
+    // ilk açılışta bulunur, kayda işlenir. Hata olursa sessizce geçilir.
+    async #extractAndStoreIsbn(book) {
+        try {
+            if (!book?.id || book.isbn || !window.SharedBookIsbn) return;
+            let isbn = null;
+            if (book.format === 'epub') {
+                const md = EpubViewer.instance?.getBook?.()?.metadata;
+                isbn = SharedBookIsbn.isbnFromIdentifiers(md?.identifiers)
+                    || SharedBookIsbn.isbnFromDcIdentifiers(md?.dcIdentifiers);
+            } else if (book.format === 'pdf') {
+                const pdf = this.#pdfViewer?.getPdfDocument?.();
+                const meta = await pdf?.getMetadata?.().catch(() => null);
+                isbn = SharedBookIsbn.isbnFromDcIdentifiers(meta?.metadata?.get?.('dc:identifier'));
+            }
+            if (isbn) await this.#library.updateBookMetadata(book.id, { isbn });
+        } catch (e) { /* ISBN çıkarımı en iyi çaba */ }
     }
 
     // Derin bağlantı için: kitap ID'siyle kitaplığı açıp hedef konuma gider.

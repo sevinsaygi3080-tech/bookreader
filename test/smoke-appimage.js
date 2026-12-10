@@ -342,6 +342,21 @@ async function waitForTarget() {
     assert(editState.includes('Yeni Baslik'), `kitap başlığı düzenlenemedi: ${editState}`);
     console.log('ok  kitaplıkta başlık düzenleme çalışıyor');
 
+    // ISBN zenginleştirme düğmesi: ISBN'i olmayan kitapta kapalı + durum metni yazar.
+    const enrichState = await evaluate(`(async () => {
+      document.querySelector('.book-card .book-edit')?.click();
+      await new Promise(r => setTimeout(r, 600));
+      const btn = document.getElementById('book-enrich-btn');
+      const status = document.getElementById('book-enrich-status')?.textContent || '';
+      const panelOpen = !document.getElementById('book-edit-panel')?.hidden;
+      document.getElementById('book-edit-cancel')?.click();
+      return JSON.stringify({ exists: !!btn, disabled: !!btn?.disabled, status, panelOpen });
+    })()`, true);
+    const enrich = JSON.parse(enrichState);
+    assert(enrich.panelOpen && enrich.exists, `düzenleme paneli/zenginleştir düğmesi yok: ${enrichState}`);
+    assert(enrich.disabled && enrich.status.includes('ISBN'), `ISBN'siz kitapta düğme kapalı olmalı: ${enrichState}`);
+    console.log('ok  ISBN zenginleştirme: düğme panelde, ISBN yokken kapalı');
+
     // Pencere başlığı açık kitabın adını içermeli.
     const titleState = await evaluate('document.title', false);
     assert(String(titleState).includes('Yeni Baslik'), `pencere başlığı güncellenmedi: ${titleState}`);

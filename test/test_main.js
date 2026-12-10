@@ -28,6 +28,37 @@ const handlers = new Map();
 const appEvents = new Map();
 const registeredSchemes = [];
 const permissionHandlers = [];
+function fakeOlResponse(url) {
+    const u = String(url);
+    const isCover = u.includes('covers.openlibrary.org');
+    const headers = { get: (h) => (String(h).toLowerCase() === 'content-type' ? (isCover ? 'image/jpeg' : 'application/json') : null) };
+    if (isCover) {
+        return Promise.resolve({
+            ok: true, status: 200, url, headers,
+            arrayBuffer: async () => new Uint8Array([255, 216, 255, 217]).buffer,
+            text: async () => '',
+        });
+    }
+    if (u.includes('/isbn/')) {
+        return Promise.resolve({
+            ok: true, status: 200, url, headers,
+            text: async () => JSON.stringify({
+                title: 'Deneme Kitabı', authors: [{ key: '/authors/OL1A' }],
+                subjects: ['Bilim', 'Roman'], covers: [12345],
+            }),
+            arrayBuffer: async () => new ArrayBuffer(0),
+        });
+    }
+    if (u.includes('/authors/')) {
+        return Promise.resolve({
+            ok: true, status: 200, url, headers,
+            text: async () => JSON.stringify({ name: 'Test Yazar' }),
+            arrayBuffer: async () => new ArrayBuffer(0),
+        });
+    }
+    return undefined;
+}
+
 const updaterCalls = [];
 const updaterListeners = {};
 const fakeUpdater = {
@@ -101,7 +132,7 @@ const electron = {
         registerSchemesAsPrivileged: (schemes) => registeredSchemes.push(...schemes),
         handle: () => {},
     },
-    net: { fetch: () => {} },
+    net: { fetch: (url) => fakeOlResponse(url) },
     screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }) },
     session: {
         defaultSession: {
@@ -458,6 +489,20 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.ok(sentAfter.includes('open-book'), "bekleyen açılış dosyası 'open-book' ile gönderilmedi");
     wcLoading = false;
     console.log('ok  derin bağlantı/dosya: bekleyenler did-finish-load ile flush ediliyor');
+
+    // 8e) ISBN üstverisi: OL taklidi ile başlık/yazar/konu/kapak çözülür; geçersiz ISBN reddedilir
+    const isbnOk = await call('fetch-isbn-metadata', { isbn: '978-975-08-0000-1' });
+    assert.strictEqual(isbnOk.success, true, JSON.stringify(isbnOk));
+    assert.strictEqual(isbnOk.title, 'Deneme Kitabı');
+    assert.strictEqual(isbnOk.author, 'Test Yazar');
+    assert.strictEqual(isbnOk.subjects?.length, 2);
+    assert.strictEqual(isbnOk.subjects[0], 'Bilim');
+    assert.strictEqual(isbnOk.subjects[1], 'Roman');
+    assert.ok(isbnOk.cover?.data?.length > 0, 'kapak verisi gelmedi');
+    const isbnBad = await call('fetch-isbn-metadata', { isbn: 'abc' });
+    assert.strictEqual(isbnBad.success, false);
+    assert.ok(/geçersiz/i.test(isbnBad.error || ''), JSON.stringify(isbnBad));
+    console.log('ok  ISBN üstverisi: OL çözümlemesi + geçersiz ISBN reddi');
 
     // 9) Kurtarma: eksik library.toml açılışta .bak dosyasından geri yüklenir
     const backupFile = metadataFile + '.bak';

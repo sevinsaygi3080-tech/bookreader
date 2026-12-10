@@ -40,6 +40,7 @@ class BookLibrary {
     #globalSearchBooks = new Map();
     #globalSearchResults = []; // son kitaplık geneli arama sonuçları (dışa aktarma için)
     #globalSearchQuery = '';
+    #editingBookIsbn = null; // düzenleme panelindeki kitabın ISBN'i (zenginleştirme için)
     #searchIndex = null; // lazy: SharedSearchIndex (kalıcı sayfa metni endeksi)
 
     constructor(containerSelector, onBookOpen) {
@@ -222,6 +223,8 @@ class BookLibrary {
                 <input type="text" id="book-edit-tags" class="book-edit-input" placeholder="Etiketler (virgülle)" aria-label="Etiketler" autocomplete="off" data-i18n-placeholder="lib.edit.tags.placeholder" data-i18n-aria="lib.edit.tags.aria">
                 <button type="button" class="library-add-btn" id="book-edit-save" data-i18n="lib.edit.save">Kaydet</button>
                 <button type="button" class="library-add-btn" id="book-edit-cancel" data-i18n="lib.edit.cancel">Vazgeç</button>
+                <button type="button" class="library-add-btn" id="book-enrich-btn" data-i18n="lib.enrich.button" data-i18n-title="lib.enrich.title" title="ISBN ile başlık/yazar/konu/kapak bilgisini doldur">Üstveriyi Zenginleştir (ISBN)</button>
+                <span id="book-enrich-status" class="library-backup-status" aria-live="polite"></span>
             </div>
             <div class="library-grid" id="library-grid"></div>
             <div class="library-empty" id="library-empty">
@@ -285,7 +288,9 @@ class BookLibrary {
             const panel = document.getElementById('book-edit-panel');
             if (panel) panel.hidden = true;
             this.#editingBookId = null;
+            this.#editingBookIsbn = null;
         });
+        document.getElementById('book-enrich-btn')?.addEventListener('click', () => this.#enrichBook());
 
         // F6: sürükle-bırak ile kitap ekleme (EPUB ve PDF)
         const root = this.#containerEl;
@@ -677,6 +682,20 @@ class BookLibrary {
             });
             this.#metaCacheDirty = true;
         }
+        return key;
+    }
+
+    // Kapak verisini (base64 JPEG) kitaba bağlar; meta kaydı güncellenir (dirty işaretli).
+    async setBookCover(id, dataB64) {
+        const key = this.#normalizeId(id);
+        const meta = await this.#getBookMeta(key);
+        if (!meta) throw new Error('Kitap bulunamadı');
+        const binary = atob(String(dataB64 || ''));
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        meta.coverBlob = new Blob([bytes], { type: 'image/jpeg' });
+        await this.#putBookMeta(meta);
+        this.#metaCacheDirty = true;
         return key;
     }
 
@@ -1110,7 +1129,65 @@ class BookLibrary {
         if (tagsInput) tagsInput.value = (book.tags || []).join(', ');
         const panel = document.getElementById('book-edit-panel');
         if (panel) panel.hidden = false;
+        this.#editingBookIsbn = book.isbn || null;
+        const enrichBtn = document.getElementById('book-enrich-btn');
+        if (enrichBtn) enrichBtn.disabled = !this.#editingBookIsbn;
+        const enrichStatus = document.getElementById('book-enrich-status');
+        if (enrichStatus) {
+            enrichStatus.textContent = this.#editingBookIsbn
+                ? `ISBN: ${this.#editingBookIsbn}`
+                : this.#t('lib.enrich.noIsbn');
+        }
         titleInput?.focus();
+    }
+
+    // ISBN ile üstveri zenginleştirme (opt-in): Open Library'den başlık/yazar/konu/kapak
+    // çeker ve yalnızca dolu alanları yazar; kapak ayrıca bağlanır.
+    async #enrichBook() {
+        const id = this.#editingBookId;
+        const statusEl = document.getElementById('book-enrich-status');
+        const setStatus = (t) => { if (statusEl) statusEl.textContent = t; };
+        const book = id != null ? await this.getBook(id) : null;
+        if (!book?.isbn) {
+            setStatus(this.#t('lib.enrich.noIsbn'));
+            return;
+        }
+        if (!window.electronAPI?.fetchIsbnMetadata) {
+            setStatus(this.#t('lib.enrich.error', { error: 'API yok' }));
+            return;
+        }
+        setStatus(this.#t('lib.enrich.working'));
+        try {
+            const res = await window.electronAPI.fetchIsbnMetadata(book.isbn);
+            if (!res?.success) {
+                setStatus(res?.notFound
+                    ? this.#t('lib.enrich.noResult')
+                    : this.#t('lib.enrich.error', { error: res?.error || '' }));
+                return;
+            }
+            const updates = {};
+            if (res.title) updates.title = res.title;
+            if (res.author) updates.author = res.author;
+            if (Array.isArray(res.subjects) && res.subjects.length) {
+                const merged = [...SharedBookTags.parseTags(book.tags)];
+                for (const s of res.subjects) {
+                    const tag = SharedBookTags.normalizeTag(s);
+                    if (tag && !merged.includes(tag) && merged.length < 10) merged.push(tag);
+                }
+                updates.tags = merged.join(', ');
+            }
+            if (Object.keys(updates).length) await this.updateBookMetadata(id, updates);
+            if (res.cover?.data) {
+                try { await this.setBookCover(id, res.cover.data); } catch (e) { /* kapak atlandı */ }
+            }
+            const fresh = await this.getBook(id);
+            if (fresh) this.#openBookEdit(fresh);
+            setStatus(this.#t('lib.enrich.done'));
+            window.showToast?.('success', this.#t('lib.enrich.done'));
+            await this.renderLibrary();
+        } catch (err) {
+            setStatus(this.#t('lib.enrich.error', { error: err?.message || err }));
+        }
     }
 
     async #saveBookEdit() {
@@ -1131,13 +1208,18 @@ class BookLibrary {
     }
 
     // Başlık/yazar güncellemesi: IndexedDB ve TOML aynı anda güncellenir.
-    async updateBookMetadata(id, { title, author, tags } = {}) {
+    async updateBookMetadata(id, { title, author, tags, isbn } = {}) {
         const meta = await this.#getBookMeta(id);
         if (!meta) throw new Error('Kitap bulunamadı');
         const nextTitle = String(title ?? '').trim();
         if (nextTitle) meta.title = nextTitle;
         meta.author = String(author ?? '').trim();
         if (tags !== undefined) meta.tags = SharedBookTags.parseTags(tags);
+        if (isbn !== undefined) {
+            const normalized = (window.SharedBookIsbn || globalThis.SharedBookIsbn)?.normalizeIsbn?.(isbn) || null;
+            if (normalized) meta.isbn = normalized;
+            else delete meta.isbn;
+        }
         meta.normalizeTitle = libNormalizeText(meta.title);
         meta.normalizeAuthor = libNormalizeText(meta.author);
         await new Promise((resolve, reject) => {

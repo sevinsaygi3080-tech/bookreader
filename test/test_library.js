@@ -45,7 +45,8 @@ function rawStores() {
 
   const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'library.js'), 'utf8');
   const ctx = {
-    indexedDB, IDBKeyRange, structuredClone, console, Uint8Array, ArrayBuffer, Promise, Date, Math, JSON, Object, Array, String, Error, Symbol,
+    indexedDB, IDBKeyRange, structuredClone, console, Uint8Array, ArrayBuffer, Promise, Date, Math, JSON, Object, Array, String, Error, Symbol, Blob, atob,
+    SharedBookIsbn: require('../src/shared/book-isbn.js'),
     window: { electronAPI: undefined },
     document: { querySelector: () => null, addEventListener() {} },
     alert() {},
@@ -283,6 +284,18 @@ function rawStores() {
     const afterPos = await lib.getAllBooks();
     assert.strictEqual(afterPos.find(b => String(b.id) === String(firstId))?.lastPosition?.page, 2, 'konum güncellemesi cache\'te görünmüyor');
     console.log('ok  metaveri önbelleği: cache okuma + dirty tazeleme + kopya izolasyonu');
+  }
+
+  // 17) ISBN kaydı + kapak bağlama (zenginleştirme yazma yolları)
+  {
+    const isbnId = await lib.addBook({ title: 'ISBN Kitap', format: 'pdf', totalPages: 1, addedAt: 2000, data: new Uint8Array([2]).buffer });
+    await lib.updateBookMetadata(isbnId, { isbn: '978-975-08-0000-1' });
+    assert.strictEqual((await lib.getBook(isbnId))?.isbn, '9789750800001');
+    await lib.setBookCover(isbnId, Buffer.from([255, 216, 255, 217]).toString('base64'));
+    const withCover = await lib.getBook(isbnId);
+    assert.strictEqual(withCover?.coverBlob?.size, 4, 'kapak bağlanamadı');
+    assert.ok((await lib.getAllBooks()).find(b => String(b.id) === String(isbnId))?.hasCover, 'kapaklı kitap hasCover işaretli olmalı');
+    console.log('ok  ISBN kaydı + kapak bağlama (setBookCover)');
   }
 
 console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');

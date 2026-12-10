@@ -1,5 +1,19 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### ISBN üstveri zenginleştirme (opt-in): Open Library'den başlık/yazar/konu/kapak (#14)
+
+- **ISBN çıkarımı:** kitap ilk açıldığında EPUB tanımlayıcılarından / PDF XMP
+  `dc:identifier`'ından ISBN çıkarılıp kayda işlenir (`shared/book-isbn.js`, saf).
+- **Zenginleştirme:** düzenleme panelindeki **Üstveriyi Zenginleştir (ISBN)** düğmesi
+  (kullanıcı eylemi) ana süreçten Open Library'ye gidip başlık/yazar/konu ve kapağı
+  doldurur; OPDS ile aynı SSRF/boyut/zaman-aşımı korumalarıyla. Hiçbir ağ isteği
+  kendiliğinden yapılmaz.
+- **Gizlilik:** `PRIVACY.md` güncellendi (yalnızca düğmeye basınca ISBN gönderilir).
+- **Testler:** book-isbn saf testleri, test_main 8e (OL taklidiyle çözümleme + kapak),
+  test_library 17 (ISBN kaydı + `setBookCover`).
+
 ## 4.0.7 (2026-12-10)
 
 ### Kitaplık metaveri önbelleği: sıcak liste okuması (#14)

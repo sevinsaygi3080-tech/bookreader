@@ -23,7 +23,9 @@ kitaplıktaki **her kitabın içeriğinde** metin arar: sonuçlar kitap adı, bi
 olarak listelenir; bir sonuca tıklamak o kitabı ilgili yerde açar. Uzun kitaplıklarda ilerleme
 gösterilir, **İptal** düğmesi aramayı durdurur; taranmış sayfalarda OCR metni de aranır.
 Sonuçlar panelden **MD/CSV** olarak dışa aktarılabilir; başlıktaki **Vurguları Dışa Aktar**
-ise tüm kitaplardaki vurguları tek Markdown dosyasında toplar.
+ise tüm kitaplardaki vurguları tek Markdown dosyasında toplar. Kitap düzenleme
+panelindeki **Üstveriyi Zenginleştir (ISBN)** düğmesi, yalnızca basarsanız ISBN'i
+Open Library'ye gönderip başlık/yazar/konu/kapağı doldurur.
 Son açılan ve henüz bitirilmemiş kitaplar kitaplık üstündeki şeritte ilerleme yüzdesiyle
 görünür; biten kitaplar şeritten düşer.
 

@@ -35,6 +35,9 @@ arama günlüklerini içermez. Yedek dosyası cihazınızdan çıkarılırsa bu 
   indirdiğinizde, ana süreçten http/https üzerinden yapılır. Yerel/ağ içi adresler (loopback,
   özel IP aralıkları, cloud metadata) SSRF korumasıyla engellenir; renderer tarafı dış ağa
   erişmez (CSP `connect-src` yalnızca yerel şemaları kapsar).
+- ISBN üstveri zenginleştirme: yalnızca kitabı düzenlerken "Üstveriyi Zenginleştir" düğmesine
+  basarsanız kitabın ISBN'i Open Library'ye (openlibrary.org) ana süreçten gönderilir;
+  başlık/yazar/konu/kapak yanıtı cihazınızda saklanır, başka hiçbir yere gönderilmez.
 
 ## Hata bildirimi (tanılama raporu)
 
