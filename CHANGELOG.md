@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.0.16 (2026-12-11)
 
 ### PDF döndürme: sığdırma kipi yeniden uygulanıyor, sol kırpma düzeltildi
 
