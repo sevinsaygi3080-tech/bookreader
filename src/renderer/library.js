@@ -1357,7 +1357,6 @@ class BookLibrary {
                 : this.#t('lib.enrich.noIsbn');
         }
         titleInput?.focus();
-        this.#refreshTagDatalist();
     }
 
     // Kimlikle düzenleme panelini açar (ekleme akışları ve dış çağrıcılar için).
@@ -1377,12 +1376,7 @@ class BookLibrary {
         if (res?.title && isBlank(book?.title)) updates.title = res.title;
         if (res?.author && isBlank(book?.author)) updates.author = res.author;
         if (Array.isArray(res?.subjects) && res.subjects.length) {
-            const merged = [...SharedBookTags.parseTags(book?.tags)];
-            for (const sub of res.subjects) {
-                const tag = SharedBookTags.normalizeTag(sub);
-                if (tag && !merged.includes(tag) && merged.length < 10) merged.push(tag);
-            }
-            updates.tags = merged.join(', ');
+            updates.tags = SharedBookTags.parseTags([...SharedBookTags.parseTags(book?.tags), ...res.subjects]).join(', ');
         }
         return updates;
     }
@@ -1483,12 +1477,6 @@ class BookLibrary {
         return meta;
     }
 
-    // Etiket kullanım sayıları (aktif kitaplar): çipler ve datalist önerisi bunu paylaşır.
-    async getTagCounts() {
-        const books = await this.getAllBooks();
-        return SharedBookTags.tagCounts(books);
-    }
-
     // Etiketi tüm kitaplarda (çöptekiler dahil) yeniden adlandırır; dönen değer güncellenen kitap sayısı.
     // TOML yazılamayan kitaplar IDB'ye yazılmış sayılır; ilk hata tur sonunda fırlatılır.
     async renameBookTag(oldTag, newTag) {
@@ -1511,18 +1499,6 @@ class BookLibrary {
         }
         if (firstError) throw firstError;
         return updated;
-    }
-
-    // Düzenleme panelindeki etiket alanına mevcut etiketleri öneri olarak doldurur.
-    async #refreshTagDatalist() {
-        const list = this.#containerEl?.querySelector?.('#book-edit-tags-list');
-        if (!list) return;
-        try {
-            const counts = await this.getTagCounts();
-            list.innerHTML = counts.map(({ tag }) => `<option value="${libEscapeHtml(tag)}"></option>`).join('');
-        } catch (err) {
-            console.error('[Library] Tag list refresh failed:', err);
-        }
     }
 
     // Üst çubuk altı etiket çipleri: sayılara göre sıralı; aktif '#etiket' sorgusu vurgulanır.
@@ -1622,10 +1598,11 @@ class BookLibrary {
         const bar = this.#containerEl?.querySelector?.('#library-views');
         if (!bar) return;
         if (this.#trashMode) { bar.hidden = true; return; }
-        bar.hidden = false;
         const api = window.SharedLibraryViews;
+        if (!api) { bar.hidden = true; return; }
+        bar.hidden = false;
         const chips = this.#containerEl.querySelector('#library-views-chips');
-        if (!chips || !api) return;
+        if (!chips) return;
         const views = api.load(this.#libraryViewStorage());
         const current = this.#captureViewState();
         chips.innerHTML = views.map((view) =>

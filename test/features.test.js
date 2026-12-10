@@ -1553,7 +1553,6 @@ test('etiket UX: datalist, çipler ve yeniden adlandırma paneli', () => {
     assert.ok(LIBRARY.includes('id="library-tags"'), 'etiket çipleri alanı yok');
     assert.ok(LIBRARY.includes('tag-rename-panel'), 'yeniden adlandırma paneli yok');
     assert.ok(LIBRARY.includes('renameBookTag'), 'renameBookTag API yok');
-    assert.ok(LIBRARY.includes('getTagCounts'), 'getTagCounts yok');
 });
 
 test('EPUB bölüm çentikleri konum yüzdesi kullanır (yedek spine)', () => {

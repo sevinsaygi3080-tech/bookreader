@@ -33,16 +33,7 @@
         try {
             const parsed = JSON.parse(storage.getItem(KEY) || '[]');
             if (!Array.isArray(parsed)) return [];
-            const seen = new Set();
-            const views = [];
-            for (const item of parsed) {
-                const view = normalizeView(item);
-                if (!view || seen.has(view.name.toLocaleLowerCase('tr'))) continue;
-                seen.add(view.name.toLocaleLowerCase('tr'));
-                views.push(view);
-                if (views.length >= MAX_VIEWS) break;
-            }
-            return views;
+            return parsed.map(normalizeView).filter(Boolean).slice(0, MAX_VIEWS);
         } catch (_) {
             return [];
         }
@@ -89,5 +80,5 @@
             && String(a.sort ?? 'added') === String(b.sort ?? 'added');
     }
 
-    return { KEY, MAX_VIEWS, FORMATS, SORTS, normalizeView, load, save, upsert, removeView, findView, sameState };
+    return { KEY, MAX_VIEWS, normalizeView, load, save, upsert, removeView, findView, sameState };
 });

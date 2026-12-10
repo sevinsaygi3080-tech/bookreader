@@ -423,7 +423,7 @@ function rawStores() {
     assert.deepStrictEqual((await lib.getBook(bId))?.tags, ['kanıt', 'soru']);
     assert.strictEqual(await lib.renameBookTag('kanıt', 'kanıt'), 0, 'aynı ada yeniden adlandırma sayılmamalı');
     await assert.rejects(lib.renameBookTag('kanıt', '  '), /lib\.tags\.renameEmpty/);
-    const counts = await lib.getTagCounts();
+    const counts = SharedBookTags.tagCounts(await lib.getAllBooks());
     assert.ok(counts.find(c => c.tag === 'kanıt')?.count >= 2, 'kanıt sayacı eksik');
     assert.ok(!counts.some(c => c.tag === 'deneme'), 'deneme etiketi kalmış');
     console.log('ok  etiket yeniden adlandırma + kısmi güncelleme yazar korur');

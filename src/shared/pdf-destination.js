@@ -12,7 +12,6 @@
         try {
             let target = dest;
             if (typeof target === 'string') {
-                if (typeof pdf.getDestination !== 'function') return null;
                 target = await pdf.getDestination(target);
                 if (!Array.isArray(target) || !target.length) return null;
             }
@@ -25,7 +24,6 @@
                 const total = Number(pdf.numPages);
                 return Number.isFinite(total) && total > 0 && page > total ? null : page;
             }
-            if (typeof pdf.getPageIndex !== 'function') return null;
             const pageIndex = await pdf.getPageIndex(first);
             return Number.isFinite(pageIndex) ? pageIndex + 1 : null;
         } catch {
@@ -35,12 +33,16 @@
 
     // İç içe outline ağacını derinlik önceliğiyle düzleştirir: [{ title, dest, depth }].
     // Özgün girdiler değiştirilmez; bozuk girdiler atlanır.
-    function flattenOutline(items, depth = 0, out = []) {
-        for (const item of Array.isArray(items) ? items : []) {
-            if (!item || typeof item !== 'object') continue;
-            out.push({ title: item.title ?? '', dest: item.dest, depth });
-            flattenOutline(item.items, depth + 1, out);
-        }
+    function flattenOutline(items) {
+        const out = [];
+        const walk = (list, depth) => {
+            for (const item of Array.isArray(list) ? list : []) {
+                if (!item || typeof item !== 'object') continue;
+                out.push({ title: item.title ?? '', dest: item.dest, depth });
+                walk(item.items, depth + 1);
+            }
+        };
+        walk(items, 0);
         return out;
     }
 

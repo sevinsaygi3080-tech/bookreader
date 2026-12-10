@@ -97,6 +97,15 @@
   kayıtlı görünümler (4.0.14) tamamlandı işaretlendi. Yedek orkestrasyonu ve
   prettier kararı açık iş olarak eklendi (#17, #18).
 
+### Sadeleştirme: yinelenen yollar kesildi
+
+- Etiket datalist'i artık tek yoldan (render) doluyor; panel açılışındaki ikinci
+  async yenileme ve yalnızca testin kullandığı `getTagCounts` kaldırıldı.
+  `library-views.load()` tekilleştirme savunması ve kullanılmayan export'lar,
+  `resolveDestPage`'in catch ile kapsanan guard'ları, `flattenOutline`'ın iç
+  parametreleri ve `enrichUpdates`'ın elle birleştirme döngüsü budandı.
+  Görünüm barı modül yüklenemezse ölü Kaydet düğmesi bırakmak yerine gizleniyor.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri
