@@ -4335,13 +4335,12 @@ class BookReaderApp {
         this.#updatePdfChapterTicks(outline).catch(() => {});
     }
 
-    // Outline hedefini (ref ya da [ref, ...]) 1 tabanlı sayfa numarasına çözer; çözülemezse null.
+    // Outline hedefini 1 tabanlı sayfa numarasına çözer; çözülemezse null.
+    // Adlandırılmış hedefler dahil tüm çözüm SharedPdfDestination'da (test edilebilir).
     async #pdfDestPage(dest) {
         const pdf = this.#pdfViewer?.getPdfDocument?.();
         if (!pdf || !dest) return null;
-        const ref = Array.isArray(dest) ? dest[0] : dest;
-        const pageIndex = await pdf.getPageIndex(ref);
-        return Number.isFinite(pageIndex) ? pageIndex + 1 : null;
+        return (await window.SharedPdfDestination?.resolveDestPage?.(pdf, dest)) ?? null;
     }
 
     async #gotoPdfDestination(dest) {

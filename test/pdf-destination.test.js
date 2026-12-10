@@ -1,0 +1,63 @@
+const assert = require('assert');
+const test = require('node:test');
+const fs = require('fs');
+const path = require('path');
+const { resolveDestPage } = require('../src/shared/pdf-destination.js');
+
+const ROOT = path.join(__dirname, '..');
+const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
+const INDEX = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
+
+function fakePdf(overrides = {}) {
+    const pages = new Map([
+        ['5,0', 4],
+        ['9,0', 8],
+    ]);
+    return {
+        numPages: 10,
+        async getPageIndex(ref) {
+            const key = `${ref?.num},${ref?.gen}`;
+            if (!pages.has(key)) throw new Error(`bilinmeyen ref: ${key}`);
+            return pages.get(key);
+        },
+        async getDestination(name) {
+            return name === 'bolum1' ? [{ num: 5, gen: 0 }, { name: 'XYZ' }] : null;
+        },
+        ...overrides,
+    };
+}
+
+test('açık hedef dizisi ve doğrudan referans sayfaya çözülür', async () => {
+    const pdf = fakePdf();
+    assert.strictEqual(await resolveDestPage(pdf, [{ num: 5, gen: 0 }, { name: 'XYZ' }]), 5);
+    assert.strictEqual(await resolveDestPage(pdf, { num: 9, gen: 0 }), 9);
+});
+
+test('adlandırılmış hedef getDestination ile çözülür', async () => {
+    assert.strictEqual(await resolveDestPage(fakePdf(), 'bolum1'), 5);
+    assert.strictEqual(await resolveDestPage(fakePdf(), 'yok-hedef'), null);
+    assert.strictEqual(await resolveDestPage(fakePdf({ getDestination: undefined }), 'bolum1'), null);
+});
+
+test('tam sayı sayfa numarası 0 tabanlıdır ve aralık denetlenir', async () => {
+    const pdf = fakePdf();
+    assert.strictEqual(await resolveDestPage(pdf, [2, { name: 'Fit' }]), 3);
+    assert.strictEqual(await resolveDestPage(pdf, [10, { name: 'Fit' }]), null); // 11. sayfa yok
+    assert.strictEqual(await resolveDestPage(pdf, [-1]), null);
+    assert.strictEqual(await resolveDestPage(pdf, [1.5]), null);
+});
+
+test('çözülemeyen hedefler reddetmeden null döner', async () => {
+    const pdf = fakePdf();
+    assert.strictEqual(await resolveDestPage(pdf, [{ num: 99, gen: 0 }]), null); // getPageIndex fırlatır
+    assert.strictEqual(await resolveDestPage(pdf, []), null);
+    assert.strictEqual(await resolveDestPage(pdf, null), null);
+    assert.strictEqual(await resolveDestPage(null, 'bolum1'), null);
+});
+
+test('script.js ve index.html modülü doğru sırada bağlar', () => {
+    assert.ok(SCRIPT.includes('SharedPdfDestination?.resolveDestPage'), 'script.js çözücüye delege etmiyor');
+    const destIdx = INDEX.indexOf('shared/pdf-destination.js');
+    const scriptIdx = INDEX.indexOf('src="script.js"');
+    assert.ok(destIdx > 0 && scriptIdx > destIdx, 'pdf-destination script.js öncesi yüklenmiyor');
+});

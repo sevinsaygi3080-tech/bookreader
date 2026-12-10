@@ -74,6 +74,12 @@
 - **Yedek:** konumu olmayan bölümde ya da locations üretilmeden önce spine oranı
   kullanılır. Çentikler locations hazır olduğunda tazelenir.
 
+### PDF adlandırılmış hedefleri (named destination) çözülüyor
+
+- **İçindekiler gezinmesi:** `getDestination` ile çözülen adlandırılmış hedefler artık
+  ilgili sayfaya götürür; çözüm `src/shared/pdf-destination.js` `resolveDestPage`'te
+  toplandı ve bölüm çentikleri de aynı yolu kullanır.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

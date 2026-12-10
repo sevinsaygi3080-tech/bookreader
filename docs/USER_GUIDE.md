@@ -102,7 +102,8 @@ hazır değilse spine sırasındaki yaklaşık konum kullanılır.
 PDF ve EPUB için ortak düğme açar. **İçindekiler, Arama, Bilgi ve Ayarlar ayrı sekmelerdir**;
 bir sekmeli tıkladığınızda diğerleri gizlenir. Açılışta İçindekiler sekmesi açıktır.
 PDF modunda Ayarlar sekmesi gizlidir (EPUB'e özeldir). PDF içindekileri PDF outline'tan
-doldurulur; bir girdiye tıklamak ilgili sayfaya gider. İçindekiler listesinin üstündeki
+doldurulur; bir girdiye tıklamak ilgili sayfaya gider. Adlandırılmış hedef (named destination) kullanan PDF'lerde içindekiler bağlantıları
+da ilgili sayfaya götürür. İçindekiler listesinin üstündeki
 **filtre kutusu** ile girdi başlıklarına göre anlık daraltılabilir (Türkçe karakter duyarsız);
 liste yeniden yüklendiğinde filtre korunur. Filtre, EPUB içindekiler kadar PDF outline
 girdelerine de uygulanır. Okurken aktif bölüm (EPUB) her zaman liste içinde **görünüme
