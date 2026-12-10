@@ -1773,6 +1773,29 @@
 .context-menu-item:focus-visible { background: var(--color-hover); outline: none; }
 .context-menu-item.danger { color: var(--color-error); }
 .context-menu-separator { height: 1px; margin: 4px 2px; background: rgba(128, 128, 128, .35); }
+
+/* Odak modu: kenar menüsü + üst/alt barlar gizli; ilerleme çubuğu ve çıkış düğmesi kalır */
+body.focus-mode .sidebar-wrapper,
+body.focus-mode .sidebar,
+body.focus-mode .reader-bar,
+body.focus-mode .pdf-bar { display: none !important; }
+#focus-exit-btn {
+    display: none;
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    z-index: 1200;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .45);
+    color: #fff;
+    cursor: pointer;
+}
+body.focus-mode #focus-exit-btn { display: flex; }
 .library-global-hint { display: block; margin: 4px 0; opacity: .7; font-size: 12px; }
 .library-grid.trash-mode .book-select { display: none; }
 .library-grid.trash-mode .book-card { opacity: .75; }

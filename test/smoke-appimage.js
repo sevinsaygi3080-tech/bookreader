@@ -2192,6 +2192,24 @@ async function waitForTarget() {
     assert(selMenu.closed, `seçim menüsü Esc ile kapanmadı: ${selMenuState}`);
     console.log('ok  okuyucu: seçim sağ tık menüsü (Kopyala/Vurgula)');
 
+    // Odak modu: düğmeyle açılır (kenar menüsü gizlenir), Esc ile kapanır.
+    const focusState = await evaluate(`(async () => {
+      const btn = document.getElementById('focus-toggle-btn');
+      btn?.click();
+      await new Promise(r => setTimeout(r, 500));
+      const on = document.body.classList.contains('focus-mode');
+      const sidebarDisplay = getComputedStyle(document.querySelector('.sidebar')).display;
+      const pressed = btn?.getAttribute('aria-pressed');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await new Promise(r => setTimeout(r, 400));
+      const off = !document.body.classList.contains('focus-mode');
+      return JSON.stringify({ on, sidebarDisplay, pressed, off });
+    })()`, true);
+    const focus = JSON.parse(focusState);
+    assert(focus.on && focus.sidebarDisplay === 'none' && focus.pressed === 'true' && focus.off,
+      `odak modu akışı hatalı: ${focusState}`);
+    console.log('ok  odak modu: giriş + kenar menüsü gizleme + Esc ile çıkış');
+
     // Vurgu silme politikası: tek yol + "Geri al". Etiketli PDF'de oluşan vurgu silinir,
     // durum satırındaki Geri al bağlantısıyla geri yazılır; sayfa ve kayıt aynı hâle döner.
     // İki ayrı vurgu gerekir: tek vurguda "grup sayısı" ölçümü silmeyi de geri almayı da ayırt etmez.

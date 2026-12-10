@@ -1368,6 +1368,13 @@ test('sağ tık bağlam menüleri bağlı', () => {
     assert.ok(LIBRARY.includes('showContextMenu'));
 });
 
+test('odak modu bağlı', () => {
+    assert.ok(SCRIPT.includes('toggleFocusMode'));
+    assert.ok(SCRIPT.includes('focus-mode'));
+    assert.ok(HTML.includes('id="focus-toggle-btn"'));
+    assert.ok(HTML.includes('id="focus-exit-btn"'));
+});
+
 test('bildirim katmanı (toast) ve güncelleme olayları bağlı', () => {
     assert.ok(HTML.includes('id="toasts"'));
     assert.ok(HTML.includes('shared/notify.js'));

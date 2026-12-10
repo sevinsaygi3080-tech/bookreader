@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Odak modu: kenar menüsü ve barlar gizli, yalnızca içerik
+
+- Üst bardaki odak düğmesi (veya **F** tuşu) odak modunu açar: kenar menüsü, üst ve
+  alt barlar gizlenir; ilerleme çubuğu ve sağ üstteki çıkış düğmesi kalır.
+- **Esc** veya çıkış düğmesi kapatır; kitaplığa dönünce mod kendiliğinden kapanır.
+  Odak hâli oturumluk (kalıcı değil), okuma istatistikleri çalışmaya devam eder.
+- **Testler:** features kablosu, smoke adımı (giriş + gizleme + Esc çıkışı).
+
 ## 4.0.10 (2026-12-10)
 
 ### Hata düzeltmeleri: güncelleme kurulumu + genel aramadan PDF açma

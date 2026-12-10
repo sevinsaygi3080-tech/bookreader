@@ -30,7 +30,8 @@ Sonuçlar panelden **MD/CSV** olarak dışa aktarılabilir; başlıktaki **Vurgu
 ise tüm kitaplardaki vurguları tek Markdown dosyasında toplar. İki arama birbirinin
 yerine geçmez: üstteki **Kitap ara** başlık/yazara göre anında filtrelerken alttaki
 **Tüm kitaplarda ara** içeriklerde arar; kitap aramasında **Enter** aynı sorguyu
-içerik aramasına taşır. Kitap düzenleme
+içerik aramasına taşır. Okuyucuda üst bardaki odak düğmesi (veya **F** tuşu) kenar
+menüsünü ve barları gizler; **Esc** odak modundan çıkar. Kitap düzenleme
 panelindeki **Üstveriyi Zenginleştir (ISBN)** düğmesi, yalnızca basarsanız ISBN'i
 Open Library'ye gönderip başlık/yazar/konu/kapağı doldurur.
 Son açılan ve henüz bitirilmemiş kitaplar kitaplık üstündeki şeritte ilerleme yüzdesiyle

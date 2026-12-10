@@ -317,6 +317,9 @@
                 <span class="book-title"></span>
             </div>
             <div class="right">
+                <button class="focus-toggle-btn" id="focus-toggle-btn" title="Odak modu" aria-label="Odak modu" aria-pressed="false" data-i18n-title="reader.focus.title" data-i18n-aria="reader.focus.title">
+                    <i class="icon material-icons-outlined">center_focus_strong</i>
+                </button>
                 <button class="bookmark-toggle-btn" id="bookmark-toggle-btn" title="Yer imi ekle/sil" aria-label="Yer imi ekle/sil" data-i18n-title="bookmark.toggle.title" data-i18n-aria="bookmark.toggle.aria">
                     <i class="icon material-icons-outlined">bookmark_border</i>
                 </button>
@@ -333,6 +336,9 @@
                 <span id="reading-progress-text" class="sr-only"></span>
             </div>
             <div id="toasts" aria-live="polite"></div>
+            <button type="button" id="focus-exit-btn" aria-label="Odak modundan çık" data-i18n-aria="reader.focus.exit">
+                <i class="material-icons-outlined">close</i>
+            </button>
             <!-- EPUB Viewer Container -->
             <div id="epub-container" role="region" aria-label="EPUB kitap içeriği" data-i18n-aria="reader.epub.aria"></div>
             <!-- PDF sayfa minyatürleri paneli -->
