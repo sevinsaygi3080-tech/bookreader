@@ -448,6 +448,7 @@ class BookLibrary {
                     added_at: new Date(book.addedAt).toISOString(),
                     last_read_at: book.lastReadAt ? new Date(book.lastReadAt).toISOString() : '',
                     file_hash: book.fileHash || '',
+                    isbn: book.isbn || '',
                     // Etiketler TOML'de virgüllü tek dizede saklanır (yedek ve geri yükleme de buradan okur).
                     tags: SharedBookTags.parseTags(book.tags).join(', ')
                 };

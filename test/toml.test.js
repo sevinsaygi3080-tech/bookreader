@@ -95,3 +95,12 @@ test('etiketler TOML round-trip: normalize edilir, virgülle saklanır, geri diz
     // listede olmayan alan hâlâ reddedilir
     assert.throws(() => validateBooksToml('[[books]]\netiket = "x"\n'), /Beklenmeyen alan/);
 });
+
+test('isbn alanı TOML round-trip: yazılır, okunur, yoksa boş dize', () => {
+    const content = '[[books]]\nid = "i1"\ntitle = "ISBNli"\nisbn = "9789750712345"\n';
+    assert.equal(validateBooksToml(content), true);
+    assert.equal(parseBooksToml(content)[0].isbn, '9789750712345');
+
+    // eski dosyalar (isbn yok) bozulmadan okunur
+    assert.equal(parseBooksToml('[[books]]\nid = "i2"\n')[0].isbn, '');
+});

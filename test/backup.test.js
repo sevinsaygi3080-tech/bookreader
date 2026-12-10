@@ -65,6 +65,12 @@ assert.deepStrictEqual(tagged.tags, ['kanıt', 'deneme']);
 const taggedToml = prepareImport({ format: FORMAT, version: VERSION, books: [{ id: 't1', tags: ['kanıt', 'deneme'] }] });
 assert.equal(taggedToml.toml[0].tags, 'kanıt, deneme');
 assert.deepStrictEqual(taggedToml.metas[0].tags, ['kanıt', 'deneme']);
+// ISBN de yedek turunda korunur (IndexedDB ve TOML karşılıkları).
+const isbnMeta = toLibraryMeta({ id: 't2', format: 'epub', isbn: '9789750712345' });
+assert.strictEqual(isbnMeta.isbn, '9789750712345');
+const isbnPlan = prepareImport({ format: FORMAT, version: VERSION, books: [{ id: 't2', isbn: '9789750712345' }] });
+assert.strictEqual(isbnPlan.toml[0].isbn, '9789750712345');
+assert.strictEqual(isbnPlan.metas[0].isbn, '9789750712345');
 
 const pdfMeta = toLibraryMeta({ id: '2', format: 'pdf', last_page: 5, added_at: 'gecersiz' });
 assert.deepStrictEqual(pdfMeta.lastPosition, { page: 5 });

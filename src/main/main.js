@@ -1152,6 +1152,7 @@ ipcMain.handle('save-book-metadata', async (event, bookData) => {
             tomlContent += `added_at = "${book.added_at || new Date().toISOString()}"\n`;
             tomlContent += `last_read_at = "${book.last_read_at || ''}"\n`;
             if (book.file_hash) tomlContent += `file_hash = "${escapeTomlString(book.file_hash)}"\n`;
+            if (book.isbn) tomlContent += `isbn = "${escapeTomlString(book.isbn)}"\n`;
             const tagLine = tagsToString(book.tags);
             if (tagLine) tomlContent += `tags = "${escapeTomlString(tagLine)}"\n`;
             tomlContent += '\n';
@@ -1216,6 +1217,7 @@ ipcMain.handle('delete-book-metadata', async (event, bookId) => {
             out += `added_at = "${book.added_at || new Date().toISOString()}"\n`;
             out += `last_read_at = "${book.last_read_at || ''}"\n`;
             if (book.file_hash) out += `file_hash = "${escapeTomlString(book.file_hash)}"\n`;
+            if (book.isbn) out += `isbn = "${escapeTomlString(book.isbn)}"\n`;
             const tagLine = tagsToString(book.tags);
             if (tagLine) out += `tags = "${escapeTomlString(tagLine)}"\n`;
             out += '\n';

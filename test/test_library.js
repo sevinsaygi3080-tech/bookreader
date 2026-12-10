@@ -249,7 +249,7 @@ function rawStores() {
   ctx.window.electronAPI = {
     saveBookMetadata: async (data) => { tomlPayloads.push(data); return { success: true, filePath: '/tmp/library.toml' }; },
   };
-  await lib.updateBookMetadata(1, { title: 'Yeni A', author: 'Yazar A', tags: 'Kanıt, deneme, KANIT' });
+  await lib.updateBookMetadata(1, { title: 'Yeni A', author: 'Yazar A', tags: 'Kanıt, deneme, KANIT', isbn: '9789750712345' });
   const edited = await lib.getBook(1);
   assert.strictEqual(edited.title, 'Yeni A');
   assert.strictEqual(edited.author, 'Yazar A');
@@ -257,6 +257,8 @@ function rawStores() {
   assert.strictEqual(edited.data.byteLength, 4, 'düzenleme kitap verisini sildi');
   assert.ok(tomlPayloads.length > 0, 'TOML kaydı çağrılmadı');
   assert.strictEqual(tomlPayloads.at(-1).tags, 'kanıt, deneme', 'etiketler TOML yükünde yok');
+  assert.strictEqual(edited.isbn, '9789750712345', 'isbn yazılmadı');
+  assert.strictEqual(tomlPayloads.at(-1).isbn, '9789750712345', 'isbn TOML yükünde yok');
   ctx.window.electronAPI = undefined;
   console.log('ok  updateBookMetadata: başlık/yazar/etiket güncellendi, veri korundu');
 

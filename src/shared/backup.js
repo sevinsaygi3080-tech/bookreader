@@ -74,6 +74,7 @@
             addedAt: parseDate(book.added_at) ?? Date.now(),
             lastReadAt: parseDate(book.last_read_at),
             fileHash: String(book.file_hash || ''),
+            isbn: String(book.isbn || ''),
             // Etiketler yedeğe düz metin olarak girer; geri yüklemede IndexedDB'ye dizi olarak yazılır.
             tags: tagList(book.tags),
             needsFile: true,
@@ -92,6 +93,7 @@
             added_at: String(book?.added_at ?? ''),
             last_read_at: String(book?.last_read_at ?? ''),
             file_hash: String(book?.file_hash ?? ''),
+            isbn: String(book?.isbn ?? ''),
             tags: tagList(book?.tags).join(', '),
         };
     }

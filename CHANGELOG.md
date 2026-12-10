@@ -11,6 +11,13 @@
 - **Testler:** TOML etiket round-trip, ana süreçte kaydet/oku/kısmi güncelleme ve yedek
   dönüşümleri (`toLibraryMeta` / `prepareImport`) kapsandı.
 
+### ISBN de `library.toml` ve yedeklerde korunuyor
+
+- **Kalıcılık:** çıkarılan ISBN artık başlık/yazar/etiketle birlikte TOML'a yazılır; geri
+  yüklemede kaybolmaz, "Üstveriyi Zenginleştir" düğmesi durumunu korur.
+- **Şema paritesi:** TOML ↔ yedek ↔ IndexedDB alan kümeleri `test/schema-parity.test.js`
+  ile birbirine bağlandı; bir katmana alan eklenip diğerinde unutulursa test kırmızı verir.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

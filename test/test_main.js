@@ -208,6 +208,7 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         id: 'b1', title, author: 'Yazar', format: 'pdf',
         total_pages: 10, last_page: 3, added_at: '2026-01-01', last_read_at: '',
         tags: ['Kanıt', 'deneme'],
+        isbn: '9789750712345',
     });
     assert.strictEqual(saved.success, true);
     assert.ok(fs.existsSync(metadataFile), 'library.toml oluşmadı');
@@ -218,6 +219,7 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(first.book.title, title, 'K7: TOML kaçışı geri çözülmedi');
     assert.strictEqual(first.book.total_pages, 10);
     assert.deepStrictEqual(first.book.tags, ['kanıt', 'deneme'], 'etiketler TOML\'a yazılmadı');
+    assert.strictEqual(first.book.isbn, '9789750712345', 'isbn TOML\'a yazılmadı');
     console.log('ok  load-book-metadata: kaçışlar çözülüyor (etiketler dahil)');
 
     // 3) F1: cfi kısmi güncellemede yazılır, diğer alanlar korunur
@@ -228,6 +230,7 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(updated.book.title, title, 'cfi güncellemesi diğer alanları sildi');
     assert.strictEqual(updated.book.total_pages, 10);
     assert.deepStrictEqual(updated.book.tags, ['kanıt', 'deneme'], 'kısmi güncelleme etiketleri sildi');
+    assert.strictEqual(updated.book.isbn, '9789750712345', 'kısmi güncelleme isbn\'i sildi');
     assert.ok(fs.existsSync(metadataFile + '.bak'), 'atomik yazım yedeği oluşmadı');
     console.log('ok  F1: cfi yazıldı ve diğer alanlar korundu; .bak oluştu');
 
