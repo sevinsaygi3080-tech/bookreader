@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.0.11 (2026-12-10)
 
 ### Odak modu: kenar menüsü ve barlar gizli, yalnızca içerik
 
