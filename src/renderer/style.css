@@ -2325,6 +2325,27 @@ body.sidebar-pdf-mode .tab[data-tab="settings"] {
     background: var(--pm, var(--color-accent));
     border-radius: 1px;
 }
+
+/* Bölüm çentikleri: vurgu işaretlerinden ince ve renksiz (görsel çizgi ::after'da) */
+#reading-progress .progress-chapter {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 9px;
+    margin-left: -4.5px;
+    pointer-events: auto;
+    cursor: pointer;
+}
+#reading-progress .progress-chapter::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    margin-left: -0.5px;
+    background: rgba(128, 128, 128, .7);
+}
 .book { position: relative; }
 
 /* Sürükle-bırak geri bildirimi */

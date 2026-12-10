@@ -232,7 +232,7 @@ test('highlight-map kablosu — EPUB TOC rozetleri bağlı', () => {
     assert.ok(SCRIPT.includes("el.classList.add('has-highlight')"), 'TOC has-highlight sınıfı yok');
     assert.ok(SCRIPT.includes("badge.textContent = String(entry.count)"), 'TOC rozet sayısı yazılmıyor');
     // çağrı noktaları: nav yüklendiğinde, vurgu uygulandığında, vurgu silindiğinde
-    assert.ok(SCRIPT.includes('handleItems(nav.toc, 0);\n        this.#updateTocHighlights();'), 'onNavigationLoaded çağrısı yok');
+    assert.ok(SCRIPT.includes('handleItems(nav.toc, 0);\n        this.#tocEntries = entries;'), 'onNavigationLoaded çağrısı yok');
     assert.ok(SCRIPT.includes('updateNotesTabBadge(list.length);\n            this.#updateTocHighlights();'), 'applyEpubHighlights çağrısı yok');
     assert.ok(SCRIPT.includes('EpubViewer.instance?.refreshHighlights?.()'), 'silme sonrası vurgu/rozet yenilemesi yok');
     assert.ok(SCRIPT.includes('refreshHighlights() { this.#applyEpubHighlights(); }'), 'refreshHighlights köprüsü yok');

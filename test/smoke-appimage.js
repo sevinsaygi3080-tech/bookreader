@@ -1359,6 +1359,21 @@ async function waitForTarget() {
       `TOC aktif girdisi işaretlenip kaydırılmadı: ${tocActiveState}`);
     console.log('ok  içindekilerde aktif bölüm işaretleniyor ve görünüme kaydırılıyor (aria-current + scrollIntoView)');
 
+    // Bölüm çentikleri: EPUB içindekileri ilerleme çubuğunda çentik olarak görünür.
+    const chapterTickState = await evaluate(`(async () => {
+      await window.__wf(() => document.querySelectorAll('.progress-chapter').length >= 1, 10000).catch(() => {});
+      const ticks = [...document.querySelectorAll('.progress-chapter')];
+      return JSON.stringify({
+        count: ticks.length,
+        firstHref: ticks[0]?.dataset.href || '',
+        firstTitle: ticks[0]?.title || '',
+      });
+    })()`, true);
+    const chTicks = JSON.parse(chapterTickState);
+    assert(chTicks.count >= 1 && chTicks.firstHref && chTicks.firstTitle,
+      `EPUB bölüm çentikleri yok: ${chapterTickState}`);
+    console.log('ok  EPUB bölüm çentikleri ilerleme çubuğunda');
+
     // EPUB Bilgi sekmesi: okuma süresi spine metninden hesaplanıp yazılmalı.
     await evaluate(`document.querySelector('.tab-list .item[data-tab="info"]')?.click()`, false);
     let epubReadingTime = '';
@@ -1701,6 +1716,21 @@ async function waitForTarget() {
     assert(ol.visible >= 1 && ol.visible < ol.total && ol.visibleAll === ol.total,
       `TOC filtresi PDF outline'a uygulanmadı: ${outlineState}`);
     console.log(`ok  PDF outline TOC'ye yazılıyor ve filtre uygulanıyor (${ol.total} girdeden ${ol.visible} görünür)`);
+
+    // PDF bölüm çentikleri: outline sayfaları ilerleme çubuğunda sayfa hedefli görünür.
+    const pdfTickState = await evaluate(`(async () => {
+      await window.__wf(() => document.querySelectorAll('.progress-chapter').length >= 1, 10000).catch(() => {});
+      const ticks = [...document.querySelectorAll('.progress-chapter')];
+      return JSON.stringify({
+        count: ticks.length,
+        pages: ticks.map(t => t.dataset.page || ''),
+        titles: ticks.map(t => t.title),
+      });
+    })()`, true);
+    const pdfTicks = JSON.parse(pdfTickState);
+    assert(pdfTicks.count >= 1 && pdfTicks.pages.includes('1'),
+      `PDF bölüm çentikleri yok: ${pdfTickState}`);
+    console.log('ok  PDF bölüm çentikleri ilerleme çubuğunda');
 
     // Döndürülmüş sayfada METİN KATMANI geometrisi: sayfa döndürülünce katman da dönmeli
     // (data-main-rotation + CSS transform) ve seçim dikine olmalı. Ayrıca "genişliğe sığdır"

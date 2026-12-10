@@ -92,7 +92,8 @@ Okuyucunun en üstünde ince bir **ilerleme çubuğu** vardır; ekran okuyucular
 `role="progressbar"` ile yüzdeniz duyurulur (ör. "%50 okundu", kitap bitince
 "Kitap tamamlandı"). PDF'de sayfa / toplam sayfa, EPUB'da bölüm yüzdesi
 (`location.start.percentage`) üzerinden hesaplanır. Kitaplık kartlarında da aynı
-yüzde ince çubuk olarak görünür.
+yüzde ince çubuk olarak görünür. Çubuk üzerindeki ince gri çentikler içindekilerdeki
+bölümleri gösterir; tıklamak ilgili bölüme/sayfaya götürür.
 
 ## Kenar menüsü
 

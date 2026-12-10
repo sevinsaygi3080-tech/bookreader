@@ -236,6 +236,26 @@ function updateProgressMarkers(marks) {
     }
 }
 
+// Bölüm çentikleri: ilerleme çubuğuna içindekiler adımları basar (ticks: [{ percent, label, href?/page?/cfi? }]).
+function updateChapterTicks(ticks) {
+    const wrap = document.getElementById('reading-progress');
+    if (!wrap) return;
+    wrap.querySelectorAll('.progress-chapter').forEach(el => el.remove());
+    for (const t of Array.isArray(ticks) ? ticks : []) {
+        const p = Number(t?.percent);
+        if (!Number.isFinite(p)) continue;
+        const el = document.createElement('span');
+        el.className = 'progress-chapter';
+        el.style.left = `${Math.max(0, Math.min(100, p))}%`;
+        if (typeof t.href === 'string' && t.href) el.dataset.href = t.href;
+        if (Number.isInteger(t.page) && t.page > 0) el.dataset.page = String(t.page);
+        if (typeof t.cfi === 'string' && t.cfi) el.dataset.cfi = t.cfi;
+        const pct = window.SharedReadingProgress?.clampPercent?.(p) ?? Math.round(p);
+        el.title = t.label ? `${t.label} — %${pct}` : `%${pct}`;
+        wrap.appendChild(el);
+    }
+}
+
 function bindSidebarTabs() {
     document.querySelectorAll('.tab-list .item').forEach(el => {
         if (el._tabBound) return;
@@ -352,6 +372,7 @@ if (typeof ReadableStream !== 'undefined' && ReadableStream.prototype[Symbol.asy
 class EpubViewer {
     #rootEl; #state; #domCache = new Map(); #bookMetadata = {};
     #searchResults = []; #searchIndex = -1; #searchQuery = '';
+    #tocEntries = []; // içindekiler girdileri (bölüm çentikleri için: { label, href })
     #epubBookId = null; // kitaplık kimliği (vurgu anahtarı ve yedek için)
     #highlightDeleteHandler = null; // vurgu silme (BookReaderApp kurar: tek silme politikası)
     constructor(el) { this.#rootEl = el; this.#state = {}; this.#init(); }
@@ -843,6 +864,18 @@ class EpubViewer {
         }, (h) => ({ cfi: h.cfi }));
     }
 
+    // İlerleme çubuğu bölüm çentikleri: TOC girdisi -> spine yüzdesi (href hedefli).
+    // Yüzde spine oranıyla yaklaşık hesaplanır (bölüm başlangıcı çentiği için yeterli).
+    chapterTicks() {
+        const items = this.#state.book?.spine?.spineItems || [];
+        if (!items.length || !this.#tocEntries?.length || !window.SharedReadingProgress?.chapterTicks) return [];
+        const hrefOf = (entry) => String(entry?.href || '').split('#')[0];
+        return window.SharedReadingProgress.chapterTicks(this.#tocEntries, (entry) => {
+            const idx = items.findIndex((s) => s?.href === hrefOf(entry));
+            return idx >= 0 ? (idx / items.length) * 100 : null;
+        }, (entry) => ({ href: entry.href }));
+    }
+
     // epub.js annotation'ları bu sürümde iframe DOM'una vurgu eklemediği için
     // PDF ile aynı paylaşılan vurgu modülünü iframe içinde kullanıyoruz.
     #addSearchHighlights() {
@@ -1277,6 +1310,8 @@ class EpubViewer {
     }
 
     doReset() {
+        this.#tocEntries = [];
+        updateChapterTicks([]);
         this.#domCache.clear();
         
         // Hide navigation buttons like original
@@ -1328,7 +1363,8 @@ class EpubViewer {
         if (!tocList) return;
         
         tocList.innerHTML = "";
-        
+        const entries = [];
+
         const handleItems = (items, indent) => {
             items.forEach(item => {
                 const a = document.createElement("a");
@@ -1339,6 +1375,7 @@ class EpubViewer {
                 a.textContent = "\u00A0".repeat(indent * 4) + String(item.label || "").trim();
                 a.addEventListener("click", (e) => this.onTocItemClick(item.href, e));
                 tocList.appendChild(a);
+                entries.push({ label: String(item.label || "").trim(), href: item.href });
                 
                 // Handle subitems recursively
                 if (item.subitems && item.subitems.length > 0) {
@@ -1348,6 +1385,8 @@ class EpubViewer {
         };
         
         handleItems(nav.toc, 0);
+        this.#tocEntries = entries;
+        updateChapterTicks(this.chapterTicks());
         this.#updateTocHighlights();
     }
 
@@ -3969,6 +4008,9 @@ class BookReaderApp {
             updateProgressMarkers(this.#pdfViewer?.getProgressMarks?.() || []);
         }
 
+        // Bölüm çentikleri: yeni kitabın içindekileri yüklenince dolar
+        updateChapterTicks([]);
+
         // ISBN çıkarımı (ilk açılışta bir kez; kayıtlıysa atlanır)
         await this.#extractAndStoreIsbn(book);
 
@@ -4259,6 +4301,7 @@ class BookReaderApp {
             empty.className = 'item';
             empty.textContent = 'Bu PDF için içindekiler yok';
             list.appendChild(empty);
+            updateChapterTicks([]);
             return;
         }
 
@@ -4277,20 +4320,51 @@ class BookReaderApp {
             });
         };
         addItems(outline);
+        this.#updatePdfChapterTicks(outline).catch(() => {});
+    }
+
+    // Outline hedefini (ref ya da [ref, ...]) 1 tabanlı sayfa numarasına çözer; çözülemezse null.
+    async #pdfDestPage(dest) {
+        const pdf = this.#pdfViewer?.getPdfDocument?.();
+        if (!pdf || !dest) return null;
+        const ref = Array.isArray(dest) ? dest[0] : dest;
+        const pageIndex = await pdf.getPageIndex(ref);
+        return Number.isFinite(pageIndex) ? pageIndex + 1 : null;
     }
 
     async #gotoPdfDestination(dest) {
         if (!dest || !this.#pdfViewer) return;
         try {
-            const pdf = this.#pdfViewer.getPdfDocument?.();
-            if (!pdf) return;
-            // dest bir sayfa referansı ya da [ref, type, coordinate] dizisi olabilir
-            const ref = Array.isArray(dest) ? dest[0] : dest;
-            const pageIndex = await pdf.getPageIndex(ref);
-            this.#pdfViewer.goToPage(pageIndex + 1);
+            const page = await this.#pdfDestPage(dest);
+            if (page) this.#pdfViewer.goToPage(page);
         } catch (err) {
             console.warn('[App] PDF içindekiler gezinme hatası:', err);
         }
+    }
+
+    // PDF bölüm çentikleri: outline girdileri sayfa yüzdesiyle ilerleme çubuğuna basılır.
+    async #updatePdfChapterTicks(outline) {
+        const total = this.#pdfViewer?.getTotalPages?.() || 0;
+        if (!total || !outline?.length || !window.SharedReadingProgress?.chapterTicks) {
+            updateChapterTicks([]);
+            return;
+        }
+        const flat = [];
+        const walk = (items) => {
+            for (const item of items || []) {
+                flat.push(item);
+                if (item.items?.length) walk(item.items);
+            }
+        };
+        walk(outline);
+        const pages = await Promise.all(flat.map(async (item) => {
+            try { return await this.#pdfDestPage(item.dest); } catch { return null; }
+        }));
+        if (this.#currentFormat !== 'pdf') return; // arada kitap değişti
+        const pageOf = new Map(flat.map((item, i) => [item, pages[i]]));
+        updateChapterTicks(window.SharedReadingProgress.chapterTicks(flat,
+            (item) => { const p = pageOf.get(item); return p ? (p / total) * 100 : null; },
+            (item) => ({ page: pageOf.get(item) })));
     }
 
     // ------- Çok dilli OCR -------
@@ -5034,16 +5108,20 @@ class BookReaderApp {
         if (!wrap || wrap.dataset.markerBound) return;
         wrap.dataset.markerBound = '1';
         wrap.addEventListener('click', (e) => {
-            const markerEl = e.target?.closest?.('.progress-marker');
+            const markerEl = e.target?.closest?.('.progress-marker, .progress-chapter');
             if (!markerEl) return;
             const format = this.#currentBook?.format || this.#currentFormat;
             const page = markerEl.dataset.page ? Number(markerEl.dataset.page) : null;
             const cfi = markerEl.dataset.cfi || null;
+            const href = markerEl.dataset.href || null;
             if (format === 'pdf' && page) {
                 this.#pdfViewer?.goToPage(page);
             } else if (format === 'epub' && cfi) {
                 const rendition = EpubViewer.instance?.getRendition?.();
                 rendition?.display?.(cfi)?.catch?.(() => {});
+            } else if (format === 'epub' && href) {
+                const rendition = EpubViewer.instance?.getRendition?.();
+                rendition?.display?.(href)?.catch?.(() => {});
             }
         });
     }

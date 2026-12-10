@@ -75,5 +75,34 @@
         return best && bestDelta <= maxDelta ? best : null;
     }
 
-    return { clampPercent, percentFromPosition, describe, markerPercents, nearestMarker };
+    // Bölüm çentikleri: girdileri yüzdeye çevirir, aynı yüzdeyi tekilleştirir ve sıralar.
+    // percentOf(entry) -> 0..100 veya null; targetOf(entry) -> { href?, page?, cfi? } (tıklama hedefi).
+    function chapterTicks(entries, percentOf, targetOf) {
+        if (!Array.isArray(entries) || typeof percentOf !== 'function') return [];
+        const seen = new Set();
+        const out = [];
+        for (const entry of entries) {
+            const raw = Number(percentOf(entry));
+            if (!Number.isFinite(raw)) continue;
+            const percent = Math.max(0, Math.min(100, Math.round(raw * 10) / 10));
+            const key = String(percent);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const tick = { percent, label: String(entry?.label ?? entry?.title ?? '') };
+            if (typeof targetOf === 'function') {
+                const t = targetOf(entry);
+                if (t && typeof t === 'object') {
+                    if (typeof t.href === 'string' && t.href) tick.href = t.href;
+                    const pg = Number(t.page);
+                    if (Number.isInteger(pg) && pg > 0) tick.page = pg;
+                    if (typeof t.cfi === 'string' && t.cfi) tick.cfi = t.cfi;
+                }
+            }
+            out.push(tick);
+        }
+        out.sort((a, b) => a.percent - b.percent);
+        return out;
+    }
+
+    return { clampPercent, percentFromPosition, describe, markerPercents, nearestMarker, chapterTicks };
 });

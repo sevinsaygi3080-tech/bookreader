@@ -132,6 +132,90 @@ test('nearestMarker: eşik içinde en yakın işareti bulur, dışında null dö
     assert.strictEqual(SharedReadingProgress.nearestMarker([{ percent: 'x' }], 10), null);
 });
 
+test('chapterTicks: yüzdeye çevirir, sıralar, aynı yüzdeyi tekilleştirir, hedef taşır', () => {
+    const entries = [
+        { label: 'Üçüncü', href: 'c.xhtml' },
+        { label: 'Birinci', href: 'a.xhtml' },
+        { label: 'İkinci', href: 'b.xhtml' },
+        { label: 'Yinelenen', href: 'a2.xhtml' }, // aynı yüzde -> ilk kalır
+        { label: 'Hedefsiz', href: 'yok.xhtml' },
+    ];
+    const byHref = { 'a.xhtml': 0, 'b.xhtml': 50, 'c.xhtml': 100, 'a2.xhtml': 0 };
+    const ticks = SharedReadingProgress.chapterTicks(entries,
+        (e) => (e.href in byHref ? byHref[e.href] : null),
+        (e) => ({ href: e.href }));
+    assert.deepStrictEqual(ticks, [
+        { percent: 0, label: 'Birinci', href: 'a.xhtml' },
+        { percent: 50, label: 'İkinci', href: 'b.xhtml' },
+        { percent: 100, label: 'Üçüncü', href: 'c.xhtml' },
+    ]);
+});
+
+test('chapterTicks: sayfa hedefi, etiket yedeği (title) ve sınırlar', () => {
+    const ticks = SharedReadingProgress.chapterTicks([
+        { title: 'Sayfa 1', dest: 0 },
+        { title: 'Sayfa 2', dest: 1 },
+    ], (e) => ((e.dest + 1) / 2) * 100, (e) => ({ page: e.dest + 1 }));
+    assert.deepStrictEqual(ticks, [
+        { percent: 50, label: 'Sayfa 1', page: 1 },
+        { percent: 100, label: 'Sayfa 2', page: 2 },
+    ]);
+    // kırpma + ondalık hassasiyet + boş girdiler
+    assert.deepStrictEqual(
+        SharedReadingProgress.chapterTicks([{ label: 'x' }], () => 150),
+        [{ percent: 100, label: 'x' }],
+    );
+    assert.deepStrictEqual(
+        SharedReadingProgress.chapterTicks([{ label: 'y' }], () => 33.333),
+        [{ percent: 33.3, label: 'y' }],
+    );
+    assert.deepStrictEqual(SharedReadingProgress.chapterTicks(null, () => 10), []);
+    assert.deepStrictEqual(SharedReadingProgress.chapterTicks([], null), []);
+    assert.deepStrictEqual(SharedReadingProgress.chapterTicks([{ label: 'z' }], () => 'abc'), []);
+});
+
+test('davranış: gerçek updateChapterTicks gövdesi fake DOM ile çentikleri basar', () => {
+    const m = SCRIPT.match(/function updateChapterTicks\(ticks\) \{[\s\S]*?\n\}/);
+    assert.ok(m, 'updateChapterTicks kaynakta bulunamadı');
+    const markers = [];
+    const wrap = {
+        _markers: markers,
+        querySelectorAll(sel) {
+            if (sel !== '.progress-chapter') return [];
+            const list = markers.slice();
+            markers.length = 0;
+            list.forEach(el => el.remove());
+            return list;
+        },
+        appendChild(el) { markers.push(el); },
+    };
+    const ctx = {
+        document: {
+            getElementById: (id) => (id === 'reading-progress' ? wrap : null),
+            createElement: () => ({
+                className: '', title: '', dataset: {},
+                style: { left: '', setProperty() {} },
+                remove() {},
+            }),
+        },
+        window: { SharedReadingProgress },
+    };
+    vm.runInNewContext(m[0], ctx);
+    vm.runInNewContext('updateChapterTicks([{ percent: 0, label: "Birinci", page: 1 }, { percent: 50, label: "İkinci", href: "b.xhtml" }, { percent: NaN }, null])', ctx);
+    assert.equal(wrap._markers.length, 2, 'geçersiz çentikler atlanmalı');
+    assert.equal(wrap._markers[0].className, 'progress-chapter');
+    assert.equal(wrap._markers[0].style.left, '0%');
+    assert.strictEqual(wrap._markers[0].dataset.page, '1');
+    assert.equal(wrap._markers[0].title, 'Birinci — %0');
+    assert.strictEqual(wrap._markers[1].dataset.href, 'b.xhtml');
+    assert.equal(wrap._markers[1].title, 'İkinci — %50');
+    // ikinci çağrı eskileri temizler; dizi değilse boşaltır
+    vm.runInNewContext('updateChapterTicks([{ percent: 25, label: "Tek" }])', ctx);
+    assert.equal(wrap._markers.length, 1);
+    vm.runInNewContext('updateChapterTicks(null)', ctx);
+    assert.equal(wrap._markers.length, 0);
+});
+
 test('davranış: gerçek updateProgressMarkers gövdesi fake DOM ile işaretleri basar', () => {
     const m = SCRIPT.match(/function updateProgressMarkers\(marks\) \{[\s\S]*?\n\}/);
     assert.ok(m, 'updateProgressMarkers kaynakta bulunamadı');
@@ -215,6 +299,10 @@ test('kablo: ilerleme çubuğu vurgu işaretleri bağlı', () => {
     // kitap açılışı (hem PDF hem EPUB)
     assert.ok(SCRIPT.includes('updateProgressMarkers(EpubViewer.instance?.progressMarks?.() || [])'), 'açılış EPUB çağrısı yok');
     assert.ok(SCRIPT.includes('updateProgressMarkers(this.#pdfViewer?.getProgressMarks?.() || [])'), 'açılış PDF çağrısı yok');
+    // bölüm çentikleri
+    assert.ok(SCRIPT.includes('updateChapterTicks'), 'çentik çizimi yok');
+    assert.ok(SCRIPT.includes('chapterTicks'), 'chapterTicks çağrısı yok');
+    assert.ok(CSS.includes('#reading-progress .progress-chapter'), 'çentik stili yok');
     // stil
     assert.ok(CSS.includes('#reading-progress .progress-marker'), 'işaret stili yok');
     assert.ok(CSS.includes('var(--pm, var(--color-accent))'), 'işaret renk değişkeni yok');

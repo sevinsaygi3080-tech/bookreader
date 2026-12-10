@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### İlerleme çubuğunda bölüm çentikleri
+
+- **EPUB:** içindekiler girdileri spine oranıyla çentik olarak basılır (tıklanabilir,
+  bölüm başlığı ipucu); vurgu işaretlerinden ince ve renksiz ayrımla çizilir.
+- **PDF:** outline girdileri sayfa yüzdesiyle basılır; hedef çözümü
+  (`#pdfDestPage`) gezinme ve çentikler arasında paylaşılır.
+- **Testler:** `chapterTicks` saf testleri + `updateChapterTicks` vm davranışı,
+  smoke adımları (EPUB + PDF çentikleri).
+
 ## 4.0.12 (2026-12-10)
 
 ### Kod ayrıştırma: OCR sayfa durumu `shared/ocr-page-state.js`'e taşındı (#7 devamı)
