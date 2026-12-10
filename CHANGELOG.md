@@ -140,6 +140,13 @@
   geri yükleme zaten `SharedBackupImport` orkestratöründeydi. Kullanıcı davranışı
   değişmedi (bozuk vurgu JSON'ı artık dizi olmayan değerler için de boş listeye düşer).
 
+### Prettier kaldırıldı (TAKIP #18 kararı)
+
+- Kullanılmayan prettier bağımlılığı, `format` scripti ve config'i kaldırıldı:
+  136 dosya zaten config'le uyuşmuyordu; toplu format blame gürültüsü,
+  değişen-dosyaya format dokunulan dosyada ilgisiz churn üretirdi. Ev stili
+  (4 boşluk / 120 sütun) ve ESLint kalite kapısı aynen durur.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

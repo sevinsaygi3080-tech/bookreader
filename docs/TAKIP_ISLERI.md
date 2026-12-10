@@ -138,12 +138,13 @@ toplama kuralları da `shared/backup.js` `assembleExport` saf planına taşınd�
 (ayrıştırma yedekleri, yer imi/istatistik dahil etme kuralları); renderer yalnızca
 ham okuma + şifreleme + kaydetme yürütür. Test: backup, backup-import, features.
 
-## 18. Prettier kararı — **P4, karar** (açık)
+## 18. Prettier kararı — **TAMAMLANDI (karar: kaldırıldı)**
 
-Depo kökü `prettier --check`'te çok sayıda dosyada uyarıyor; toplu format tek
-commit'te büyük ve gürültülü bir diff üretir. Karar açık: (a) sürüm arasında tek
-toplu format commit'i, (b) yalnızca değişen dosyalara prettier, (c) prettier'ı
-devre dışı bırakma. Karar verilmeden CI'da format kapısı yok; bilinçli erteleme.
+Seçenek (c) uygulandı: prettier bağımlılığı, `format` scripti ve `.prettierrc.json`
+kaldırıldı. Gerekçe: kök `prettier --check`'te 136 dosya uyarıyordu ve mevcut
+config fiili ev stiliyle (4 boşluk, 120 sütun, tek tırnak) ayrıntılarda uyuşmuyordu;
+toplu format (a) blame/diff gürültüsü üretir, değişen-dosyaya format (b) dokunulan
+dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite kapısıdır.
 
 ---
 
@@ -175,4 +176,4 @@ devre dışı bırakma. Karar verilmeden CI'da format kapısı yok; bilinçli er
 | 15 | Kayıtlı akıllı listeler/raflar | P4 | tamamlandı |
 | 16 | CI/yayın adımları ve test listesi tekilleştirme | P4 | tamamlandı |
 | 17 | Yedek orkestrasyonunu tek modülde toplama | P3 | tamamlandı |
-| 18 | Prettier kararı | P4 | açık (karar) |
+| 18 | Prettier kararı | P4 | tamamlandı (kaldırıldı) |

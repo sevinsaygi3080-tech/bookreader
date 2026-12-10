@@ -239,7 +239,7 @@ test('Sürüm/marka tutarlılığı ve yayın belgeleri', () => {
 test('Yayın hijyeni: editör/lint/CI yapılandırması', () => {
     assert.ok(fs.existsSync(path.join(ROOT, '.editorconfig')));
     assert.ok(fs.existsSync(path.join(ROOT, 'eslint.config.mjs')));
-    assert.ok(fs.existsSync(path.join(ROOT, '.prettierrc.json')));
+    assert.ok(!fs.existsSync(path.join(ROOT, '.prettierrc.json')), 'prettier kaldırıldı (TAKIP #18 kararı)');
     assert.ok(fs.existsSync(path.join(ROOT, '.github', 'workflows', 'ci.yml')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'smoke-appimage.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'main', 'toml.js')));
@@ -253,7 +253,8 @@ test('Yayın hijyeni: editör/lint/CI yapılandırması', () => {
     assert.ok(CI.includes('smoke-appimage.js'));
     assert.ok(CI.indexOf('npm run dist') < CI.indexOf('smoke-appimage.js'));
     assert.ok(PKG.scripts.lint);
-    assert.ok(PKG.scripts.format);
+    assert.ok(!PKG.scripts.format, 'format scripti prettier ile kaldırıldı');
+    assert.ok(!PKG.devDependencies?.prettier, 'prettier bağımlığı kaldırıldı');
     assert.ok(PKG.build.appId);
 });
 
