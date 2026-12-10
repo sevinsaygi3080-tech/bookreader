@@ -335,12 +335,17 @@ async function waitForTarget() {
         search.dispatchEvent(new Event('input', { bubbles: true }));
       }
       await new Promise(r => setTimeout(r, 200));
+      // TOML'a yazılan etiketleri uygulamanın kendi API'sinden doğrula.
+      const all = await window.electronAPI.loadAllBookMetadata();
+      const saved = (all?.books || []).find(b => b.title === 'Yeni Baslik');
       document.querySelector('.book-card')?.click();
       await new Promise(r => setTimeout(r, 900));
-      return cardTitle;
+      return JSON.stringify({ cardTitle, tags: saved?.tags || [] });
     })()`, true);
-    assert(editState.includes('Yeni Baslik'), `kitap başlığı düzenlenemedi: ${editState}`);
-    console.log('ok  kitaplıkta başlık düzenleme çalışıyor');
+    const editResult = JSON.parse(editState);
+    assert(editResult.cardTitle.includes('Yeni Baslik'), `kitap başlığı düzenlenemedi: ${editState}`);
+    assert(editResult.tags.includes('kanit'), `etiket library.toml'a yazılmadı: ${editState}`);
+    console.log('ok  kitaplıkta başlık/etiket düzenleme çalışıyor (library.toml dahil)');
 
     // ISBN zenginleştirme düğmesi: ISBN'i olmayan kitapta kapalı + durum metni yazar.
     const enrichState = await evaluate(`(async () => {

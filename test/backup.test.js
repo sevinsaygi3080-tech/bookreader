@@ -54,9 +54,17 @@ assert.strictEqual(meta.id, 'b1');
 assert.strictEqual(meta.format, 'epub');
 assert.strictEqual(meta.totalPages, 12);
 assert.deepStrictEqual(meta.lastPosition, { cfi: '/body/chapter[1]', page: 3 });
+assert.deepStrictEqual(meta.tags, []);
 assert.ok(meta.addedAt > 0);
 assert.strictEqual(meta.lastReadAt, null);
 assert.strictEqual(meta.needsFile, true);
+
+// Etiketler yedek turunda korunur: metin -> dizi (IndexedDB), dizi -> virgüllü metin (TOML).
+const tagged = toLibraryMeta({ id: 't1', format: 'pdf', tags: 'Kanıt, deneme, KANIT' });
+assert.deepStrictEqual(tagged.tags, ['kanıt', 'deneme']);
+const taggedToml = prepareImport({ format: FORMAT, version: VERSION, books: [{ id: 't1', tags: ['kanıt', 'deneme'] }] });
+assert.equal(taggedToml.toml[0].tags, 'kanıt, deneme');
+assert.deepStrictEqual(taggedToml.metas[0].tags, ['kanıt', 'deneme']);
 
 const pdfMeta = toLibraryMeta({ id: '2', format: 'pdf', last_page: 5, added_at: 'gecersiz' });
 assert.deepStrictEqual(pdfMeta.lastPosition, { page: 5 });

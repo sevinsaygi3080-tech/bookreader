@@ -47,6 +47,7 @@ function rawStores() {
   const ctx = {
     indexedDB, IDBKeyRange, structuredClone, console, Uint8Array, ArrayBuffer, Promise, Date, Math, JSON, Object, Array, String, Error, Symbol, Blob, atob,
     SharedBookIsbn: require('../src/shared/book-isbn.js'),
+    SharedBookTags: require('../src/shared/book-tags.js'),
     window: { electronAPI: undefined },
     document: { querySelector: () => null, addEventListener() {} },
     alert() {},
@@ -243,13 +244,21 @@ function rawStores() {
   assert.strictEqual((await lib.getBook('b-file'))?.data, undefined);
   console.log('ok  rollback: kitap dosyası kaydı geri alınabilir');
 
-  // 15) Başlık/yazar düzenleme meta ve veriyi korur
-  await lib.updateBookMetadata(1, { title: 'Yeni A', author: 'Yazar A' });
+  // 15) Başlık/yazar/etiket düzenleme meta ve veriyi korur; etiket TOML yüküne de girer
+  const tomlPayloads = [];
+  ctx.window.electronAPI = {
+    saveBookMetadata: async (data) => { tomlPayloads.push(data); return { success: true, filePath: '/tmp/library.toml' }; },
+  };
+  await lib.updateBookMetadata(1, { title: 'Yeni A', author: 'Yazar A', tags: 'Kanıt, deneme, KANIT' });
   const edited = await lib.getBook(1);
   assert.strictEqual(edited.title, 'Yeni A');
   assert.strictEqual(edited.author, 'Yazar A');
+  assert.deepStrictEqual(edited.tags, ['kanıt', 'deneme'], 'etiketler normalize edilerek yazılmadı');
   assert.strictEqual(edited.data.byteLength, 4, 'düzenleme kitap verisini sildi');
-  console.log('ok  updateBookMetadata: başlık/yazar güncellendi, veri korundu');
+  assert.ok(tomlPayloads.length > 0, 'TOML kaydı çağrılmadı');
+  assert.strictEqual(tomlPayloads.at(-1).tags, 'kanıt, deneme', 'etiketler TOML yükünde yok');
+  ctx.window.electronAPI = undefined;
+  console.log('ok  updateBookMetadata: başlık/yazar/etiket güncellendi, veri korundu');
 
     // 16) Metaveri önbelleği: dirty değilken IDB okumadan döner; değişiklikte tazelenir
   {

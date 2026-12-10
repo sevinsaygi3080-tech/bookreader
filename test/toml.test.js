@@ -79,3 +79,19 @@ test('validateBooksToml bozuk satırları ve alanları reddeder', () => {
     assert.throws(() => validateBooksToml('rastgele satır\n'), /Tanınmayan/);
     assert.throws(() => validateBooksToml('[[books]]\ntitle = "kapalı\n'), /Bozuk dize alanı/);
 });
+
+test('etiketler TOML round-trip: normalize edilir, virgülle saklanır, geri dizi olarak okunur', () => {
+    const { tagsToString } = require('../src/main/toml.js');
+    assert.equal(tagsToString(['Kanıt', ' deneme ', 'KANIT']), 'kanıt, deneme');
+    assert.equal(tagsToString('b, a, b'), 'b, a');
+    assert.equal(tagsToString(undefined), '');
+
+    const content = '[[books]]\nid = "t1"\ntitle = "Etiketli"\ntags = "kanıt, deneme"\n';
+    assert.equal(validateBooksToml(content), true);
+    assert.deepStrictEqual(parseBooksToml(content)[0].tags, ['kanıt', 'deneme']);
+
+    // alan yoksa boş dizi (eski dosyalar bozulmadan okunur)
+    assert.deepStrictEqual(parseBooksToml('[[books]]\nid = "t2"\n')[0].tags, []);
+    // listede olmayan alan hâlâ reddedilir
+    assert.throws(() => validateBooksToml('[[books]]\netiket = "x"\n'), /Beklenmeyen alan/);
+});

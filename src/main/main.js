@@ -7,7 +7,7 @@ const SharedOpds = require('../shared/opds.js');
 // Derin bağlantı yardımcıları (global adla çakışmaması için destructure)
 const { parse: parseSharedDeepLink, isDeepLinkUrl: isSharedDeepLinkUrl } = require('../shared/deep-link.js');
 const WindowState = require('../shared/window-state.js');
-const { escapeTomlString, unescapeTomlString, parseBooksToml, validateBooksToml } = require('./toml.js');
+const { escapeTomlString, unescapeTomlString, parseBooksToml, validateBooksToml, tagsToString } = require('./toml.js');
 const { recoverLibraryToml } = require('./recovery.js');
 const path = require('path');
 const fs = require('fs');
@@ -1152,6 +1152,8 @@ ipcMain.handle('save-book-metadata', async (event, bookData) => {
             tomlContent += `added_at = "${book.added_at || new Date().toISOString()}"\n`;
             tomlContent += `last_read_at = "${book.last_read_at || ''}"\n`;
             if (book.file_hash) tomlContent += `file_hash = "${escapeTomlString(book.file_hash)}"\n`;
+            const tagLine = tagsToString(book.tags);
+            if (tagLine) tomlContent += `tags = "${escapeTomlString(tagLine)}"\n`;
             tomlContent += '\n';
         });
         
@@ -1214,6 +1216,8 @@ ipcMain.handle('delete-book-metadata', async (event, bookId) => {
             out += `added_at = "${book.added_at || new Date().toISOString()}"\n`;
             out += `last_read_at = "${book.last_read_at || ''}"\n`;
             if (book.file_hash) out += `file_hash = "${escapeTomlString(book.file_hash)}"\n`;
+            const tagLine = tagsToString(book.tags);
+            if (tagLine) out += `tags = "${escapeTomlString(tagLine)}"\n`;
             out += '\n';
         });
         atomicWriteToml(metadataFile, out);

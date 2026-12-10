@@ -1,9 +1,18 @@
 // BookReader yedek biçimi: sürümlü JSON, doğrulama ve normalize etme.
 (function (root, factory) {
-    const api = factory();
-    if (typeof module !== 'undefined' && module.exports) module.exports = api;
+    const node = typeof module !== 'undefined' && module.exports;
+    const tags = node ? require('./book-tags.js') : root && root.SharedBookTags;
+    const api = factory(tags || null);
+    if (node) module.exports = api;
     if (root) root.SharedBackup = api;
-})(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function () {
+})(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function (SharedBookTags) {
+    // Etiket normalizasyonu (`SharedBookTags`) yüklenmemişse virgül ayırması yeterlidir.
+    function tagList(value) {
+        if (SharedBookTags?.parseTags) return SharedBookTags.parseTags(value);
+        const input = Array.isArray(value) ? value.join(',') : String(value ?? '');
+        return input.split(',').map((tag) => tag.trim()).filter(Boolean);
+    }
+
     const FORMAT = 'bookreader-backup';
     const VERSION = 1;
     // base64 JSON tam yedeklerin bellek kullanımını sınırlamak için üst sınır.
@@ -65,6 +74,8 @@
             addedAt: parseDate(book.added_at) ?? Date.now(),
             lastReadAt: parseDate(book.last_read_at),
             fileHash: String(book.file_hash || ''),
+            // Etiketler yedeğe düz metin olarak girer; geri yüklemede IndexedDB'ye dizi olarak yazılır.
+            tags: tagList(book.tags),
             needsFile: true,
         };
     }
@@ -81,6 +92,7 @@
             added_at: String(book?.added_at ?? ''),
             last_read_at: String(book?.last_read_at ?? ''),
             file_hash: String(book?.file_hash ?? ''),
+            tags: tagList(book?.tags).join(', '),
         };
     }
 

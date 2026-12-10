@@ -59,10 +59,13 @@ last_page = 3
 last_cfi = ""
 added_at = "..."
 last_read_at = "..."
+tags = "kanıt, deneme"   # isteğe bağlı; virgülle ayrılmış, normalize edilmiş etiketler
 ```
 
 Dosya `<userData>/user/library.toml` altındadır; satır tabanlı ayrıştırıcı kaçışları
-（`\"`, `\\`, `\n`, `\r`, `\t`) çözer. Arama günlükleri `<userData>/user/search/` altındadır.
+（`\"`, `\\`, `\n`, `\r`, `\t`) çözer. `tags` alanı `SharedBookTags` ile
+normalize edilir (küçük harf, en fazla 10 etiket, etiket başına 30 karakter); yoksa boş
+dizi kabul edilir. Arama günlükleri `<userData>/user/search/` altındadır.
 
 ## Akışlar
 

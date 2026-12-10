@@ -447,7 +447,9 @@ class BookLibrary {
                     last_cfi: book.lastPosition?.cfi || '',
                     added_at: new Date(book.addedAt).toISOString(),
                     last_read_at: book.lastReadAt ? new Date(book.lastReadAt).toISOString() : '',
-                    file_hash: book.fileHash || ''
+                    file_hash: book.fileHash || '',
+                    // Etiketler TOML'de virgüllü tek dizede saklanır (yedek ve geri yükleme de buradan okur).
+                    tags: SharedBookTags.parseTags(book.tags).join(', ')
                 };
                 
                 const result = await window.electronAPI.saveBookMetadata(tomlData);

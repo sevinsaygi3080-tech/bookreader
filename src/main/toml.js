@@ -1,6 +1,8 @@
 // library.toml / search-*.toml için saf TOML yardımcıları.
 // Ana süreç ve testler aynı modülü kullanır; kaynak-metin çıkarımına gerek kalmaz.
 
+const bookTags = require('../shared/book-tags.js');
+
 function escapeTomlString(str) {
     if (!str) return '';
     return str
@@ -15,8 +17,14 @@ function escapeTomlString(str) {
 // Bozuk library.toml'ı tespit etmek için sıkı doğrulama.
 // parseBooksToml bilinmeyen satırları atlar; kurtarma ve yazma işlemleri bu fonksiyonu kullanır.
 const BOOK_FIELDS = new Set([
-    'id', 'title', 'author', 'format', 'total_pages', 'last_page', 'last_cfi', 'added_at', 'last_read_at', 'file_hash',
+    'id', 'title', 'author', 'format', 'total_pages', 'last_page', 'last_cfi', 'added_at', 'last_read_at', 'file_hash', 'tags',
 ]);
+
+// Etiketler tek bir kaçışlı dizede virgülle saklanır (`tags = "kanit, deneme"`).
+// Normalizasyon SharedBookTags ile yapılır ki IndexedDB ve TOML aynı kuralları kullansın.
+function tagsToString(value) {
+    return bookTags.parseTags(value).join(', ');
+}
 
 function validateBooksToml(content) {
     let inBook = false;
@@ -80,8 +88,9 @@ function parseBooksToml(content) {
         last_cfi: b.last_cfi ?? '',
         added_at: b.added_at ?? '',
         last_read_at: b.last_read_at ?? '',
-        file_hash: b.file_hash ?? ''
+        file_hash: b.file_hash ?? '',
+        tags: bookTags.parseTags(b.tags ?? '')
     }));
 }
 
-module.exports = { escapeTomlString, unescapeTomlString, parseBooksToml, validateBooksToml };
+module.exports = { escapeTomlString, unescapeTomlString, parseBooksToml, validateBooksToml, tagsToString };

@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Kitap etiketleri artık `library.toml`'da ve yedeklerde korunuyor
+
+- **Kalıcılık:** düzenleme panelindeki **Kaydet**, başlık ve yazarla birlikte etiketleri de
+  `library.toml`'a yazar (`tags = "kanıt, deneme"`); alan yoksa eski dosyalar bozulmadan okunur.
+- **Yedek/geri yükleme:** yedek çıktısı ve geri yükleme planı etiketleri taşır; etiketler
+  yeniden yüklemede `SharedBookTags` ile normalize edilerek IndexedDB'ye dizi olarak yazılır.
+- **Testler:** TOML etiket round-trip, ana süreçte kaydet/oku/kısmi güncelleme ve yedek
+  dönüşümleri (`toLibraryMeta` / `prepareImport`) kapsandı.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri
