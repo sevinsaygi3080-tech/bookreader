@@ -3966,30 +3966,50 @@ class BookReaderApp {
         this.#startReadingStats(book.id);
         if (document.querySelector('.tab-list .item.active')?.dataset.tab === 'stats') this.#renderStats();
 
-        // Kitaplık geneli arama sonucundan veya derin bağlantıdan gelen hedefe git
-        if (target?.page) {
-            if (book.format === 'pdf') {
-                this.#pdfViewer.goToPage(target.page);
-            } else {
+        // Kitaplık geneli arama sonucundan veya derin bağlantıdan gelen hedefe git.
+        // Plan SharedOpenFlow'ta (saf); burada yalnızca adımlar yürütülür.
+        const spineHrefs = book.format === 'epub'
+            ? (EpubViewer.instance?.getBook?.()?.spine?.spineItems || []).map((s) => s?.href)
+            : [];
+        const steps = window.SharedOpenFlow?.planOpenTarget?.({ format: book.format, target, spineHrefs })
+            || (() => {
+                const out = [];
+                if (target?.page) {
+                    if (book.format === 'pdf') out.push({ kind: 'page', page: Number(target.page) });
+                    else if (book.format === 'epub' && spineHrefs[Number(target.page) - 1]) {
+                        out.push({ kind: 'href', href: spineHrefs[Number(target.page) - 1] });
+                    }
+                } else if (target?.cfi && book.format === 'epub') {
+                    out.push({ kind: 'cfi', cfi: target.cfi });
+                }
+                if (target?.highlight && book.format === 'pdf') {
+                    out.push({ kind: 'focus-pdf-highlight', groupId: target.highlight });
+                } else if (target?.highlight && book.format === 'epub') {
+                    out.push({ kind: 'focus-epub-highlight', cfi: target.highlight });
+                }
+                return out;
+            })();
+        for (const step of steps) {
+            if (step.kind === 'page') {
+                this.#pdfViewer.goToPage(step.page);
+            } else if (step.kind === 'href') {
                 const rendition = EpubViewer.instance?.getRendition?.();
-                const href = EpubViewer.instance?.getBook?.()?.spine?.spineItems?.[target.page - 1]?.href;
-                if (rendition && href) await rendition.display(href);
+                if (rendition) await rendition.display(step.href);
+            } else if (step.kind === 'cfi') {
+                // Derin bağlantı: EPUB CFI ile doğrudan konuma git
+                try {
+                    const rendition = EpubViewer.instance?.getRendition?.();
+                    if (rendition) await rendition.display(step.cfi);
+                } catch (err) {
+                    console.warn('[App] CFI hedefi açılamadı:', step.cfi, err);
+                }
+            } else if (step.kind === 'focus-pdf-highlight') {
+                // #13: PDF'te highlight=grup kimliği (parite)
+                this.#pdfViewer?.focusHighlight?.(step.groupId);
+            } else if (step.kind === 'focus-epub-highlight') {
+                // #13: EPUB'ta highlight=CFI (parite)
+                EpubViewer.instance?.focusHighlight?.(step.cfi);
             }
-        } else if (target?.cfi && book.format === 'epub') {
-            // Derin bağlantı: EPUB CFI ile doğrudan konuma git
-            try {
-                const rendition = EpubViewer.instance?.getRendition?.();
-                if (rendition) await rendition.display(target.cfi);
-            } catch (err) {
-                console.warn('[App] CFI hedefi açılamadı:', target.cfi, err);
-            }
-        }
-        // #13: derin bağlantı bir vurguyu hedefliyorsa sayfasına/bölümüne git + yanıp sön.
-        // PDF'te highlight=grup kimliği, EPUB'ta CFI'dır (parite).
-        if (target?.highlight && book.format === 'pdf') {
-            this.#pdfViewer?.focusHighlight?.(target.highlight);
-        } else if (target?.highlight && book.format === 'epub') {
-            EpubViewer.instance?.focusHighlight?.(target.highlight);
         }
     }
 
@@ -5519,7 +5539,9 @@ class BookReaderApp {
         // EPUB paritesi: açık konum bir vurgunun tam başlangıcıysa bağlantı vurguyu da hedeflesin.
         if (book.format === 'epub' && pos.cfi && window.SharedEpubHighlights) {
             const res = SharedEpubHighlights.load(Storage, book.id);
-            if (res.list?.some(h => h.cfi === pos.cfi)) pos.highlight = pos.cfi;
+            const hlCfi = window.SharedOpenFlow?.epubHighlightForPosition?.(pos, res.list)
+                ?? (res.list?.some(h => h.cfi === pos.cfi) ? pos.cfi : null);
+            if (hlCfi) pos.highlight = hlCfi;
         }
         return SharedDeepLink.build(book.id, pos);
     }

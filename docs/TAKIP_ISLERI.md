@@ -225,7 +225,9 @@ gerekiyor. Kapalı varsayılan güvenli, ama kullanıcıya **"denetle" seçeneğ
 (şema-v2 yazımı, crash-recovery, kuyruk flush) davranış testlerine taşındı
 (`test_highlights` 14, `test/crash-recovery.test.js`, `test_main` 8d).
 TTS karar mantığı `shared/tts-state.js`'e taşındı (toggle planı, hata sınıflandırması,
-devam kararı, düğme durumu); synth/DOM yürütmesi renderer'da kaldı.
+devam kararı, düğme durumu); synth/DOM yürütmesi renderer'da kaldı. Arama durumu
+`shared/search-state.js`'e, kitap açma hedef planı `shared/open-flow.js`'e taşındı;
+sıradaki aday OCR sayfa durumu.
 
 **Ne:** `BookReaderApp` + `PdfViewer` + `EpubViewer` + `ErrorBoundary` tek dosyada; kapsam
 ölçümünden **bilinçli olarak hariç** (`coverage:check`), UI davranışı yalnızca AppImage duman

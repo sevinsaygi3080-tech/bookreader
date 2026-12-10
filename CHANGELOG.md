@@ -2,6 +2,15 @@
 
 ## Yayınlanmamış
 
+### Kod ayrıştırma: kitap açma hedef planı `shared/open-flow.js`'e taşındı (#7 devamı)
+
+- **Saf hedef planı:** sayfa/CFI/vurgu hedefi sıralı adımlara çevrilir
+  (`planOpenTarget`: sayfa önceliği korunur, vurgu odağı gezinmeden sonra eklenir);
+  EPUB sayfa→href çözümü ve konumun vurguyla eşleşmesi (`epubHighlightForPosition`)
+  de modüle taşındı. Renderer yalnızca adımları yürütür.
+- **Testler:** `test/open-flow.test.js` (5 saf test: öncelik kuralları, dal kapsamı,
+  geçersiz hedefler); features CFI kablo iddiası davranış testine bırakıldı.
+
 ### Kod ayrıştırma: arama durumu `shared/search-state.js`'e taşındı (#7 devamı)
 
 - **Saf karar modülü:** sonuç planı (200'e kırpma + ilk indeks + sayaç), sayaç metni

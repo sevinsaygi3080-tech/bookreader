@@ -369,7 +369,7 @@ test('Derin bağlantı (deep link): epubviewer://open protokolü uçtan uca tan�
     assert.ok(SCRIPT.includes('openBookById(bookId'), 'public openBookById yok');
     assert.ok(SCRIPT.includes('currentDeepLink()'), 'link üretimi yok');
     assert.ok(read('src/shared/deep-link.js').includes('epubviewer://open/') || read('src/shared/deep-link.js').includes("'epubviewer:'"), 'link formatı shared modülde yok');
-    assert.ok(SCRIPT.includes("target?.cfi && book.format === 'epub'"), 'EPUB CFI hedefi yok');
+    // EPUB CFI hedef planı SharedOpenFlow'ta (davranış: test/open-flow.test.js)
     // UI: kopyala düğmesi
     assert.ok(HTML.includes('id="btn-copy-deeplink"'), 'HTML düğmesi yok');
     assert.ok(SCRIPT.includes("getElementById('btn-copy-deeplink')"), 'düğme bağlama yok');
@@ -1381,6 +1381,12 @@ test('arama durumu modülü bağlı', () => {
     assert.ok(SCRIPT.includes('planResults'));
 });
 
+test('kitap açma hedef planı bağlı', () => {
+    assert.ok(HTML.includes('shared/open-flow.js'));
+    assert.ok(SCRIPT.includes('SharedOpenFlow'));
+    assert.ok(SCRIPT.includes('planOpenTarget'));
+});
+
 test('bildirim katmanı (toast) ve güncelleme olayları bağlı', () => {
     assert.ok(HTML.includes('id="toasts"'));
     assert.ok(HTML.includes('shared/notify.js'));
@@ -1477,8 +1483,9 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
     // 159 -> 140 -> 133 -> 104 -> 97 -> 96: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
-    // Bu tur: arama durumu SharedSearchState (test/search-state.test.js; R6 aktif arama
-    // iddiası kaldırıldı). Önceki tur: şema-v2 yazımı selectionCompactRange (test_highlights 14),
+    // Bu tur: kitap açma hedef planı SharedOpenFlow (test/open-flow.test.js).
+    // Önceki tur: arama durumu SharedSearchState (test/search-state.test.js; R6 aktif arama
+    // iddiası kaldırıldı). Daha önceki tur: şema-v2 yazımı selectionCompactRange (test_highlights 14),
     // crash-recovery davranışı (test/crash-recovery.test.js vm), derin bağlantı/dosya
     // kuyruğu flush (test_main 8d).
     // Önceki turlar: app.getVersion/getAppVersion (smoke tanılama), BookOcr

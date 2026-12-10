@@ -106,7 +106,9 @@ test('deep-link #13: vurgu hedefi kablosu — menü, açılış, yanıp sönme',
     assert.ok(SCRIPT.includes('highlight: groupId'), 'menü bağlantısı highlight parametresini içermiyor');
     // açılış: link.highlight hedef nesnesine aktarılıyor ve PDF'de focusHighlight çağrılıyor
     assert.ok(SCRIPT.includes('target.highlight = String(link.highlight)'), 'renderer link.highlight hedefe aktarılmıyor');
-    assert.ok(SCRIPT.includes("this.#pdfViewer?.focusHighlight?.(target.highlight)"), 'vurgu hedefi PdfViewer tarafına iletilmiyor');
+    // Hedef planı SharedOpenFlow'ta; yürütme adım türleriyle PdfViewer/EpubViewer'a iletilir
+    assert.ok(SCRIPT.includes('focusHighlight?.(step.groupId)'), 'vurgu hedefi PdfViewer tarafına iletilmiyor');
+    assert.ok(SCRIPT.includes('focusHighlight?.(step.cfi)'), 'vurgu hedefi EpubViewer tarafına iletilmiyor');
     // PdfViewer.focusHighlight: sayfa + span flash mekanizması
     assert.ok(SCRIPT.includes('focusHighlight(groupId)'), 'PdfViewer.focusHighlight yok');
     assert.ok(SCRIPT.includes("[data-group=\"${groupId}\"]"), 'flash için grup seçici yok');
