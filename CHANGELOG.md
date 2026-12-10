@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.0.12 (2026-12-10)
 
 ### Kod ayrıştırma: OCR sayfa durumu `shared/ocr-page-state.js`'e taşındı (#7 devamı)
 
