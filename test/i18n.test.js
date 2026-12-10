@@ -145,6 +145,7 @@ test('i18n: kitaplık ekranı (library.js) sözlüğe bağlı — statik şablon
         'ctx.open', 'ctx.edit', 'ctx.copyLink', 'ctx.trash', 'ctx.restore', 'ctx.purge',
         'ctx.linkCopied', 'ctx.linkFailed',
         'lib.enrich.noIsbn', 'lib.enrich.working', 'lib.enrich.done', 'lib.enrich.noResult', 'lib.enrich.error',
+        'lib.enrichBatch.confirm', 'lib.enrichBatch.none', 'lib.enrichBatch.working', 'lib.enrichBatch.done',
     ]) {
         assert.ok(LIB.includes(`'${key}'`), `dinamik anahtar kullanılmıyor: ${key}`);
     }

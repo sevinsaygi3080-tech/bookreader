@@ -195,6 +195,8 @@ class BookLibrary {
                     <input type="password" id="backup-password" class="backup-password" placeholder="Parola" aria-label="Yedek parolası" autocomplete="off" hidden data-i18n-placeholder="lib.backup.password.placeholder" data-i18n-aria="lib.backup.password.aria">
                     <button class="library-add-btn" id="backup-import-btn" data-i18n="lib.backup.import">Yedeği Yükle</button>
                     <button class="library-add-btn" id="library-export-highlights-btn" data-i18n="lib.exportLibraryHighlights" data-i18n-title="lib.exportLibraryHighlights.title" title="Tüm kitaplardaki vurguları dışa aktar">Vurguları Dışa Aktar</button>
+                    <button class="library-add-btn" id="library-enrich-batch-btn" data-i18n="lib.enrichBatch.button" data-i18n-title="lib.enrichBatch.title" title="ISBN kayıtlı kitaplardaki eksik bilgileri toplu tamamla">Eksik Üstverileri Tamamla (ISBN)</button>
+                    <span id="library-enrich-batch-status" class="library-backup-status" aria-live="polite"></span>
                     <button class="library-add-btn danger" id="library-delete-selected" hidden>
                         <span data-i18n="lib.deleteSelected">Seçilenleri Sil</span> (<span id="library-selected-count">0</span>)
                     </button>
@@ -364,6 +366,7 @@ class BookLibrary {
             }
             await this.renderLibrary();
         });
+        this.#containerEl.querySelector('#library-enrich-batch-btn')?.addEventListener('click', () => this.enrichMissingBooks());
 
         // Başlık/yazar düzenleme paneli
         document.getElementById('book-edit-save')?.addEventListener('click', () => this.#saveBookEdit());
@@ -1420,6 +1423,65 @@ class BookLibrary {
         } catch (err) {
             setStatus(this.#t('lib.enrich.error', { error: err?.message || err }));
         }
+    }
+
+    // Toplu zenginleştirme adayları: ISBN kayıtlı ve yazar/başlığı boş ya da kapağı eksik kitaplar.
+    async getEnrichCandidates() {
+        const blank = (v) => !String(v || '').trim() || v === 'Bilinmeyen' || v === 'Bilinmeyen Yazar';
+        const books = await this.getAllBooks();
+        return books.filter((b) => b.isbn && (blank(b.author) || blank(b.title) || !b.hasCover));
+    }
+
+    // Toplu ISBN zenginleştirme (opt-in düğme): adayları sırayla çeker; enrichUpdates
+    // doldur-only yazma planını, kapak yalnızca eksikse uygulanır. Özet nesnesi döner.
+    async enrichMissingBooks() {
+        const statusEl = document.getElementById('library-enrich-batch-status');
+        const btn = document.getElementById('library-enrich-batch-btn');
+        const setStatus = (t) => { if (statusEl) statusEl.textContent = t; };
+        const empty = { updated: 0, skipped: 0, failed: 0, total: 0 };
+        if (!window.electronAPI?.fetchIsbnMetadata) {
+            setStatus(this.#t('lib.enrich.error', { error: 'API yok' }));
+            return empty;
+        }
+        const candidates = await this.getEnrichCandidates();
+        if (!candidates.length) {
+            setStatus(this.#t('lib.enrichBatch.none'));
+            return empty;
+        }
+        if (!confirm(this.#t('lib.enrichBatch.confirm', { count: candidates.length }))) {
+            return { ...empty, total: candidates.length, cancelled: true };
+        }
+        if (btn) btn.disabled = true;
+        let updated = 0;
+        let skipped = 0;
+        let failed = 0;
+        try {
+            for (let i = 0; i < candidates.length; i++) {
+                const book = candidates[i];
+                setStatus(this.#t('lib.enrichBatch.working', { done: i, total: candidates.length }));
+                try {
+                    const res = await window.electronAPI.fetchIsbnMetadata(book.isbn);
+                    if (!res?.success) { failed++; continue; }
+                    const updates = BookLibrary.enrichUpdates(book, res);
+                    let changed = false;
+                    if (Object.keys(updates).length) {
+                        await this.updateBookMetadata(book.id, updates);
+                        changed = true;
+                    }
+                    if (res.cover?.data && !book.hasCover) {
+                        try { await this.setBookCover(book.id, res.cover.data); changed = true; } catch { /* kapak atlandı */ }
+                    }
+                    if (changed) updated++; else skipped++;
+                } catch { failed++; }
+            }
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+        const summary = this.#t('lib.enrichBatch.done', { updated, skipped, failed });
+        setStatus(summary);
+        window.showToast?.(failed && !updated ? 'error' : 'success', summary);
+        await this.renderLibrary();
+        return { updated, skipped, failed, total: candidates.length };
     }
 
     async #saveBookEdit() {

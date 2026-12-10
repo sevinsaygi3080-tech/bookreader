@@ -1386,6 +1386,11 @@ test('OCR sayfa durumu modülü bağlı', () => {
     assert.ok(SCRIPT.includes('planAutoOcr'));
 });
 
+test('toplu ISBN zenginleştirme bağlı', () => {
+    assert.ok(LIBRARY.includes('enrichMissingBooks'));
+    assert.ok(LIBRARY.includes('lib.enrichBatch.button'));
+});
+
 test('kitap açma hedef planı bağlı', () => {
     assert.ok(HTML.includes('shared/open-flow.js'));
     assert.ok(SCRIPT.includes('SharedOpenFlow'));

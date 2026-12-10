@@ -49,7 +49,7 @@ function rawStores() {
     SharedBookIsbn: require('../src/shared/book-isbn.js'),
     SharedBookTags: require('../src/shared/book-tags.js'),
     window: { electronAPI: undefined },
-    document: { querySelector: () => null, addEventListener() {} },
+    document: { querySelector: () => null, getElementById: () => null, addEventListener() {} },
     alert() {},
   };
   vm.createContext(ctx);
@@ -427,6 +427,45 @@ function rawStores() {
     assert.ok(counts.find(c => c.tag === 'kanıt')?.count >= 2, 'kanıt sayacı eksik');
     assert.ok(!counts.some(c => c.tag === 'deneme'), 'deneme etiketi kalmış');
     console.log('ok  etiket yeniden adlandırma + kısmi güncelleme yazar korur');
+  }
+
+  // 18) Toplu ISBN zenginleştirme: aday seçimi + doldur-only uygulama + onay yolu
+  {
+    ctx.document.getElementById = () => null; // panel harness'i silmişti; durum öğeleri yok sayılır
+    const coverB64 = Buffer.from([255, 216, 255, 217]).toString('base64');
+    ctx.window.electronAPI = {
+      fetchIsbnMetadata: async () => ({
+        success: true, title: 'OL Başlık', author: 'OL Yazar',
+        subjects: ['Yeni Konu'], cover: { contentType: 'image/jpeg', data: coverB64 },
+      }),
+    };
+    ctx.confirm = () => true;
+    const aId = await lib.addBook({ title: 'Dosya Adi', author: '', format: 'pdf', totalPages: 1, addedAt: 3000, isbn: '9789750800001', data: new Uint8Array([3]).buffer });
+    const bId = await lib.addBook({ title: 'Dolu Kitap', author: 'Yazar Var', format: 'pdf', totalPages: 1, addedAt: 3001, isbn: '9789750800002', tags: ['mevcut'], data: new Uint8Array([4]).buffer });
+    await lib.setBookCover(bId, coverB64);
+    const cId = await lib.addBook({ title: 'ISBNsiz', author: '', format: 'pdf', totalPages: 1, addedAt: 3002, data: new Uint8Array([5]).buffer });
+    const candidateIds = (await lib.getEnrichCandidates()).map(b => String(b.id));
+    assert.ok(candidateIds.includes(String(aId)), `boş yazarlı ISBN'li kitap aday değil: ${candidateIds}`);
+    assert.ok(!candidateIds.includes(String(bId)), 'dolu kitap aday oldu');
+    assert.ok(!candidateIds.includes(String(cId)), 'ISBNsiz kitap aday oldu');
+    const summary = await lib.enrichMissingBooks();
+    assert.strictEqual(summary.total, candidateIds.length);
+    assert.ok(summary.updated >= 1 && summary.failed === 0, JSON.stringify(summary));
+    const afterA = await lib.getBook(aId);
+    assert.strictEqual(afterA.author, 'OL Yazar', 'boş yazar doldurulmalı');
+    assert.strictEqual(afterA.title, 'Dosya Adi', 'dolu başlık ezilmemeli');
+    assert.ok((afterA.tags || []).includes('yeni konu'), `konular etikete eklenmeli: ${afterA.tags}`);
+    assert.strictEqual(afterA.coverBlob?.size, 4, 'eksik kapak bağlanmalı');
+    assert.strictEqual((await lib.getBook(bId)).author, 'Yazar Var', 'dolu kayıt değişti');
+    const dId = await lib.addBook({ title: 'Red Kitap', author: '', format: 'pdf', totalPages: 1, addedAt: 3003, isbn: '9789750800003', data: new Uint8Array([6]).buffer });
+    ctx.confirm = () => false;
+    const declined = await lib.enrichMissingBooks();
+    assert.strictEqual(declined.updated, 0);
+    assert.strictEqual(declined.total, 1, JSON.stringify(declined));
+    assert.strictEqual((await lib.getBook(dId)).author, '', 'onay verilmeden yazar doldu');
+    ctx.window.electronAPI = undefined;
+    delete ctx.confirm;
+    console.log('ok  toplu ISBN zenginleştirme: aday + doldur-only + onay reddi');
   }
 
 console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');

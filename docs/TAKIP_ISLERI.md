@@ -113,7 +113,8 @@ Oturumluk durum; okuma istatistikleri çalışmaya devam eder.
 
 Açılışta tanımlayıcılardan ISBN çıkarılır; düzenleme panelinden kullanıcı eylemiyle
 Open Library üstverisi (başlık/yazar/konu/kapak) çekilir — 4.0.14'te yalnızca boş
-alanları dolduracak şekilde korundu (bkz. CHANGELOG). Test: book-isbn, test_main,
+alanları dolduracak şekilde korundu (bkz. CHANGELOG). Başlıktaki toplu çalıştırma
+düğmesi adayları sırayla tamamlar (dolu alan ezilmez). Test: book-isbn, test_main,
 test_library.
 
 ## 15. "Raf" / koleksiyon ve akıllı liste — **KISMEN TAMAMLANDI**

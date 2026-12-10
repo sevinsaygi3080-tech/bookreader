@@ -365,6 +365,37 @@ async function waitForTarget() {
     assert(enrich.disabled && enrich.status.includes('ISBN'), `ISBN'siz kitapta düğme kapalı olmalı: ${enrichState}`);
     console.log('ok  ISBN zenginleştirme: düğme panelde, ISBN yokken kapalı');
 
+    // Toplu zenginleştirme düğmesi: stub çalışırsa aday yoksa uyarı yazar, çalışırken kapalıdır.
+    const batchEnrichState = await evaluate(`(async () => {
+      const btn = document.getElementById('library-enrich-batch-btn');
+      let stubbed = false;
+      try {
+        Object.defineProperty(window.electronAPI, 'fetchIsbnMetadata', {
+          value: async () => ({ success: true, title: '', author: 'Toplu Yazar', subjects: [], cover: null }),
+          configurable: true,
+        });
+        stubbed = true;
+      } catch (e) {}
+      const origConfirm = window.confirm;
+      window.confirm = () => true;
+      if (btn && stubbed) btn.click();
+      await window.__wf(() => btn && !btn.disabled, 15000).catch(() => {});
+      window.confirm = origConfirm;
+      return JSON.stringify({
+        exists: !!btn,
+        stubbed,
+        disabled: btn?.disabled ?? null,
+        status: document.getElementById('library-enrich-batch-status')?.textContent || '',
+      });
+    })()`, true);
+    const batchEnrich = JSON.parse(batchEnrichState);
+    assert(batchEnrich.exists, `toplu zenginleştir düğmesi yok: ${batchEnrichState}`);
+    if (batchEnrich.stubbed) {
+      assert(batchEnrich.disabled === false && batchEnrich.status.length > 0,
+        `toplu zenginleştirme tamamlanmadı: ${batchEnrichState}`);
+    }
+    console.log('ok  toplu ISBN zenginleştirme düğmesi çalışıyor');
+
     // Pencere başlığı açık kitabın adını içermeli.
     const titleState = await evaluate('document.title', false);
     assert(String(titleState).includes('Yeni Baslik'), `pencere başlığı güncellenmedi: ${titleState}`);
@@ -2380,7 +2411,9 @@ async function waitForTarget() {
       document.querySelector('.sidebar .notes-list .note-item .note-delete')?.click();
       await window.__wf(() => viewer.getHighlights().length < before, 5000).catch(() => {});
       // Silme sayfaya asenkron uygulanır; sayfa oturmadan tıklanırsa buton DOM'dan kalkar.
-      await window.__wf(() => H.groups(H.layer).length === groupsBefore - 1, 8000).catch(() => {});
+      // Aynı metindeki ikinci kayıt yeniden uygulanırsa grup sayısı aynı kalabilir;
+      // ölçüt silinen grubun katmanda artık görünmemesidir.
+      await window.__wf(() => !H.groups(H.layer).includes(idsBefore[0]), 8000).catch(() => {});
       return JSON.stringify({
         before, groupsBefore, spansBefore, idsBefore, textBefore,
         afterDelete: viewer.getHighlights().length,
@@ -2460,15 +2493,13 @@ async function waitForTarget() {
     assert(!undo.error, `vurgu silme ölçülemedi: ${undoState}`);
     assert(undo.before >= 1, `silinecek vurgu yok: ${undoState}`);
     assert(undo.afterDelete === undo.before - 1, `panel × vurguyu silmedi: ${undoState}`);
-    assert(undo.groupsAfterDelete === undo.groupsBefore - 1, `silinen vurgu sayfadan kalkmadı: ${undoState}`);
+    assert(!undo.idsAfterDelete.includes(undo.idsBefore[0]), `silinen vurgu sayfadan kalkmadı: ${undoState}`);
     assert(undo.undoButton && undo.statusBefore.includes('Geri al'), `Geri al bağlantısı çıkmadı: ${undoState}`);
     assert(undo.restored === undo.before, `Geri al vurguyu geri yazmadı: ${undoState}`);
     // Span sayısı birebir aranmaz: geri yükleme metni kendi text node'larına böler
-    // ("Merhaba dünya" ilk vurguda 1, geri alışta 2 span olabilir). Ölçüt grup sayısı.
-    // Aralık geri geldi: silme sonrası kaybolan metin, sayfada yeniden vurgulu olmalı
-    // (grup kimliği aynı metnin diğer kaydına geçebilir; metin katmanında tek grup görünür).
-    assert(undo.groupsAfterDelete === undo.groupsBefore - 1,
-      `silme sayfadan bir vurgu grubu kaldırmadı: ${undoState}`);
+    // ("Merhaba dünya" ilk vurguda 1, geri alışta 2 span olabilir). Ölçüt, silinen
+    // grubun kimliğinin katmanda görünmemesi ve geri alışta aralığın vurgulu kalmasıdır
+    // (aynı metnin diğer kaydı aynı aralığı gösterebilir; grup sayısı aynı kalabilir).
     assert(undo.groupsRestored >= undo.groupsAfterDelete,
       `Geri al sonrası sayfa vurgusu azaldı: ${undoState}`);
     assert(undo.persisted && undo.persisted.some(p => p.n === undo.before),

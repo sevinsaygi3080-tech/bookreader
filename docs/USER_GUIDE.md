@@ -33,7 +33,9 @@ yerine geçmez: üstteki **Kitap ara** başlık/yazara göre anında filtrelerke
 içerik aramasına taşır. Okuyucuda üst bardaki odak düğmesi (veya **F** tuşu) kenar
 menüsünü ve barları gizler; **Esc** odak modundan çıkar. Kitap düzenleme
 panelindeki **Üstveriyi Zenginleştir (ISBN)** düğmesi, yalnızca basarsanız ISBN'i
-Open Library'ye gönderip başlık/yazar/konu/kapağı doldurur.
+Open Library'ye gönderip başlık/yazar/konu/kapağı doldurur. Başlıktaki
+**Eksik Üstverileri Tamamla (ISBN)** düğmesi aynı işi ISBN'li ve eksiği olan
+kitapların tamamına uygular; dolu alanlar ezilmez, kapak yalnızca eksikse bağlanır.
 Son açılan ve henüz bitirilmemiş kitaplar kitaplık üstündeki şeritte ilerleme yüzdesiyle
 görünür; biten kitaplar şeritten düşer.
 

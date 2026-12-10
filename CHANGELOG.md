@@ -2,6 +2,16 @@
 
 ## 4.0.14 (2026-12-10)
 
+### Toplu ISBN zenginleştirme: eksik üstveriler tek çalışmada tamamlanır
+
+- Başlıktaki **Eksik Üstverileri Tamamla (ISBN)** düğmesi, ISBN kayıtlı ve
+  yazar/başlığı boş ya da kapağı eksik kitapları sırayla Open Library'den tamamlar
+  (onaylı, ilerleme durum satırında; özet: güncellendi/atlandı/başarısız).
+- Dolu alanlar ezilmez (mevcut `enrichUpdates` doldur-only planı paylaşılır);
+  kapak yalnızca eksikse bağlanır. Ağ isteği yalnızca düğmeyle yapılır.
+
+
+
 ### Kitap etiketleri artık `library.toml`'da ve yedeklerde korunuyor
 
 - **Kalıcılık:** düzenleme panelindeki **Kaydet**, başlık ve yazarla birlikte etiketleri de
