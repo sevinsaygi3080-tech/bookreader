@@ -541,7 +541,7 @@ class BookLibrary {
     // türünden (.pdf ya da varsayılan .epub) tamamlanır. Biçim yine de bayt
     // imzasıyla doğrulanır (#processAndSaveBookFromBuffer), bu ad başlık yedeğidir.
     static bookFileNameFromUrl(url, contentType = '') {
-        let name = '';
+        let name;
         try {
             name = decodeURIComponent(new URL(String(url || '')).pathname.split('/').filter(Boolean).pop() || '');
         } catch { name = ''; }
