@@ -1529,3 +1529,10 @@ test('AppImage test betikleri ELECTRON_RUN_AS_NODE sızıntısını keser', () =
     assert.ok(smoke.includes('ELECTRON_RUN_AS_NODE'), 'smoke env temizliği yok');
     assert.ok(smoke.includes('delete childEnv'), 'smoke childEnv temizliği yok');
 });
+
+test('düzenleme paneli: Enter/Esc, kirli onayı ve boş-başlık uyarısı bağlı', () => {
+    assert.ok(LIBRARY.includes('lib.edit.titleRequired'), 'boş başlık uyarısı anahtarı yok');
+    assert.ok(LIBRARY.includes('lib.edit.dirty.confirm'), 'kirli onay anahtarı yok');
+    assert.ok(LIBRARY.includes('#closeBookEdit'), 'ortak kapatma yolu yok');
+    assert.ok(LIBRARY.includes('Escape'), 'Esc dinleyicisi yok');
+});

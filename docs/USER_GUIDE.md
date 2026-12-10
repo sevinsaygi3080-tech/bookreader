@@ -213,7 +213,8 @@ kaynak PDF'e çizerek kaydeder.
 Kitap kartındaki **Düzenle** ile başlık, yazar ve etiketleri değiştirebilirsiniz. Etiketleri
 virgülle ayırın; kitaplık aramasında `#etiket` yazarak o etikete sahip kitapları filtreleyin.
 Üç alan da **Kaydet** ile hem kitaplığa hem `library.toml` dosyasına yazılır; bu yüzden
-etiketler yedek alıp geri yüklediğinizde de korunur.
+etiketler yedek alıp geri yüklediğinizde de korunur. Panelde **Enter** kaydeder,
+**Esc** vazgeçer; kaydedilmemiş değişiklikte vazgeçme onay sorar, boş başlık kabul edilmez.
 
 ## Ayarlar
 

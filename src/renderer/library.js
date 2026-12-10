@@ -36,6 +36,7 @@ class BookLibrary {
     #containerEl = null;
     #onBookOpen = null;
     #editingBookId = null;
+    #editingSnapshot = null; // panel açılışındaki değerler (kirli denetimi için)
     #globalSearchAbort = null;
     #globalSearchBooks = new Map();
     #globalSearchResults = []; // son kitaplık geneli arama sonuçları (dışa aktarma için)
@@ -296,11 +297,15 @@ class BookLibrary {
 
         // Başlık/yazar düzenleme paneli
         document.getElementById('book-edit-save')?.addEventListener('click', () => this.#saveBookEdit());
-        document.getElementById('book-edit-cancel')?.addEventListener('click', () => {
-            const panel = document.getElementById('book-edit-panel');
-            if (panel) panel.hidden = true;
-            this.#editingBookId = null;
-            this.#editingBookIsbn = null;
+        document.getElementById('book-edit-cancel')?.addEventListener('click', () => this.#closeBookEdit());
+        // Panelde Enter kaydeder, Esc vazgeçer (kirli ise onay sorulur).
+        document.getElementById('book-edit-panel')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                this.#saveBookEdit();
+            } else if (e.key === 'Escape') {
+                this.#closeBookEdit();
+            }
         });
         document.getElementById('book-enrich-btn')?.addEventListener('click', () => this.#enrichBook());
 
@@ -1204,8 +1209,47 @@ class BookLibrary {
         return { ...meta, data: file?.data };
     }
 
+    // Düzenleme paneli kirli denetimi (saf): anlık değerler açılış anlık görüntüsüyle aynı mı?
+    static libEditDirty(snapshot, current) {
+        if (!snapshot) return false;
+        const normTags = (v) => SharedBookTags.parseTags(v).join(', ');
+        return (current?.title || '') !== snapshot.title
+            || (current?.author || '') !== snapshot.author
+            || normTags(current?.tags) !== normTags(snapshot.tags);
+    }
+
+    #editCurrentValues() {
+        return {
+            title: document.getElementById?.('book-edit-title')?.value || '',
+            author: document.getElementById?.('book-edit-author')?.value || '',
+            tags: document.getElementById?.('book-edit-tags')?.value || '',
+        };
+    }
+
+    #isEditDirty() {
+        return BookLibrary.libEditDirty(this.#editingSnapshot, this.#editCurrentValues());
+    }
+
+    // Paneli kapatır. force değilse ve kaydedilmemiş değişiklik varsa onay sorar.
+    #closeBookEdit(force = false) {
+        if (!force && this.#editingBookId != null && this.#isEditDirty()) {
+            if (!confirm(this.#t('lib.edit.dirty.confirm'))) return false;
+        }
+        const panel = document.getElementById('book-edit-panel');
+        if (panel) panel.hidden = true;
+        this.#editingBookId = null;
+        this.#editingBookIsbn = null;
+        this.#editingSnapshot = null;
+        return true;
+    }
+
     #openBookEdit(book) {
         if (!book) return;
+        // Başka kitabın paneline geçerken kaydedilmemiş değişiklik uyarısı ver;
+        // aynı kitabın yenileme açılışı (zenginleştirme sonrası) serbesttir.
+        if (this.#editingBookId != null && String(this.#editingBookId) !== String(book.id) && this.#isEditDirty()) {
+            if (!confirm(this.#t('lib.edit.dirty.confirm'))) return;
+        }
         this.#editingBookId = book.id;
         const titleInput = document.getElementById('book-edit-title');
         const authorInput = document.getElementById('book-edit-author');
@@ -1213,6 +1257,11 @@ class BookLibrary {
         if (authorInput) authorInput.value = book.author || '';
         const tagsInput = document.getElementById('book-edit-tags');
         if (tagsInput) tagsInput.value = (book.tags || []).join(', ');
+        this.#editingSnapshot = {
+            title: book.title || '',
+            author: book.author || '',
+            tags: (book.tags || []).join(', '),
+        };
         const panel = document.getElementById('book-edit-panel');
         if (panel) panel.hidden = false;
         this.#editingBookIsbn = book.isbn || null;
@@ -1279,14 +1328,19 @@ class BookLibrary {
     async #saveBookEdit() {
         const id = this.#editingBookId;
         if (!id) return;
-        const title = document.getElementById('book-edit-title')?.value || '';
+        const titleEl = document.getElementById('book-edit-title');
+        const title = titleEl?.value || '';
+        if (!title.trim()) {
+            // Boş başlık kabul edilmez: eski başlığı sessizce koruyup "kaydedildi" deme.
+            window.showToast?.('error', this.#t('lib.edit.titleRequired'));
+            titleEl?.focus();
+            return;
+        }
         const author = document.getElementById('book-edit-author')?.value || '';
         const tags = SharedBookTags.parseTags(document.getElementById('book-edit-tags')?.value || '');
         try {
             await this.updateBookMetadata(id, { title, author, tags });
-            const panel = document.getElementById('book-edit-panel');
-            if (panel) panel.hidden = true;
-            this.#editingBookId = null;
+            this.#closeBookEdit(true);
             await this.renderLibrary();
         } catch (err) {
             alert(this.#t('lib.edit.save.error', { error: err?.message || err }));

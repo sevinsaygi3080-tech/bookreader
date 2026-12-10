@@ -36,6 +36,13 @@
   aramayı/atlamayı bir kez daha tetikler; yük altındaki dalgalanma yerine gerçek
   hatalar başarısız olur.
 
+### Düzenleme paneli klavye ve boş-başlık davranışı
+
+- **Klavye:** panelde Enter kaydeder, Esc vazgeçer; kaydedilmemiş değişiklik varsa
+  vazgeçme (ve başka kitabın paneline geçme) onay sorar.
+- **Boş başlık:** artık sessizce eski başlık korunmuyor — uyarı çıkar, odak başlığa
+  döner ve panel açık kalır. Yazar alanı eskisi gibi temizlenebilir.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

@@ -357,5 +357,16 @@ function rawStores() {
     console.log('ok  TOML yazma hatası görünür (toast + fırlatma); uzlaştırma ayrışmayı eşitler');
   }
 
+  // 19) Düzenleme paneli kirli denetimi (saf)
+  {
+    const dirty = ctx.BookLibrary.libEditDirty;
+    const snap = { title: 'A', author: 'Y', tags: 'a, b' };
+    assert.strictEqual(dirty(snap, { title: 'A', author: 'Y', tags: 'a,b' }), false, 'etiket aralığı kirli sayıldı');
+    assert.strictEqual(dirty(snap, { title: 'B', author: 'Y', tags: 'a, b' }), true, 'başlık değişikliği kirli sayılmadı');
+    assert.strictEqual(dirty(snap, { title: 'A', author: '', tags: 'a, b' }), true, 'yazar değişikliği kirli sayılmadı');
+    assert.strictEqual(dirty(null, { title: 'B' }), false, 'anlık görüntü yoksa kirli olmamalı');
+    console.log('ok  düzenleme paneli kirli denetimi');
+  }
+
 console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });
