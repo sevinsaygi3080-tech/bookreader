@@ -72,6 +72,20 @@
         return (Array.isArray(views) ? views : []).find((v) => sameName(v?.name, name)) || null;
     }
 
+    const RULES = ['unread', 'added-month'];
+
+    // Akıllı liste kuralı: kitap kurala uyuyor mu? Tanınmayan kural filtrelemez
+    // (her kitap geçer), kitapsız girdi geçmez. 'unread': hiç okunmamış;
+    // 'added-month': now ile aynı yıl/ayda eklenmiş.
+    function matchesRule(book, rule, now = Date.now()) {
+        if (!book) return false;
+        if (!RULES.includes(rule)) return true;
+        if (rule === 'unread') return !book.lastReadAt;
+        const added = new Date(book.addedAt || 0);
+        const ref = new Date(now);
+        return added.getFullYear() === ref.getFullYear() && added.getMonth() === ref.getMonth();
+    }
+
     // İki görünüm durumu aynı mı (aktif çip vurgusu için).
     function sameState(a, b) {
         return !!a && !!b
@@ -80,5 +94,5 @@
             && String(a.sort ?? 'added') === String(b.sort ?? 'added');
     }
 
-    return { KEY, MAX_VIEWS, normalizeView, load, save, upsert, removeView, findView, sameState };
+    return { KEY, MAX_VIEWS, normalizeView, load, save, upsert, removeView, findView, sameState, matchesRule };
 });

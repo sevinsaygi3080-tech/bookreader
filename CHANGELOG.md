@@ -126,6 +126,13 @@
   (uzantı yoksa içerik türünden) türetilir. JS ile dosya sunan paylaşım sayfaları
   (örn. Drive sayfası) desteklenmez; doğrudan dosya bağlantısı gerekir.
 
+### Akıllı listeler: Okunmadı ve Bu ay eklenenler
+
+- Görünüm çiplerinin yanına kural tabanlı akıllı liste çipleri geldi:
+  **Okunmadı** (hiç açılmamış kitaplar) ve **Bu ay eklenenler**. Tıkla/aç-kapat
+  oturumluk çalışır; arama ve biçim filtresiyle birlikte uygulanır, kayıtlı
+  görünümlerden bağımsızdır. Çöp görünümünde kurallar uygulanmaz.
+
 ## 4.0.13 (2026-12-10)
 
 ### İlerleme çubuğunda bölüm çentikleri

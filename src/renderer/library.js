@@ -78,6 +78,7 @@ class BookLibrary {
     #trashPurgeChecked = false; // süresi dolan çöp kayıtları bu oturumda temizlendi mi
     #tomlToastAt = 0; // son TOML hata toast'ı zamanı (ardışık hataları bastırır)
     #renamingTag = null; // yeniden adlandırma panelinin açık olduğu etiket
+    #smartList = null; // seçili akıllı liste kuralı (oturumluk; kayıtlı görünümlerden bağımsız)
 
     #openDB() {
         return new Promise((resolve, reject) => {
@@ -320,6 +321,8 @@ class BookLibrary {
 
         // Kayıtlı görünümler: çiğe tık durumu uygular, × kaydı siler; kayıt paneli ad ister.
         this.#containerEl.querySelector('#library-views-chips')?.addEventListener('click', (e) => {
+            const smartBtn = e.target.closest?.('[data-smart-rule]');
+            if (smartBtn) { this.setSmartList(this.#smartList === smartBtn.dataset.smartRule ? null : smartBtn.dataset.smartRule); return; }
             const removeBtn = e.target.closest?.('[data-view-remove]');
             if (removeBtn) { this.#removeLibraryView(removeBtn.dataset.viewRemove); return; }
             const applyBtn = e.target.closest?.('[data-view-name]');
@@ -1695,6 +1698,12 @@ class BookLibrary {
         };
     }
 
+    // Akıllı liste kuralını seçer ya da kapatır (oturumluk; kayıtlı görünüm durumuna girmez).
+    setSmartList(rule) {
+        this.#smartList = (rule === 'unread' || rule === 'added-month') ? rule : null;
+        this.renderLibrary();
+    }
+
     #applyLibraryView(view) {
         const search = this.#containerEl?.querySelector?.('#library-search');
         if (search) search.value = view.query || '';
@@ -1724,7 +1733,9 @@ class BookLibrary {
         if (!chips) return;
         const views = api.load(this.#libraryViewStorage());
         const current = this.#captureViewState();
-        chips.innerHTML = views.map((view) =>
+        const smartHtml = [['unread', 'lib.smart.unread'], ['added-month', 'lib.smart.addedMonth']]
+            .map(([rule, key]) => `<span class="view-chip${this.#smartList === rule ? ' active' : ''}"><button type="button" class="view-chip-apply" data-smart-rule="${rule}">${libEscapeHtml(this.#t(key))}</button></span>`).join('');
+        chips.innerHTML = smartHtml + views.map((view) =>
             `<span class="view-chip${api.sameState(view, current) ? ' active' : ''}">` +
             `<button type="button" class="view-chip-apply" data-view-name="${libEscapeHtml(view.name)}" aria-label="${libEscapeHtml(this.#t('lib.views.apply', { name: view.name }))}">${libEscapeHtml(view.name)}</button>` +
             `<button type="button" class="view-chip-remove" data-view-remove="${libEscapeHtml(view.name)}" aria-label="${libEscapeHtml(this.#t('lib.views.remove'))}" title="${libEscapeHtml(this.#t('lib.views.remove'))}">×</button>` +
@@ -2031,6 +2042,11 @@ class BookLibrary {
         // Biçim filtresi: PDF / EPUB
         if (formatFilter !== 'all') books = books.filter(b => b.format === formatFilter);
 
+        // Akıllı liste kuralı (oturumluk): çöp görünümünde uygulanmaz.
+        if (!this.#trashMode && this.#smartList && window.SharedLibraryViews) {
+            books = books.filter(b => window.SharedLibraryViews.matchesRule(b, this.#smartList));
+        }
+
         // Sıralama
         const sort = this.#containerEl.querySelector('#library-sort')?.value || 'added';
         if (sort === 'title') {
@@ -2049,7 +2065,7 @@ class BookLibrary {
                 empty.classList.remove('hidden');
                 empty.querySelector('p').textContent = query
                     ? this.#t('lib.emptySearch')
-                    : this.#t(this.#trashMode ? 'lib.trash.empty' : 'lib.empty');
+                    : this.#t(this.#trashMode ? 'lib.trash.empty' : (this.#smartList ? 'lib.smart.empty' : 'lib.empty'));
             }
             return;
         }

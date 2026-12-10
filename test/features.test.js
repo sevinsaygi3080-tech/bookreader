@@ -1560,6 +1560,13 @@ test('etiket UX: datalist, çipler ve yeniden adlandırma paneli', () => {
     assert.ok(LIBRARY.includes('renameBookTag'), 'renameBookTag API yok');
 });
 
+test('akıllı listeler: kural çipleri ve filtre uygulama noktası', () => {
+    assert.ok(LIBRARY.includes('data-smart-rule'), 'akıllı liste çipleri yok');
+    assert.ok(LIBRARY.includes('setSmartList'), 'setSmartList yok');
+    assert.ok(LIBRARY.includes('matchesRule'), 'kural filtresi render yolunda yok');
+    assert.ok(LIBRARY.includes('lib.smart.empty'), 'akıllı liste boş durumu yok');
+});
+
 test('URL’den kitap ekleme: alan, düğme ve indirme yolu', () => {
     assert.ok(LIBRARY.includes('library-url-input'), 'URL alanı yok');
     assert.ok(LIBRARY.includes('library-url-add-btn'), 'URL düğmesi yok');

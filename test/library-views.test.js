@@ -65,6 +65,20 @@ test('sameState: varsayılanlar denk sayılır', () => {
     assert.strictEqual(Views.sameState(null, {}), false);
 });
 
+test('matchesRule: okunmadı + bu ay eklenenler kuralları', () => {
+    const now = new Date(2026, 11, 10).getTime(); // 10 Ara 2026
+    assert.strictEqual(Views.matchesRule({ lastReadAt: null }, 'unread', now), true);
+    assert.strictEqual(Views.matchesRule({ lastReadAt: 0 }, 'unread', now), true);
+    assert.strictEqual(Views.matchesRule({}, 'unread', now), true);
+    assert.strictEqual(Views.matchesRule({ lastReadAt: now }, 'unread', now), false);
+    assert.strictEqual(Views.matchesRule({ addedAt: new Date(2026, 11, 1).getTime() }, 'added-month', now), true);
+    assert.strictEqual(Views.matchesRule({ addedAt: new Date(2026, 10, 30).getTime() }, 'added-month', now), false);
+    assert.strictEqual(Views.matchesRule({ addedAt: new Date(2025, 11, 10).getTime() }, 'added-month', now), false, 'aynı ay ama geçen yıl');
+    assert.strictEqual(Views.matchesRule({}, 'added-month', now), false, 'addedAt yoksa bu ay eklenen sayılmaz');
+    assert.strictEqual(Views.matchesRule({ lastReadAt: now }, 'bilinmeyen-kural', now), true, 'tanınmayan kural filtrelemez');
+    assert.strictEqual(Views.matchesRule(null, 'unread', now), false);
+});
+
 test('library.js görünüm çiplerini ve kayıt panelini bağlar', () => {
     assert.ok(LIBRARY.includes('SharedLibraryViews'), 'görünüm modülü kullanılmıyor');
     assert.ok(LIBRARY.includes('id="library-views-chips"'), 'çip alanı yok');

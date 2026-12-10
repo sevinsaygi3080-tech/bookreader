@@ -117,12 +117,13 @@ alanları dolduracak şekilde korundu (bkz. CHANGELOG). Başlıktaki toplu çal�
 düğmesi adayları sırayla tamamlar (dolu alan ezilmez). Test: book-isbn, test_main,
 test_library.
 
-## 15. "Raf" / koleksiyon ve akıllı liste — **KISMEN TAMAMLANDI**
+## 15. "Raf" / koleksiyon ve akıllı liste — **TAMAMLANDI**
 
-"Devam et" rafı (son açılan, yarım kalanlar, yüzde) ve kayıtlı görünümler var
-(4.0.14: adıyla kaydedilen arama/biçim/sıralama, `shared/library-views.js`).
-**Kalan:** kural tabanlı akıllı listeler ("Okunmadı", "Bu ay eklenenler") — kayıtlı
-görünümlerin üstüne otomatik kural kümesi olarak eklenebilir.
+"Devam et" rafı (son açılan, yarım kalanlar, yüzde), kayıtlı görünümler
+(4.0.14: adıyla kaydedilen arama/biçim/sıralama, `shared/library-views.js`) ve
+kural tabanlı akıllı listeler ("Okunmadı", "Bu ay eklenenler") var; kurallar
+oturumluk çiplerle açılır, kayıtlı görünümlerden bağımsızdır. Test:
+library-views `matchesRule` + features.
 
 ## 16. Teknik borç: yinelenen yayın doğrulama blokları — **TAMAMLANDI**
 
@@ -173,7 +174,7 @@ devre dışı bırakma. Karar verilmeden CI'da format kapısı yok; bilinçli er
 | 12 | Erişilebilirlik otomatik denetimi | P3 | tamamlandı |
 | 13 | Okuma oturumu (odak) modu | P3 | tamamlandı (4.0.11) |
 | 14 | ISBN ile isteğe bağlı üstveri | P4 | tamamlandı (opt-in) |
-| 15 | Kayıtlı akıllı listeler/raflar | P4 | kısmen tamamlandı |
+| 15 | Kayıtlı akıllı listeler/raflar | P4 | tamamlandı |
 | 16 | CI/yayın adımları ve test listesi tekilleştirme | P4 | tamamlandı |
 | 17 | Yedek orkestrasyonunu tek modülde toplama | P3 | açık (~1 gün) |
 | 18 | Prettier kararı | P4 | açık (karar) |
