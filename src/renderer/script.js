@@ -1,14 +1,4 @@
 // EPUB Viewer - Clean Version
-const Logger = {
-    enabled: true,
-    epubEnabled: false, // Set to true to enable EPUB logs
-    log: function(...a) {
-        if (!this.enabled || !this.epubEnabled) return;
-        console.log("[ePub]", ...a);
-    },
-    warn: (...a) => console.warn("[ePub]", ...a),
-    error: (...a) => console.error("[ePub]", ...a)
-};
 const DOM = { clear: (e) => e && (e.innerHTML = ""), setText: (e, t) => e && (e.textContent = t) };
 
 // Vurgu silmeden sonra "Geri al" penceresi (ms). Süre dolunca silme kalıcı olur.
@@ -17,21 +7,7 @@ const NOTE_DRAFT_DEBOUNCE_MS = 600; // not yazılırken taslağın kayda yazılm
 // Yinelenen kitap taramasında hash'siz kayıtlar için en fazla kaç kitabın verisi okunur.
 const DUPLICATE_SCAN_LIMIT = 50;
 
-// Tanılama log toplayıcısı: konsol hataları + yakalanamayan olaylar halka arabelleğe akar
-// (rapor boyutu sınırlıdır; bkz. SharedDiagnostics). Tanılama raporu dışa aktarımında kullanılır.
-const diagCollector = (typeof SharedDiagnostics !== 'undefined' && SharedDiagnostics)
-    ? SharedDiagnostics.createLogCollector() : null;
-if (diagCollector && typeof SharedDiagnostics.installGlobalCapture === 'function') {
-    SharedDiagnostics.installGlobalCapture(window, diagCollector);
-}
-
-// Tanılama raporu için kullanıcı eylemlerini log halkasına yazar (raporun recentActions bölümü).
-function diagAction(name, detail) {
-    try {
-        const d = detail == null ? '' : (typeof detail === 'string' ? detail : JSON.stringify(detail));
-        diagCollector?.add('action', [`${name}${d ? ' ' + d : ''}`]);
-    } catch { /* yoksay */ }
-}
+// Loglayıcı + tanılama halkası logger.js'tedir: window.Logger/diagAction.
 
 // Kenar menüsü kromu sidebar-chrome.js'tedir: window.activateSidebarTab/setSidebarOpen/openSidebarTab/bindSidebarTabs.
 

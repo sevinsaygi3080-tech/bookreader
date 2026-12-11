@@ -1310,7 +1310,7 @@ test('tanılama raporu dışa aktarma: modül, IPC, arayüz ve bağlantılar tan
 test('tanılama raporunda recentActions zaman çizelgesi tanımlı', () => {
     assert.ok(read('src/shared/diagnostics.js').includes('recentActions'));
     assert.ok(read('src/shared/diagnostics.js').includes("l.level === 'action'"));
-    assert.ok(SCRIPT.includes('function diagAction(name, detail)'));
+    assert.ok(read('src/renderer/logger.js').includes('function diagAction(name, detail)'));
     for (const call of ["diagAction('pdf-open'", "diagAction('book-open'", "diagAction('search'", "diagAction('highlight'", "diagAction('ocr-start'", "diagAction('ocr-lang'", "diagAction('backup-export'"]) {
         assert.ok(SCRIPT.includes(call), `eksik eylem kaydı: ${call}`);
     }

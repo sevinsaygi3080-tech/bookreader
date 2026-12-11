@@ -2,6 +2,12 @@
 
 ## 4.0.21 (2026-12-11)
 
+### Ayrıştırma (#7): loglayıcı/tanılama logger.js'te
+
+- `Logger` + tanılama toplama halkası (`diagCollector`/`diagAction`)
+  script.js'ten `src/renderer/logger.js`'e taşındı; `window.Logger` ve
+  `window.diagAction` olarak dışa açılır, çağrı yerleri değişmedi.
+
 ### Ayrıştırma (#7): güvenlik yardımcıları security-helpers.js'te
 
 - HTML kaçışı, EPUB açıklama sanitizasyonu ve yazı alanı hedefi sınaması
