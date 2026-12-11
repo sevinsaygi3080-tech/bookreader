@@ -1,5 +1,18 @@
 # Değişiklikler
 
+## 4.0.20 (2026-12-11)
+
+### İstatistikler sekmesine depolama özeti
+
+- Kenar menüsü İstatistikler sekmesi artık **Depolama** bölümünü de çiziyor:
+  toplam boyut, boyutu bilinen kitap oranı, PDF/EPUB kırılımı (sayı + boyut)
+  ve en büyük üç kitap. Boyutu olmayan kayıtlar (ör. eski yedeklemeler)
+  bayt toplamına girmez; oran dürüstçe gösterilir.
+- Saf özet/biçimlendirme `shared/storage-stats.js`'te (`summarize` /
+  `formatBytes`), birim testleriyle; `loadBookFromBuffer` artık
+  `fileSize` saklıyor (eskiden yalnızca kitaplık ekleme yolu saklıyordu).
+- Smoke'a adım: istatistikler sekmesinde depolama bölümü + toplam > 0.
+
 ## 4.0.19 (2026-12-11)
 
 ### Soğuk açılışta doğrudan dosya açma okuyucuyu göstermiyordu

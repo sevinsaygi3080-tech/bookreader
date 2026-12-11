@@ -580,6 +580,25 @@ async function waitForTarget() {
     assert(/yaklaşık \d+ dk/.test(readingTime), `okuma süresi yazılmadı: "${readingTime}"`);
     console.log(`ok  tahmini okuma süresi Bilgi sekmesinde (${readingTime})`);
 
+    // İstatistikler sekmesi depolama bölümünü de çizer (toplam boyut + biçimler).
+    const storageStatsState = await evaluate(`(async () => {
+      // Kenar menüsü kapalıyken sekme tıklaması prepareSidebar'ı çağırmaz; önce aç
+      document.getElementById('sidebar-toggle-btn')?.click();
+      document.querySelector('.tab-list .item[data-tab="stats"]')?.click();
+      await window.__wf(() => (document.querySelector('.sidebar .stats-list')?.textContent || '').includes('Depolama'), 30000);
+      const txt = document.querySelector('.sidebar .stats-list')?.textContent || '';
+      const sized = await window.bookReaderApp.getLibrary().getAllBooks().then(bs => bs.filter(b => b.fileSize > 0).length).catch(() => -1);
+      const rows = [...document.querySelectorAll('.sidebar .stats-list .stat-row')];
+      const totalRow = rows.find(r => (r.querySelector('.stat-label')?.textContent || '').includes('Toplam boyut'));
+      const sizeText = totalRow?.querySelector('.stat-value')?.textContent || '';
+      return JSON.stringify({ hasStorage: txt.includes('Depolama'), hasTotal: !!totalRow,
+        sizeText, sized });
+    })()`, true);
+    const storageStats = JSON.parse(storageStatsState);
+    assert(storageStats.hasStorage && storageStats.hasTotal, `depolama bölümü çizilmedi: ${storageStatsState}`);
+    assert(storageStats.sized >= 1 && /^\d+(?:[.,]\d+)?\s*(?:B|KB|MB|GB)$/.test(storageStats.sizeText), `depolama toplamı hesaplanmadı: ${storageStatsState}`);
+    console.log(`ok  İstatistikler depolama bölümü (toplam ${storageStats.sizeText})`);
+
     const searchState = await evaluate(`(async () => {
       const box = document.querySelector('.sidebar .search-box');
       if (!box) return 'search box yok';

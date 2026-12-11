@@ -4187,6 +4187,7 @@ class BookReaderApp {
             author: '',
             format: format,
             data: buffer,
+            fileSize: buffer.byteLength,
             fileHash,
             addedAt: Date.now(), // D2: kitaplıkta listelenmesi için gerekli
             lastReadAt: null,
@@ -6046,6 +6047,28 @@ class BookReaderApp {
             frag.appendChild(row(t('stats.bookmarks'), String(totalBm)));
         } catch (e) {
             console.warn('[App] İstatistikler yüklenemedi:', e);
+        }
+
+        // Depolama bölümü (meta kayıtlarındaki fileSize üzerinden)
+        if (window.SharedStorageStats && token === this.#statsRenderToken) {
+            try {
+                const entries = await this.#library?.getAllBooks?.().catch(() => null);
+                if (token !== this.#statsRenderToken) return;
+                if (Array.isArray(entries)) {
+                    const st = SharedStorageStats.summarize(entries);
+                    frag.appendChild(section(t('stats.storage')));
+                    frag.appendChild(row(t('stats.storageTotal'), SharedStorageStats.formatBytes(st.totalBytes, lang)));
+                    frag.appendChild(row(t('stats.storageSized'), `${st.sizedCount}/${st.bookCount}`));
+                    for (const fmt of ['pdf', 'epub']) {
+                        const f = st.byFormat[fmt];
+                        if (f) frag.appendChild(row(fmt.toUpperCase(), `${f.count} · ${SharedStorageStats.formatBytes(f.bytes, lang)}`));
+                    }
+                    for (const b of st.largest.slice(0, 3)) {
+                        const label = b.title.length > 26 ? b.title.slice(0, 25) + '…' : b.title;
+                        frag.appendChild(row(label, SharedStorageStats.formatBytes(b.bytes, lang)));
+                    }
+                }
+            } catch (e) { console.warn('[App] stats storage failed:', e); }
         }
 
         if (token !== this.#statsRenderToken) return;
