@@ -154,12 +154,20 @@
         const activeDays = Object.keys(mergedDays).length;
         todaySeconds = mergedDays[todayK] || 0;
         for (const v of Object.values(mergedDays)) longestDay = Math.max(longestDay, Number(v) || 0);
+        // Son 7 günün (bugün dahil) toplamı — haftalık hedef ilerlemesi için
+        let weekSeconds = 0;
+        for (let i = 0; i < 7; i++) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            weekSeconds += Number(mergedDays[dayKey(d)] || 0);
+        }
         return {
             bookCount: ids.length,
             totalSeconds,
             totalSessions,
             activeDays,
             todaySeconds,
+            weekSeconds,
             longestDaySeconds: longestDay,
             currentStreakDays: streakDays(mergedDays, new Date()),
             lastReadAt,

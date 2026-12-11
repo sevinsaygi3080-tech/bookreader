@@ -2300,6 +2300,8 @@ window.BookReaderApp = class BookReaderApp {
             if (goalMin > 0 && window.SharedReadingStats?.goalProgress) {
                 const gp = SharedReadingStats.goalProgress(sum?.todaySeconds || 0, goalMin);
                 frag.appendChild(row(t('stats.goal'), `${fmtDur(gp.todaySeconds)} / ${fmtDur(gp.goalSeconds)} (%${gp.percent})`));
+                const gpWeek = SharedReadingStats.goalProgress(sum?.weekSeconds || 0, goalMin * 7);
+                frag.appendChild(row(t('stats.goalWeek'), `${fmtDur(gpWeek.todaySeconds)} / ${fmtDur(gpWeek.goalSeconds)} (%${gpWeek.percent})`));
             }
             frag.appendChild(row(t('stats.streak'), `${sum?.currentStreakDays || 0}`));
             frag.appendChild(row(t('stats.activeDays'), String(sum?.activeDays || 0)));

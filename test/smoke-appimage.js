@@ -1685,12 +1685,15 @@ async function waitForTarget() {
       await window.__wf(() => (document.querySelector('.sidebar .stats-list')?.textContent || '').includes('Günlük hedef'), 30000);
       const rows = [...document.querySelectorAll('.sidebar .stats-list .stat-row')];
       const goalRow = rows.find(r => (r.querySelector('.stat-label')?.textContent || '').includes('Günlük hedef'));
-      return JSON.stringify({ stored, goalText: goalRow?.querySelector('.stat-value')?.textContent || '' });
+      const weekRow = rows.find(r => (r.querySelector('.stat-label')?.textContent || '').includes('Haftalık hedef'));
+      return JSON.stringify({ stored, goalText: goalRow?.querySelector('.stat-value')?.textContent || '',
+        weekText: weekRow?.querySelector('.stat-value')?.textContent || '' });
     })()`, true);
     const goal = JSON.parse(goalState);
     assert(goal.stored === '20', `hedef çipi saklanmadı: ${goalState}`);
     assert(/\/ 20 dk \(%\d+\)$/.test(goal.goalText), `hedef satırı çizilmedi: ${goalState}`);
-    console.log(`ok  günlük okuma hedefi: 20 dk çipi + istatistik satırı (${goal.goalText})`);
+    assert(/\/ 2 sa 20 dk \(%\d+\)$/.test(goal.weekText), `haftalık hedef satırı çizilmedi: ${goalState}`);
+    console.log(`ok  günlük okuma hedefi: 20 dk çipi + istatistik satırı (${goal.goalText}), haftalık (${goal.weekText})`);
 
     // EPUB kullanıcı vurgusu: seçim CFI olarak kaydedilir, yeniden göstermede DOM'da görünür.
     const epubHlState = await evaluate(`(async () => {

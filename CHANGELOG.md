@@ -2,6 +2,13 @@
 
 ## 4.0.37 (2026-12-11)
 
+### Haftalık okuma hedefi satırı
+
+- Günlük hedef seçiliyken İstatistikler'de artık **Haftalık hedef**
+  satırı da görünür (son 7 günün toplam süresi / günlük hedefin
+  7 katı). `summarize` artık `weekSeconds` döndürüyor (son 7 gün,
+  bugün dahil); birim testleriyle kapsandı.
+
 ### Toplu seçim kalıcılığı + Tümünü Seç/Temizle
 
 - Kitaplık toplu seçimi artık durum kümesinde (`#selectedIds`)

@@ -115,6 +115,13 @@ test('stats: summarize tüm kitapları toplar', () => {
     assert.strictEqual(sum.totalSessions, 3);
     assert.strictEqual(sum.activeDays, 2);
     assert.strictEqual(sum.todaySeconds, 1200);
+    assert.strictEqual(sum.weekSeconds, 1800, 'hafta bugünü ve dünü kapsar');
+    // 7 günden eski kayıt haftaya girmez
+    const s2 = memStorage();
+    const oldDay = new Date(); oldDay.setDate(oldDay.getDate() - 8);
+    S.addTime(s2, 'a', 9999, oldDay);
+    S.addTime(s2, 'a', 300, today);
+    assert.strictEqual(S.summarize(S.loadAll(s2, ['a'])).weekSeconds, 300, 'eski kayıt hafta dışında');
     assert.strictEqual(sum.longestDaySeconds, 1200);
     assert.ok(sum.currentStreakDays >= 1, 'seri en az 1 olmalı');
     assert.ok(sum.lastReadAt);
