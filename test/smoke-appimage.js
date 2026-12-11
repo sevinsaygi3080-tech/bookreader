@@ -2068,6 +2068,61 @@ async function waitForTarget() {
     console.log(`ok  döndürme + genişliğe sığdır: yeniden sığdırma (zoom ${rf.at0.zoom.toFixed(2)} -> ${rf.at90.zoom.toFixed(2)}), ` +
       `sol kırpma yok (leftDelta=${rf.at90.leftDelta}), yatay taşma yok`);
 
+    // Toast kapsayıcısı (#toasts) araç çubuğu düğmelerinin tıklamalarını emmemeli:
+    // pointer-events: none olmalı ve görünür toast bile alt barda (yazdır/döndür) üstüne
+    // binmemeli. Kalıcı (ttlMs:0) toast açıkken döndür düğmesinin hit-test'i kendisi olmalı.
+    const toastHitState = await evaluate(`(async () => {
+      const bytes = new Uint8Array(${JSON.stringify(Array.from(buildTaggedPdf()))});
+      await window.bookReaderApp.loadBookFromBuffer(bytes.buffer, 'toast-hit.pdf', 'pdf');
+      const viewer = window.bookReaderApp.getPdfViewer();
+      await window.__wf(() => viewer.getPdfDocument() !== null, 30000);
+      await window.__wf(() => document.querySelector('#pdf-container canvas'), 30000);
+      // Kalıcı toast göster (güncelleme bildirimi gibi ttlMs: 0)
+      window.showToast('info', 'duman-toast-kalici', { ttlMs: 0 });
+      await window.__wf(() => document.querySelector('#toasts .toast'), 15000);
+      const wrap = document.getElementById('toasts');
+      const btn = document.querySelector('[data-action="rotate-right"]');
+      const r = btn.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const stack = document.elementsFromPoint(cx, cy).map(el => el.id ? '#' + el.id : el.tagName + '.' + el.className);
+      const bar = document.querySelector('.pdf-bar').getBoundingClientRect();
+      const wrapRect = wrap.getBoundingClientRect();
+      const topEl = document.elementFromPoint(cx, cy);
+      const hit = {
+        wrapPointerEvents: getComputedStyle(wrap).pointerEvents,
+        toastPointerEvents: getComputedStyle(document.querySelector('#toasts .toast')).pointerEvents,
+        topIsBtnOrChild: !!topEl && (topEl === btn || btn.contains(topEl)),
+        stackTop3: stack.slice(0, 3),
+        noOverlapWithBar: wrapRect.bottom <= bar.top + 1,
+        wrapBottom: Math.round(wrapRect.bottom),
+        barTop: Math.round(bar.top),
+      };
+      // Hit-test geçiyorsa gerçek tıklama da düğmeye ulaşır; el.click ile döndürmeyi doğrula
+      const before = viewer.getRotation();
+      btn.click();
+      await window.__wf(() => viewer.getRotation() === 90 && !viewer._rerendering && !viewer._zoomPending, 90000);
+      const rotated = viewer.getRotation() === 90;
+      // Temizlik: toast'ı kapat, 0°'ye dön
+      document.querySelector('#toasts .toast .toast-close')?.click();
+      await window.__wf(() => !document.querySelector('#toasts .toast'), 10000).catch(() => {});
+      while (viewer.getRotation() !== 0) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
+        await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 60000);
+      }
+      return JSON.stringify({ hit, rotated, before });
+    })()`, true);
+    const thit = JSON.parse(toastHitState);
+    assert(thit.hit.wrapPointerEvents === 'none',
+      `#toasts kapsayıcısı tıklamayı emiyor (pointer-events=${thit.hit.wrapPointerEvents}): ${toastHitState}`);
+    assert(thit.hit.toastPointerEvents === 'auto',
+      `toast kartı tıklanamaz (pointer-events=${thit.hit.toastPointerEvents}): ${toastHitState}`);
+    assert(thit.hit.topIsBtnOrChild,
+      `kalıcı toast açıkken döndür düğmesinin üstü kapalı (stack: ${thit.hit.stackTop3.join(' > ')}): ${toastHitState}`);
+    assert(thit.hit.noOverlapWithBar,
+      `toast kutusu alt araç çubuğuna biniyor (wrapBottom=${thit.hit.wrapBottom} > barTop=${thit.hit.barTop}): ${toastHitState}`);
+    assert(thit.rotated, `hit-test geçse de döndürme çalışmadı: ${toastHitState}`);
+    console.log('ok  toast kapsayıcısı araç çubuğu tıklamalarını emmiyor (pointer-events:none, bar üstü boş)');
+
     // Döndürülmüş sayfada VURGU şeridi de dikine olmalı (::before katmanı ile).
     const rotHlState = await evaluate(`(async () => {
       const bytes = new Uint8Array(${JSON.stringify(Array.from(buildTaggedPdf()))});

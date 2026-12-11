@@ -1,5 +1,20 @@
 # Değişiklikler
 
+## 4.0.17 (2026-12-11)
+
+### Toast kapsayıcısı araç çubuğu tıklamalarını emiyordu (döndür düğmeleri "işlevsiz" görünüyordu)
+
+- Canlı prob (gerçek CDP fare tıklaması + `elementsFromPoint`): `#toasts` `position: fixed`
+  sağ altta, `z-index: 60` duruyordu ve boş/kalın bir kutu olarak alt `.pdf-bar`'ın sağ
+  ucundaki **yazdır + sağa/sola döndür düğmelerinin üstünü örtüp tıklamaları emiyordu**
+  (`ttlMs: 0` güncelleme bildirimi kalıcı olunca örtü kalıcı oluyordu). `el.click()`
+  hit-test'i atladığı için önceki problar bunu yakalayamamıştı.
+- Düzeltme: `#toasts` kapsayıcısına `pointer-events: none`, yalnızca `.toast` kartına
+  `pointer-events: auto`; toastlar artık `bottom: 64px` ile alt araç çubuğunun (48px)
+  üstüne binmiyor.
+- Smoke'a regresyon adımı: kalıcı toast açıkken döndür düğmesinin hit-test'i kendisi,
+  kapsayıcı `pointer-events:none`, barla çakışma yok, döndürme çalışıyor.
+
 ## 4.0.16 (2026-12-11)
 
 ### PDF döndürme: sığdırma kipi yeniden uygulanıyor, sol kırpma düzeltildi

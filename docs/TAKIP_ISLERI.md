@@ -155,6 +155,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Vurgu silme politikası + Geri al (12 sn) | Tamamlandı (`test/highlight-delete-policy.test.js`) |
 | Döndürülmüş PDF'te metin katmanı/seçim geometrisi | Tamamlandı — katmana `data-main-rotation` yazılıyor, `style.css` katmanı döndürüyor; `fitToWidth` döndürmeyi hesaba katıyor (`test/pdf-view.test.js` + duman adımı) |
 | Döndürmede "sığdır" kipi yeniden uygulanması + sol kırpma | Tamamlandı — W/F kipinde döndürme sonrası otomatik yeniden sığdırma (`#fitMode`); sayfa kapsayıcıları `justify-content: safe center` ile taşmada sol kenar kırpılmıyor; smoke'a `rot-fit` adımı eklendi |
+| Toast kapsayıcısının araç çubuğu tıklamalarını emmesi | Tamamlandı — `#toasts` `pointer-events: none` (yalnızca `.toast` kartı tıklanabilir) ve `bottom: 64px` ile alt barda üst üste binmiyor; gerçek fare tıklaması (CDP) ile doğrulandı, smoke'a hit-test adımı eklendi |
 
 ## Özet sıralama
 
