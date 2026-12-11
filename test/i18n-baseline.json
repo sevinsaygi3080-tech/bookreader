@@ -1,6 +1,5 @@
 {
   "src/renderer/script.js": [
-    "**KitapReader Hata Raporu**\\n\\n\\`\\`\\`json\\n${payload}\\n\\`\\`\\`\\n\\nLütfen bu hatayı yeniden üretmek için adımları belirtin. Bu rapor, uygulamanın durumu, loglar ve son 20 kullanıcı eylemini içerir.",
     "Başlatma hatası",
     "Kullanılamıyor",
     "Okuma ayarları (tema, yazı tipi, boyut, satır aralığı) varsayılana dönecek. Devam edilsin mi?",
@@ -8,7 +7,6 @@
     "[App] Derin bağlantı açma hatası:",
     "[App] Derin bağlantı: kitap bulunamadı:",
     "[App] Dosya açma hatası:",
-    "rapor üretilemedi",
     "İptal edildi"
   ],
   "src/renderer/library.js": [
@@ -199,5 +197,10 @@
   ],
   "src/renderer/dictionary-popup.js": [
     "Sözlükte ara (TDK)"
+  ],
+  "src/renderer/public-api.js": [
+    "**KitapReader Hata Raporu**\\n\\n\\`\\`\\`json\\n${payload}\\n\\`\\`\\`\\n\\nLütfen bu hatayı yeniden üretmek için adımları belirtin. Bu rapor, uygulamanın durumu, loglar ve son 20 kullanıcı eylemini içerir.",
+    "rapor üretilemedi",
+    "İptal edildi"
   ]
 }

@@ -10,6 +10,13 @@
   edildi (epub-viewer.js tarama listesinde).
 - Davranış smoke EPUB adımlarıyla doğrulanır.
 
+### Ayrıştırma (#7): genel API cephesi public-api.js'te
+
+- `window.ePubViewer` cephesi (sidebar arama/gezinme köprüleri +
+  tanılama dışa aktarımı) ve `debugEPUB`
+  `src/renderer/public-api.js`'e taşındı. script.js artık yalnızca
+  başlatma kodu + pano kısayolunu içerir (~210 satır).
+
 ### Ayrıştırma (#7): sözlük popup'ı dictionary-popup.js'te
 
 - Çift tıklama sözlük popup'ı (`setupDictionaryPopup`)

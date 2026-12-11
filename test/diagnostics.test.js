@@ -117,7 +117,7 @@ test('buildDiagnostics recentActions: action seviyesindeki logları ayırır, 20
 test('renderer exportDiagnostics: var olmayan SharedDiagnostics.collectDiagnostics çağrılmasın', () => {
     // AppImage duman testi bunu yakaladı: SharedDiagnostics sadece buildDiagnostics sağlar.
     assert.strictEqual(D.collectDiagnostics, undefined, 'SharedDiagnostics.collectDiagnostics mevcut olmamalı');
-    const script = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+    const script = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/public-api.js'), 'utf8');
     assert.ok(!script.includes('SharedDiagnostics.collectDiagnostics('), 'var olmayan API çağrısı kaldı');
     assert.ok(script.includes('window.bookReaderApp?.collectDiagnostics?.()'), 'rapor üretimi app metoduna bağlı değil');
 });

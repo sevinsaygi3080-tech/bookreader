@@ -15,6 +15,7 @@ const LIBRARY = read('src/renderer/library.js');
 const EPUBVIEWER = read('src/renderer/epub-viewer.js');
 const PDFVIEWER = read('src/renderer/pdf-viewer.js');
 const APP = read('src/renderer/app.js');
+const PUBLICAPI = read('src/renderer/public-api.js');
 const TOOLBAR = read('src/renderer/pdf-toolbar.js');
 const STYLE = read('src/renderer/style.css');
 const RESTORE = read('src/shared/highlight-restore.js');
@@ -293,7 +294,7 @@ test('OCR entegrasyonu: v3 önbellek, PdfViewer bağlantısı ve CSP', () => {
     assert.ok(batchTests.includes('runBatchOcr') && batchTests.includes('normalizeRange'),
         'toplu OCR için davranış testi yok');
     assert.ok(APP.includes('BookOcrCorrection'));
-    assert.ok(SCRIPT.includes('addOcrWords'));
+    assert.ok(PUBLICAPI.includes('addOcrWords'));
     assert.ok(HTML.includes("'wasm-unsafe-eval'"));
     for (const f of [
         'libs/ocr/tesseract.min.js', 'libs/ocr/worker.min.js',
@@ -391,7 +392,7 @@ test('WCAG erişilebilirlik: reduced-motion, sr-only, aria-live, odak yönetimi 
     // arama sonuçları aria-live (WCAG 4.1.3)
     assert.ok(HTML.includes('class="search-results" role="region" aria-live="polite"'), 'arama sonuçları aria-live yok');
     // sidebar kapandığında odak toggle'a dönmeli (WCAG 2.4.3)
-    assert.ok(SCRIPT.includes("document.getElementById('sidebar-toggle-btn')?.focus()"), 'sidebar kapanışta odak dönüşü yok');
+    assert.ok(PUBLICAPI.includes("document.getElementById('sidebar-toggle-btn')?.focus()"), 'sidebar kapanışta odak dönüşü yok');
     // skip link mevcut
     assert.ok(TOOLBAR.includes('id="skip-to-content"'), 'skip-to-content linki yok');
 });
@@ -753,8 +754,8 @@ test('Kitap silme iki depoda tutarlı ve hata bildirimi açık', () => {
 });
 
 test('EPUB araması PDF ile aynı vurgu/sayaç/gezinme davranışında', () => {
-    assert.ok(SCRIPT.includes('navigateSearchResult(direction)'));
-    assert.ok(SCRIPT.includes('clearSearchHighlights()'));
+    assert.ok(PUBLICAPI.includes('navigateSearchResult(direction)'));
+    assert.ok(PUBLICAPI.includes('clearSearchHighlights()'));
     assert.ok(EPUBVIEWER.includes('this.#searchQuery = query;'));
     assert.ok(APP.includes('window.ePubViewer?.doSearchNav?.(-1)'));
     assert.ok(HTML.includes('../shared/navigation.js'));
@@ -1304,8 +1305,8 @@ test('tanılama raporu dışa aktarma: modül, IPC, arayüz ve bağlantılar tan
     assert.ok(APP.includes('async collectDiagnostics()'));
     assert.ok(APP.includes('async exportDiagnostics({ save } = {})'));
     assert.ok(APP.includes("getElementById('btn-export-diagnostics')"));
-    assert.ok(SCRIPT.includes('exportDiagnostics: async (opts)'), 'exportDiagnostics async tanımlı değil');
-    assert.ok(SCRIPT.includes('reportError: async (report, save)'), 'reportError tanımlı değil');
+    assert.ok(PUBLICAPI.includes('exportDiagnostics: async (opts)'), 'exportDiagnostics async tanımlı değil');
+    assert.ok(PUBLICAPI.includes('reportError: async (report, save)'), 'reportError tanımlı değil');
     assert.ok(PRELOAD.includes("ipcRenderer.invoke('export-diagnostics'"));
     assert.ok(MAIN.includes("ipcMain.handle('export-diagnostics'"));
 });
