@@ -1413,7 +1413,7 @@ test('kitap açma hedef planı bağlı', () => {
 test('bildirim katmanı (toast) ve güncelleme olayları bağlı', () => {
     assert.ok(HTML.includes('id="toasts"'));
     assert.ok(HTML.includes('shared/notify.js'));
-    assert.ok(SCRIPT.includes('showToast'));
+    assert.ok(HTML.includes('src="toast.js"'));
     assert.ok(SCRIPT.includes('update-autocheck'));
     assert.ok(PRELOAD.includes('onUpdateDownloaded'));
     assert.ok(MAIN.includes('update-downloaded'));

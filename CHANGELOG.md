@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.0.21 (2026-12-11)
+
+### Ayrıştırma (#7): toast katmanı toast.js'te
+
+- Bildirim kuyruğu çizimi (`renderToasts`/`showToast`/`toastText`)
+  `src/renderer/toast.js`'e taşındı; `window.showToast` ve
+  `window.toastText` olarak dışa açılır. Çağrı yerleri değişmedi
+  (zaten `window.showToast?.()` kullanılıyordu); davranış smoke
+  toast adımıyla doğrulanır.
+
 ## 4.0.20 (2026-12-11)
 
 ### İstatistikler sekmesine depolama özeti
