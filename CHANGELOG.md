@@ -2,6 +2,12 @@
 
 ## 4.0.37 (2026-12-11)
 
+### Duman testi: sayfa-çevirme adımı sağlamlaştırıldı
+
+- Spam tıklama sınır denetimi sabit 1200ms beklemeler yerine
+  `__wf` ile sınıra (5 / 1) ulaşmayı bekliyor; yük altında aralıklı
+  yanlış negatifler (render gecikmesi) giderildi.
+
 ### Haftalık okuma hedefi satırı
 
 - Günlük hedef seçiliyken İstatistikler'de artık **Haftalık hedef**

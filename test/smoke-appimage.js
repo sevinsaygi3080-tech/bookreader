@@ -1941,10 +1941,11 @@ async function waitForTarget() {
       await window.__wf(() => viewer?.getCurrentPage?.() === start, 10000).catch(() => {});
       const afterPrev = viewer?.getCurrentPage?.();
       next?.click(); next?.click(); next?.click(); next?.click();
-      await new Promise(r => setTimeout(r, 1200));
+      // Sabit bekleme yerine sınıra ulaşmayı bekle (yük altında render gecikebilir)
+      await window.__wf(() => viewer?.getCurrentPage?.() === 5, 30000).catch(() => {});
       const afterSpamNext = viewer?.getCurrentPage?.();
       prev?.click(); prev?.click(); prev?.click(); prev?.click(); prev?.click();
-      await new Promise(r => setTimeout(r, 1200));
+      await window.__wf(() => viewer?.getCurrentPage?.() === 1, 30000).catch(() => {});
       const afterSpamPrev = viewer?.getCurrentPage?.();
       return JSON.stringify({ hasNext: !!next, hasPrev: !!prev, nextVisible: vis(next), prevVisible: vis(prev), start, afterNext, afterPrev, afterSpamNext, afterSpamPrev });
     })()`, true);
