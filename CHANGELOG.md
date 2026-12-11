@@ -2,6 +2,17 @@
 
 ## 4.0.37 (2026-12-11)
 
+### Toplu seçim kalıcılığı + Tümünü Seç/Temizle
+
+- Kitaplık toplu seçimi artık durum kümesinde (`#selectedIds`)
+  tutuluyor: işaretler sanallaştırma penceresi değişse / liste yeniden
+  çizilse de korunuyor (eskiden yalnızca çizili kartlardaki kutular
+  sayılıyordu, kaydırınca seçim kayboluyordu).
+- Başlığa **Tümünü Seç** ve **Seçimi Temizle** düğmeleri eklendi;
+  toplu silme kümedeki kimlikleri kullanır, çöp görünümüne geçişte
+  seçim temizlenir, silinen kitapların kimlikleri budanır.
+- Smoke adımı: seçim kalıcılığı + tümünü seç + temizle doğrulanır.
+
 ### Günlük okuma hedefi
 
 - Ayarlar sekmesine **Günlük okuma hedefi** çipleri eklendi

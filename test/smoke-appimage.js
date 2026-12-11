@@ -2444,6 +2444,33 @@ async function waitForTarget() {
     assert(bulk.remaining === 0, `toplu silme çalışmadı: ${bulkState}`);
     console.log('ok  kitaplıkta toplu silme: seçilen 2 kitap silindi');
 
+    // Toplu seçim kalıcılığı: işaret yeniden çizimde korunur; Tümünü Seç + Temizle çalışır.
+    const selState = await evaluate(`(async () => {
+      const lib = window.bookReaderApp.getLibrary();
+      const all = await lib.getAllBooks();
+      const total = all.filter(b => !b.deletedAt).length;
+      const first = document.querySelector('.book-select');
+      if (first) { first.checked = true; first.dispatchEvent(new Event('change', { bubbles: true })); }
+      await lib.renderLibrary();
+      await new Promise(r => setTimeout(r, 600));
+      const kept = document.querySelector('.book-select')?.checked === true;
+      const countAfterOne = document.getElementById('library-selected-count')?.textContent || '';
+      document.getElementById('library-select-all')?.click();
+      await new Promise(r => setTimeout(r, 900));
+      const countAll = document.getElementById('library-selected-count')?.textContent || '';
+      const delVisible = !!document.getElementById('library-delete-selected') && !document.getElementById('library-delete-selected').hidden;
+      document.getElementById('library-clear-selection')?.click();
+      await new Promise(r => setTimeout(r, 900));
+      const countCleared = document.getElementById('library-selected-count')?.textContent || '';
+      const delHidden = document.getElementById('library-delete-selected')?.hidden === true;
+      return JSON.stringify({ total, kept, countAfterOne, countAll, delVisible, countCleared, delHidden });
+    })()`, true);
+    const sel = JSON.parse(selState);
+    assert(sel.kept && sel.countAfterOne === '1', `seçim yeniden çizimde korunmadı: ${selState}`);
+    assert(sel.countAll === String(sel.total) && sel.delVisible, `tümünü seç çalışmadı: ${selState}`);
+    assert(sel.countCleared === '0' && sel.delHidden, `seçim temizleme çalışmadı: ${selState}`);
+    console.log('ok  toplu seçim: kalıcılık + Tümünü Seç + Temizle');
+
     // Çöp kutusu: toplu silmeyle atılan 2 kitap çöp görünümünde; biri geri yüklenince aktif listeye döner.
     const trashState = await evaluate(`(async () => {
       Object.defineProperty(window, 'confirm', { value: () => true, configurable: true });

@@ -72,6 +72,7 @@ class BookLibrary {
     #virtualPadTop = 0; // ızgaranın üst iç boşluğu (kaydırma konumu korunurken)
     #navFocusId = null; // klavye gezinmesinin hedef kitabı (roving tabindex giriş noktası)
     #navFocusSeq = 0; // odak taşıma yarışlarını sıraya koyar (son istek kazanır)
+    #selectedIds = new Set(); // toplu seçim kimlikleri (sanallaştırma penceresinde de korunur)
     #coverCache = new Map(); // kapak blob anahtarı -> base64 (kitap başına tekrar çevrilmesin)
     #metaCache = null; // books store metaverisi (kapak blob'u hariç)
     #metaCacheDirty = true; // liste değişti mi (ekleme/silme/güncelleme sonrası true)
@@ -205,6 +206,14 @@ class BookLibrary {
                     <button class="library-add-btn" id="library-export-highlights-btn" data-i18n="lib.exportLibraryHighlights" data-i18n-title="lib.exportLibraryHighlights.title" title="Tüm kitaplardaki vurguları dışa aktar">Vurguları Dışa Aktar</button>
                     <button class="library-add-btn" id="library-enrich-batch-btn" data-i18n="lib.enrichBatch.button" data-i18n-title="lib.enrichBatch.title" title="ISBN kayıtlı kitaplardaki eksik bilgileri toplu tamamla">Eksik Üstverileri Tamamla (ISBN)</button>
                     <span id="library-enrich-batch-status" class="library-backup-status" aria-live="polite"></span>
+                    <button class="library-add-btn" id="library-select-all">
+                        <i class="material-icons-outlined">select_all</i>
+                        <span data-i18n="lib.selectAll">Tümünü Seç</span>
+                    </button>
+                    <button class="library-add-btn" id="library-clear-selection" hidden>
+                        <i class="material-icons-outlined">deselect</i>
+                        <span data-i18n="lib.clearSelection">Seçimi Temizle</span>
+                    </button>
                     <button class="library-add-btn danger" id="library-delete-selected" hidden>
                         <span data-i18n="lib.deleteSelected">Seçilenleri Sil</span> (<span id="library-selected-count">0</span>)
                     </button>
@@ -357,19 +366,31 @@ class BookLibrary {
         // Toplu taşıma düğmesi: seçilenler çöp kutusuna gider (30 gün içinde geri yüklenebilir);
         // kartlardaki kutular renderLibrary'de bağlanır, başlık statiktir.
         this.#containerEl.querySelector('#library-delete-selected')?.addEventListener('click', async () => {
-            const ids = [...this.#containerEl.querySelectorAll('.book-select:checked')]
-                .map(box => this.#normalizeId(box.dataset.id));
+            const ids = [...this.#selectedIds].map(id => this.#normalizeId(id));
             if (!ids.length) return;
             if (!confirm(this.#t('lib.trash.confirm', { count: ids.length }))) return;
             for (const id of ids) {
                 try { await this.trashBook(id); } catch (err) { console.error('[Library] Toplu taşıma hatası:', err); }
             }
+            this.#selectedIds.clear();
+            await this.renderLibrary();
+        });
+
+        // Toplu seçim: görünür filtredeki tüm kitapları seç / seçimi temizle
+        this.#containerEl.querySelector('#library-select-all')?.addEventListener('click', async () => {
+            const books = this.#virtual?.books || await this.getAllBooks().catch(() => []);
+            for (const b of books || []) this.#selectedIds.add(String(b.id));
+            await this.renderLibrary();
+        });
+        this.#containerEl.querySelector('#library-clear-selection')?.addEventListener('click', async () => {
+            this.#selectedIds.clear();
             await this.renderLibrary();
         });
 
         // Çöp kutusu görünümü aç/kapat + boşaltma (kalıcı silme onayı ayrı).
         this.#containerEl.querySelector('#library-trash-toggle')?.addEventListener('click', () => {
             this.#trashMode = !this.#trashMode;
+            this.#selectedIds.clear(); // çöp görünümünde toplu seçim geçersiz
             this.renderLibrary();
         });
         this.#containerEl.querySelector('#library-empty-trash')?.addEventListener('click', async () => {
@@ -1991,6 +2012,12 @@ class BookLibrary {
         grid.querySelectorAll('img[src^="blob:"]').forEach(img => URL.revokeObjectURL(img.src));
 
         const allBooks = this.#trashMode ? await this.getTrashedBooks() : await this.getAllBooks();
+        // Toplu seçimde artık var olmayan kimlikleri buda (silinen kitaplar sayaçta hayalet bırakmasın)
+        if (this.#selectedIds.size) {
+            const alive = new Set(allBooks.map(b => String(b.id)));
+            this.#selectedIds = new Set([...this.#selectedIds].filter(id => alive.has(id)));
+        }
+        this.#updateSelectedCount();
         let books = allBooks;
         this.#renderTagChips(allBooks);
         this.#renderLibraryViews();
@@ -2081,11 +2108,13 @@ class BookLibrary {
 
     // Seçili kart sayısını güncelle ve toplu silme düğmesini göster/gizle
     #updateSelectedCount() {
-        const count = this.#containerEl.querySelectorAll('.book-select:checked').length;
+        const count = this.#selectedIds.size;
         const btn = this.#containerEl.querySelector('#library-delete-selected');
         const label = this.#containerEl.querySelector('#library-selected-count');
+        const clearBtn = this.#containerEl.querySelector('#library-clear-selection');
         if (label) label.textContent = String(count);
         if (btn) btn.hidden = count === 0 || this.#trashMode;
+        if (clearBtn) clearBtn.hidden = count === 0 || this.#trashMode;
     }
 
     // Sanallaştırılmış kitaplık ızgarası. Sabit kart yüksekliği (CARD_H) varsayılır:
@@ -2443,7 +2472,12 @@ class BookLibrary {
             window.showContextMenu(e.clientX, e.clientY, items, { trigger: card });
         });
         row.addEventListener('change', (e) => {
-            if (e.target.closest?.('.book-select')) this.#updateSelectedCount();
+            const box = e.target.closest?.('.book-select');
+            if (!box) return;
+            const id = String(box.dataset.id);
+            if (box.checked) this.#selectedIds.add(id);
+            else this.#selectedIds.delete(id);
+            this.#updateSelectedCount();
         });
     }
 
@@ -2609,7 +2643,7 @@ class BookLibrary {
                 <div class="book-cover" data-lazy-cover="${hasCover ? '1' : '0'}">
                     <div class="book-cover-placeholder${hasCover ? ' book-cover-loading' : ''}"><i class="material-icons-outlined">${formatIcon}</i></div>
                     <div class="book-format-badge">${book.format.toUpperCase()}</div>
-                    <input type="checkbox" class="book-select" data-id="${book.id}" title="${this.#t('lib.card.select.title')}" aria-label="${this.#t('lib.card.select.aria')}">
+                    <input type="checkbox" class="book-select" data-id="${book.id}" ${this.#selectedIds.has(String(book.id)) ? 'checked ' : ''}title="${this.#t('lib.card.select.title')}" aria-label="${this.#t('lib.card.select.aria')}">
                     ${book.deletedAt
                         ? `<button class="book-restore" data-id="${book.id}" title="${this.#t('lib.card.restore.title')}">
                                <i class="material-icons-outlined">restore_from_trash</i>
