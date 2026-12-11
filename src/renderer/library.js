@@ -70,6 +70,8 @@ class BookLibrary {
     #virtualObserver = null;
     #virtualCardH = 0; // ölçülen kart adımı (yükseklik + satır aralığı)
     #virtualPadTop = 0; // ızgaranın üst iç boşluğu (kaydırma konumu korunurken)
+    #navFocusId = null; // klavye gezinmesinin hedef kitabı (roving tabindex giriş noktası)
+    #navFocusSeq = 0; // odak taşıma yarışlarını sıraya koyar (son istek kazanır)
     #coverCache = new Map(); // kapak blob anahtarı -> base64 (kitap başına tekrar çevrilmesin)
     #metaCache = null; // books store metaverisi (kapak blob'u hariç)
     #metaCacheDirty = true; // liste değişti mi (ekleme/silme/güncelleme sonrası true)
@@ -2343,7 +2345,10 @@ class BookLibrary {
         // Kart düğümleri her kaydırmada yeniden üretildiği için dinleyiciler pencere
         // kapsayıcısına DELEGASYONLA bağlanır (tek sefer; kart sayısından bağımsız).
         const row = grid.querySelector('.library-grid-row');
-        if (!row || row.__delegated) return;
+        if (!row) return;
+        // Roving tabindex her çizimde uygulanır (kart düğümleri yeniden üretildi)
+        this.#applyRovingTabindex(row);
+        if (row.__delegated) return;
         row.__delegated = true;
         row.addEventListener('click', async (e) => {
             const restoreBtn = e.target.closest?.('.book-restore');
@@ -2369,7 +2374,38 @@ class BookLibrary {
             }
             if (e.target.closest?.('.book-select')) { e.stopPropagation(); return; }
             const card = e.target.closest?.('.book-card');
+            if (card) this.#navFocusId = this.#normalizeId(card.dataset.id);
             if (card && !this.#trashMode) this.#openBook(this.#normalizeId(card.dataset.id));
+        });
+        // Klavye gezinmesi: odak kartın kendisindeyken ok tuşları ızgarada gezer,
+        // Enter/Boşluk kitabı açar. İç düğme/kutu odaktayken tuşlar doğal davranışta kalır.
+        row.addEventListener('keydown', (e) => {
+            const card = e.target?.closest?.('.book-card');
+            if (!card) return;
+            const tag = e.target?.tagName;
+            if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (!this.#trashMode) this.#openBook(this.#normalizeId(card.dataset.id));
+                return;
+            }
+            const nav = window.SharedLibraryNav;
+            const v = this.#virtual;
+            if (!nav?.isNavKey?.(e.key) || !v?.books?.length) return;
+            e.preventDefault();
+            const rendered = [...row.querySelectorAll('.book-card')];
+            const domIndex = rendered.indexOf(card);
+            if (domIndex < 0) return;
+            const current = (v.start < 0 ? 0 : v.start) + domIndex;
+            const target = nav.move(current, e.key, v.books.length, v.cols || 1);
+            if (target >= 0 && target !== current) this.#focusCardAt(target);
+        });
+        row.addEventListener('focusin', (e) => {
+            // Odak karta geldiğinde roving giriş noktası kartı izler
+            if (e.target?.classList?.contains?.('book-card')) {
+                this.#navFocusId = this.#normalizeId(e.target.dataset.id);
+                this.#applyRovingTabindex(row);
+            }
         });
         row.addEventListener('contextmenu', async (e) => {
             const card = e.target?.closest?.('.book-card');
@@ -2405,6 +2441,52 @@ class BookLibrary {
         row.addEventListener('change', (e) => {
             if (e.target.closest?.('.book-select')) this.#updateSelectedCount();
         });
+    }
+
+    // Roving tabindex: odak hedefi (veya ilk kart) Tab ile girilebilir tek kart olur;
+    // diğerleri yalnızca programatik odakla (ok tuşları) alınır. Kartlar yeniden
+    // çizildikçe her seferinde tazelenir.
+    #applyRovingTabindex(row) {
+        if (!row) return;
+        const cards = [...row.querySelectorAll('.book-card')];
+        if (!cards.length) return;
+        const wanted = cards.find(c => String(c.dataset.id) === String(this.#navFocusId ?? '')) || cards[0];
+        for (const c of cards) c.tabIndex = c === wanted ? 0 : -1;
+    }
+
+    // Izgara indeksindeki karta odağı taşı. Kart çizili penceredeyse doğrudan,
+    // değilse kaydırma kabını satıra getirip yeniden çizimi bekler (sanallaştırma).
+    async #focusCardAt(index) {
+        const v = this.#virtual;
+        if (!v?.books?.length || index < 0 || index >= v.books.length) return;
+        const book = v.books[index];
+        if (!book) return;
+        const seq = ++this.#navFocusSeq;
+        this.#navFocusId = this.#normalizeId(book.id);
+        const find = () => [...v.grid.querySelectorAll('.book-card')]
+            .find(c => String(c.dataset.id) === String(book.id)) || null;
+        const scroller = this.#containerEl;
+        const row = Math.floor(index / (v.cols || 1));
+        const scrollToRow = () => {
+            if (scroller) scroller.scrollTop = Math.max(0, row * (v.cardH || 400));
+        };
+        let el = find();
+        if (el && scroller) {
+            const er = el.getBoundingClientRect();
+            const sr = scroller.getBoundingClientRect();
+            const visible = er.bottom > sr.top && er.top < sr.bottom;
+            if (!visible) { scrollToRow(); el = null; }
+        }
+        if (!el) {
+            scrollToRow();
+            for (let i = 0; i < 40 && !el && seq === this.#navFocusSeq; i++) {
+                await new Promise(r => setTimeout(r, 50));
+                el = find();
+            }
+        }
+        if (!el || seq !== this.#navFocusSeq) return;
+        this.#applyRovingTabindex(v.grid.querySelector('.library-grid-row'));
+        el.focus({ preventScroll: true });
     }
 
     // Görünür kartların kapağını yükler. Kapak verisi kitap kaydında hazır (coverBlob);
@@ -2519,7 +2601,7 @@ class BookLibrary {
         // #observeCoverLazy -> #loadCoverInto kapağı yerleştirir.
         const hasCover = Boolean(book.coverBlob || book.hasCover);
         return `
-            <div class="book-card" data-id="${book.id}">
+            <div class="book-card" data-id="${book.id}" tabindex="-1" aria-label="${libEscapeHtml([book.title, book.author].filter(Boolean).join(', '))}">
                 <div class="book-cover" data-lazy-cover="${hasCover ? '1' : '0'}">
                     <div class="book-cover-placeholder${hasCover ? ' book-cover-loading' : ''}"><i class="material-icons-outlined">${formatIcon}</i></div>
                     <div class="book-format-badge">${book.format.toUpperCase()}</div>

@@ -443,6 +443,47 @@ async function waitForTarget() {
     }
     console.log('ok  toplu ISBN zenginleştirme düğmesi çalışıyor');
 
+    // Kitaplık klavye gezinmesi: karta odak, ok tuşlarıyla ızgarada gez, Enter ile aç.
+    // Sonunda 'Yeni Baslik' açılır (pencere başlığı adımı onu bekler).
+    const kbNavState = await evaluate(`(async () => {
+      document.getElementById('back-to-library')?.click();
+      await window.__wf(() => document.querySelectorAll('.book-card').length >= 2, 30000);
+      const cards = [...document.querySelectorAll('.book-card')];
+      const ids = cards.map(c => String(c.dataset.id));
+      const key = (k) => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      const activeId = () => (document.activeElement?.classList?.contains('book-card') ? String(document.activeElement.dataset.id) : '');
+      const moveResult = async (k, pred) => {
+        key(k);
+        await window.__wf(() => pred(activeId()), 15000);
+        return activeId();
+      };
+      cards[0].focus();
+      const startId = activeId();
+      const afterRight = await moveResult('ArrowRight', (id) => id === ids[1]);
+      const afterLeft = await moveResult('ArrowLeft', (id) => id === ids[0]);
+      const afterDown = await moveResult('ArrowDown', (id) => !!id && id !== ids[0]);
+      const afterHome = await moveResult('Home', (id) => id === ids[0]);
+      const afterEnd = await moveResult('End', (id) => id === ids[ids.length - 1]);
+      const target = cards.find(c => (c.querySelector('.book-title')?.textContent || '') === 'Yeni Baslik') || cards[0];
+      target.focus();
+      const targetId = String(target.dataset.id);
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      const opened = await window.__wf(() =>
+        document.querySelector('.app')?.classList.contains('mode-pdf') &&
+        !!document.querySelector('#pdf-container canvas'), 30000);
+      return JSON.stringify({ count: cards.length, ids, startId, afterRight, afterLeft, afterDown, afterHome, afterEnd, targetId, opened: !!opened });
+    })()`, true);
+    const kb = JSON.parse(kbNavState);
+    assert(kb.count >= 2, `klavye gezinmesi için yeterli kart yok: ${kbNavState}`);
+    assert(kb.startId === kb.ids[0], `ilk karta odaklanılamadı: ${kbNavState}`);
+    assert(kb.afterRight === kb.ids[1], `ArrowRight sonraki karta geçmedi: ${kbNavState}`);
+    assert(kb.afterLeft === kb.ids[0], `ArrowLeft ilk karta dönmedi: ${kbNavState}`);
+    assert(kb.afterDown && kb.afterDown !== kb.ids[0], `ArrowDown hareket etmedi: ${kbNavState}`);
+    assert(kb.afterHome === kb.ids[0], `Home ilk karta gitmedi: ${kbNavState}`);
+    assert(kb.afterEnd === kb.ids[kb.ids.length - 1], `End son karta gitmedi: ${kbNavState}`);
+    assert(kb.opened, `Enter kitabı açmadı: ${kbNavState}`);
+    console.log('ok  kitaplık klavye gezinmesi: odak, ok tuşları, Home/End, Enter ile açma');
+
     // Pencere başlığı açık kitabın adını içermeli.
     const titleState = await evaluate('document.title', false);
     assert(String(titleState).includes('Yeni Baslik'), `pencere başlığı güncellenmedi: ${titleState}`);

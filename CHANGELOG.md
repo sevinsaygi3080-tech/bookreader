@@ -1,5 +1,18 @@
 # Değişiklikler
 
+## 4.0.18 (2026-12-11)
+
+### Kitaplık klavye gezinmesi: ok tuşlarıyla kartlarda gez, Enter ile aç
+
+- Kitap kartları odaklanabilir (roving tabindex); Tab ızgaraya odak hedefinden girer,
+  `←`/`→`/`↑`/`↓` kartlar arasında gezinir, `Home`/`End` başa/sona gider,
+  `Enter`/`Boşluk` kitabı açar. Gezinme sanallaştırılmış pencerede de çalışır
+  (hedef kart çizili değilse ızgara kaydırılıp kart çizilince odak taşınır).
+- Saf indeks hesabı `shared/library-nav.js`'te (`move`/`isNavKey`); birim testleri
+  `test/library-nav.test.js`'te, akış smoke adımında (odak hareketi + Enter ile açma).
+- Kartlar artık başlık/yazar `aria-label` taşıyor; odak halkası `:focus-visible`
+  ile görünür. Bilgi panelindeki kısayol listesine kitaplık satırı eklendi.
+
 ## 4.0.17 (2026-12-11)
 
 ### Toast kapsayıcısı araç çubuğu tıklamalarını emiyordu (döndür düğmeleri "işlevsiz" görünüyordu)
