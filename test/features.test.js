@@ -16,6 +16,7 @@ const EPUBVIEWER = read('src/renderer/epub-viewer.js');
 const PDFVIEWER = read('src/renderer/pdf-viewer.js');
 const APP = read('src/renderer/app.js');
 const PUBLICAPI = read('src/renderer/public-api.js');
+const BOOTSTRAP = read('src/renderer/bootstrap.js');
 const TOOLBAR = read('src/renderer/pdf-toolbar.js');
 const STYLE = read('src/renderer/style.css');
 const RESTORE = read('src/shared/highlight-restore.js');
@@ -219,7 +220,7 @@ test('Yerel fontlar, lisans bildirimleri ve CSP ağ kısıtı', () => {
     assert.ok(fs.existsSync(path.join(ROOT, 'docs', 'LIBS_VERSIONS.md')));
     assert.ok(PKG.build.files.includes('NOTICE.md'));
     assert.ok(PKG.build.files.includes('LICENSE'));
-    assert.ok(SCRIPT.includes('a[data-external]'));
+    assert.ok(BOOTSTRAP.includes('a[data-external]'));
 });
 
 test('Sürüm/marka tutarlılığı ve yayın belgeleri', () => {
@@ -370,7 +371,7 @@ test('Derin bağlantı (deep link): epubviewer://open protokolü uçtan uca tan�
     assert.ok(PRELOAD.includes("ipcRenderer.on('open-deep-link'"), 'preload deep link kanalı yok');
     assert.ok(PRELOAD.includes("'open-deep-link'"), 'allow-list yok');
     // renderer: handler + public API + link üretimi (shared build üzerinden)
-    assert.ok(SCRIPT.includes('onOpenDeepLink?.('), 'renderer deep link listener yok');
+    assert.ok(BOOTSTRAP.includes('onOpenDeepLink?.('), 'renderer deep link listener yok');
     assert.ok(APP.includes('openBookById(bookId'), 'public openBookById yok');
     assert.ok(APP.includes('currentDeepLink()'), 'link üretimi yok');
     assert.ok(read('src/shared/deep-link.js').includes('epubviewer://open/') || read('src/shared/deep-link.js').includes("'epubviewer:'"), 'link formatı shared modülde yok');
@@ -403,7 +404,7 @@ test('Y2: açılış dosyası kuyruğu ve tek örnek kilidi', () => {
     assert.ok(MAIN.includes("app.requestSingleInstanceLock()"));
     assert.ok(MAIN.includes("app.on('second-instance'"));
     assert.ok(APP.includes('this.ready = this.#init()'));
-    assert.ok(SCRIPT.includes('await window.bookReaderApp?.ready;'));
+    assert.ok(BOOTSTRAP.includes('await window.bookReaderApp?.ready;'));
 });
 
 test('Y7/Y8: kısayollar tek yerde ve input koruması', () => {
@@ -843,7 +844,7 @@ test('Gezinme ve sesli okuma zoom’un solunda, yüzde sağda', () => {
 
 test('F3/F4/F5/F6: tam ekran, Esc, ilerleme, sürükle-bırak', () => {
     assert.ok(MAIN.includes("ipcMain.handle('toggle-fullscreen'"));
-    assert.ok(SCRIPT.includes('window.electronAPI?.toggleFullscreen'));
+    assert.ok(BOOTSTRAP.includes('window.electronAPI?.toggleFullscreen'));
     assert.ok(TOOLBAR.includes("e.key === 'Escape'"));
     assert.ok(LIBRARY.includes('class="book-progress"'));
     assert.ok(LIBRARY.includes('e.dataTransfer?.files'));
@@ -852,7 +853,7 @@ test('F3/F4/F5/F6: tam ekran, Esc, ilerleme, sürükle-bırak', () => {
     assert.ok(APP.includes("e.target?.closest?.('#library-view')"));
     // Kılavuz: Ctrl/Cmd + H = tam ekran (global), araç çubuğunda H artık vurgu değil
     assert.ok(APP.includes("e.key.toLowerCase() !== 'h'"));
-    assert.ok(SCRIPT.includes('window.electronAPI?.toggleFullscreen'));
+    assert.ok(BOOTSTRAP.includes('window.electronAPI?.toggleFullscreen'));
     assert.ok(!TOOLBAR.includes("key === 'h'"), 'araç çubuğu H ile çakışmamalı');
 });
 
@@ -926,8 +927,8 @@ test('sidebar arama: PDF modunda EPUB handler tetiklenmiyor', () => {
 test('kenar menüsü düğmesi: inline onclick yok, JS listener var', () => {
     assert.ok(!HTML.includes('onclick="ePubViewer.doSidebar()"'));
     assert.ok(HTML.includes('id="sidebar-toggle-btn"'));
-    assert.ok(SCRIPT.includes("getElementById('sidebar-toggle-btn')?.addEventListener('click'"));
-    assert.ok(SCRIPT.includes('window.ePubViewer.doSidebar();'));
+    assert.ok(BOOTSTRAP.includes("getElementById('sidebar-toggle-btn')?.addEventListener('click'"));
+    assert.ok(BOOTSTRAP.includes('window.ePubViewer.doSidebar();'));
     assert.ok(STYLE.includes('.app.mode-pdf .sidebar-button'));
 });
 
@@ -1217,7 +1218,7 @@ test('görünümü PDF olarak kaydetme: IPC ve arayüz tanımlı', () => {
     assert.ok(MAIN.includes('printToPDF'));
     assert.ok(PRELOAD.includes("ipcRenderer.invoke('print-page-to-pdf'"));
     assert.ok(HTML.includes('id="btn-save-view-pdf"'));
-    assert.ok(SCRIPT.includes('printPageToPdf'));
+    assert.ok(BOOTSTRAP.includes('printPageToPdf'));
 });
 
 test('içindekiler (TOC) filtre kutusu tanımlı', () => {

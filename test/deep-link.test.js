@@ -9,6 +9,7 @@ const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html
 const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
 const EPUBVIEWER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/epub-viewer.js'), 'utf8');
 const PDFVIEWER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/pdf-viewer.js'), 'utf8');
+const BOOTSTRAP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/bootstrap.js'), 'utf8');
 const APP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/app.js'), 'utf8');
 const MAIN = fs.readFileSync(path.join(__dirname, '..', 'src/main/main.js'), 'utf8');
 const ESLINT = fs.readFileSync(path.join(__dirname, '..', 'eslint.config.mjs'), 'utf8');
@@ -108,7 +109,7 @@ test('deep-link #13: vurgu hedefi kablosu — menü, açılış, yanıp sönme',
     assert.ok(PDFVIEWER.includes("makeItem('Bağlantıyı kopyala'"), 'vurgu menüsünde bağlantı maddesi yok');
     assert.ok(PDFVIEWER.includes('highlight: groupId'), 'menü bağlantısı highlight parametresini içermiyor');
     // açılış: link.highlight hedef nesnesine aktarılıyor ve PDF'de focusHighlight çağrılıyor
-    assert.ok(SCRIPT.includes('target.highlight = String(link.highlight)'), 'renderer link.highlight hedefe aktarılmıyor');
+    assert.ok(BOOTSTRAP.includes('target.highlight = String(link.highlight)'), 'renderer link.highlight hedefe aktarılmıyor');
     // Hedef planı SharedOpenFlow'ta; yürütme adım türleriyle PdfViewer/EpubViewer'a iletilir
     assert.ok(APP.includes('focusHighlight?.(step.groupId)'), 'vurgu hedefi PdfViewer tarafına iletilmiyor');
     assert.ok(APP.includes('focusHighlight?.(step.cfi)'), 'vurgu hedefi EpubViewer tarafına iletilmiyor');

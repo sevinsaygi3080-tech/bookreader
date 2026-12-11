@@ -10,6 +10,13 @@
   edildi (epub-viewer.js tarama listesinde).
 - Davranış smoke EPUB adımlarıyla doğrulanır.
 
+### Ayrıştırma (#7): başlatma kodu bootstrap.js'te (script.js tamamlandı)
+
+- Pano kısayolu ve DOMContentLoaded başlatma bloğu
+  `src/renderer/bootstrap.js`'e taşındı. script.js artık yalnızca
+  ReadableStream polyfill'i ve modül işaretçi yorumlarını içerir
+  (~50 satır) — #7 ayrıştırma işi sınıf/yardımcı düzeyinde tamamlandı.
+
 ### Ayrıştırma (#7): genel API cephesi public-api.js'te
 
 - `window.ePubViewer` cephesi (sidebar arama/gezinme köprüleri +

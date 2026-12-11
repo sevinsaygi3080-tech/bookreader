@@ -60,7 +60,9 @@ Açılışta sessiz denetim (varsayılan açık, Ayarlar'dan kapatılır);
 `update-available/downloaded/error` toast'ları Yükle / Şimdi yeniden başlat eylemleriyle.
 Test: test_main + notify.
 
-## 7. `src/renderer/script.js` için kademeli ayrıştırma — **P2, sürekli**
+## 7. `src/renderer/script.js` için kademeli ayrıştırma — **P2, sınıf/yardımcı düzeyi tamamlandı (4.0.35)**
+
+script.js ~50 satıra indi (yalnızca ReadableStream polyfill'i + işaretçi yorumları); başlatma kodu `bootstrap.js`'tedir. Kalan iş: BookReaderApp içi metot gruplarının isteğe bağlı alt-modüllere bölünmesi (davranışsal değer düşük, fırsat maliyeti yüksek — yalnızca yeni özellik eklenirken değerlendirilir).
 
 **Durum:** Sürüyor — kırılgan iddia ratchet'i 159 → 95'e indi; toast katmanı `renderer/toast.js`'e, bağlam menüsü `renderer/context-menu.js`'e, ilerleme çizimi `renderer/progress-ui.js`'e, kenar menüsü kromu `renderer/sidebar-chrome.js`'e, güvenlik yardımcıları `renderer/security-helpers.js`'e, loglayıcı/tanılama `renderer/logger.js`'e, hata sınırı `renderer/error-boundary.js`'e, not yardımcıları `renderer/notes-helpers.js`'e, depolama sarmalayıcısı `renderer/storage.js`'e taşındı (trLower sarmalayıcısı kaldırıldı, çağrılar doğrudan SharedText.trLower'a gidiyor), EpubViewer sınıfı `renderer/epub-viewer.js`'e, PdfViewer sınıfı `renderer/pdf-viewer.js`'e, BookReaderApp sınıfı `renderer/app.js`'e, sözlük popup'ı `renderer/dictionary-popup.js`'e, genel API cephesi `renderer/public-api.js`'e taşındı (script.js başlatma + pano kısayolu kaldı); şema-v2 yazımı,
 crash-recovery ve kuyruk flush davranış testlerine taşındı (`test_highlights`,

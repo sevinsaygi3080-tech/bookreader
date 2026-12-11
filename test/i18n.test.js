@@ -9,6 +9,7 @@ const ROOT = path.join(__dirname, '..');
 const I18N_SRC = fs.readFileSync(path.join(ROOT, 'src/shared/i18n.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
+const BOOTSTRAP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/bootstrap.js'), 'utf8');
 const LIB = fs.readFileSync(path.join(ROOT, 'src/renderer/library.js'), 'utf8');
 
 // i18n.js'yi izole bir bağlamda yükle; localStorage ve window taklidi sağlar.
@@ -106,10 +107,10 @@ test("i18n: index.html data-i18n öznitelikleri ve script etiketi tanımlı", ()
 });
 
 test('i18n: script.js dil uygulama ve seçici bağlama tanımlı', () => {
-    assert.ok(SCRIPT.includes('window.I18n.applyDom(document)'), 'başlangıç applyDom yok');
-    assert.ok(SCRIPT.includes('.lang-chip'), 'dil çipi yok');
-    assert.ok(SCRIPT.includes('window.I18n.set(chip.dataset.value)'), 'dil kaydı yok');
-    assert.ok(SCRIPT.includes("diagAction('language-change'"), 'dil log kaydı yok');
+    assert.ok(BOOTSTRAP.includes('window.I18n.applyDom(document)'), 'başlangıç applyDom yok');
+    assert.ok(BOOTSTRAP.includes('.lang-chip'), 'dil çipi yok');
+    assert.ok(BOOTSTRAP.includes('window.I18n.set(chip.dataset.value)'), 'dil kaydı yok');
+    assert.ok(BOOTSTRAP.includes("diagAction('language-change'"), 'dil log kaydı yok');
 });
 
 test('i18n: kitaplık ekranı (library.js) sözlüğe bağlı — statik şablon + dinamik metinler', () => {
@@ -150,7 +151,7 @@ test('i18n: kitaplık ekranı (library.js) sözlüğe bağlı — statik şablon
         assert.ok(LIB.includes(`'${key}'`), `dinamik anahtar kullanılmıyor: ${key}`);
     }
     // dil değişince kitaplık yeniden çiziliyor (dinamik metinler güncellenir)
-    assert.ok(SCRIPT.includes('getLibrary?.()?.renderLibrary?.()'), 'dil değişiminde kitaplık yenileme yok');
+    assert.ok(BOOTSTRAP.includes('getLibrary?.()?.renderLibrary?.()'), 'dil değişiminde kitaplık yenileme yok');
     // tüm lib.* anahtarları iki dilde de var ve gerçekten çevrilmiş
     const { I18n } = loadI18n();
     const libKeys = Object.keys(I18n.DICTS.tr).filter(k => k.startsWith('lib.'));
