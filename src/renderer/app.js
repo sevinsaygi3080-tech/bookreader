@@ -2211,17 +2211,31 @@ window.BookReaderApp = class BookReaderApp {
                         window.showToast?.('success', toastText('notify.goalMet', { minutes: goalMin }, `Günlük hedefe ulaştınız (${goalMin} dk)!`));
                     }
                 }
-                // Haftalık hedef ilk kez aşılırsa bildir (haftada bir kez; tüm kitapların son 7 günü)
+                // Haftalık hedef + seri kilometre taşları (aynı özet üzerinden; bayraklar bağımsız)
                 const weekFlagKey = `goal-week-toast-${SharedReadingStats.weekKey ? SharedReadingStats.weekKey() : todayK}`;
-                if (!Storage.get(weekFlagKey, '') && window.SharedReadingStats?.summarize && window.SharedReadingStats?.loadAll) {
+                if (window.SharedReadingStats?.summarize && window.SharedReadingStats?.loadAll) {
                     try {
                         const books = await this.#library?.getAllBooks?.().catch(() => []);
                         const ids = (books || []).map(b => b.id).filter(Boolean);
                         const sum = SharedReadingStats.summarize(SharedReadingStats.loadAll(Storage, ids));
-                        const gpWeek = SharedReadingStats.goalProgress(sum.weekSeconds || 0, goalMin * 7);
-                        if (gpWeek.met) {
-                            Storage.set(weekFlagKey, '1');
-                            window.showToast?.('success', toastText('notify.goalWeekMet', { minutes: goalMin * 7 }, `Haftalık hedefe ulaştınız (${goalMin * 7} dk)!`));
+                        if (!Storage.get(weekFlagKey, '')) {
+                            const gpWeek = SharedReadingStats.goalProgress(sum.weekSeconds || 0, goalMin * 7);
+                            if (gpWeek.met) {
+                                Storage.set(weekFlagKey, '1');
+                                window.showToast?.('success', toastText('notify.goalWeekMet', { minutes: goalMin * 7 }, `Haftalık hedefe ulaştınız (${goalMin * 7} dk)!`));
+                            }
+                        }
+                        // Okuma serisi kilometre taşları (7/30 gün): aynı seride bir kez bildirilir
+                        const streak = sum.currentStreakDays || 0;
+                        for (const ms of [7, 30]) {
+                            if (streak < ms) continue;
+                            const startDate = new Date();
+                            startDate.setDate(startDate.getDate() - (streak - 1));
+                            const sFlag = `streak-toast-${ms}-${SharedReadingStats.dayKey(startDate)}`;
+                            if (!Storage.get(sFlag, '')) {
+                                Storage.set(sFlag, '1');
+                                window.showToast?.('success', toastText('notify.streakMet', { days: ms }, 'Harika! {days} günlük okuma serisine ulaştınız.'));
+                            }
                         }
                     } catch { /* yoksay */ }
                 }

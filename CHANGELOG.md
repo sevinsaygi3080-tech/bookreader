@@ -8,6 +8,14 @@
   `__wf` ile sınıra (5 / 1) ulaşmayı bekliyor; yük altında aralıklı
   yanlış negatifler (render gecikmesi) giderildi.
 
+### Okuma serisi kilometre taşı bildirimi
+
+- Okuma serisi 7 veya 30 güne ulaştığında bir kez başarı bildirimi
+  gösterilir (`streak-toast-<gün>-<seri başlangıcı>` bayrağı ile
+  aynı seride tekrarlanmaz); kontrol istatistik tikinde özet
+  üzerinden yapılır.
+- Smoke adımı: son 7 güne kayıt girilip kilometre taşı bildirimi doğrulanır.
+
 ### Haftalık hedef aşımı bildirimi
 
 - Haftalık hedef de ilk kez aşıldığında bildirilir (haftada bir kez,

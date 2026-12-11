@@ -167,6 +167,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Haftalık okuma hedefi satırı | Tamamlandı — `summarize` `weekSeconds` (son 7 gün) döndürür; İstatistikler'de haftalık ilerleme satırı; smoke adımı genişletildi |
 | Hedef aşımı bildirimi | Tamamlandı — günlük hedef aşıldığında günde bir kez toast (`goal-toast-<tarih>` bayrağı); smoke adımı eklendi |
 | Haftalık hedef aşımı bildirimi | Tamamlandı — haftalık hedef aşıldığında haftada bir kez toast (`goal-week-toast-<pazartesi>`, `weekKey`); smoke adımı genişletildi |
+| Okuma serisi kilometre taşı bildirimi | Tamamlandı — 7/30 günlük seride bir kez toast (`streak-toast-<gün>-<başlangıç>`); smoke adımı eklendi |
 | Toplu seçim kalıcılığı | Tamamlandı — seçim `#selectedIds` kümesinde (sanallaştırma/yeni çizimde korunur), Tümünü Seç/Temizle düğmeleri, silinen kimlikler budanır; smoke adımı eklendi |
 
 ## Özet sıralama

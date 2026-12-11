@@ -142,6 +142,7 @@
     "Güncelleme yüklendi.",
     "Günlük hedefe ulaştınız (${goalMin} dk)!",
     "Haftalık hedefe ulaştınız (${goalMin * 7} dk)!",
+    "Harika! {days} günlük okuma serisine ulaştınız.",
     "Henüz vurgu yok",
     "Kitap dosyaları yedeğe dahil değildir; dosyaları yeniden seçmeniz gerekebilir.",
     "Kitap dosyası bozuk (${id}): SHA-256 uyuşmadı",

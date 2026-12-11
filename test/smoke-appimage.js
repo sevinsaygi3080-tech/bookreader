@@ -1715,6 +1715,27 @@ async function waitForTarget() {
     assert(goalToast.toast.includes('Günlük hedefe ulaştınız'), `günlük hedef bildirimi de gelmeliydi: ${goalToastState}`);
     console.log(`ok  hedef aşımı bildirimleri: günlük + haftalık (${goalToast.toast})`);
 
+    // Okuma serisi kilometre taşı: son 7 günün her birine kayıt gir, tik ile 7-gün bildirimini bekle.
+    const streakState = await evaluate(`(async () => {
+      const S = window.SharedReadingStats;
+      const books = await window.bookReaderApp.getLibrary().getAllBooks();
+      for (const b of books) {
+        for (let d = 1; d <= 6; d++) {
+          const day = new Date();
+          day.setDate(day.getDate() - d);
+          S.addTime(Storage, b.id, 45, day);
+        }
+      }
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - 6);
+      localStorage.removeItem('streak-toast-7-' + S.dayKey(startDate));
+      const shown = await window.__wf(() => (document.querySelector('#toasts')?.textContent || '').includes('günlük okuma serisine ulaştınız'), 90000);
+      return JSON.stringify({ shown: !!shown, toast: (document.querySelector('#toasts')?.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 160) });
+    })()`, true);
+    const streak = JSON.parse(streakState);
+    assert(streak.shown, `seri kilometre taşı bildirimi gelmedi: ${streakState}`);
+    console.log(`ok  okuma serisi kilometre taşı bildirimi (${streak.toast})`);
+
     // EPUB kullanıcı vurgusu: seçim CFI olarak kaydedilir, yeniden göstermede DOM'da görünür.
     const epubHlState = await evaluate(`(async () => {
       const rendition = typeof EpubViewer !== 'undefined' ? EpubViewer.instance?.getRendition?.() : null;
