@@ -8,6 +8,7 @@ const { buildPageMap, spineIndexFromCfi, buildHrefMap } = require('../src/shared
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
+const EPUBVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/epub-viewer.js'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'src/renderer/style.css'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
 const ESLINT = fs.readFileSync(path.join(ROOT, 'eslint.config.mjs'), 'utf8');
@@ -134,7 +135,7 @@ test('highlight-map: buildHrefMap — CFI -> spine href -> { count, color }', ()
 });
 
 test('highlight-map davranış: gerçek #updateTocHighlights gövdesi fake DOM ile EPUB TOC rozetleri', () => {
-    const m = SCRIPT.match(/    #updateTocHighlights\(\) \{[\s\S]*?\n    \}/);
+    const m = EPUBVIEWER.match(/    #updateTocHighlights\(\) \{[\s\S]*?\n    \}/);
     assert.ok(m, '#updateTocHighlights kaynakta bulunamadı');
     const body = m[0]
         .replaceAll('this.#state', 'state')
@@ -226,16 +227,16 @@ test('highlight-map kablosu — modül yükleniyor, rozet mekanizması bağlı',
 });
 
 test('highlight-map kablosu — EPUB TOC rozetleri bağlı', () => {
-    assert.ok(SCRIPT.includes('#updateTocHighlights()'), 'TOC rozet metodu yok');
-    assert.ok(SCRIPT.includes('SharedHighlightMap.buildHrefMap(res.list, spineHrefs)'), 'buildHrefMap çağrısı yok');
-    assert.ok(SCRIPT.includes("tocList.querySelectorAll('.item[data-href]')"), 'TOC item seçimi yok');
-    assert.ok(SCRIPT.includes("el.classList.add('has-highlight')"), 'TOC has-highlight sınıfı yok');
-    assert.ok(SCRIPT.includes("badge.textContent = String(entry.count)"), 'TOC rozet sayısı yazılmıyor');
+    assert.ok(EPUBVIEWER.includes('#updateTocHighlights()'), 'TOC rozet metodu yok');
+    assert.ok(EPUBVIEWER.includes('SharedHighlightMap.buildHrefMap(res.list, spineHrefs)'), 'buildHrefMap çağrısı yok');
+    assert.ok(EPUBVIEWER.includes("tocList.querySelectorAll('.item[data-href]')"), 'TOC item seçimi yok');
+    assert.ok(EPUBVIEWER.includes("el.classList.add('has-highlight')"), 'TOC has-highlight sınıfı yok');
+    assert.ok(EPUBVIEWER.includes("badge.textContent = String(entry.count)"), 'TOC rozet sayısı yazılmıyor');
     // çağrı noktaları: nav yüklendiğinde, vurgu uygulandığında, vurgu silindiğinde
-    assert.ok(SCRIPT.includes('handleItems(nav.toc, 0);\n        this.#tocEntries = entries;'), 'onNavigationLoaded çağrısı yok');
-    assert.ok(SCRIPT.includes('updateNotesTabBadge(list.length);\n            this.#updateTocHighlights();'), 'applyEpubHighlights çağrısı yok');
+    assert.ok(EPUBVIEWER.includes('handleItems(nav.toc, 0);\n        this.#tocEntries = entries;'), 'onNavigationLoaded çağrısı yok');
+    assert.ok(EPUBVIEWER.includes('updateNotesTabBadge(list.length);\n            this.#updateTocHighlights();'), 'applyEpubHighlights çağrısı yok');
     assert.ok(SCRIPT.includes('EpubViewer.instance?.refreshHighlights?.()'), 'silme sonrası vurgu/rozet yenilemesi yok');
-    assert.ok(SCRIPT.includes('refreshHighlights() { this.#applyEpubHighlights(); }'), 'refreshHighlights köprüsü yok');
+    assert.ok(EPUBVIEWER.includes('refreshHighlights() { this.#applyEpubHighlights(); }'), 'refreshHighlights köprüsü yok');
     // stil: EPUB TOC rozeti
     assert.ok(CSS.includes('.toc-list .item .toc-badge'), 'TOC rozet stili yok');
     assert.ok(CSS.includes('.toc-list .item.has-highlight'), 'TOC has-highlight stili yok');

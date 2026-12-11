@@ -149,7 +149,7 @@ const I18N_BASELINE = readJson('test/i18n-baseline.json');
 if (I18N_BASELINE) {
     const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
     const TR_CHARS = /[çÇşŞğĞüÜöÖıİ]/;
-    for (const rel of ['src/renderer/script.js', 'src/renderer/library.js', 'src/renderer/pdf-toolbar.js', 'src/main/main.js']) {
+    for (const rel of ['src/renderer/script.js', 'src/renderer/library.js', 'src/renderer/pdf-toolbar.js', 'src/renderer/epub-viewer.js', 'src/main/main.js']) {
         const text = read(rel);
         if (text === null) continue;
         const found = new Set();

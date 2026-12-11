@@ -8,6 +8,7 @@ const SharedReadingProgress = require('../src/shared/reading-progress.js');
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
 const PROGRESS_UI = fs.readFileSync(path.join(ROOT, 'src/renderer/progress-ui.js'), 'utf8');
+const EPUBVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/epub-viewer.js'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'src/renderer/style.css'), 'utf8');
 
 test('clampPercent sınırları yuvarlar ve geçersizleri 0 yapar', () => {
@@ -292,11 +293,11 @@ test('kablo: ilerleme çubuğu vurgu işaretleri bağlı', () => {
     assert.ok(SCRIPT.includes('updateProgressMarkers(this.getProgressMarks())'), 'PDF save/load çağrısı yok');
     assert.ok(SCRIPT.includes('getProgressMarks()'), 'PDF getProgressMarks metodu yok');
     // EPUB: apply/silme + public progressMarks
-    assert.ok(SCRIPT.includes('updateProgressMarkers(this.progressMarks())'), 'EPUB apply/silme çağrısı yok');
-    assert.ok(SCRIPT.includes('progressMarks()'), 'EPUB progressMarks metodu yok');
-    assert.ok(SCRIPT.includes('loc.percentageFromCfi(h.cfi)'), 'EPUB CFI->yüzde çözücü yok');
+    assert.ok(EPUBVIEWER.includes('updateProgressMarkers(this.progressMarks())'), 'EPUB apply/silme çağrısı yok');
+    assert.ok(EPUBVIEWER.includes('progressMarks()'), 'EPUB progressMarks metodu yok');
+    assert.ok(EPUBVIEWER.includes('loc.percentageFromCfi(h.cfi)'), 'EPUB CFI->yüzde çözücü yok');
     // locations üretildikten sonra işaretler güncellenir
-    assert.ok(SCRIPT.includes('updateProgressMarkers(this.progressMarks());\n            // Update page indicator'), 'locations sonrası çağrı yok');
+    assert.ok(EPUBVIEWER.includes('updateProgressMarkers(this.progressMarks());\n            // Update page indicator'), 'locations sonrası çağrı yok');
     // kitap açılışı (hem PDF hem EPUB)
     assert.ok(SCRIPT.includes('updateProgressMarkers(EpubViewer.instance?.progressMarks?.() || [])'), 'açılış EPUB çağrısı yok');
     assert.ok(SCRIPT.includes('updateProgressMarkers(this.#pdfViewer?.getProgressMarks?.() || [])'), 'açılış PDF çağrısı yok');
@@ -351,6 +352,6 @@ test('epubChapterPercentOf: konumu olmayan bölüm ve boş locations spine oran�
     });
     assert.strictEqual(bare({ href: 'b' }), 50);
     assert.strictEqual(SharedReadingProgress.epubChapterPercentOf()({ href: 'a' }), null);
-    assert.ok(SCRIPT.includes('epubChapterPercentOf'), 'script CFI tabanlı çözücüyü kullanmıyor');
-    assert.ok(SCRIPT.includes('locations?.save()'), 'script locations CFI dizisini okumuyor');
+    assert.ok(EPUBVIEWER.includes('epubChapterPercentOf'), 'script CFI tabanlı çözücüyü kullanmıyor');
+    assert.ok(EPUBVIEWER.includes('locations?.save()'), 'script locations CFI dizisini okumuyor');
 });

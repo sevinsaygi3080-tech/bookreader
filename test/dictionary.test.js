@@ -66,7 +66,7 @@ test("dictionary: kablo — script etiketi, popup HTML, dblclick bağlama tanım
     assert.ok(SCRIPT.includes('setupDictionaryPopup'), 'popup kurulum fonksiyonu yok');
     assert.ok(SCRIPT.includes("addEventListener('dblclick'"), 'dblclick handler yok');
     assert.ok(SCRIPT.includes('SharedDictionary.lookup'), 'lookup çağrısı yok');
-    assert.ok(SCRIPT.includes('setupDictionaryPopup(contents.document)'), 'EPUB iframe bağlama yok');
+    assert.ok(fs.readFileSync(path.join(__dirname, '..', 'src/renderer/epub-viewer.js'), 'utf8').includes("window.setupDictionaryPopup?.(contents.document)"), 'EPUB iframe bağlama yok');
     assert.ok(SCRIPT.includes("diagAction('dictionary-lookup'"), 'log kaydı yok');
     assert.ok(STYLE.includes('.dictionary-word'), 'popup CSS yok');
 });

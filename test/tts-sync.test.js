@@ -7,6 +7,7 @@ const T = require('../src/shared/tts-sync.js');
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
 const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+const EPUBVIEWER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/epub-viewer.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/style.css'), 'utf8');
 
 test('tts-sync: normalizeMatch boşlukları kollapsa eder ve küçük harfe çevirir', () => {
@@ -71,7 +72,7 @@ test("tts-sync: kablo — script etiketi, onstart EPUB dalı, temizleme, stil en
     // stopTts EPUB vurgusunu da temizler
     assert.ok(SCRIPT.includes("this.#clearEpubSpoken(); // EPUB TTS vurgularını temizle"), 'stopTts temizliği yok');
     // sayfa değişiminde stil tekrar enjekte edilir (content hook)
-    assert.ok(SCRIPT.includes('SharedTtsSync.ensureStyle(contents.document)'), 'content hook stil enjeksiyonu yok');
+    assert.ok(EPUBVIEWER.includes('SharedTtsSync.ensureStyle(contents.document)'), 'content hook stil enjeksiyonu yok');
     // ana stil dosyasında da sınıf var
     assert.ok(STYLE.includes('.tts-sync-highlight'), 'style.css sınıfı yok');
     // log kaydı

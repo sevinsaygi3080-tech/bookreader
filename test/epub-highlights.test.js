@@ -129,10 +129,11 @@ test('filterByColor: all ve renk filtresi', () => {
 test('kablo: bozuk kayıt koruması ve kitap silme temizliği bağlı (#1/#14 EPUB)', () => {
     // modül: karantina + purgeBook tanımlı
     const mod = fs.readFileSync(path.join(ROOT, 'src', 'shared', 'epub-highlights.js'), 'utf8');
+const EPUBVIEWER = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'epub-viewer.js'), 'utf8');
     assert.ok(mod.includes('quarantineKeyFor') && mod.includes('purgeBook'));
     // renderer: her mutation öncesi corrupt kontrolü, save ok kontrolü, görünür durum
-    assert.ok(SCRIPT.includes('if (res.corrupt) { setEpubHighlightStatus(res.error); return; }'), 'corrupt kontrolü yok');
-    assert.ok(SCRIPT.includes('if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }'), 'save hata kontrolü yok');
+    assert.ok(EPUBVIEWER.includes('if (res.corrupt) { setEpubHighlightStatus(res.error); return; }'), 'corrupt kontrolü yok');
+    assert.ok(EPUBVIEWER.includes('if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }'), 'save hata kontrolü yok');
     assert.ok(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'notes-helpers.js'), 'utf8').includes('function setEpubHighlightStatus(text)'), 'durum yardımcısı yok');
     // Storage sarmalayıcısı standart arayüzü de sunmalı (yoksa load her kaydı bozuk sanır)
     assert.ok(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'storage.js'), 'utf8').includes('getItem: (k) => localStorage.getItem(k)'), 'Storage.getItem yok');
@@ -140,7 +141,7 @@ test('kablo: bozuk kayıt koruması ve kitap silme temizliği bağlı (#1/#14 EP
     assert.ok(SCRIPT.includes("SharedEpubHighlights.load(Storage, book.id)"), 'renderEpubNotes load çağrısı yok');
     assert.ok(SCRIPT.includes('SharedEpubHighlights.remove(cur.list, cfi)'));
     // Silme tek politikada: EpubViewer silmez, BookReaderApp'in "Geri al" akışını çağırır.
-    assert.ok(SCRIPT.includes('if (!this.#highlightDeleteHandler?.(key, cfi)) return;'), 'silme kancası bağlı değil');
+    assert.ok(EPUBVIEWER.includes('if (!this.#highlightDeleteHandler?.(key, cfi)) return;'), 'silme kancası bağlı değil');
     assert.ok(SCRIPT.includes('setHighlightDeleteHandler((bookId, cfi) => this.#deleteEpubHighlight(bookId, cfi))'), 'silme kancası kurulmuyor');
     // kitap silme: EPUB anahtarları da temizleniyor
     assert.ok(LIBRARY.includes('window.SharedEpubHighlights.purgeBook(window.localStorage, key)'), 'deleteBook EPUB temizliği yok');

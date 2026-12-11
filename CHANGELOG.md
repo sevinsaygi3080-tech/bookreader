@@ -2,6 +2,14 @@
 
 ## 4.0.21 (2026-12-11)
 
+### Ayrıştırma (#7): EpubViewer sınıfı epub-viewer.js'te
+
+- EpubViewer sınıfı (~1200 satır) script.js'ten
+  `src/renderer/epub-viewer.js`'e taşındı; `window.EpubViewer` olarak
+  dışa açılır. Sınıfın Türkçe dizgeleri i18n baseline taramasına dahil
+  edildi (epub-viewer.js tarama listesinde).
+- Davranış smoke EPUB adımlarıyla doğrulanır.
+
 ### Ayrıştırma (#7): depolama sarmalayıcısı storage.js'te
 
 - Yerel depolama sarmalayıcısı (`Storage`) ve DOM kısayolları

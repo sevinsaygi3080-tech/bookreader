@@ -7,6 +7,7 @@ const D = require('../src/shared/deep-link.js');
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
 const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+const EPUBVIEWER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/epub-viewer.js'), 'utf8');
 const MAIN = fs.readFileSync(path.join(__dirname, '..', 'src/main/main.js'), 'utf8');
 const ESLINT = fs.readFileSync(path.join(__dirname, '..', 'eslint.config.mjs'), 'utf8');
 
@@ -120,7 +121,7 @@ test('deep-link #13: vurgu hedefi kablosu — menü, açılış, yanıp sönme',
 
 test('davranış: EpubViewer.focusHighlight gövdesi fake iframe DOM ile vurguyu yanıp söndürür', () => {
     const vm = require('vm');
-    const m = SCRIPT.match(/    focusHighlight\(cfi\) \{[\s\S]*?\n    \}/);
+    const m = EPUBVIEWER.match(/    focusHighlight\(cfi\) \{[\s\S]*?\n    \}/);
     assert.ok(m, 'EpubViewer.focusHighlight kaynakta bulunamadı');
     const body = m[0]
         .replaceAll('this.#state', 'state')

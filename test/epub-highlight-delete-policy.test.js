@@ -1,6 +1,8 @@
 // EPUB vurgu silme: tek politika — onay penceresi yok, son silme "Geri al" ile döner.
 // Gerçek metot gövdeleri kaynaktan alınır (jsdom gerekmez).
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const test = require('node:test');
 const { makeDocument } = require('./mini-dom.js');
 const { SCRIPT, methodSource } = require('./script-source.js');
@@ -112,6 +114,6 @@ test('bozuk kayıtta silme yapılmaz, hata bildirilir', () => {
 test('kaynakta vurgu silmede confirm() kalmadı', () => {
     assert.ok(!SCRIPT.includes("confirm('Bu vurgu silinsin mi?'"), 'EPUB vurgu silmede confirm() var');
     assert.ok(!SCRIPT.includes("confirm('Tüm vurgular silinsin mi?'"), 'tümünü silmede confirm() var');
-    assert.ok(SCRIPT.includes('if (!this.#highlightDeleteHandler?.(key, cfi)) return;'),
+    assert.ok(fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'epub-viewer.js'), 'utf8').includes('if (!this.#highlightDeleteHandler?.(key, cfi)) return;'),
         'sayfa tıklaması tek silme yoluna bağlı değil');
 });

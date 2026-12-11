@@ -12,6 +12,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const MAIN = read('src/main/main.js');
 const SCRIPT = read('src/renderer/script.js');
 const LIBRARY = read('src/renderer/library.js');
+const EPUBVIEWER = read('src/renderer/epub-viewer.js');
 const TOOLBAR = read('src/renderer/pdf-toolbar.js');
 const STYLE = read('src/renderer/style.css');
 const RESTORE = read('src/shared/highlight-restore.js');
@@ -317,9 +318,9 @@ test('K1: arama paneli DOM API ile kuruluyor (innerHTML yok)', () => {
 });
 
 test('K2: EPUB açıklaması sanitize ediliyor, TOC kaçışlanıyor', () => {
-    assert.ok(SCRIPT.includes('sanitizeEpubHtml(metadata.description)'));
+    assert.ok(EPUBVIEWER.includes('sanitizeEpubHtml(metadata.description)'));
     assert.ok(read('src/renderer/security-helpers.js').includes('typeof sanitizeHtml !== \'function\''));
-    assert.ok(SCRIPT.includes('a.textContent = "\\u00A0".repeat'));
+    assert.ok(EPUBVIEWER.includes('a.textContent = "\\u00A0".repeat'));
     assert.ok(LIBRARY.includes('libEscapeHtml(book.title)'));
 });
 
@@ -581,9 +582,9 @@ test('Sesli okuma (TTS) kontrolleri', () => {
 });
 
 test('EPUB font ayarları kitap CSS’ini ezer', () => {
-    assert.ok(SCRIPT.includes('body, body * { font-family:'));
-    assert.ok(SCRIPT.includes('body, body * { font-size:'));
-    assert.ok(SCRIPT.includes('body, body * { line-height:'));
+    assert.ok(EPUBVIEWER.includes('body, body * { font-family:'));
+    assert.ok(EPUBVIEWER.includes('body, body * { font-size:'));
+    assert.ok(EPUBVIEWER.includes('body, body * { line-height:'));
 });
 
 test('EPUB ekran okuyucu erişilebilirliği', () => {
@@ -592,9 +593,9 @@ test('EPUB ekran okuyucu erişilebilirliği', () => {
     assert.ok(TOOLBAR.includes('aria-live="polite"'));
     assert.ok(HTML.includes('aria-label="EPUB kitap içeriği"'));
     assert.ok(STYLE.includes('.skip-link:focus'));
-    assert.ok(SCRIPT.includes('SharedEpubA11y.iframeAttributes'));
+    assert.ok(EPUBVIEWER.includes('SharedEpubA11y.iframeAttributes'));
     assert.ok(SCRIPT.includes('SharedEpubA11y.focusTarget'));
-    assert.ok(SCRIPT.includes('aria-current'));
+    assert.ok(EPUBVIEWER.includes('aria-current'));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'epub-a11y.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'epub-a11y.test.js')));
 });
@@ -608,11 +609,11 @@ test('PDF Bilgi sekmesi alanları', () => {
     assert.ok(SCRIPT.includes('#populateEpubInfoDetails'));
     assert.ok(SCRIPT.includes('#countEpubWords'));
     assert.ok(SCRIPT.includes('epub-words-'));
-    assert.ok(SCRIPT.includes('async countWords()'));
+    assert.ok(EPUBVIEWER.includes('async countWords()'));
     // epub.js Section.load documentElement (<html>) döndürür — metin oradan alınmalı.
-    assert.ok(SCRIPT.includes('el?.textContent'));
+    assert.ok(EPUBVIEWER.includes('el?.textContent'));
     // Sayım öncesi spine hazır beklenmeli (book.ready), aksi halde spine boş sayılır.
-    assert.ok(SCRIPT.includes('await book.ready'));
+    assert.ok(EPUBVIEWER.includes('await book.ready'));
     assert.ok(SCRIPT.includes('#populatePdfInfoDetails'));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'book-info.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'book-info.test.js')));
@@ -752,7 +753,7 @@ test('Kitap silme iki depoda tutarlı ve hata bildirimi açık', () => {
 test('EPUB araması PDF ile aynı vurgu/sayaç/gezinme davranışında', () => {
     assert.ok(SCRIPT.includes('navigateSearchResult(direction)'));
     assert.ok(SCRIPT.includes('clearSearchHighlights()'));
-    assert.ok(SCRIPT.includes('this.#searchQuery = query;'));
+    assert.ok(EPUBVIEWER.includes('this.#searchQuery = query;'));
     assert.ok(SCRIPT.includes('window.ePubViewer?.doSearchNav?.(-1)'));
     assert.ok(HTML.includes('../shared/navigation.js'));
     assert.ok(STYLE.includes('.epub-search-highlight'));
@@ -914,7 +915,7 @@ test('kenar menüsü: kapatma, PDF araması ve mod bazlı sekmeler', () => {
 });
 
 test('sidebar arama: PDF modunda EPUB handler tetiklenmiyor', () => {
-    assert.ok(SCRIPT.includes("if (document.body.classList.contains('sidebar-pdf-mode')) return;"));
+    assert.ok(EPUBVIEWER.includes("if (document.body.classList.contains('sidebar-pdf-mode')) return;"));
     assert.ok(SCRIPT.includes("document.body.classList.toggle('sidebar-pdf-mode', isPdf)"));
     assert.ok(SCRIPT.includes("set('.title', b.title)"));
 });
@@ -1109,7 +1110,7 @@ test('PDF döndürme kitap bazında saklanıyor (pdf-rotation-<id>)', () => {
 });
 
 test('EPUB +/- ile yazı boyutu kısayolu tanımlı', () => {
-    assert.ok(SCRIPT.includes('stepFontSize(dir)'));
+    assert.ok(EPUBVIEWER.includes('stepFontSize(dir)'));
     assert.ok(SCRIPT.includes("EpubViewer.instance?.stepFontSize?.("));
     // PDF zoom kısayolları EPUB modunda devre dışı olmalı
     assert.ok(TOOLBAR.includes("classList.contains('mode-epub')"));
@@ -1179,8 +1180,8 @@ test('sayfaya sığdır (fit-page) kipi tanımlı', () => {
 });
 
 test('EPUB vurguları kitaplık kimliğiyle saklanıyor ve yedeğe giriyor', () => {
-    assert.ok(SCRIPT.includes('#epubBookId = opts?.bookId || null'));
-    assert.ok(SCRIPT.includes('this.#epubBookId || this.#state.book.key()'));
+    assert.ok(EPUBVIEWER.includes('#epubBookId = opts?.bookId || null'));
+    assert.ok(EPUBVIEWER.includes('this.#epubBookId || this.#state.book.key()'));
     assert.ok(SCRIPT.includes('bookId: book.id'));
     assert.ok(read('src/shared/backup.js').includes('epubHighlights'));
 });
@@ -1198,14 +1199,14 @@ test('EPUB kullanıcı vurgusu (CFI): modül ve kablo tanımlı', () => {
     const mod = read('src/shared/epub-highlights.js');
     assert.ok(mod.includes('storageKey') && mod.includes('cfi'));
     assert.ok(HTML.includes('../shared/epub-highlights.js'));
-    assert.ok(SCRIPT.includes('#onEpubSelection'));
-    assert.ok(SCRIPT.includes('#applyEpubHighlights'));
-    assert.ok(SCRIPT.includes('contents.cfiFromRange(range)'));
-    assert.ok(SCRIPT.includes('contents.range(h.cfi)'));
-    assert.ok(SCRIPT.includes('span.user-highlight'));
-    assert.ok(SCRIPT.includes('this.#bindEpubSelection(contents)'));
-    assert.ok(SCRIPT.includes('#onEpubHighlightClick'));
-    assert.ok(SCRIPT.includes('span.replaceWith(...span.childNodes)'));
+    assert.ok(EPUBVIEWER.includes('#onEpubSelection'));
+    assert.ok(EPUBVIEWER.includes('#applyEpubHighlights'));
+    assert.ok(EPUBVIEWER.includes('contents.cfiFromRange(range)'));
+    assert.ok(EPUBVIEWER.includes('contents.range(h.cfi)'));
+    assert.ok(EPUBVIEWER.includes('span.user-highlight'));
+    assert.ok(EPUBVIEWER.includes('this.#bindEpubSelection(contents)'));
+    assert.ok(EPUBVIEWER.includes('#onEpubHighlightClick'));
+    assert.ok(EPUBVIEWER.includes('span.replaceWith(...span.childNodes)'));
 });
 
 test('görünümü PDF olarak kaydetme: IPC ve arayüz tanımlı', () => {
@@ -1224,10 +1225,10 @@ test('içindekiler (TOC) filtre kutusu tanımlı', () => {
 });
 
 test('TOC aktif girdisi görünüme kaydırılıyor (scrollIntoView)', () => {
-    const matches = SCRIPT.split('\n').filter(l => l.includes('scrollIntoView?.({ block: "nearest" })'));
+    const matches = [...SCRIPT.split('\n'), ...EPUBVIEWER.split('\n')].filter(l => l.includes('scrollIntoView?.({ block: "nearest" })'));
     // Hem konum değişiminde (relocated) hem de manuel seçimde (setTocActive) olmalı
     assert.ok(matches.length >= 2, `scrollIntoView aktif-işaretlemede yok: ${matches.length}`);
-    assert.ok(SCRIPT.includes('el.setAttribute("aria-current", "location")'));
+    assert.ok(EPUBVIEWER.includes('el.setAttribute("aria-current", "location")'));
 });
 
 test('kitaplıkta biçim filtresi (PDF/EPUB) tanımlı', () => {
@@ -1312,7 +1313,7 @@ test('tanılama raporunda recentActions zaman çizelgesi tanımlı', () => {
     assert.ok(read('src/shared/diagnostics.js').includes("l.level === 'action'"));
     assert.ok(read('src/renderer/logger.js').includes('function diagAction(name, detail)'));
     for (const call of ["diagAction('pdf-open'", "diagAction('book-open'", "diagAction('search'", "diagAction('highlight'", "diagAction('ocr-start'", "diagAction('ocr-lang'", "diagAction('backup-export'"]) {
-        assert.ok(SCRIPT.includes(call), `eksik eylem kaydı: ${call}`);
+        assert.ok(SCRIPT.includes(call) || EPUBVIEWER.includes(call), `eksik eylem kaydı: ${call}`);
     }
 });
 
@@ -1356,7 +1357,7 @@ test('tag-tabanlı release workflow ve OTA feed aracı tanımlı (#2)', () => {
 });
 
 test('EPUB paritesi: vurgu odaklama ve ilerleme işareti tıklama bağlı', () => {
-    assert.ok(SCRIPT.includes('focusHighlight(cfi)'));
+    assert.ok(EPUBVIEWER.includes('focusHighlight(cfi)'));
     assert.ok(SCRIPT.includes('bindProgressMarkerClick'));
     assert.ok(SCRIPT.includes('el.dataset.page'));
 });
@@ -1378,7 +1379,7 @@ test('odak modu bağlı', () => {
 test('arama durumu modülü bağlı', () => {
     assert.ok(HTML.includes('shared/search-state.js'));
     assert.ok(SCRIPT.includes('SharedSearchState'));
-    assert.ok(SCRIPT.includes('planResults'));
+    assert.ok(EPUBVIEWER.includes('planResults'));
 });
 
 test('OCR sayfa durumu modülü bağlı', () => {
@@ -1461,7 +1462,7 @@ test('okuma ilerlemesi çubuğu: modül, arayüz ve bağlantılar tanımlı', ()
     assert.ok(HTML.includes('../shared/reading-progress.js'));
     assert.ok(SCRIPT.includes('#updateReadingProgress'));
     assert.ok(SCRIPT.includes('SharedReadingProgress.percentFromPosition'));
-    assert.ok(SCRIPT.includes('percentage: location.start.percentage'));
+    assert.ok(EPUBVIEWER.includes('percentage: location.start.percentage'));
     assert.ok(STYLE.includes('#reading-progress-bar'));
 });
 
@@ -1594,7 +1595,7 @@ test('URL’den kitap ekleme: alan, düğme ve indirme yolu', () => {
 });
 
 test('EPUB bölüm çentikleri konum yüzdesi kullanır (yedek spine)', () => {
-    assert.ok(SCRIPT.includes('epubChapterPercentOf'), 'CFI tabanlı çentik çözücüsü yok');
+    assert.ok(EPUBVIEWER.includes('epubChapterPercentOf'), 'CFI tabanlı çentik çözücüsü yok');
 });
 
 test('kayıtlı görünümler: çipler ve ad paneli var', () => {

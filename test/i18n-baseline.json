@@ -15,7 +15,6 @@
     "<div style=\"color: red; padding: 20px;\">Sayfa ${pageNum} yüklenemedi</div>",
     "Arama günlükleri silinsin mi?",
     "Bağlantı üretilemedi",
-    "Bağlantıyı Kopyala",
     "Bağlantıyı kopyala",
     "Başlatma hatası",
     "Bozuk vurgu kaydı karantinada.",
@@ -30,8 +29,6 @@
     "Dışa aktarılacak vurgu yok.",
     "Dışa aktarılamadı: ${err?.message || err}",
     "Dışa aktarıldı",
-    "EPUB vurgu kaydı hatası:",
-    "EPUB vurgu uygulama hatası:",
     "Geri yükleme başarısız: ${result.error}",
     "Geçersiz sayfa aralığı: \"${error}\" (örn. 1-3, 5, 8-10 kullanın)",
     "Güncel sürümdesiniz.",
@@ -74,7 +71,6 @@
     "Seçili renkte vurgu yok.",
     "Sistemde konuşma sesi yok",
     "Son silinen vurguları geri yükle",
-    "Sonuç bulunamadı",
     "Sözlükte ara (TDK)",
     "Sürüm ${result.version} hazır.",
     "Tamamlandı",
@@ -181,5 +177,11 @@
     "[Main] library.toml okunamadı, üzerine yazılmıyor:",
     "[Main] library.toml yedeği alınamadı:",
     "Çıkış"
+  ],
+  "src/renderer/epub-viewer.js": [
+    "Bağlantıyı Kopyala",
+    "EPUB vurgu kaydı hatası:",
+    "EPUB vurgu uygulama hatası:",
+    "Sonuç bulunamadı"
   ]
 }
