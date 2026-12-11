@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.0.37 (2026-12-11)
+
+### Kullanıcı rehberi güncellemesi
+
+- USER_GUIDE'a kitaplık klavye gezinmesi (ok tuşları/Home/End/Enter)
+  kısayol tablosu, İstatistikler sekmesindeki Depolama bölümü açıklaması
+  ve döndürmede sığdırma kipinin korunduğu notu eklendi.
 
 ## 4.0.36 (2026-12-11)
 

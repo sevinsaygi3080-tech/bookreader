@@ -41,6 +41,16 @@ görünür; biten kitaplar şeritten düşer.
 
 ## Kısayollar
 
+### Kitaplık
+
+| Tuş | İşlev |
+| --- | --- |
+| `←`, `→`, `↑`, `↓` | Kartlar arasında gezin (odak halkası görünür) |
+| `Home` / `End` | İlk / son kart |
+| `Enter`, `Boşluk` | Odaktaki kitabı aç |
+
+Kitaplık ızgarasında `Tab` odak noktasına (son gezilen karta) girer.
+
 ### PDF okuyucu
 
 | Tuş | İşlev |
@@ -56,7 +66,7 @@ tıklamak o sayfaya gider, aktif sayfanın minyatürü vurgulanır (döndürmede
 | `-`, `_` | Uzaklaştır |
 | `0` | Yakınlaştırmayı sıfırla |
 | `w`, `W` | Genişliğe sığdır |
-| `f`, `F` | Sayfaya sığdır (tüm sayfa görünür) |
+| `f`, `F` | Sayfaya sığdır (tüm sayfa görünür; sığdırma kipi etkinken döndürmede sayfa yeni yöne yeniden sığdırılır) |
 | `r` | Sağa döndür (sayfa dönerken metin katmanı da döner; seçim dikine olur) |
 | `R` (Shift+R) | Sola döndür |
 | `Enter` | Arama sonucunu uygula |
@@ -104,7 +114,7 @@ hazır değilse spine sırasındaki yaklaşık konum kullanılır.
 
 ## Kenar menüsü
 
-PDF ve EPUB için ortak düğme açar. **İçindekiler, Arama, Bilgi ve Ayarlar ayrı sekmelerdir**;
+PDF ve EPUB için ortak düğme açar. **İçindekiler, Arama, Notlar, Bilgi, İstatistikler ve Ayarlar ayrı sekmelerdir** (İstatistikler'de açık kitabın ilerleme/süre özeti, genel özet ve toplam boyut + PDF/EPUB kırılımı + en büyük kitaplar Depolama bölümü gösterilir);
 bir sekmeli tıkladığınızda diğerleri gizlenir. Açılışta İçindekiler sekmesi açıktır.
 PDF modunda Ayarlar sekmesi gizlidir (EPUB'e özeldir). PDF içindekileri PDF outline'tan
 doldurulur; bir girdiye tıklamak ilgili sayfaya gider. Adlandırılmış hedef (named destination) kullanan PDF'lerde içindekiler bağlantıları
