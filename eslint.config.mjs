@@ -65,6 +65,8 @@ const browserGlobals = {
     highlightTextContent: 'readonly',
     setEpubHighlightStatus: 'readonly',
     updateNotesTabBadge: 'readonly',
+    Storage: 'readonly',
+    DOM: 'readonly',
     escapeHtmlText: 'readonly',
     sanitizeEpubHtml: 'readonly',
     isTypingTarget: 'readonly',

@@ -2,6 +2,14 @@
 
 ## 4.0.21 (2026-12-11)
 
+### Ayrıştırma (#7): depolama sarmalayıcısı storage.js'te
+
+- Yerel depolama sarmalayıcısı (`Storage`) ve DOM kısayolları
+  (`DOM.clear`/`DOM.setText`) `src/renderer/storage.js`'e taşındı;
+  `window.Storage`/`window.DOM` olarak dışa açılır. İnce `trLower`
+  sarmalayıcısı kaldırıldı — çağrı yerleri doğrudan
+  `SharedText.trLower` kullanıyor (tek kaynak zaten oydu).
+
 ### Ayrıştırma (#7): not yardımcıları notes-helpers.js'te
 
 - Vurgu metni okuma, EPUB vurgu durum satırı ve not rozeti yardımcıları

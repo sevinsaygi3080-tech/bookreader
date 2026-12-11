@@ -244,7 +244,7 @@ test('search validate is disabled by default for speed', () => {
 });
 
 test('Y9: Turkish-aware lowercase helper is used in search', () => {
-    assert.ok(SCRIPT.includes('SharedText.trLower(str)'));
+    assert.ok(SCRIPT.includes('SharedText.trLower(matchedText)'));
     assert.ok(read('src/shared/text.js').includes("replace(/İ/g, 'i').replace(/I/g, 'ı')"));
     assert.ok(read('src/shared/search-pages.js').includes('findMatches = defaultFindMatches'));
 });

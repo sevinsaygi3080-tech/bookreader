@@ -1083,7 +1083,7 @@ test('PDF yazdırmada sayfa aralığı (pageRanges) akışı tanımlı', () => {
 test('arama geçmişi temizleme düğmesi tanımlı', () => {
     assert.ok(HTML.includes('id="search-clear-history"'));
     assert.ok(SCRIPT.includes("getElementById('search-clear-history')"));
-    assert.ok(SCRIPT.includes('remove: (k)'));
+    assert.ok(read('src/renderer/storage.js').includes('remove: (k)'));
     assert.ok(read('src/shared/search-history.js').includes('function clear(storage, bookId)'));
     assert.ok(STYLE.includes('.search-clear-history'));
 });

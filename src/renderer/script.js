@@ -1,5 +1,4 @@
 // EPUB Viewer - Clean Version
-const DOM = { clear: (e) => e && (e.innerHTML = ""), setText: (e, t) => e && (e.textContent = t) };
 
 // Vurgu silmeden sonra "Geri al" penceresi (ms). Süre dolunca silme kalıcı olur.
 const PDF_UNDO_MS = 12000;
@@ -29,26 +28,9 @@ function waitNextFrame(timeoutMs = 100) {
 
 // İlerleme işareti/çentik çizimi progress-ui.js'tedir: window.updateProgressMarkers/updateChapterTicks.
 
-// Yerel depolama sarmalayıcısı: eski get/set/remove API'si + standart Storage API'si
-// (getItem/setItem/removeItem/length/key) — paylaşılan modüller (ör. SharedEpubHighlights)
-// doğrudan localStorage ile aynı arayüzü kullanabilsin diye (#1 EPUB tarafı düzeltmesi).
-const Storage = {
-    get: (k, d = "") => { try { return localStorage.getItem(k) || d; } catch { return d; } },
-    set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
-    remove: (k) => { try { localStorage.removeItem(k); } catch {} },
-    getItem: (k) => localStorage.getItem(k),
-    setItem: (k, v) => localStorage.setItem(k, v),
-    removeItem: (k) => localStorage.removeItem(k),
-    get length() { return localStorage.length; },
-    key: (i) => localStorage.key(i),
-};
+// Yerel depolama + DOM storage.js'tedir: window.Storage/DOM.
 
 // Güvenlik yardımcıları security-helpers.js'tedir: window.escapeHtmlText/sanitizeEpubHtml/isTypingTarget.
-
-// Y9: Türkçe'ye duyarlı küçük harf - I->ı, İ->i (uzunluk korunur)
-function trLower(str) {
-    return SharedText.trLower(str); // tek kaynak: src/shared/text.js
-}
 
 // Hata sınırı error-boundary.js'tedir: window.ErrorBoundary (+ window.onerror).
 
@@ -2438,7 +2420,7 @@ class PdfViewer {
         const issues = [];
         
         // Check 1: Case-insensitive match
-        if (!trLower(matchedText).includes(trLower(query))) {
+        if (!SharedText.trLower(matchedText).includes(SharedText.trLower(query))) {
             issues.push(`Text mismatch: expected "${query}", got "${matchedText}"`);
         }
         
@@ -2448,7 +2430,7 @@ class PdfViewer {
         }
         
         // Check 3: Character similarity
-        const similarity = this.#calculateSimilarity(trLower(matchedText), trLower(query));
+        const similarity = this.#calculateSimilarity(SharedText.trLower(matchedText), SharedText.trLower(query));
         if (similarity < 0.8) {
             issues.push(`Low similarity: ${(similarity * 100).toFixed(1)}%`);
         }

@@ -62,7 +62,7 @@ Test: test_main + notify.
 
 ## 7. `src/renderer/script.js` için kademeli ayrıştırma — **P2, sürekli**
 
-**Durum:** Sürüyor — kırılgan iddia ratchet'i 159 → 95'e indi; toast katmanı `renderer/toast.js`'e, bağlam menüsü `renderer/context-menu.js`'e, ilerleme çizimi `renderer/progress-ui.js`'e, kenar menüsü kromu `renderer/sidebar-chrome.js`'e, güvenlik yardımcıları `renderer/security-helpers.js`'e, loglayıcı/tanılama `renderer/logger.js`'e, hata sınırı `renderer/error-boundary.js`'e, not yardımcıları `renderer/notes-helpers.js`'e taşındı; şema-v2 yazımı,
+**Durum:** Sürüyor — kırılgan iddia ratchet'i 159 → 95'e indi; toast katmanı `renderer/toast.js`'e, bağlam menüsü `renderer/context-menu.js`'e, ilerleme çizimi `renderer/progress-ui.js`'e, kenar menüsü kromu `renderer/sidebar-chrome.js`'e, güvenlik yardımcıları `renderer/security-helpers.js`'e, loglayıcı/tanılama `renderer/logger.js`'e, hata sınırı `renderer/error-boundary.js`'e, not yardımcıları `renderer/notes-helpers.js`'e, depolama sarmalayıcısı `renderer/storage.js`'e taşındı (trLower sarmalayıcısı kaldırıldı, çağrılar doğrudan SharedText.trLower'a gidiyor); şema-v2 yazımı,
 crash-recovery ve kuyruk flush davranış testlerine taşındı (`test_highlights`,
 `test/crash-recovery.test.js`, `test_main`). Saf mantık taşımaları: TTS durumu
 (`shared/tts-state.js`), arama durumu (`shared/search-state.js`), kitap açma hedef

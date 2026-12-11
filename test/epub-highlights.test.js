@@ -135,8 +135,8 @@ test('kablo: bozuk kayıt koruması ve kitap silme temizliği bağlı (#1/#14 EP
     assert.ok(SCRIPT.includes('if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }'), 'save hata kontrolü yok');
     assert.ok(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'notes-helpers.js'), 'utf8').includes('function setEpubHighlightStatus(text)'), 'durum yardımcısı yok');
     // Storage sarmalayıcısı standart arayüzü de sunmalı (yoksa load her kaydı bozuk sanır)
-    assert.ok(SCRIPT.includes('getItem: (k) => localStorage.getItem(k)'), 'Storage.getItem yok');
-    assert.ok(SCRIPT.includes('setItem: (k, v) => localStorage.setItem(k, v)'), 'Storage.setItem yok');
+    assert.ok(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'storage.js'), 'utf8').includes('getItem: (k) => localStorage.getItem(k)'), 'Storage.getItem yok');
+    assert.ok(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'storage.js'), 'utf8').includes('setItem: (k, v) => localStorage.setItem(k, v)'), 'Storage.setItem yok');
     assert.ok(SCRIPT.includes("SharedEpubHighlights.load(Storage, book.id)"), 'renderEpubNotes load çağrısı yok');
     assert.ok(SCRIPT.includes('SharedEpubHighlights.remove(cur.list, cfi)'));
     // Silme tek politikada: EpubViewer silmez, BookReaderApp'in "Geri al" akışını çağırır.
