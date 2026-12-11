@@ -1,4 +1,4 @@
-// showContextMenu davranışı: gerçek fonksiyon gövdesi vm sandbox'ında sahte DOM ile
+// showContextMenu davranışı: context-menu.js vm sandbox'ında sahte DOM ile
 // (öğe/separator çizimi, tıklama, Esc ile odak geri kazanımı, ↑/↓ gezinme, dış tıklama).
 const assert = require('assert');
 const test = require('node:test');
@@ -6,14 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'script.js'), 'utf8');
-
-function extractMenuCode() {
-    const start = SCRIPT.indexOf('let activeContextMenu');
-    const end = SCRIPT.indexOf('// Okuma ilerlemesi çubuğuna vurgu işaretleri basar');
-    assert.ok(start >= 0 && end > start, 'bağlam menüsü kodu bulunamadı');
-    return SCRIPT.slice(start, end);
-}
+const MENU_CODE = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'context-menu.js'), 'utf8');
 
 function makeEl(tag) {
     const el = {
@@ -68,8 +61,9 @@ doc.body = makeEl('body');
 
 function loadMenu() {
     const ctx = { document: doc, window: { innerWidth: 1000, innerHeight: 800 }, console };
-    vm.runInNewContext(extractMenuCode(), ctx);
-    return vm.runInNewContext('({ showContextMenu, closeContextMenu })', ctx);
+    vm.runInNewContext(MENU_CODE, ctx);
+    assert.strictEqual(typeof ctx.window.showContextMenu, 'function', 'window.showContextMenu dışa açılmalı');
+    return { showContextMenu: ctx.window.showContextMenu };
 }
 
 test('context-menu: öğeler + separator çizilir, tıklama eylemi çağırıp kapatır', () => {

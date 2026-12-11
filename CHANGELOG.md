@@ -2,6 +2,13 @@
 
 ## 4.0.21 (2026-12-11)
 
+### Ayrıştırma (#7): bağlam menüsü context-menu.js'te
+
+- Sağ tık bağlam menüsü (`showContextMenu`/`closeContextMenu` + durum)
+  `src/renderer/context-menu.js`'e taşındı; `window.showContextMenu`
+  olarak dışa açılır. Çağrı yerleri değişmedi; davranış smoke sağ tık
+  adımlarıyla doğrulanır.
+
 ### Ayrıştırma (#7): toast katmanı toast.js'te
 
 - Bildirim kuyruğu çizimi (`renderToasts`/`showToast`/`toastText`)
