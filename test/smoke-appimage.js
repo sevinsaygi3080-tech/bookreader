@@ -2516,6 +2516,32 @@ async function waitForTarget() {
     assert(sel.countCleared === '0' && sel.delHidden, `seçim temizleme çalışmadı: ${selState}`);
     console.log('ok  toplu seçim: kalıcılık + Tümünü Seç + Temizle');
 
+    // Toplu etiketleme: iki kitap seç, prompt ile etiket ekle, meta kayitlarini dogrula.
+    const bulkTagState = await evaluate(`(async () => {
+      Object.defineProperty(window, 'prompt', { value: () => 'ortak, deneme', configurable: true });
+      const boxes = [...document.querySelectorAll('.book-select')].slice(0, 2);
+      const ids = boxes.map(b => String(b.dataset.id));
+      boxes.forEach(b => { b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); });
+      await new Promise(r => setTimeout(r, 300));
+      const btn = document.getElementById('library-bulk-tag');
+      const btnVisible = !!btn && !btn.hidden;
+      btn?.click();
+      const shown = await window.__wf(() => (document.querySelector('#toasts')?.textContent || '').includes('kitaba etiket eklendi'), 30000);
+      const books = await window.bookReaderApp.getLibrary().getAllBooks();
+      const tagged = ids.map(id => {
+        const b = books.find(x => String(x.id) === id);
+        return b ? (Array.isArray(b.tags) ? b.tags : []) : null;
+      });
+      document.getElementById('library-clear-selection')?.click();
+      return JSON.stringify({ count: ids.length, btnVisible, shown: !!shown, tagged });
+    })()`, true);
+    const bulkTag = JSON.parse(bulkTagState);
+    assert(bulkTag.count === 2 && bulkTag.btnVisible && bulkTag.shown,
+      `toplu etiketleme çalışmadı: ${bulkTagState}`);
+    assert(bulkTag.tagged.every(t => Array.isArray(t) && t.includes('ortak') && t.includes('deneme')),
+      `etiketler kaydedilmedi: ${bulkTagState}`);
+    console.log('ok  toplu etiketleme: seçili kitaplara etiket eklendi');
+
     // Çöp kutusu: toplu silmeyle atılan 2 kitap çöp görünümünde; biri geri yüklenince aktif listeye döner.
     const trashState = await evaluate(`(async () => {
       Object.defineProperty(window, 'confirm', { value: () => true, configurable: true });

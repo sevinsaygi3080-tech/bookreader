@@ -37,6 +37,13 @@
   7 katı). `summarize` artık `weekSeconds` döndürüyor (son 7 gün,
   bugün dahil); birim testleriyle kapsandı.
 
+### Toplu etiketleme
+
+- Seçili kitaplara tek seferde etiket eklenebilir: başlıktaki
+  **Etiket Ekle** düğmesi sorar, etiketler mevcutlara birleşir
+  (yinelenenler elenir), meta + TOML güncellenir ve sonuç bildirilir.
+- Smoke adımı: iki kitaba toplu etiket + kayıt doğrulaması.
+
 ### Toplu seçim kalıcılığı + Tümünü Seç/Temizle
 
 - Kitaplık toplu seçimi artık durum kümesinde (`#selectedIds`)

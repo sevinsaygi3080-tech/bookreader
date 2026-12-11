@@ -214,6 +214,10 @@ class BookLibrary {
                         <i class="material-icons-outlined">deselect</i>
                         <span data-i18n="lib.clearSelection">Seçimi Temizle</span>
                     </button>
+                    <button class="library-add-btn" id="library-bulk-tag" hidden>
+                        <i class="material-icons-outlined">label</i>
+                        <span data-i18n="lib.bulkTag">Etiket Ekle</span>
+                    </button>
                     <button class="library-add-btn danger" id="library-delete-selected" hidden>
                         <span data-i18n="lib.deleteSelected">Seçilenleri Sil</span> (<span id="library-selected-count">0</span>)
                     </button>
@@ -384,6 +388,14 @@ class BookLibrary {
         });
         this.#containerEl.querySelector('#library-clear-selection')?.addEventListener('click', async () => {
             this.#selectedIds.clear();
+            await this.renderLibrary();
+        });
+        this.#containerEl.querySelector('#library-bulk-tag')?.addEventListener('click', async () => {
+            if (!this.#selectedIds.size) return;
+            const answer = prompt(this.#t('lib.bulkTag.prompt'));
+            if (!answer || !answer.trim()) return;
+            const done = await this.addTagsToBooks([...this.#selectedIds], answer);
+            if (done > 0) window.showToast?.('success', this.#t('lib.bulkTag.done', { count: done }));
             await this.renderLibrary();
         });
 
@@ -2112,9 +2124,28 @@ class BookLibrary {
         const btn = this.#containerEl.querySelector('#library-delete-selected');
         const label = this.#containerEl.querySelector('#library-selected-count');
         const clearBtn = this.#containerEl.querySelector('#library-clear-selection');
+        const tagBtn = this.#containerEl.querySelector('#library-bulk-tag');
         if (label) label.textContent = String(count);
         if (btn) btn.hidden = count === 0 || this.#trashMode;
         if (clearBtn) clearBtn.hidden = count === 0 || this.#trashMode;
+        if (tagBtn) tagBtn.hidden = count === 0 || this.#trashMode;
+    }
+
+    // Seçili kitaplara etiketleri toplu ekle (mevcut etiketler korunur, yinelenenler elenir)
+    async addTagsToBooks(ids, tagsInput) {
+        const wanted = SharedBookTags.parseTags(tagsInput);
+        if (!wanted.length || !ids?.length) return 0;
+        let done = 0;
+        for (const id of ids) {
+            try {
+                const meta = await this.#getBookMeta(id);
+                if (!meta) continue;
+                const merged = SharedBookTags.parseTags([...SharedBookTags.parseTags(meta.tags), ...wanted]);
+                await this.updateBookMetadata(id, { tags: merged });
+                done++;
+            } catch (err) { console.error('[Library] Toplu etiket hatası:', err); }
+        }
+        return done;
     }
 
     // Sanallaştırılmış kitaplık ızgarası. Sabit kart yüksekliği (CARD_H) varsayılır:
