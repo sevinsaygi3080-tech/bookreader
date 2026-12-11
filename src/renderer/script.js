@@ -11,31 +11,7 @@ const DUPLICATE_SCAN_LIMIT = 50;
 
 // Kenar menüsü kromu sidebar-chrome.js'tedir: window.activateSidebarTab/setSidebarOpen/openSidebarTab/bindSidebarTabs.
 
-// Vurgu metnini okurken sağ üstteki not rozetini dahil etme (sayfa metni bozulmasın)
-function highlightTextContent(el) {
-    return SharedHighlightRestore.highlightTextContent(el);
-}
-
-// EPUB vurgu kayıt hatalarını (bozuk kayıt / kota) Notlar sekmesinin durum satırında göster.
-function setEpubHighlightStatus(text) {
-    const el = document.querySelector('.sidebar .notes-status');
-    if (el) el.textContent = text || '';
-    if (text) window.showToast?.('error', text);
-}
-
-// Notlar sekmesi rozeti: aktif kitabın toplam vurgu sayısını gösterir (0 ise gizli).
-function updateNotesTabBadge(count) {
-    const badge = document.getElementById('notes-tab-badge');
-    if (!badge) return;
-    const n = Math.floor(Number(count));
-    if (Number.isFinite(n) && n > 0) {
-        badge.textContent = String(n);
-        badge.hidden = false;
-    } else {
-        badge.textContent = '';
-        badge.hidden = true;
-    }
-}
+// Not yardımcıları notes-helpers.js'tedir: window.highlightTextContent/setEpubHighlightStatus/updateNotesTabBadge.
 
 // Bildirim katmanı (toast) toast.js'tedir: window.showToast + window.toastText.
 

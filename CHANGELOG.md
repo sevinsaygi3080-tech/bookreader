@@ -2,6 +2,13 @@
 
 ## 4.0.21 (2026-12-11)
 
+### Ayrıştırma (#7): not yardımcıları notes-helpers.js'te
+
+- Vurgu metni okuma, EPUB vurgu durum satırı ve not rozeti yardımcıları
+  (`highlightTextContent`/`setEpubHighlightStatus`/`updateNotesTabBadge`)
+  `src/renderer/notes-helpers.js`'e taşındı; `window.*` olarak dışa
+  açılır, çağrı yerleri değişmedi.
+
 ### Ayrıştırma (#7): hata sınırı error-boundary.js'te
 
 - `ErrorBoundary` + `window.onerror` bağlaması

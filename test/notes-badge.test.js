@@ -7,12 +7,9 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
+const HELPERS = fs.readFileSync(path.join(ROOT, 'src/renderer/notes-helpers.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'src/renderer/style.css'), 'utf8');
-
-// Kaynaktan fonksiyonu çıkar (diğer modül-seviye fonksiyonlarla aynı blok).
-const m = SCRIPT.match(/function updateNotesTabBadge\(count\) \{[\s\S]*?\n\}/);
-assert.ok(m, 'updateNotesTabBadge kaynakta bulunamadı');
 
 function makeBadge() {
     return { textContent: '', hidden: true };
@@ -22,9 +19,11 @@ function run(count) {
     const badge = makeBadge();
     const ctx = {
         document: { getElementById: (id) => (id === 'notes-tab-badge' ? badge : null) },
+        window: {},
     };
-    vm.runInNewContext(m[0], ctx);
-    vm.runInNewContext(`updateNotesTabBadge(${JSON.stringify(count)})`, ctx);
+    vm.runInNewContext(HELPERS, ctx);
+    assert.strictEqual(typeof ctx.window.updateNotesTabBadge, 'function', 'window.updateNotesTabBadge dışa açılmalı');
+    ctx.window.updateNotesTabBadge(count);
     return badge;
 }
 
@@ -49,9 +48,9 @@ test('updateNotesTabBadge: pozitif sayı rozeti gösterir, 0 ve geçersiz gizler
 });
 
 test('updateNotesTabBadge: rozet yoksa hata fırlatmaz', () => {
-    const ctx = { document: { getElementById: () => null } };
-    vm.runInNewContext(m[0], ctx);
-    vm.runInNewContext('updateNotesTabBadge(3)', ctx);
+    const ctx = { document: { getElementById: () => null }, window: {} };
+    vm.runInNewContext(HELPERS, ctx);
+    ctx.window.updateNotesTabBadge(3);
 });
 
 test('kablo: rozet HTML/CSS/çağrı noktalarında bağlı', () => {
