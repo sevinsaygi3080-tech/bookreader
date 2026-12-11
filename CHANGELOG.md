@@ -10,6 +10,13 @@
   edildi (epub-viewer.js tarama listesinde).
 - Davranış smoke EPUB adımlarıyla doğrulanır.
 
+### Ayrıştırma (#7): sözlük popup'ı dictionary-popup.js'te
+
+- Çift tıklama sözlük popup'ı (`setupDictionaryPopup`)
+  `src/renderer/dictionary-popup.js`'e taşındı; kendi DOMContentLoaded
+  kaydını da yapar. `window.setupDictionaryPopup` epub-viewer hook'u
+  ile aynı yüzeyde kalır; sözlük dizgeleri baseline'a dahil edildi.
+
 ### Ayrıştırma (#7): BookReaderApp sınıfı app.js'te
 
 - BookReaderApp sınıfı (~2500 satır) script.js'ten

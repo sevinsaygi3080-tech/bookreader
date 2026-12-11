@@ -4,7 +4,6 @@
     "Başlatma hatası",
     "Kullanılamıyor",
     "Okuma ayarları (tema, yazı tipi, boyut, satır aralığı) varsayılana dönecek. Devam edilsin mi?",
-    "Sözlükte ara (TDK)",
     "[App] Başlatma hatası:",
     "[App] Derin bağlantı açma hatası:",
     "[App] Derin bağlantı: kitap bulunamadı:",
@@ -197,5 +196,8 @@
     "İptal edildi",
     "Şifreleme için parola gerekli",
     "Şimdi yeniden başlat"
+  ],
+  "src/renderer/dictionary-popup.js": [
+    "Sözlükte ara (TDK)"
   ]
 }

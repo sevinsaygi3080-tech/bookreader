@@ -7,6 +7,7 @@ const D = require('../src/shared/dictionary.js');
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
 const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+const POPUP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/dictionary-popup.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/style.css'), 'utf8');
 
 test('dictionary: extractWord tek kelime çıkarır, noktalama temizler', () => {
@@ -63,10 +64,10 @@ test("dictionary: kablo — script etiketi, popup HTML, dblclick bağlama tanım
     assert.ok(HTML.includes('../shared/dictionary.js'), 'index.html script etiketi yok');
     assert.ok(HTML.includes('dictionary-lookup-btn'), 'popup lookup düğmesi yok');
     assert.ok(HTML.includes('dictionary-word'), 'popup kelime alanı yok');
-    assert.ok(SCRIPT.includes('setupDictionaryPopup'), 'popup kurulum fonksiyonu yok');
-    assert.ok(SCRIPT.includes("addEventListener('dblclick'"), 'dblclick handler yok');
-    assert.ok(SCRIPT.includes('SharedDictionary.lookup'), 'lookup çağrısı yok');
+    assert.ok(POPUP.includes('setupDictionaryPopup'), 'popup kurulum fonksiyonu yok');
+    assert.ok(POPUP.includes("addEventListener('dblclick'"), 'dblclick handler yok');
+    assert.ok(POPUP.includes('SharedDictionary.lookup'), 'lookup çağrısı yok');
     assert.ok(fs.readFileSync(path.join(__dirname, '..', 'src/renderer/epub-viewer.js'), 'utf8').includes("window.setupDictionaryPopup?.(contents.document)"), 'EPUB iframe bağlama yok');
-    assert.ok(SCRIPT.includes("diagAction('dictionary-lookup'"), 'log kaydı yok');
+    assert.ok(POPUP.includes("diagAction('dictionary-lookup'"), 'log kaydı yok');
     assert.ok(STYLE.includes('.dictionary-word'), 'popup CSS yok');
 });
