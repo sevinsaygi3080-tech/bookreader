@@ -52,6 +52,8 @@ const browserGlobals = {
     SharedDeepLink: 'readonly',
     SearchHighlight: 'readonly',
     toastText: 'readonly',
+    updateProgressMarkers: 'readonly',
+    updateChapterTicks: 'readonly',
     Tesseract: 'readonly',
     ePub: 'readonly',
     pdfjsLib: 'readonly',

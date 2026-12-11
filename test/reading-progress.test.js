@@ -7,6 +7,7 @@ const SharedReadingProgress = require('../src/shared/reading-progress.js');
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
+const PROGRESS_UI = fs.readFileSync(path.join(ROOT, 'src/renderer/progress-ui.js'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'src/renderer/style.css'), 'utf8');
 
 test('clampPercent sınırları yuvarlar ve geçersizleri 0 yapar', () => {
@@ -175,8 +176,6 @@ test('chapterTicks: sayfa hedefi, etiket yedeği (title) ve sınırlar', () => {
 });
 
 test('davranış: gerçek updateChapterTicks gövdesi fake DOM ile çentikleri basar', () => {
-    const m = SCRIPT.match(/function updateChapterTicks\(ticks\) \{[\s\S]*?\n\}/);
-    assert.ok(m, 'updateChapterTicks kaynakta bulunamadı');
     const markers = [];
     const wrap = {
         _markers: markers,
@@ -200,8 +199,10 @@ test('davranış: gerçek updateChapterTicks gövdesi fake DOM ile çentikleri b
         },
         window: { SharedReadingProgress },
     };
-    vm.runInNewContext(m[0], ctx);
-    vm.runInNewContext('updateChapterTicks([{ percent: 0, label: "Birinci", page: 1 }, { percent: 50, label: "İkinci", href: "b.xhtml" }, { percent: NaN }, null])', ctx);
+    vm.runInNewContext(PROGRESS_UI, ctx);
+    const updateChapterTicks = ctx.window.updateChapterTicks;
+    assert.strictEqual(typeof updateChapterTicks, 'function', 'window.updateChapterTicks dışa açılmalı');
+    updateChapterTicks([{ percent: 0, label: 'Birinci', page: 1 }, { percent: 50, label: 'İkinci', href: 'b.xhtml' }, { percent: NaN }, null]);
     assert.equal(wrap._markers.length, 2, 'geçersiz çentikler atlanmalı');
     assert.equal(wrap._markers[0].className, 'progress-chapter');
     assert.equal(wrap._markers[0].style.left, '0%');
@@ -210,15 +211,13 @@ test('davranış: gerçek updateChapterTicks gövdesi fake DOM ile çentikleri b
     assert.strictEqual(wrap._markers[1].dataset.href, 'b.xhtml');
     assert.equal(wrap._markers[1].title, 'İkinci — %50');
     // ikinci çağrı eskileri temizler; dizi değilse boşaltır
-    vm.runInNewContext('updateChapterTicks([{ percent: 25, label: "Tek" }])', ctx);
+    updateChapterTicks([{ percent: 25, label: 'Tek' }]);
     assert.equal(wrap._markers.length, 1);
-    vm.runInNewContext('updateChapterTicks(null)', ctx);
+    updateChapterTicks(null);
     assert.equal(wrap._markers.length, 0);
 });
 
 test('davranış: gerçek updateProgressMarkers gövdesi fake DOM ile işaretleri basar', () => {
-    const m = SCRIPT.match(/function updateProgressMarkers\(marks\) \{[\s\S]*?\n\}/);
-    assert.ok(m, 'updateProgressMarkers kaynakta bulunamadı');
 
     function makeWrap() {
         const markers = [];
@@ -257,8 +256,10 @@ test('davranış: gerçek updateProgressMarkers gövdesi fake DOM ile işaretler
         },
         window: { SharedReadingProgress },
     };
-    vm.runInNewContext(m[0], ctx);
-    vm.runInNewContext('updateProgressMarkers([{ percent: 25, color: "#ff0000", page: 3 }, { percent: 80, cfi: "epubcfi(/6/4!/2)" }, { percent: NaN }, null])', ctx);
+    vm.runInNewContext(PROGRESS_UI, ctx);
+    const updateProgressMarkers = ctx.window.updateProgressMarkers;
+    assert.strictEqual(typeof updateProgressMarkers, 'function', 'window.updateProgressMarkers dışa açılmalı');
+    updateProgressMarkers([{ percent: 25, color: '#ff0000', page: 3 }, { percent: 80, cfi: 'epubcfi(/6/4!/2)' }, { percent: NaN }, null]);
     assert.equal(wrap._markers.length, 2, 'geçersiz işaretler atlanmalı');
     assert.equal(wrap._markers[0].className, 'progress-marker');
     assert.equal(wrap._markers[0].style.left, '25%');
@@ -269,23 +270,23 @@ test('davranış: gerçek updateProgressMarkers gövdesi fake DOM ile işaretler
     assert.equal(wrap._markers[1].style._p['--pm'], undefined, 'renksiz işaret varsayılan rengi kullanır');
     assert.strictEqual(wrap._markers[1].dataset.cfi, 'epubcfi(/6/4!/2)', 'tıklama hedefi CFI dataset\'te olmalı');
     // ikinci çağrı eski işaretleri temizler
-    vm.runInNewContext('updateProgressMarkers([{ percent: 50 }])', ctx);
+    updateProgressMarkers([{ percent: 50 }]);
     assert.equal(wrap._markers.length, 1);
     assert.equal(wrap._markers[0].style.left, '50%');
     // işaret listesi dizi değilse temizler ama hata fırlatmaz
-    vm.runInNewContext('updateProgressMarkers(null)', ctx);
+    updateProgressMarkers(null);
     assert.equal(wrap._markers.length, 0);
     // sarmalayıcı yoksa hata fırlatmaz
     const ctx2 = { document: { getElementById: () => null, createElement: ctx.document.createElement }, window: { SharedReadingProgress } };
-    vm.runInNewContext(m[0], ctx2);
-    vm.runInNewContext('updateProgressMarkers([{ percent: 10 }])', ctx2);
+    vm.runInNewContext(PROGRESS_UI, ctx2);
+    ctx2.window.updateProgressMarkers([{ percent: 10 }]);
 });
 
 test('kablo: ilerleme çubuğu vurgu işaretleri bağlı', () => {
-    assert.ok(SCRIPT.includes('function updateProgressMarkers(marks)'), 'modül fonksiyonu yok');
-    assert.ok(SCRIPT.includes("wrap.querySelectorAll('.progress-marker')"), 'işaret temizleme yok');
-    assert.ok(SCRIPT.includes("el.className = 'progress-marker'"), 'işaret oluşturma yok');
-    assert.ok(SCRIPT.includes('el.style.setProperty(\'--pm\', String(m.color))'), 'işaret rengi yok');
+    assert.ok(PROGRESS_UI.includes('function updateProgressMarkers(marks)'), 'modül fonksiyonu yok');
+    assert.ok(PROGRESS_UI.includes("wrap.querySelectorAll('.progress-marker')"), 'işaret temizleme yok');
+    assert.ok(PROGRESS_UI.includes("el.className = 'progress-marker'"), 'işaret oluşturma yok');
+    assert.ok(PROGRESS_UI.includes('el.style.setProperty(\'--pm\', String(m.color))'), 'işaret rengi yok');
     assert.ok(SCRIPT.includes('SharedReadingProgress.markerPercents'), 'markerPercents çağrısı yok');
     // PDF: save/load + getProgressMarks
     assert.ok(SCRIPT.includes('updateProgressMarkers(this.getProgressMarks())'), 'PDF save/load çağrısı yok');

@@ -2,6 +2,13 @@
 
 ## 4.0.21 (2026-12-11)
 
+### Ayrıştırma (#7): ilerleme işaretleri progress-ui.js'te
+
+- İlerleme çubuğu çizimi (`updateProgressMarkers`/`updateChapterTicks`)
+  `src/renderer/progress-ui.js`'e taşındı; `window.*` olarak dışa açılır.
+  Çağrı yerleri değişmedi. İlgili davranış testleri artık gövde
+  dilimlemek yerine modülü doğrudan vm'de yüklüyor.
+
 ### Ayrıştırma (#7): bağlam menüsü context-menu.js'te
 
 - Sağ tık bağlam menüsü (`showContextMenu`/`closeContextMenu` + durum)
