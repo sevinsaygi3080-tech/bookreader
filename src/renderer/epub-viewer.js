@@ -664,7 +664,7 @@ window.EpubViewer = class EpubViewer {
     }
     
     loadSettingsFromStorage() {
-        const chips = ["theme", "font", "font-size", "line-spacing", "margin", "progress"];
+        const chips = ["theme", "font", "font-size", "line-spacing", "margin", "progress", "reading-goal"];
         chips.forEach(chip => {
             const saved = Storage.get(chip);
             if (saved) this.setChipActive(chip, saved);

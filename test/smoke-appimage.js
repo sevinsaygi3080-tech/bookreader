@@ -1670,6 +1670,28 @@ async function waitForTarget() {
     console.log('ok  EPUB gömülü CSS ve stil özniteliği CSP ile çalışıyor');
     console.log('ok  EPUB font ayarları belgeye uygulandı');
 
+    // Günlük okuma hedefi: Ayarlar'da 20 dk çipi seçilir, İstatistikler'de hedef satırı çizilir.
+    const goalState = await evaluate(`(async () => {
+      if (document.querySelector('.sidebar-wrapper')?.classList.contains('out')) {
+        document.getElementById('sidebar-toggle-btn')?.click();
+        await new Promise(r => setTimeout(r, 400));
+      }
+      document.querySelector('.tab-list .item[data-tab="settings"]')?.click();
+      await new Promise(r => setTimeout(r, 400));
+      document.querySelector('.chips[data-chips="reading-goal"] .chip[data-value="20"]')?.click();
+      await new Promise(r => setTimeout(r, 400));
+      const stored = localStorage.getItem('reading-goal') || '';
+      document.querySelector('.tab-list .item[data-tab="stats"]')?.click();
+      await window.__wf(() => (document.querySelector('.sidebar .stats-list')?.textContent || '').includes('Günlük hedef'), 30000);
+      const rows = [...document.querySelectorAll('.sidebar .stats-list .stat-row')];
+      const goalRow = rows.find(r => (r.querySelector('.stat-label')?.textContent || '').includes('Günlük hedef'));
+      return JSON.stringify({ stored, goalText: goalRow?.querySelector('.stat-value')?.textContent || '' });
+    })()`, true);
+    const goal = JSON.parse(goalState);
+    assert(goal.stored === '20', `hedef çipi saklanmadı: ${goalState}`);
+    assert(/\/ 20 dk \(%\d+\)$/.test(goal.goalText), `hedef satırı çizilmedi: ${goalState}`);
+    console.log(`ok  günlük okuma hedefi: 20 dk çipi + istatistik satırı (${goal.goalText})`);
+
     // EPUB kullanıcı vurgusu: seçim CFI olarak kaydedilir, yeniden göstermede DOM'da görünür.
     const epubHlState = await evaluate(`(async () => {
       const rendition = typeof EpubViewer !== 'undefined' ? EpubViewer.instance?.getRendition?.() : null;

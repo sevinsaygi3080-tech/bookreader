@@ -166,6 +166,19 @@
         };
     }
 
+    // Günlük hedef ilerlemesi: hedef dakika cinsinden; 0 = kapalı.
+    function goalProgress(todaySeconds, goalMinutes) {
+        const goalSeconds = Math.floor(Number(goalMinutes) || 0) * 60;
+        const today = Math.max(0, Math.floor(Number(todaySeconds) || 0));
+        if (goalSeconds <= 0) return { percent: 0, met: false, goalSeconds: 0, todaySeconds: today };
+        return {
+            percent: Math.min(100, Math.round((today / goalSeconds) * 100)),
+            met: today >= goalSeconds,
+            goalSeconds,
+            todaySeconds: today,
+        };
+    }
+
     // Süreyi okunabilir metne çevirir. lang 'tr' -> "3 sa 25 dk", 'en' -> "3 h 25 min"
     function formatDuration(seconds, lang) {
         const s = Math.floor(Number(seconds));
@@ -215,7 +228,7 @@
         MAX_DAYS,
         storageKey, dayKey, empty, normalize, load, save, pruneDays,
         addTime, beginSession, record, loadAll,
-        streakDays, summarize, formatDuration,
+        streakDays, summarize, formatDuration, goalProgress,
         exportAll, importAll,
     };
 });

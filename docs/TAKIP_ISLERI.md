@@ -163,6 +163,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | EPUB aramasında bölüm vurgularının gezinmede kaybolması | Tamamlandı — sonuç tıklama/gezinme sonrası `display()` bitince `#addSearchHighlights()` yeniden çağrılıyor; smoke'a 3 bölümlü EPUB ile regresyon adımı eklendi |
 | İstatistikler sekmesine depolama özeti | Tamamlandı — toplam/biçim kırılımı/en büyükler `shared/storage-stats.js` saf özeti üzerinden; `loadBookFromBuffer` artık `fileSize` saklıyor; smoke adımı eklendi |
 | Coverage kapısı sıkılaştırma | Tamamlandı (4.0.36) — eşikler satır/ifadede %90, dalda %75, fonksiyonda %75 (güncel ölçüm %96/%96/%83/%82) |
+| Günlük okuma hedefi | Tamamlandı — Ayarlar'da hedef çipleri + İstatistikler'de ilerleme satırı (`SharedReadingStats.goalProgress`); smoke adımı eklendi |
 
 ## Özet sıralama
 

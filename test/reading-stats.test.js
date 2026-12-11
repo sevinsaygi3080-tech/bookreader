@@ -124,6 +124,16 @@ test('stats: summarize tüm kitapları toplar', () => {
     assert.strictEqual(empty.totalSeconds, 0);
 });
 
+test('stats: goalProgress hedef ilerlemesi', () => {
+    assert.deepStrictEqual(S.goalProgress(0, 0), { percent: 0, met: false, goalSeconds: 0, todaySeconds: 0 }, 'hedef kapalı');
+    assert.deepStrictEqual(S.goalProgress(600, 20), { percent: 50, met: false, goalSeconds: 1200, todaySeconds: 600 }, 'yarım hedef');
+    assert.deepStrictEqual(S.goalProgress(1200, 20), { percent: 100, met: true, goalSeconds: 1200, todaySeconds: 1200 }, 'hedefe ulaşıldı');
+    assert.strictEqual(S.goalProgress(99999, 20).percent, 100, 'yüzde 100de kırpılır');
+    assert.strictEqual(S.goalProgress(-5, 20).todaySeconds, 0, 'negatif bugün 0 sayılır');
+    assert.strictEqual(S.goalProgress(600, 'x').goalSeconds, 0, 'geçersiz hedef kapalı sayılır');
+    assert.strictEqual(S.goalProgress(600, 20.9).goalSeconds, 1200, 'ondalıklı hedef dakikaya yuvarlanır');
+});
+
 test('stats: formatDuration tr/en formatlar', () => {
     assert.strictEqual(S.formatDuration(0, 'tr'), '—');
     assert.strictEqual(S.formatDuration(45, 'tr'), '45 sn');

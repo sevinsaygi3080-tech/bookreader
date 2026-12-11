@@ -114,7 +114,7 @@ hazır değilse spine sırasındaki yaklaşık konum kullanılır.
 
 ## Kenar menüsü
 
-PDF ve EPUB için ortak düğme açar. **İçindekiler, Arama, Notlar, Bilgi, İstatistikler ve Ayarlar ayrı sekmelerdir** (İstatistikler'de açık kitabın ilerleme/süre özeti, genel özet ve toplam boyut + PDF/EPUB kırılımı + en büyük kitaplar Depolama bölümü gösterilir);
+PDF ve EPUB için ortak düğme açar. **İçindekiler, Arama, Notlar, Bilgi, İstatistikler ve Ayarlar ayrı sekmelerdir** (İstatistikler'de açık kitabın ilerleme/süre özeti, genel özet ve toplam boyut + PDF/EPUB kırılımı + en büyük kitaplar Depolama bölümü gösterilir; Ayarlar'dan günlük okuma hedefi seçilirse hedef ilerleme satırı da görünür);
 bir sekmeli tıkladığınızda diğerleri gizlenir. Açılışta İçindekiler sekmesi açıktır.
 PDF modunda Ayarlar sekmesi gizlidir (EPUB'e özeldir). PDF içindekileri PDF outline'tan
 doldurulur; bir girdiye tıklamak ilgili sayfaya gider. Adlandırılmış hedef (named destination) kullanan PDF'lerde içindekiler bağlantıları

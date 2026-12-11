@@ -2,6 +2,15 @@
 
 ## 4.0.37 (2026-12-11)
 
+### Günlük okuma hedefi
+
+- Ayarlar sekmesine **Günlük okuma hedefi** çipleri eklendi
+  (Kapalı / 10 / 20 / 30 / 60 dk, `reading-goal` anahtarıyla saklanır).
+  Hedef seçiliyken İstatistikler sekmesinde "Bugün: süre / hedef (%yüzde)"
+  satırı görünür. İlerleme hesabı `SharedReadingStats.goalProgress`
+  saf fonksiyonunda; birim testleriyle.
+- Smoke adımı: 20 dk çipi seçimi + istatistik satırı doğrulanır.
+
 ### Kullanıcı rehberi güncellemesi
 
 - USER_GUIDE'a kitaplık klavye gezinmesi (ok tuşları/Home/End/Enter)

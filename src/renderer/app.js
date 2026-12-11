@@ -2295,6 +2295,12 @@ window.BookReaderApp = class BookReaderApp {
             frag.appendChild(row(t('stats.totalTime'), fmtDur(sum?.totalSeconds || 0)));
             frag.appendChild(row(t('stats.sessions'), String(sum?.totalSessions || 0)));
             frag.appendChild(row(t('stats.today'), fmtDur(sum?.todaySeconds || 0)));
+            // Günlük hedef satırı (hedef kapalıysa gösterilmez)
+            const goalMin = Number(Storage.get('reading-goal', '0')) || 0;
+            if (goalMin > 0 && window.SharedReadingStats?.goalProgress) {
+                const gp = SharedReadingStats.goalProgress(sum?.todaySeconds || 0, goalMin);
+                frag.appendChild(row(t('stats.goal'), `${fmtDur(gp.todaySeconds)} / ${fmtDur(gp.goalSeconds)} (%${gp.percent})`));
+            }
             frag.appendChild(row(t('stats.streak'), `${sum?.currentStreakDays || 0}`));
             frag.appendChild(row(t('stats.activeDays'), String(sum?.activeDays || 0)));
             frag.appendChild(row(t('stats.highlights'), String(totalHl)));
