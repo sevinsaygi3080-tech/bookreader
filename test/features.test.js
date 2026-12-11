@@ -13,6 +13,7 @@ const MAIN = read('src/main/main.js');
 const SCRIPT = read('src/renderer/script.js');
 const LIBRARY = read('src/renderer/library.js');
 const EPUBVIEWER = read('src/renderer/epub-viewer.js');
+const PDFVIEWER = read('src/renderer/pdf-viewer.js');
 const TOOLBAR = read('src/renderer/pdf-toolbar.js');
 const STYLE = read('src/renderer/style.css');
 const RESTORE = read('src/shared/highlight-restore.js');
@@ -265,16 +266,16 @@ test('OCR entegrasyonu: v3 önbellek, PdfViewer bağlantısı ve CSP', () => {
     assert.ok(LIBRARY.includes('async getOcrText(bookId, page)'));
     assert.ok(LIBRARY.includes('async setOcrText(bookId, page, result)'));
     assert.ok(LIBRARY.includes('[STORE_NAME, FILE_STORE, OCR_STORE]'));
-    assert.ok(SCRIPT.includes('this.#renderTextLayer(page, viewport, wrapper, pageNum)'));
+    assert.ok(PDFVIEWER.includes('this.#renderTextLayer(page, viewport, wrapper, pageNum)'));
     // needsOcr/effectivePageText davranış kapsamı test/ocr.test.js'te (bu ortamda jsdom
     // Node 20'de crash olduğu için o dosya burada yüklenmez; CI Node 22'de koşar)
     const ocrTests = read('test/ocr.test.js');
     assert.ok(ocrTests.includes('needsOcr') && ocrTests.includes('effectivePageText'), 'OCR saf yardımcılar için davranış testi yok');
     // BookOcr.needsOcr/effectivePageText davranışı test/ocr.test.js'te (saf modül).
-    assert.ok(SCRIPT.includes('renderOcrOverlay('));
+    assert.ok(PDFVIEWER.includes('renderOcrOverlay('));
     assert.ok(SCRIPT.includes('recognizeCurrentPage()'));
-    assert.ok(SCRIPT.includes('#autoOcrForPage('));
-    assert.ok(SCRIPT.includes('this.#ocrScannedPages.add(pageNum)'));
+    assert.ok(PDFVIEWER.includes('#autoOcrForPage('));
+    assert.ok(PDFVIEWER.includes('this.#ocrScannedPages.add(pageNum)'));
     assert.ok(SCRIPT.includes('startOcr()'));
     assert.ok(TOOLBAR.includes('data-action="ocr-page"'));
     assert.ok(TOOLBAR.includes('recognizeCurrentPage?.()'));
@@ -286,7 +287,7 @@ test('OCR entegrasyonu: v3 önbellek, PdfViewer bağlantısı ve CSP', () => {
     assert.ok(HTML.includes('ocr/ocr-batch.js'), 'toplu OCR sürücüsü sayfaya eklenmemiş');
     assert.ok(TOOLBAR.includes('data-action="ocr-book"'));
     assert.ok(TOOLBAR.includes('startOcrBatch'));
-    assert.ok(SCRIPT.includes('recognizePages(') && SCRIPT.includes('cancelOcrBatch('));
+    assert.ok(PDFVIEWER.includes('recognizePages(') && PDFVIEWER.includes('cancelOcrBatch('));
     const batchTests = read('test/ocr-batch.test.js');
     assert.ok(batchTests.includes('runBatchOcr') && batchTests.includes('normalizeRange'),
         'toplu OCR için davranış testi yok');
@@ -329,8 +330,8 @@ test('K2: EPUB açıklaması sanitize ediliyor, TOC kaçışlanıyor', () => {
 // ============================================================
 
 test('K5/K6: vurgular kimlik sonrası yükleniyor, konum kuyruklanıyor', () => {
-    const loadIdx = SCRIPT.indexOf('this.#bookId = bookId;');
-    const highIdx = SCRIPT.indexOf('this.#loadHighlights();');
+    const loadIdx = PDFVIEWER.indexOf('this.#bookId = bookId;');
+    const highIdx = PDFVIEWER.indexOf('this.#loadHighlights();');
     assert.ok(loadIdx < highIdx, 'loadHighlights bookId atamasından önce olmamalı');
     assert.ok(SCRIPT.includes('#queuePositionSave(this.#currentBook.id'));
     // updateBookPosition davranışı test/test_library.js'te (konum yazımı + veri korunumu)
@@ -427,21 +428,21 @@ test('Y14: çok satırlı vurgu geri yükleme (sayfa genelinde, grup bazlı)', (
 });
 
 test('vurgu silme: cümle tek grup olarak siliniyor', () => {
-    assert.ok(SCRIPT.includes('const groupId = `h-${Date.now()}'));
-    assert.ok(SCRIPT.includes('highlight.dataset.group = groupId'));
+    assert.ok(PDFVIEWER.includes('const groupId = `h-${Date.now()}'));
+    assert.ok(PDFVIEWER.includes('highlight.dataset.group = groupId'));
     // şema v2 aralığı (selectionCompactRange) davranışı test/test_highlights.js 14'te.
-    assert.ok(SCRIPT.includes('#deleteHighlightGroup(groupId)'));
+    assert.ok(PDFVIEWER.includes('#deleteHighlightGroup(groupId)'));
     // Silme sonrası sayfaların kayıttan yeniden uygulanması test/highlight-delete-policy.test.js'te.
-    assert.ok(SCRIPT.includes('removeGroup'), 'silme ortak not fonksiyonuyla yapılmalı');
+    assert.ok(PDFVIEWER.includes('removeGroup'), 'silme ortak not fonksiyonuyla yapılmalı');
     assert.ok(RESTORE.includes('highlight.dataset.group = groupId'));
 });
 
 
 test('Y12/Y13/Y15: sıfırlama, kilit ve iptal', () => {
     // Y12: rotation artık kitap bazında saklanıyor (yeni anahtar: pdf-rotation-<id>)
-    assert.ok(SCRIPT.includes('this._zoomPending = true'));
+    assert.ok(PDFVIEWER.includes('this._zoomPending = true'));
     assert.ok(SCRIPT.includes('} finally {'));
-    assert.ok(SCRIPT.includes('const loadToken = ++this.#loadToken'));
+    assert.ok(PDFVIEWER.includes('const loadToken = ++this.#loadToken'));
 });
 
 // ============================================================
@@ -455,8 +456,8 @@ test('R1: açılışta lazy render, tüm sayfalar eager değil', () => {
 });
 
 test('R2: uzak sayfaların canvas belleği serbest bırakılıyor', () => {
-    assert.ok(SCRIPT.includes('rect.bottom < containerRect.top - 1500'));
-    assert.ok(SCRIPT.includes('el.innerHTML = \'\''));
+    assert.ok(PDFVIEWER.includes('rect.bottom < containerRect.top - 1500'));
+    assert.ok(PDFVIEWER.includes('el.innerHTML = \'\''));
 });
 
 test('R3/R4/R5: DPR, gerçek placeholder ve text layer boyutu', () => {
@@ -476,9 +477,9 @@ test('etiketli PDF metin katmanı CSS\'i pdf.js 5.7 markedContent yapısıyla uy
 });
 
 test('R6: arama vurguları yeniden render sonrası korunuyor', () => {
-    assert.ok(SCRIPT.includes('#applySearchHighlightsToPage(pageNum)'));
+    assert.ok(PDFVIEWER.includes('#applySearchHighlightsToPage(pageNum)'));
     // Aktif arama kararı SharedSearchState.activeSearch'ta (davranış: test/search-state.test.js)
-    assert.ok(SCRIPT.includes('this.#activeSearch = null; // R6'));
+    assert.ok(PDFVIEWER.includes('this.#activeSearch = null; // R6'));
 });
 
 test('Sidebar: içindekiler, arama, bilgi ve ayarlar ayrı sekmeler', () => {
@@ -572,10 +573,10 @@ test('Sesli okuma (TTS) kontrolleri', () => {
     assert.ok(SCRIPT.includes('#continueTtsIfNeeded'));
     assert.ok(SCRIPT.includes('utterance.rate = this.#ttsRate'));
     assert.ok(SCRIPT.includes('utterance.onstart'));
-    assert.ok(SCRIPT.includes('highlightSpokenText(text)'));
+    assert.ok(PDFVIEWER.includes('highlightSpokenText(text)'));
     assert.ok(SCRIPT.includes('SharedTts.speechChunks'));
     assert.ok(SCRIPT.includes('SharedTts.pickVoice'));
-    assert.ok(SCRIPT.includes('getCurrentPageText()'));
+    assert.ok(PDFVIEWER.includes('getCurrentPageText()'));
     // OCR önbellek okuması (getCached) test/ocr.test.js'te davranışsal olarak kapsanıyor.
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'tts.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'tts.test.js')));
@@ -624,11 +625,11 @@ test('Vurgu rengi, etiket ve renk filtresi', () => {
     assert.ok(HTML.includes('id="highlight-label-input"'));
     assert.ok(HTML.includes('data-color="green"'));
     assert.ok(HTML.includes('../shared/highlight-restore.js'));
-    assert.ok(SCRIPT.includes('SharedHighlightRestore.applyStoredHighlights'));
+    assert.ok(PDFVIEWER.includes('SharedHighlightRestore.applyStoredHighlights'));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'highlight-restore.js')));
     assert.ok(HTML.includes('data-filter="pink"'));
     assert.ok(STYLE.includes('span.user-highlight.color-green'));
-    assert.ok(SCRIPT.includes('color: rect.color'));
+    assert.ok(PDFVIEWER.includes('color: rect.color'));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'highlight-colors.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'highlight-colors.test.js')));
 });
@@ -645,10 +646,10 @@ test('Vurguları PDF’e gömerek dışa aktarma', () => {
     assert.ok(PRELOAD.includes('exportAnnotatedPdf:'));
     assert.ok(HTML.includes('id="export-annotated-pdf-btn"'));
     assert.ok(HTML.includes('notes-status'));
-    assert.ok(SCRIPT.includes('exportAnnotatedPdf()'));
-    assert.ok(SCRIPT.includes('SharedPdfAnnotations.findRects'));
+    assert.ok(PDFVIEWER.includes('exportAnnotatedPdf()'));
+    assert.ok(PDFVIEWER.includes('SharedPdfAnnotations.findRects'));
     assert.ok(HTML.includes('../shared/pdf-annotations.js'));
-    assert.ok(SCRIPT.includes('this.#sourceBytes'));
+    assert.ok(PDFVIEWER.includes('this.#sourceBytes'));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'main', 'annotated-pdf.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'annotated-pdf.test.js')));
 });
@@ -659,9 +660,9 @@ test('Vurgu notları: rozet, düzenleyici ve sidebar listesi', () => {
     assert.ok(HTML.includes('id="note-save-btn"'));
     assert.ok(HTML.includes('../shared/notes.js'));
     assert.ok(RESTORE.includes('highlight-note-badge'));
-    assert.ok(SCRIPT.includes('#openNoteEditor(groupId, isNew = false)'));
-    assert.ok(SCRIPT.includes('#saveNoteFromInput()'));
-    assert.ok(SCRIPT.includes('#renderNotesPanel()'));
+    assert.ok(PDFVIEWER.includes('#openNoteEditor(groupId, isNew = false)'));
+    assert.ok(PDFVIEWER.includes('#saveNoteFromInput()'));
+    assert.ok(PDFVIEWER.includes('#renderNotesPanel()'));
     assert.ok(STYLE.includes('.highlight-note-badge'));
 });
 
@@ -704,7 +705,7 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(LIBRARY.includes('restoreOcrText(entries)'));
     assert.ok(SCRIPT.includes('#exportBackup()'));
     assert.ok(SCRIPT.includes('#importBackupFile(file)'));
-    assert.ok(SCRIPT.includes('if (!result?.success)'));
+    assert.ok(PDFVIEWER.includes('if (!result?.success)'));
     const importModule = read('src/shared/backup-import.js');
     // Geri yükleme orkestrasyonu (meta snapshot, OCR anahtarları, rollback)
     // davranışsal olarak test/backup-import.test.js ve test/test_library.js'te kapsanıyor.
@@ -760,9 +761,9 @@ test('EPUB araması PDF ile aynı vurgu/sayaç/gezinme davranışında', () => {
 });
 
 test('Büyük PDF araması: ilerleme, iptal ve metin önbelleği', () => {
-    assert.ok(SCRIPT.includes('SharedSearchPages.searchPages'));
+    assert.ok(PDFVIEWER.includes('SharedSearchPages.searchPages'));
     assert.ok(HTML.includes('../shared/search-pages.js'));
-    assert.ok(SCRIPT.includes('new SharedLruCache'));
+    assert.ok(PDFVIEWER.includes('new SharedLruCache'));
     assert.ok(HTML.includes('../shared/lru-cache.js'));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'lru-cache.test.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'fixtures', 'search-oracle.json')));
@@ -801,9 +802,9 @@ test('PDF araması: tekrarlar ayrı vurgulanır ve gezinme sırayı izler', () =
     assert.ok(HTML.includes('search-highlight.js'));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'renderer', 'search-highlight.js')));
     assert.ok(!fs.existsSync(path.join(ROOT, 'test', 'duplicate-highlight.test.js')));
-    assert.ok(SCRIPT.includes('#highlightTextInLayer(textLayer, text, occurrence = 0)'));
-    assert.ok(SCRIPT.includes('this.#highlightTextInLayer(textLayer, searchText, matchIdx)'));
-    assert.ok(SCRIPT.includes('scrollToSearchResult(pageNum, searchText, occurrence = 0)'));
+    assert.ok(PDFVIEWER.includes('#highlightTextInLayer(textLayer, text, occurrence = 0)'));
+    assert.ok(PDFVIEWER.includes('this.#highlightTextInLayer(textLayer, searchText, matchIdx)'));
+    assert.ok(PDFVIEWER.includes('scrollToSearchResult(pageNum, searchText, occurrence = 0)'));
     assert.ok(HTML.includes('../shared/search-scroll.js'));
     assert.ok(STYLE.includes('span.search-highlight.is-active'));
     // occurrence seçimi + sınır dışı durum test/search-highlights.test.js'te
@@ -812,7 +813,7 @@ test('PDF araması: tekrarlar ayrı vurgulanır ve gezinme sırayı izler', () =
 
 test('Zoom sonrası aktif sayfa boş kalmıyor', () => {
     assert.ok(HTML.includes('../shared/pagination.js'));
-    assert.ok(SCRIPT.includes('this.#pagesRendered.add(pageNum);'));
+    assert.ok(PDFVIEWER.includes('this.#pagesRendered.add(pageNum);'));
     // rAF artık await ediliyor; çağrı doğrudan (guard'suz) yapılıyor
     // renderVisiblePages açılış/zoom akışı smoke adımlarında davranışsal olarak doğrulanıyor
 });
@@ -857,7 +858,7 @@ test('F7/Y3: yazdırma ana süreçte', () => {
     assert.ok(MAIN.includes("ipcMain.handle('print-pdf'"));
     assert.ok(MAIN.includes('mainWindow.webContents.print('));
     assert.ok(PRELOAD.includes('printPdf:'));
-    assert.ok(SCRIPT.includes('window.electronAPI?.printPdf'));
+    assert.ok(PDFVIEWER.includes('window.electronAPI?.printPdf'));
 });
 
 test('Dosya hash’i TOML ve yedekte korunur', () => {
@@ -929,7 +930,7 @@ test('kenar menüsü düğmesi: inline onclick yok, JS listener var', () => {
 });
 
 test('PDF outline: içindekiler destekleniyor', () => {
-    assert.ok(SCRIPT.includes('this.#pdf.getOutline()'));
+    assert.ok(PDFVIEWER.includes('this.#pdf.getOutline()'));
     assert.ok(SCRIPT.includes('#renderPdfOutline(outline)'));
 });
 
@@ -947,7 +948,7 @@ test('kütüphane arama ve sıralama', () => {
 test('son açılanlar ve vurgu dışa aktarma', () => {
     assert.ok(SCRIPT.includes("Storage.set('recent-books'"));
     assert.ok(LIBRARY.includes("localStorage.getItem('recent-books')"));
-    assert.ok(SCRIPT.includes('exportHighlights()'));
+    assert.ok(PDFVIEWER.includes('exportHighlights()'));
     assert.ok(TOOLBAR.includes("data-action=\"export-highlights\""));
 });
 
@@ -986,34 +987,34 @@ test('kapak blob URL yerine data URL (app:// blob sorunu)', () => {
 });
 
 test('fare ile sayfa sürükleme (pan / el işareti)', () => {
-    assert.ok(SCRIPT.includes('#setupPan()'));
-    assert.ok(SCRIPT.includes("e.button !== 1"));
-    assert.ok(SCRIPT.includes("this.#panMode || onEmpty"));
-    assert.ok(SCRIPT.includes('togglePanMode()'));
+    assert.ok(PDFVIEWER.includes('#setupPan()'));
+    assert.ok(PDFVIEWER.includes("e.button !== 1"));
+    assert.ok(PDFVIEWER.includes("this.#panMode || onEmpty"));
+    assert.ok(PDFVIEWER.includes('togglePanMode()'));
     assert.ok(TOOLBAR.includes('data-action="pan-mode"'));
     assert.ok(STYLE.includes('.pdf-container.pdf-pan-mode { cursor: grab;'));
     assert.ok(STYLE.includes('cursor: grabbing'));
 });
 
 test('AnnotationLayer + cMap/standardFont + güvenli harici link', () => {
-    assert.ok(SCRIPT.includes('cMapUrl:'));
-    assert.ok(SCRIPT.includes('cMapPacked: true'));
-    assert.ok(SCRIPT.includes('standardFontDataUrl:'));
-    assert.ok(SCRIPT.includes('new window.pdfjsLib.AnnotationLayer'));
-    assert.ok(SCRIPT.includes('page.getAnnotations({ intent: \'display\' })'));
+    assert.ok(PDFVIEWER.includes('cMapUrl:'));
+    assert.ok(PDFVIEWER.includes('cMapPacked: true'));
+    assert.ok(PDFVIEWER.includes('standardFontDataUrl:'));
+    assert.ok(PDFVIEWER.includes('new window.pdfjsLib.AnnotationLayer'));
+    assert.ok(PDFVIEWER.includes('page.getAnnotations({ intent: \'display\' })'));
     assert.ok(PRELOAD.includes('openExternal:'));
     assert.ok(MAIN.includes("ipcMain.handle('open-external-safe'"));
-    assert.ok(SCRIPT.includes("annotationStorage: this.#pdf?.annotationStorage"));
-    assert.ok(SCRIPT.includes('renderForms: true'));
-    assert.ok(SCRIPT.includes("this.#annotationLayers.get(pageNum)?.remove?.();"));
-    assert.ok(SCRIPT.includes('this.#annotationLayers.delete(pageNum);'));
+    assert.ok(PDFVIEWER.includes("annotationStorage: this.#pdf?.annotationStorage"));
+    assert.ok(PDFVIEWER.includes('renderForms: true'));
+    assert.ok(PDFVIEWER.includes("this.#annotationLayers.get(pageNum)?.remove?.();"));
+    assert.ok(PDFVIEWER.includes('this.#annotationLayers.delete(pageNum);'));
     assert.ok(STYLE.includes('.annotationLayer'));
     assert.ok(fs.existsSync(path.join(ROOT, 'libs/cmaps')));
     assert.ok(fs.existsSync(path.join(ROOT, 'libs/standard_fonts')));
 });
 
 test('PDF gece modu', () => {
-    assert.ok(SCRIPT.includes('toggleNightMode()'));
+    assert.ok(PDFVIEWER.includes('toggleNightMode()'));
     assert.ok(STYLE.includes('pdf-night-mode .pdf-page'));
     assert.ok(TOOLBAR.includes('data-action="night-mode"'));
 });
@@ -1035,10 +1036,10 @@ test('BookReaderApp arama vurgularını temizleyen ortak metoda sahip', () => {
 });
 
 test('PDF metin seçimi arayüz tıklamalarına karşı korunuyor', () => {
-    assert.ok(SCRIPT.includes('#storedSelectionRange'));
-    assert.ok(SCRIPT.includes('this.#storedSelectionRange = range.cloneRange();'));
-    assert.ok(SCRIPT.includes('const range = liveRange || this.#storedSelectionRange;'));
-    assert.ok(SCRIPT.includes("chip.addEventListener('mousedown', (e) => e.preventDefault())"));
+    assert.ok(PDFVIEWER.includes('#storedSelectionRange'));
+    assert.ok(PDFVIEWER.includes('this.#storedSelectionRange = range.cloneRange();'));
+    assert.ok(PDFVIEWER.includes('const range = liveRange || this.#storedSelectionRange;'));
+    assert.ok(PDFVIEWER.includes("chip.addEventListener('mousedown', (e) => e.preventDefault())"));
     // Eski yanlış kısayol ipucu kalmamalı (Ctrl+H tam ekran)
     assert.ok(!TOOLBAR.includes('Seçili metni vurgula (Ctrl+H)'));
 });
@@ -1075,8 +1076,8 @@ test('arama sonuçlarında ↑/↓ klavye gezinmesi ve sayfa sayacı tanımlı',
 test('PDF yazdırmada sayfa aralığı (pageRanges) akışı tanımlı', () => {
     assert.ok(read('src/shared/print-range.js').includes('function parse(input, totalPages)'));
     assert.ok(HTML.includes('../shared/print-range.js'));
-    assert.ok(SCRIPT.includes('const options = ranges.length ? { pageRanges: ranges } : {};'));
-    assert.ok(SCRIPT.includes('await window.electronAPI.printPdf(options)'));
+    assert.ok(PDFVIEWER.includes('const options = ranges.length ? { pageRanges: ranges } : {};'));
+    assert.ok(PDFVIEWER.includes('await window.electronAPI.printPdf(options)'));
     assert.ok(PRELOAD.includes("printPdf: (options) => ipcRenderer.invoke('print-pdf', options)"));
     assert.ok(MAIN.includes("options?.pageRanges") && MAIN.includes('printOptions.pageRanges = ranges'));
 });
@@ -1092,10 +1093,10 @@ test('arama geçmişi temizleme düğmesi tanımlı', () => {
 test('PDF sayfa minyatürleri paneli tanımlı', () => {
     assert.ok(HTML.includes('id="pdf-thumbs"'));
     assert.ok(TOOLBAR.includes('data-action="toggle-thumbs"'));
-    assert.ok(SCRIPT.includes('toggleThumbs()'));
-    assert.ok(SCRIPT.includes('async #renderThumbs()'));
-    assert.ok(SCRIPT.includes('#updateThumbActive()'));
-    assert.ok(SCRIPT.includes("btn.addEventListener('click', () => this.goToPage(i))"));
+    assert.ok(PDFVIEWER.includes('toggleThumbs()'));
+    assert.ok(PDFVIEWER.includes('async #renderThumbs()'));
+    assert.ok(PDFVIEWER.includes('#updateThumbActive()'));
+    assert.ok(PDFVIEWER.includes("btn.addEventListener('click', () => this.goToPage(i))"));
     assert.ok(STYLE.includes('.pdf-thumbs'));
     assert.ok(STYLE.includes('.pdf-thumb.active'));
 });
@@ -1103,10 +1104,10 @@ test('PDF sayfa minyatürleri paneli tanımlı', () => {
 test('PDF döndürme kitap bazında saklanıyor (pdf-rotation-<id>)', () => {
     assert.ok(read('src/shared/pdf-view.js').includes('normalizeRotation'));
     assert.ok(HTML.includes('../shared/pdf-view.js'));
-    assert.ok(SCRIPT.includes('SharedPdfView.normalizeRotation'));
-    assert.ok(SCRIPT.includes('pdf-rotation-'));
-    assert.ok(SCRIPT.includes('#saveRotation()'));
-    assert.ok(SCRIPT.includes('SharedPdfView.clampZoom'));
+    assert.ok(PDFVIEWER.includes('SharedPdfView.normalizeRotation'));
+    assert.ok(PDFVIEWER.includes('pdf-rotation-'));
+    assert.ok(PDFVIEWER.includes('#saveRotation()'));
+    assert.ok(PDFVIEWER.includes('SharedPdfView.clampZoom'));
 });
 
 test('EPUB +/- ile yazı boyutu kısayolu tanımlı', () => {
@@ -1173,7 +1174,7 @@ test('kitaplıkta toplu silme: seçim kutusu, sayaç ve düğme tanımlı', () =
 });
 
 test('sayfaya sığdır (fit-page) kipi tanımlı', () => {
-    assert.ok(SCRIPT.includes('fitToPage()'));
+    assert.ok(PDFVIEWER.includes('fitToPage()'));
     assert.ok(TOOLBAR.includes('data-action="fit-page"'));
     assert.ok(TOOLBAR.includes("'fit-page': () =>"));
     assert.ok(TOOLBAR.includes("'f': () => this.#handleAction('fit-page')"));
@@ -1254,9 +1255,9 @@ test('Ctrl/Cmd+F arama kısayolu tanımlı', () => {
 });
 
 test('kitap bazlı zoom kalıcılığı tanımlı', () => {
-    assert.ok(SCRIPT.includes('Storage.get(`pdf-zoom-${bookId}`'));
-    assert.ok(SCRIPT.includes('Storage.set(`pdf-zoom-${this.#bookId}`'));
-    assert.ok(SCRIPT.includes('this.#updateZoomDisplay();'));
+    assert.ok(PDFVIEWER.includes('Storage.get(`pdf-zoom-${bookId}`'));
+    assert.ok(PDFVIEWER.includes('Storage.set(`pdf-zoom-${this.#bookId}`'));
+    assert.ok(PDFVIEWER.includes('this.#updateZoomDisplay();'));
 });
 
 test('sürükle-bırak: dinleyiciler ve geri bildirim tanımlı', () => {
@@ -1285,7 +1286,7 @@ test('vurgu dışa aktarma (MD/CSV/JSON): modül, IPC ve arayüz tanımlı', () 
     assert.ok(HTML.includes('data-highlight-export="csv"'));
     assert.ok(HTML.includes('data-highlight-export="json"'));
     assert.ok(HTML.includes('../shared/highlight-export.js'));
-    assert.ok(SCRIPT.includes('renderHighlights(format)'));
+    assert.ok(PDFVIEWER.includes('renderHighlights(format)'));
     assert.ok(SCRIPT.includes('exportHighlightsFile'));
     assert.ok(PRELOAD.includes("ipcRenderer.invoke('export-highlights'"));
     assert.ok(MAIN.includes("ipcMain.handle('export-highlights'"));
@@ -1313,7 +1314,7 @@ test('tanılama raporunda recentActions zaman çizelgesi tanımlı', () => {
     assert.ok(read('src/shared/diagnostics.js').includes("l.level === 'action'"));
     assert.ok(read('src/renderer/logger.js').includes('function diagAction(name, detail)'));
     for (const call of ["diagAction('pdf-open'", "diagAction('book-open'", "diagAction('search'", "diagAction('highlight'", "diagAction('ocr-start'", "diagAction('ocr-lang'", "diagAction('backup-export'"]) {
-        assert.ok(SCRIPT.includes(call) || EPUBVIEWER.includes(call), `eksik eylem kaydı: ${call}`);
+        assert.ok(SCRIPT.includes(call) || EPUBVIEWER.includes(call) || PDFVIEWER.includes(call), `eksik eylem kaydı: ${call}`);
     }
 });
 
@@ -1359,7 +1360,7 @@ test('tag-tabanlı release workflow ve OTA feed aracı tanımlı (#2)', () => {
 test('EPUB paritesi: vurgu odaklama ve ilerleme işareti tıklama bağlı', () => {
     assert.ok(EPUBVIEWER.includes('focusHighlight(cfi)'));
     assert.ok(SCRIPT.includes('bindProgressMarkerClick'));
-    assert.ok(SCRIPT.includes('el.dataset.page'));
+    assert.ok(PDFVIEWER.includes('el.dataset.page'));
 });
 
 test('sağ tık bağlam menüleri bağlı', () => {
@@ -1378,14 +1379,14 @@ test('odak modu bağlı', () => {
 
 test('arama durumu modülü bağlı', () => {
     assert.ok(HTML.includes('shared/search-state.js'));
-    assert.ok(SCRIPT.includes('SharedSearchState'));
+    assert.ok(PDFVIEWER.includes('SharedSearchState'));
     assert.ok(EPUBVIEWER.includes('planResults'));
 });
 
 test('OCR sayfa durumu modülü bağlı', () => {
     assert.ok(HTML.includes('shared/ocr-page-state.js'));
-    assert.ok(SCRIPT.includes('SharedOcrPageState'));
-    assert.ok(SCRIPT.includes('planAutoOcr'));
+    assert.ok(PDFVIEWER.includes('SharedOcrPageState'));
+    assert.ok(PDFVIEWER.includes('planAutoOcr'));
 });
 
 test('toplu ISBN zenginleştirme bağlı', () => {

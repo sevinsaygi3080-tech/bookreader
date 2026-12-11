@@ -9,6 +9,7 @@ const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
 const PROGRESS_UI = fs.readFileSync(path.join(ROOT, 'src/renderer/progress-ui.js'), 'utf8');
 const EPUBVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/epub-viewer.js'), 'utf8');
+const PDFVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/pdf-viewer.js'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'src/renderer/style.css'), 'utf8');
 
 test('clampPercent sınırları yuvarlar ve geçersizleri 0 yapar', () => {
@@ -288,10 +289,10 @@ test('kablo: ilerleme çubuğu vurgu işaretleri bağlı', () => {
     assert.ok(PROGRESS_UI.includes("wrap.querySelectorAll('.progress-marker')"), 'işaret temizleme yok');
     assert.ok(PROGRESS_UI.includes("el.className = 'progress-marker'"), 'işaret oluşturma yok');
     assert.ok(PROGRESS_UI.includes('el.style.setProperty(\'--pm\', String(m.color))'), 'işaret rengi yok');
-    assert.ok(SCRIPT.includes('SharedReadingProgress.markerPercents'), 'markerPercents çağrısı yok');
+    assert.ok(PDFVIEWER.includes('SharedReadingProgress.markerPercents'), 'markerPercents çağrısı yok');
     // PDF: save/load + getProgressMarks
-    assert.ok(SCRIPT.includes('updateProgressMarkers(this.getProgressMarks())'), 'PDF save/load çağrısı yok');
-    assert.ok(SCRIPT.includes('getProgressMarks()'), 'PDF getProgressMarks metodu yok');
+    assert.ok(PDFVIEWER.includes('updateProgressMarkers(this.getProgressMarks())'), 'PDF save/load çağrısı yok');
+    assert.ok(PDFVIEWER.includes('getProgressMarks()'), 'PDF getProgressMarks metodu yok');
     // EPUB: apply/silme + public progressMarks
     assert.ok(EPUBVIEWER.includes('updateProgressMarkers(this.progressMarks())'), 'EPUB apply/silme çağrısı yok');
     assert.ok(EPUBVIEWER.includes('progressMarks()'), 'EPUB progressMarks metodu yok');

@@ -135,11 +135,11 @@ async function boot() {
     require('../src/shared/highlight-restore.js');
 
     const ctx = dom.getInternalVMContext();
-    const source = fs.readFileSync(SCRIPT_PATH, 'utf8') + '\n;globalThis.__PdfViewer = PdfViewer;\n';
+    const source = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'pdf-viewer.js'), 'utf8');
     vm.runInContext(source, ctx, { filename: SCRIPT_PATH });
 
     const pdfjs = await import(PDF_PATH);
-    return { dom, win, pdfjs, PdfViewer: win.__PdfViewer };
+    return { dom, win, pdfjs, PdfViewer: win.PdfViewer };
 }
 
 // Etiketli fixture'ı gerçek pdf.js TextLayer ile uygulama belgesine render eder.

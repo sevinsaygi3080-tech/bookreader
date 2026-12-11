@@ -3,7 +3,10 @@
 // yalnızca DOM, document ve confirm sahte. jsdom gerekmez (Node 20/22 uyumlu).
 const vm = require('vm');
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const { SCRIPT, methodSource } = require('./script-source.js');
+const PDFVIEWER_CODE = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'pdf-viewer.js'), 'utf8');
 
 // script.js'in üst kısmındaki çalışma zamanı bağımlılıklarını sahte uygula.
 const SANDBOX_HEADER = `
@@ -36,11 +39,7 @@ const setEpubHighlightStatus = () => {};
 `;
 
 function loadClass() {
-    const start = SCRIPT.indexOf('class PdfViewer');
-    const end = SCRIPT.indexOf('\nclass BookReaderApp');
-    assert.ok(start > 0 && end > start, 'PdfViewer sınıfı bulunamadı');
-    const body = SCRIPT.slice(start, end);
-    const undoMs = Number((SCRIPT.match(/const PDF_UNDO_MS = (\d+);/) || [])[1]);
+    const undoMs = Number((PDFVIEWER_CODE.match(/const PDF_UNDO_MS = (\d+);/) || [])[1]);
     assert.ok(undoMs > 0, 'PDF_UNDO_MS bulunamadı');
     const ctx = {
         setTimeout,
@@ -62,8 +61,9 @@ function loadClass() {
         window: {},
     };
     vm.createContext(ctx);
-    vm.runInContext(`${SANDBOX_HEADER}\nconst PDF_UNDO_MS = ${undoMs};\n${body}\nthis.PdfViewer = PdfViewer;`, ctx);
-    return { PdfViewer: ctx.PdfViewer, undoMs, ctx };
+    vm.runInContext(`${SANDBOX_HEADER}\n${PDFVIEWER_CODE}`, ctx);
+    assert.ok(ctx.window.PdfViewer, 'PdfViewer sınıfı bulunamadı');
+    return { PdfViewer: ctx.window.PdfViewer, undoMs, ctx };
 }
 
 // Sahte DOM: yalnızca bu testin dokunduğu yüzey (notes-status, note-input).

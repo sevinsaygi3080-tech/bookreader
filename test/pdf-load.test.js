@@ -7,6 +7,7 @@ const P = require('../src/shared/pdf-load.js');
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
 const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+const PDFVIEWER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/pdf-viewer.js'), 'utf8');
 const ESLINT = fs.readFileSync(path.join(__dirname, '..', 'eslint.config.mjs'), 'utf8');
 
 test('pdf-load: range inclusive aralık üretir', () => {
@@ -93,22 +94,22 @@ test("pdf-load: kablo — #11 optimizasyonları script.js'te tanımlı", () => {
     assert.ok(HTML.includes('../shared/pdf-load.js'), 'index.html script etiketi yok');
     assert.ok(ESLINT.includes("SharedPdfLoad: 'readonly'"), 'eslint global yok');
     // sayfa boyutları havuzla toplanıyor (ardışık await yok)
-    assert.ok(SCRIPT.includes('SharedPdfLoad.outputScale(window.devicePixelRatio)'), 'DPR ölçeği shared değil');
-    assert.ok(SCRIPT.includes('SharedPdfLoad.collectPageSizes('), 'collectPageSizes çağrısı yok');
-    assert.ok(SCRIPT.includes('() => loadToken === this.#loadToken'), 'iptal kontrolü yok');
-    assert.ok(SCRIPT.includes('|| { height: 842, width: 595 }'), 'null boyut yer tutucusu yok');
+    assert.ok(PDFVIEWER.includes('SharedPdfLoad.outputScale(window.devicePixelRatio)'), 'DPR ölçeği shared değil');
+    assert.ok(PDFVIEWER.includes('SharedPdfLoad.collectPageSizes('), 'collectPageSizes çağrısı yok');
+    assert.ok(PDFVIEWER.includes('() => loadToken === this.#loadToken'), 'iptal kontrolü yok');
+    assert.ok(PDFVIEWER.includes('|| { height: 842, width: 595 }'), 'null boyut yer tutucusu yok');
     // minyatürler IntersectionObserver ile tembel
-    assert.ok(SCRIPT.includes("'IntersectionObserver' in window"), 'IO yok');
-    assert.ok(SCRIPT.includes('#renderOneThumb(btn)'), 'tek minyatür render yok');
-    assert.ok(SCRIPT.includes("rootMargin: '400px 0px'"), 'IO tamponu yok');
-    assert.ok(SCRIPT.includes('io.unobserve(btn)'), 'IO unobserve yok');
-    assert.ok(SCRIPT.includes('thumbs.slice(0, 12)'), 'ilk minyatürlerin hemen çizimi yok');
-    assert.ok(SCRIPT.includes('#thumbObserver?.disconnect()'), 'observer temizliği yok');
+    assert.ok(PDFVIEWER.includes("'IntersectionObserver' in window"), 'IO yok');
+    assert.ok(PDFVIEWER.includes('#renderOneThumb(btn)'), 'tek minyatür render yok');
+    assert.ok(PDFVIEWER.includes("rootMargin: '400px 0px'"), 'IO tamponu yok');
+    assert.ok(PDFVIEWER.includes('io.unobserve(btn)'), 'IO unobserve yok');
+    assert.ok(PDFVIEWER.includes('thumbs.slice(0, 12)'), 'ilk minyatürlerin hemen çizimi yok');
+    assert.ok(PDFVIEWER.includes('#thumbObserver?.disconnect()'), 'observer temizliği yok');
     // taranmış sayfa: boş metinde TextLayer render atlanır, OCR div'i korunur
-    assert.ok(SCRIPT.includes('if (!textContent.items.length)'), 'boş metin atlaması yok');
-    assert.ok(SCRIPT.includes("textLayerDiv.className = 'textLayer'"), 'OCR için textLayer div eksik!');
+    assert.ok(PDFVIEWER.includes('if (!textContent.items.length)'), 'boş metin atlaması yok');
+    assert.ok(PDFVIEWER.includes("textLayerDiv.className = 'textLayer'"), 'OCR için textLayer div eksik!');
     // annotation içermeyen sayfa katmanı atlanır
-    assert.ok(SCRIPT.includes('if (!annotations.length) return;'), 'boş annotation atlaması yok');
+    assert.ok(PDFVIEWER.includes('if (!annotations.length) return;'), 'boş annotation atlaması yok');
     // minyatür butonu hâlâ anında ekleniyor
-    assert.ok(SCRIPT.includes("btn.dataset.page = String(i)"), 'minyatür düğmesi yok');
+    assert.ok(PDFVIEWER.includes("btn.dataset.page = String(i)"), 'minyatür düğmesi yok');
 });

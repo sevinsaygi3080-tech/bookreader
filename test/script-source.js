@@ -1,11 +1,12 @@
-// src/renderer/script.js kaynağından tek bir metot gövdesini çıkarır.
+// script.js + pdf-viewer.js kaynaklarından tek bir metot gövdesini çıkarır.
 // Testler sınıfın #-özel metotlarını doğrudan çağıramadığı için gövde kaynaktan alınır ve
 // sınıf dışında koşturulur. Kopyayı tek yerde tutmak, testlerin sessizce ayrışmasını önler.
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'script.js'), 'utf8');
+const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'script.js'), 'utf8')
+    + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'pdf-viewer.js'), 'utf8');
 
 // Gövde, parametre listesinin kapanışından sonraki ") {" ile başlar; böylece varsayılan
 // parametre nesnesi «{ refresh = true }» gövde sanılmaz. `#özel` adlar `_özel` olur.

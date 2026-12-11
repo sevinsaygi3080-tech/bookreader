@@ -8,6 +8,7 @@ const { buildPageMap, spineIndexFromCfi, buildHrefMap } = require('../src/shared
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
+const PDFVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/pdf-viewer.js'), 'utf8');
 const EPUBVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/epub-viewer.js'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'src/renderer/style.css'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
@@ -45,7 +46,7 @@ test('highlight-map: buildPageMap — geçersizler atlanır, boş/bozuk girdi g�
 
 test('highlight-map davranış: gerçek #updateThumbHighlights gövdesi fake DOM ile rozetler', () => {
     // Sınıf metodunu kaynak metin olarak çıkar: this.#highlights -> run() parametresi, geri kalanı aynı.
-    const m = SCRIPT.match(/    #updateThumbHighlights\(\) \{[\s\S]*?\n    \}/);
+    const m = PDFVIEWER.match(/    #updateThumbHighlights\(\) \{[\s\S]*?\n    \}/);
     assert.ok(m, '#updateThumbHighlights kaynakta bulunamadı');
     const body = m[0].replace('this.#highlights', 'highlights');
 
@@ -212,14 +213,14 @@ test('highlight-map kablosu — modül yükleniyor, rozet mekanizması bağlı',
     assert.ok(HTML.includes('../shared/highlight-map.js'), 'index.html script etiketi yok');
     assert.ok(ESLINT.includes("SharedHighlightMap: 'readonly'"), 'eslint global yok');
     // PdfViewer rozet güncelleme metodu ve çağrı noktaları
-    assert.ok(SCRIPT.includes('#updateThumbHighlights()'), 'rozet metodu yok');
-    assert.ok(SCRIPT.includes('SharedHighlightMap.buildPageMap(this.#highlights)'), 'buildPageMap çağrısı yok');
-    assert.ok(SCRIPT.includes("el.classList.toggle('has-highlight', !!entry)"), 'has-highlight sınıfı yok');
-    assert.ok(SCRIPT.includes("el.dataset.count = String(entry.count)"), 'rozet sayısı yazılmıyor');
-    assert.ok(SCRIPT.includes("el.style.setProperty('--hl', entry.color)"), 'rozet rengi yazılmıyor');
+    assert.ok(PDFVIEWER.includes('#updateThumbHighlights()'), 'rozet metodu yok');
+    assert.ok(PDFVIEWER.includes('SharedHighlightMap.buildPageMap(this.#highlights)'), 'buildPageMap çağrısı yok');
+    assert.ok(PDFVIEWER.includes("el.classList.toggle('has-highlight', !!entry)"), 'has-highlight sınıfı yok');
+    assert.ok(PDFVIEWER.includes("el.dataset.count = String(entry.count)"), 'rozet sayısı yazılmıyor');
+    assert.ok(PDFVIEWER.includes("el.style.setProperty('--hl', entry.color)"), 'rozet rengi yazılmıyor');
     // tüm mutation yolları kaplı: render, aç/kapat, save, load
-    assert.ok(SCRIPT.includes('this.#updateThumbHighlights();\n        updateNotesTabBadge(this.#highlights.length);'), 'save başında çağrı yok');
-    assert.ok(SCRIPT.includes('this.#renderNotesPanel();\n        this.#updateThumbHighlights();'), 'load sonunda çağrı yok');
+    assert.ok(PDFVIEWER.includes('this.#updateThumbHighlights();\n        updateNotesTabBadge(this.#highlights.length);'), 'save başında çağrı yok');
+    assert.ok(PDFVIEWER.includes('this.#renderNotesPanel();\n        this.#updateThumbHighlights();'), 'load sonunda çağrı yok');
     // stil: rozet
     assert.ok(CSS.includes('.pdf-thumb.has-highlight::after'), 'rozet stili yok');
     assert.ok(CSS.includes('content: attr(data-count)'), 'rozet sayısı stili yok');

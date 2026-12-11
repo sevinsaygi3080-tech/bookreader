@@ -8,6 +8,7 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
 const HELPERS = fs.readFileSync(path.join(ROOT, 'src/renderer/notes-helpers.js'), 'utf8');
+const PDFVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/pdf-viewer.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'src/renderer/style.css'), 'utf8');
 
@@ -58,7 +59,7 @@ test('kablo: rozet HTML/CSS/çağrı noktalarında bağlı', () => {
     assert.ok(HTML.includes('class="tab-badge"'), 'HTML rozet sınıfı yok');
     assert.ok(CSS.includes('.tab-list .item .tab-badge'), 'CSS rozet stili yok');
     // Çağrı noktaları: PDF save/load, EPUB render, EPUB apply/silme, kitap açılışı
-    assert.ok(SCRIPT.includes('updateNotesTabBadge(this.#highlights.length)'), 'PDF save/load çağrısı yok');
+    assert.ok(PDFVIEWER.includes('updateNotesTabBadge(this.#highlights.length)'), 'PDF save/load çağrısı yok');
     assert.ok(SCRIPT.includes('updateNotesTabBadge(res.list.length)'), 'EPUB render çağrısı yok');
     assert.ok(SCRIPT.includes('this.#renderEpubNotes();\n        EpubViewer.instance?.refreshHighlights?.();'), 'EPUB silme sonrası rozet yenilemesi yok');
     assert.ok(SCRIPT.includes("updateNotesTabBadge(SharedEpubHighlights.load(Storage, book.id).list.length)"), 'kitap açılışı EPUB çağrısı yok');

@@ -10,6 +10,17 @@
   edildi (epub-viewer.js tarama listesinde).
 - Davranış smoke EPUB adımlarıyla doğrulanır.
 
+### Ayrıştırma (#7): PdfViewer sınıfı pdf-viewer.js'te
+
+- PdfViewer sınıfı (~2100 satır) script.js'ten
+  `src/renderer/pdf-viewer.js`'e taşındı; `window.PdfViewer` olarak
+  dışa açılır. PDF_UNDO_MS/waitNextFrame de modülle birlikte taşındı
+  (BookReaderApp window üzerinden erişir). Sınıfın Türkçe dizgeleri
+  baseline taramasına dahil edildi.
+- Kablo/davranış testleri 1:1 yeni dosyaya taşındı; script-source
+  yardımcısı iki dosyayı birlikte tarıyor.
+- Davranış smoke PDF adımlarıyla doğrulanır.
+
 ### Ayrıştırma (#7): depolama sarmalayıcısı storage.js'te
 
 - Yerel depolama sarmalayıcısı (`Storage`) ve DOM kısayolları

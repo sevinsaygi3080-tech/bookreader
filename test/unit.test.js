@@ -11,6 +11,7 @@ const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const MAIN = fs.readFileSync(path.join(ROOT, 'src/main/main.js'), 'utf8');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
+const PDFVIEWER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/pdf-viewer.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(ROOT, 'src/renderer/style.css'), 'utf8');
 const RESTORE = fs.readFileSync(path.join(ROOT, 'src/shared/highlight-restore.js'), 'utf8');
 const PRELOAD = fs.readFileSync(path.join(ROOT, 'src/preload/preload.js'), 'utf8');
@@ -168,15 +169,15 @@ test('main.js exposes report-diagnostics IPC handler', () => {
 });
 
 test('script.js uses PDF.js TextLayer class, not manual scaleX positioning', () => {
-    assert.ok(SCRIPT.includes('new window.pdfjsLib.TextLayer'));
+    assert.ok(PDFVIEWER.includes('new window.pdfjsLib.TextLayer'));
 });
 
 test('script.js has no surroundContents (broken for multi-line)', () => {
-    assert.ok(!SCRIPT.includes('surroundContents'));
+    assert.ok(!PDFVIEWER.includes('surroundContents'));
 });
 
 test('script.js uses extractContents for highlighting', () => {
-    assert.ok(SCRIPT.includes('extractContents'));
+    assert.ok(PDFVIEWER.includes('extractContents'));
 });
 
 test('script.js has no stuck "Yükleniyor..." indicator on zero pages', () => {
@@ -184,30 +185,30 @@ test('script.js has no stuck "Yükleniyor..." indicator on zero pages', () => {
 });
 
 test('script.js zoom uses debounced render', () => {
-    assert.ok(SCRIPT.includes('#requestZoomRender'));
+    assert.ok(PDFVIEWER.includes('#requestZoomRender'));
     assert.ok(SCRIPT.includes('setTimeout(() => {'));
-    assert.ok(SCRIPT.includes('#rerenderAllPages()'));
+    assert.ok(PDFVIEWER.includes('#rerenderAllPages()'));
     assert.ok(!SCRIPT.includes('#applyZoom'));
     assert.ok(!SCRIPT.includes('#renderedScale'));
 });
 
 test('script.js zoom only re-renders visible pages (fast for 190+ pages)', () => {
-    assert.ok(SCRIPT.includes('const isVisible = rect.top < containerRect.bottom + 600'));
-    assert.ok(SCRIPT.includes('this.#pagesRendered.delete(pageNum)'));
+    assert.ok(PDFVIEWER.includes('const isVisible = rect.top < containerRect.bottom + 600'));
+    assert.ok(PDFVIEWER.includes('this.#pagesRendered.delete(pageNum)'));
 });
 
 test('script.js renders pages at true zoom scale', () => {
-    assert.ok(SCRIPT.includes('page.getViewport({ scale: this.#zoom, rotation: this.#rotation })'));
+    assert.ok(PDFVIEWER.includes('page.getViewport({ scale: this.#zoom, rotation: this.#rotation })'));
 });
 
 test('script.js restores active page after zoom re-render', () => {
-    assert.ok(SCRIPT.includes('const activePage = this.#currentPage'));
-    assert.ok(SCRIPT.includes('this.#scrollToPage(activePage, \'instant\')'));
+    assert.ok(PDFVIEWER.includes('const activePage = this.#currentPage'));
+    assert.ok(PDFVIEWER.includes('this.#scrollToPage(activePage, \'instant\')'));
 });
 
 test('script.js suppresses scroll events during re-render (no double render)', () => {
-    assert.ok(SCRIPT.includes('_suppressScroll'));
-    assert.ok(SCRIPT.includes('#handleScroll'));
+    assert.ok(PDFVIEWER.includes('_suppressScroll'));
+    assert.ok(PDFVIEWER.includes('#handleScroll'));
 });
 
 test('style.css text layer covers markedContent-wrapped spans (tagged PDFs)', () => {
@@ -244,7 +245,7 @@ test('search validate is disabled by default for speed', () => {
 });
 
 test('Y9: Turkish-aware lowercase helper is used in search', () => {
-    assert.ok(SCRIPT.includes('SharedText.trLower(matchedText)'));
+    assert.ok(PDFVIEWER.includes('SharedText.trLower(matchedText)'));
     assert.ok(read('src/shared/text.js').includes("replace(/İ/g, 'i').replace(/I/g, 'ı')"));
     assert.ok(read('src/shared/search-pages.js').includes('findMatches = defaultFindMatches'));
 });
@@ -255,11 +256,11 @@ test('Y11: real match index is preserved for result context', () => {
 });
 
 test('Y14: multi-line highlight restored word-by-word as one group', () => {
-    assert.ok(SCRIPT.includes('...(compactRange || {})'), 'şema v2: start/end kaydedilmeli');
+    assert.ok(PDFVIEWER.includes('...(compactRange || {})'), 'şema v2: start/end kaydedilmeli');
     assert.ok(RESTORE.includes('highlight.dataset.group = groupId'));
 });
 
 test('Y13: render flag uses try/finally and pending re-render', () => {
-    assert.ok(SCRIPT.includes('this._zoomPending = true'));
-    assert.ok(SCRIPT.includes('this._rerendering = false; // Y13'));
+    assert.ok(PDFVIEWER.includes('this._zoomPending = true'));
+    assert.ok(PDFVIEWER.includes('this._rerendering = false; // Y13'));
 });
