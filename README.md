@@ -53,19 +53,19 @@ npm start          # geliştirme (Electron)
 npm test           # tüm testler (CI / Node 22; sayıyı `npm test` çıktısı verir)
 npm run coverage   # kapsam raporu (text + HTML)
 npm run lint       # ESLint
-node test/smoke-appimage.js dist/ePubViewer-4.0.28.AppImage  # paketlenmiş AppImage duman testi
+node test/smoke-appimage.js dist/ePubViewer-4.0.29.AppImage  # paketlenmiş AppImage duman testi
 npm run benchmark      # 220 sayfalık PDF arama süresi -> dist/benchmark.json
 npm run memory:profile # uzun oturum bellek profili -> dist/memory.json
 npm run startup:profile # soğuk başlangıç (hazır olma + ilk render) -> dist/startup.json
 npm run update:check  # yerel feed ile OTA kanalı doğrulaması
 npm run verify:assets # vendored varlıkların SHA-256 bütünlüğü
-npm run dist       # AppImage -> dist/ePubViewer-4.0.28.AppImage
+npm run dist       # AppImage -> dist/ePubViewer-4.0.29.AppImage
 ```
 
 Derlenen AppImage'ı çalıştırmak için:
 
 ```bash
-./dist/ePubViewer-4.0.28.AppImage   # veya: APPIMAGE=/yol/baska.AppImage npm run perf:large-pdf
+./dist/ePubViewer-4.0.29.AppImage   # veya: APPIMAGE=/yol/baska.AppImage npm run perf:large-pdf
 ```
 
 > `electron` binary'si `node_modules/electron/dist/electron` altında olmalı.
