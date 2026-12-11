@@ -1,38 +1,43 @@
 # Değişiklikler
 
-## 4.0.21 (2026-12-11)
 
-### Ayrıştırma (#7): EpubViewer sınıfı epub-viewer.js'te
+## 4.0.36 (2026-12-11)
 
-- EpubViewer sınıfı (~1200 satır) script.js'ten
-  `src/renderer/epub-viewer.js`'e taşındı; `window.EpubViewer` olarak
-  dışa açılır. Sınıfın Türkçe dizgeleri i18n baseline taramasına dahil
-  edildi (epub-viewer.js tarama listesinde).
-- Davranış smoke EPUB adımlarıyla doğrulanır.
+### Coverage kapısı sıkılaştırıldı
+
+- `coverage:check` eşikleri satır/ifadede %75→%90, dalda %60→%75,
+  fonksiyonda %70→%75'e yükseltildi (güncel ölçüm: satır %96,
+  ifade %96, dal %83, fonksiyon %82). Ayrıştırma sonrası saf
+  modül testleri kapasiteyi rahatça doldurduğu için kapı artık
+  gerilemeyi daha erken yakalıyor.
+
+## 4.0.35 (2026-12-11)
 
 ### Ayrıştırma (#7): başlatma kodu bootstrap.js'te (script.js tamamlandı)
-
 - Pano kısayolu ve DOMContentLoaded başlatma bloğu
   `src/renderer/bootstrap.js`'e taşındı. script.js artık yalnızca
   ReadableStream polyfill'i ve modül işaretçi yorumlarını içerir
   (~50 satır) — #7 ayrıştırma işi sınıf/yardımcı düzeyinde tamamlandı.
 
-### Ayrıştırma (#7): genel API cephesi public-api.js'te
+## 4.0.34 (2026-12-11)
 
+### Ayrıştırma (#7): genel API cephesi public-api.js'te
 - `window.ePubViewer` cephesi (sidebar arama/gezinme köprüleri +
   tanılama dışa aktarımı) ve `debugEPUB`
   `src/renderer/public-api.js`'e taşındı. script.js artık yalnızca
   başlatma kodu + pano kısayolunu içerir (~210 satır).
 
-### Ayrıştırma (#7): sözlük popup'ı dictionary-popup.js'te
+## 4.0.33 (2026-12-11)
 
+### Ayrıştırma (#7): sözlük popup'ı dictionary-popup.js'te
 - Çift tıklama sözlük popup'ı (`setupDictionaryPopup`)
   `src/renderer/dictionary-popup.js`'e taşındı; kendi DOMContentLoaded
   kaydını da yapar. `window.setupDictionaryPopup` epub-viewer hook'u
   ile aynı yüzeyde kalır; sözlük dizgeleri baseline'a dahil edildi.
 
-### Ayrıştırma (#7): BookReaderApp sınıfı app.js'te
+## 4.0.32 (2026-12-11)
 
+### Ayrıştırma (#7): BookReaderApp sınıfı app.js'te
 - BookReaderApp sınıfı (~2500 satır) script.js'ten
   `src/renderer/app.js`'e taşındı; `window.BookReaderApp` olarak
   dışa açılır. script.js artık yalnızca başlatma kodu, sözlük popup'ı
@@ -40,8 +45,9 @@
   baseline taramasına dahil edildi; kablo testleri 1:1 yeni dosyaya
   taşındı, script-source yardımcısı üç dosyayı birlikte tarıyor.
 
-### Ayrıştırma (#7): PdfViewer sınıfı pdf-viewer.js'te
+## 4.0.31 (2026-12-11)
 
+### Ayrıştırma (#7): PdfViewer sınıfı pdf-viewer.js'te
 - PdfViewer sınıfı (~2100 satır) script.js'ten
   `src/renderer/pdf-viewer.js`'e taşındı; `window.PdfViewer` olarak
   dışa açılır. PDF_UNDO_MS/waitNextFrame de modülle birlikte taşındı
@@ -51,63 +57,81 @@
   yardımcısı iki dosyayı birlikte tarıyor.
 - Davranış smoke PDF adımlarıyla doğrulanır.
 
-### Ayrıştırma (#7): depolama sarmalayıcısı storage.js'te
+## 4.0.30 (2026-12-11)
 
+### Ayrıştırma (#7): EpubViewer sınıfı epub-viewer.js'te
+- EpubViewer sınıfı (~1200 satır) script.js'ten
+  `src/renderer/epub-viewer.js`'e taşındı; `window.EpubViewer` olarak
+  dışa açılır. Sınıfın Türkçe dizgeleri i18n baseline taramasına dahil
+  edildi (epub-viewer.js tarama listesinde).
+- Davranış smoke EPUB adımlarıyla doğrulanır.
+
+## 4.0.29 (2026-12-11)
+
+### Ayrıştırma (#7): depolama sarmalayıcısı storage.js'te
 - Yerel depolama sarmalayıcısı (`Storage`) ve DOM kısayolları
   (`DOM.clear`/`DOM.setText`) `src/renderer/storage.js`'e taşındı;
   `window.Storage`/`window.DOM` olarak dışa açılır. İnce `trLower`
   sarmalayıcısı kaldırıldı — çağrı yerleri doğrudan
   `SharedText.trLower` kullanıyor (tek kaynak zaten oydu).
 
-### Ayrıştırma (#7): not yardımcıları notes-helpers.js'te
+## 4.0.28 (2026-12-11)
 
+### Ayrıştırma (#7): not yardımcıları notes-helpers.js'te
 - Vurgu metni okuma, EPUB vurgu durum satırı ve not rozeti yardımcıları
   (`highlightTextContent`/`setEpubHighlightStatus`/`updateNotesTabBadge`)
   `src/renderer/notes-helpers.js`'e taşındı; `window.*` olarak dışa
   açılır, çağrı yerleri değişmedi.
 
-### Ayrıştırma (#7): hata sınırı error-boundary.js'te
+## 4.0.27 (2026-12-11)
 
+### Ayrıştırma (#7): hata sınırı error-boundary.js'te
 - `ErrorBoundary` + `window.onerror` bağlaması
   `src/renderer/error-boundary.js`'e taşındı; `window.ErrorBoundary`
   olarak dışa açılır, çağrı yerleri değişmedi.
 
-### Ayrıştırma (#7): loglayıcı/tanılama logger.js'te
+## 4.0.26 (2026-12-11)
 
+### Ayrıştırma (#7): loglayıcı/tanılama logger.js'te
 - `Logger` + tanılama toplama halkası (`diagCollector`/`diagAction`)
   script.js'ten `src/renderer/logger.js`'e taşındı; `window.Logger` ve
   `window.diagAction` olarak dışa açılır, çağrı yerleri değişmedi.
 
-### Ayrıştırma (#7): güvenlik yardımcıları security-helpers.js'te
+## 4.0.25 (2026-12-11)
 
+### Ayrıştırma (#7): güvenlik yardımcıları security-helpers.js'te
 - HTML kaçışı, EPUB açıklama sanitizasyonu ve yazı alanı hedefi sınaması
   (`escapeHtmlText`/`sanitizeEpubHtml`/`isTypingTarget`)
   `src/renderer/security-helpers.js`'e taşındı; `window.*` olarak dışa
   açılır, çağrı yerleri değişmedi.
 
-### Ayrıştırma (#7): kenar menüsü kromu sidebar-chrome.js'te
+## 4.0.24 (2026-12-11)
 
+### Ayrıştırma (#7): kenar menüsü kromu sidebar-chrome.js'te
 - Sekme etkinleştirme/aç-kapat kalıcılığı ve sekme tıklama-klavye
   bağlamaları (`activateSidebarTab`/`setSidebarOpen`/`openSidebarTab`/
   `bindSidebarTabs`) `src/renderer/sidebar-chrome.js`'e taşındı;
   `window.*` olarak dışa açılır, çağrı yerleri değişmedi.
 
-### Ayrıştırma (#7): ilerleme işaretleri progress-ui.js'te
+## 4.0.23 (2026-12-11)
 
+### Ayrıştırma (#7): ilerleme işaretleri progress-ui.js'te
 - İlerleme çubuğu çizimi (`updateProgressMarkers`/`updateChapterTicks`)
   `src/renderer/progress-ui.js`'e taşındı; `window.*` olarak dışa açılır.
   Çağrı yerleri değişmedi. İlgili davranış testleri artık gövde
   dilimlemek yerine modülü doğrudan vm'de yüklüyor.
 
-### Ayrıştırma (#7): bağlam menüsü context-menu.js'te
+## 4.0.22 (2026-12-11)
 
+### Ayrıştırma (#7): bağlam menüsü context-menu.js'te
 - Sağ tık bağlam menüsü (`showContextMenu`/`closeContextMenu` + durum)
   `src/renderer/context-menu.js`'e taşındı; `window.showContextMenu`
   olarak dışa açılır. Çağrı yerleri değişmedi; davranış smoke sağ tık
   adımlarıyla doğrulanır.
 
-### Ayrıştırma (#7): toast katmanı toast.js'te
+## 4.0.21 (2026-12-11)
 
+### Ayrıştırma (#7): toast katmanı toast.js'te
 - Bildirim kuyruğu çizimi (`renderToasts`/`showToast`/`toastText`)
   `src/renderer/toast.js`'e taşındı; `window.showToast` ve
   `window.toastText` olarak dışa açılır. Çağrı yerleri değişmedi
