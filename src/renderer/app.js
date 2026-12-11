@@ -2187,7 +2187,7 @@ window.BookReaderApp = class BookReaderApp {
         diagAction('stats-session-start', { bookId });
     }
 
-    #tickReadingStats() {
+    async #tickReadingStats() {
         const now = Date.now();
         const delta = Math.round((now - (this.#statsLastTick || now)) / 1000);
         this.#statsLastTick = now;
@@ -2210,6 +2210,20 @@ window.BookReaderApp = class BookReaderApp {
                         Storage.set(flagKey, '1');
                         window.showToast?.('success', toastText('notify.goalMet', { minutes: goalMin }, `Günlük hedefe ulaştınız (${goalMin} dk)!`));
                     }
+                }
+                // Haftalık hedef ilk kez aşılırsa bildir (haftada bir kez; tüm kitapların son 7 günü)
+                const weekFlagKey = `goal-week-toast-${SharedReadingStats.weekKey ? SharedReadingStats.weekKey() : todayK}`;
+                if (!Storage.get(weekFlagKey, '') && window.SharedReadingStats?.summarize && window.SharedReadingStats?.loadAll) {
+                    try {
+                        const books = await this.#library?.getAllBooks?.().catch(() => []);
+                        const ids = (books || []).map(b => b.id).filter(Boolean);
+                        const sum = SharedReadingStats.summarize(SharedReadingStats.loadAll(Storage, ids));
+                        const gpWeek = SharedReadingStats.goalProgress(sum.weekSeconds || 0, goalMin * 7);
+                        if (gpWeek.met) {
+                            Storage.set(weekFlagKey, '1');
+                            window.showToast?.('success', toastText('notify.goalWeekMet', { minutes: goalMin * 7 }, `Haftalık hedefe ulaştınız (${goalMin * 7} dk)!`));
+                        }
+                    } catch { /* yoksay */ }
                 }
             }
         }

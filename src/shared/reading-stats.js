@@ -30,6 +30,14 @@
         return { totalSeconds: 0, sessions: 0, lastReadAt: null, days: {} };
     }
 
+    // Haftanın başlangıç günü (Pazartesi) anahtarı — haftalık hedef bayrağı için
+    function weekKey(date) {
+        const d = date instanceof Date ? new Date(date) : new Date();
+        const shift = (d.getDay() + 6) % 7; // Pazartesi = 0
+        d.setDate(d.getDate() - shift);
+        return dayKey(d);
+    }
+
     function normalize(raw) {
         if (!raw || typeof raw !== 'object') return null;
         const days = (raw.days && typeof raw.days === 'object') ? raw.days : {};
@@ -234,7 +242,7 @@
 
     return {
         MAX_DAYS,
-        storageKey, dayKey, empty, normalize, load, save, pruneDays,
+        storageKey, dayKey, weekKey, empty, normalize, load, save, pruneDays,
         addTime, beginSession, record, loadAll,
         streakDays, summarize, formatDuration, goalProgress,
         exportAll, importAll,

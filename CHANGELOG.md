@@ -8,6 +8,12 @@
   `__wf` ile sınıra (5 / 1) ulaşmayı bekliyor; yük altında aralıklı
   yanlış negatifler (render gecikmesi) giderildi.
 
+### Haftalık hedef aşımı bildirimi
+
+- Haftalık hedef de ilk kez aşıldığında bildirilir (haftada bir kez,
+  `goal-week-toast-<pazartesi>` bayrağı; son 7 günün tüm kitaplardaki
+  toplam süresi üzerinden). `SharedReadingStats.weekKey` eklendi.
+
 ### Hedef aşımı bildirimi
 
 - Günlük okuma süresi hedefi ilk kez aşıldığında günde bir kez

@@ -141,6 +141,15 @@ test('stats: goalProgress hedef ilerlemesi', () => {
     assert.strictEqual(S.goalProgress(600, 20.9).goalSeconds, 1200, 'ondalıklı hedef dakikaya yuvarlanır');
 });
 
+test('stats: weekKey haftanın pazartesini verir', () => {
+    // 2026-12-11 Cuma -> 2026-12-07 Pazartesi
+    assert.strictEqual(S.weekKey(new Date(2026, 11, 11)), '2026-12-07');
+    assert.strictEqual(S.weekKey(new Date(2026, 11, 7)), '2026-12-07', 'pazartesinin kendisi');
+    assert.strictEqual(S.weekKey(new Date(2026, 11, 13)), '2026-12-07', 'pazar onceki pazartesiye');
+    assert.strictEqual(S.weekKey(new Date(2026, 11, 14)), '2026-12-14', 'sonraki pazartesi');
+    assert.strictEqual(S.weekKey(new Date(2027, 0, 1)), '2026-12-28', 'yil sinirinda geri sarar');
+});
+
 test('stats: formatDuration tr/en formatlar', () => {
     assert.strictEqual(S.formatDuration(0, 'tr'), '—');
     assert.strictEqual(S.formatDuration(45, 'tr'), '45 sn');

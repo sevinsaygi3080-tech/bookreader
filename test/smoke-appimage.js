@@ -1703,15 +1703,17 @@ async function waitForTarget() {
       for (const b of books) {
         const cur = S.load(Storage, b.id);
         const have = cur?.days?.[todayK] || 0;
-        if (have < 1195) S.addTime(Storage, b.id, 1195 - have);
+        if (have < 8395) S.addTime(Storage, b.id, 8395 - have);
       }
       localStorage.removeItem('goal-toast-' + todayK);
-      const shown = await window.__wf(() => (document.querySelector('#toasts')?.textContent || '').includes('hedefe ulaştınız'), 90000);
-      return JSON.stringify({ shown: !!shown, toast: (document.querySelector('#toasts')?.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 90) });
+      localStorage.removeItem('goal-week-toast-' + (S.weekKey ? S.weekKey() : todayK));
+      const shown = await window.__wf(() => (document.querySelector('#toasts')?.textContent || '').includes('Haftalık hedefe ulaştınız'), 90000);
+      return JSON.stringify({ shown: !!shown, toast: (document.querySelector('#toasts')?.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 160) });
     })()`, true);
     const goalToast = JSON.parse(goalToastState);
-    assert(goalToast.shown, `hedef aşımı bildirimi gelmedi: ${goalToastState}`);
-    console.log(`ok  günlük hedef aşımı bildirimi (${goalToast.toast})`);
+    assert(goalToast.shown, `haftalık hedef aşımı bildirimi gelmedi: ${goalToastState}`);
+    assert(goalToast.toast.includes('Günlük hedefe ulaştınız'), `günlük hedef bildirimi de gelmeliydi: ${goalToastState}`);
+    console.log(`ok  hedef aşımı bildirimleri: günlük + haftalık (${goalToast.toast})`);
 
     // EPUB kullanıcı vurgusu: seçim CFI olarak kaydedilir, yeniden göstermede DOM'da görünür.
     const epubHlState = await evaluate(`(async () => {
