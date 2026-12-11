@@ -1695,6 +1695,24 @@ async function waitForTarget() {
     assert(/\/ 2 sa 20 dk \(%\d+\)$/.test(goal.weekText), `haftalık hedef satırı çizilmedi: ${goalState}`);
     console.log(`ok  günlük okuma hedefi: 20 dk çipi + istatistik satırı (${goal.goalText}), haftalık (${goal.weekText})`);
 
+    // Hedef aşımı bildirimi: bugünün süresini eşiğe getir, tick ile aşımı bekle.
+    const goalToastState = await evaluate(`(async () => {
+      const S = window.SharedReadingStats;
+      const books = await window.bookReaderApp.getLibrary().getAllBooks();
+      const todayK = S.dayKey();
+      for (const b of books) {
+        const cur = S.load(Storage, b.id);
+        const have = cur?.days?.[todayK] || 0;
+        if (have < 1195) S.addTime(Storage, b.id, 1195 - have);
+      }
+      localStorage.removeItem('goal-toast-' + todayK);
+      const shown = await window.__wf(() => (document.querySelector('#toasts')?.textContent || '').includes('hedefe ulaştınız'), 90000);
+      return JSON.stringify({ shown: !!shown, toast: (document.querySelector('#toasts')?.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 90) });
+    })()`, true);
+    const goalToast = JSON.parse(goalToastState);
+    assert(goalToast.shown, `hedef aşımı bildirimi gelmedi: ${goalToastState}`);
+    console.log(`ok  günlük hedef aşımı bildirimi (${goalToast.toast})`);
+
     // EPUB kullanıcı vurgusu: seçim CFI olarak kaydedilir, yeniden göstermede DOM'da görünür.
     const epubHlState = await evaluate(`(async () => {
       const rendition = typeof EpubViewer !== 'undefined' ? EpubViewer.instance?.getRendition?.() : null;

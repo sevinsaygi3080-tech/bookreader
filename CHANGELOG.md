@@ -8,6 +8,14 @@
   `__wf` ile sınıra (5 / 1) ulaşmayı bekliyor; yük altında aralıklı
   yanlış negatifler (render gecikmesi) giderildi.
 
+### Hedef aşımı bildirimi
+
+- Günlük okuma süresi hedefi ilk kez aşıldığında günde bir kez
+  başarı bildirimi (toast) gösterilir; aşım durumu
+  `goal-toast-<tarih>` anahtarıyla saklanır. Hesap saf
+  `goalProgress` üzerinden, kontrol 10 saniyelik istatistik
+  tikinde yapılır.
+
 ### Haftalık okuma hedefi satırı
 
 - Günlük hedef seçiliyken İstatistikler'de artık **Haftalık hedef**

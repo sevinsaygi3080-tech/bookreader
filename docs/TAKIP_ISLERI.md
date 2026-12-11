@@ -165,6 +165,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Coverage kapısı sıkılaştırma | Tamamlandı (4.0.36) — eşikler satır/ifadede %90, dalda %75, fonksiyonda %75 (güncel ölçüm %96/%96/%83/%82) |
 | Günlük okuma hedefi | Tamamlandı — Ayarlar'da hedef çipleri + İstatistikler'de ilerleme satırı (`SharedReadingStats.goalProgress`); smoke adımı eklendi |
 | Haftalık okuma hedefi satırı | Tamamlandı — `summarize` `weekSeconds` (son 7 gün) döndürür; İstatistikler'de haftalık ilerleme satırı; smoke adımı genişletildi |
+| Hedef aşımı bildirimi | Tamamlandı — günlük hedef aşıldığında günde bir kez toast (`goal-toast-<tarih>` bayrağı); smoke adımı eklendi |
 | Toplu seçim kalıcılığı | Tamamlandı — seçim `#selectedIds` kümesinde (sanallaştırma/yeni çizimde korunur), Tümünü Seç/Temizle düğmeleri, silinen kimlikler budanır; smoke adımı eklendi |
 
 ## Özet sıralama

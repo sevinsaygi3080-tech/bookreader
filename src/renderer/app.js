@@ -2198,6 +2198,20 @@ window.BookReaderApp = class BookReaderApp {
         if (this.#statsAccum >= 10 && this.#statsBookId && window.SharedReadingStats) {
             SharedReadingStats.addTime(Storage, this.#statsBookId, this.#statsAccum);
             this.#statsAccum = 0;
+            // Günlük hedef ilk kez aşılırsa bildir (günde bir kez)
+            const goalMin = Number(Storage.get('reading-goal', '0')) || 0;
+            if (goalMin > 0 && window.SharedReadingStats?.goalProgress && window.SharedReadingStats?.dayKey) {
+                const todayK = SharedReadingStats.dayKey();
+                const flagKey = `goal-toast-${todayK}`;
+                if (!Storage.get(flagKey, '')) {
+                    const st = SharedReadingStats.load(Storage, this.#statsBookId);
+                    const gp = SharedReadingStats.goalProgress(st?.days?.[todayK] || 0, goalMin);
+                    if (gp.met) {
+                        Storage.set(flagKey, '1');
+                        window.showToast?.('success', toastText('notify.goalMet', { minutes: goalMin }, `Günlük hedefe ulaştınız (${goalMin} dk)!`));
+                    }
+                }
+            }
         }
     }
 
