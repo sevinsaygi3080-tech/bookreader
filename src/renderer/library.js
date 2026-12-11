@@ -218,6 +218,10 @@ class BookLibrary {
                         <i class="material-icons-outlined">label</i>
                         <span data-i18n="lib.bulkTag">Etiket Ekle</span>
                     </button>
+                    <button class="library-add-btn" id="library-bulk-untag" hidden>
+                        <i class="material-icons-outlined">label_off</i>
+                        <span data-i18n="lib.bulkUntag">Etiketi Kaldır</span>
+                    </button>
                     <button class="library-add-btn danger" id="library-delete-selected" hidden>
                         <span data-i18n="lib.deleteSelected">Seçilenleri Sil</span> (<span id="library-selected-count">0</span>)
                     </button>
@@ -396,6 +400,14 @@ class BookLibrary {
             if (!answer || !answer.trim()) return;
             const done = await this.addTagsToBooks([...this.#selectedIds], answer);
             if (done > 0) window.showToast?.('success', this.#t('lib.bulkTag.done', { count: done }));
+            await this.renderLibrary();
+        });
+        this.#containerEl.querySelector('#library-bulk-untag')?.addEventListener('click', async () => {
+            if (!this.#selectedIds.size) return;
+            const answer = prompt(this.#t('lib.bulkUntag.prompt'));
+            if (!answer || !answer.trim()) return;
+            const done = await this.removeTagsFromBooks([...this.#selectedIds], answer);
+            if (done > 0) window.showToast?.('success', this.#t('lib.bulkUntag.done', { count: done }));
             await this.renderLibrary();
         });
 
@@ -2125,10 +2137,31 @@ class BookLibrary {
         const label = this.#containerEl.querySelector('#library-selected-count');
         const clearBtn = this.#containerEl.querySelector('#library-clear-selection');
         const tagBtn = this.#containerEl.querySelector('#library-bulk-tag');
+        const untagBtn = this.#containerEl.querySelector('#library-bulk-untag');
         if (label) label.textContent = String(count);
         if (btn) btn.hidden = count === 0 || this.#trashMode;
         if (clearBtn) clearBtn.hidden = count === 0 || this.#trashMode;
         if (tagBtn) tagBtn.hidden = count === 0 || this.#trashMode;
+        if (untagBtn) untagBtn.hidden = count === 0 || this.#trashMode;
+    }
+
+    // Seçili kitaplardan etiketleri toplu kaldır (etiketin olduğu kitaplar sayılır)
+    async removeTagsFromBooks(ids, tagsInput) {
+        const wanted = SharedBookTags.parseTags(tagsInput);
+        if (!wanted.length || !ids?.length) return 0;
+        let done = 0;
+        for (const id of ids) {
+            try {
+                const meta = await this.#getBookMeta(id);
+                if (!meta) continue;
+                const current = SharedBookTags.parseTags(meta.tags);
+                const next = current.filter(t => !wanted.includes(t));
+                if (next.length === current.length) continue;
+                await this.updateBookMetadata(id, { tags: next });
+                done++;
+            } catch (err) { console.error('[Library] Toplu etiket kaldırma hatası:', err); }
+        }
+        return done;
     }
 
     // Seçili kitaplara etiketleri toplu ekle (mevcut etiketler korunur, yinelenenler elenir)

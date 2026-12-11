@@ -2532,15 +2532,30 @@ async function waitForTarget() {
         const b = books.find(x => String(x.id) === id);
         return b ? (Array.isArray(b.tags) ? b.tags : []) : null;
       });
+      // Toplu kaldirma: 'deneme' etiketi kaldirilir, 'ortak' kalir
+      Object.defineProperty(window, 'prompt', { value: () => 'deneme', configurable: true });
+      const untagBtn = document.getElementById('library-bulk-untag');
+      const untagBtnVisible = !!untagBtn && !untagBtn.hidden;
+      untagBtn?.click();
+      const untagShown = await window.__wf(() => (document.querySelector('#toasts')?.textContent || '').includes('etiket kaldırıldı'), 30000);
+      const after = await window.bookReaderApp.getLibrary().getAllBooks();
+      const untagged = ids.map(id => {
+        const b = after.find(x => String(x.id) === id);
+        return b ? (Array.isArray(b.tags) ? b.tags : []) : null;
+      });
       document.getElementById('library-clear-selection')?.click();
-      return JSON.stringify({ count: ids.length, btnVisible, shown: !!shown, tagged });
+      return JSON.stringify({ count: ids.length, btnVisible, shown: !!shown, tagged, untagBtnVisible, untagShown: !!untagShown, untagged });
     })()`, true);
     const bulkTag = JSON.parse(bulkTagState);
     assert(bulkTag.count === 2 && bulkTag.btnVisible && bulkTag.shown,
       `toplu etiketleme çalışmadı: ${bulkTagState}`);
     assert(bulkTag.tagged.every(t => Array.isArray(t) && t.includes('ortak') && t.includes('deneme')),
       `etiketler kaydedilmedi: ${bulkTagState}`);
-    console.log('ok  toplu etiketleme: seçili kitaplara etiket eklendi');
+    assert(bulkTag.untagBtnVisible && bulkTag.untagShown,
+      `toplu etiket kaldırma çalışmadı: ${bulkTagState}`);
+    assert(bulkTag.untagged.every(t => Array.isArray(t) && t.includes('ortak') && !t.includes('deneme')),
+      `etiket kaldırılmadı: ${bulkTagState}`);
+    console.log('ok  toplu etiketleme: seçili kitaplara etiket eklendi + kaldırıldı');
 
     // Çöp kutusu: toplu silmeyle atılan 2 kitap çöp görünümünde; biri geri yüklenince aktif listeye döner.
     const trashState = await evaluate(`(async () => {

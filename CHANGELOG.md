@@ -37,6 +37,12 @@
   7 katı). `summarize` artık `weekSeconds` döndürüyor (son 7 gün,
   bugün dahil); birim testleriyle kapsandı.
 
+### Toplu etiket kaldırma
+
+- Seçili kitaplardan etiket de toplu kaldırılabilir (**Etiketi Kaldır**
+  düğmesi; yalnızca etiketi gerçekten bulunan kitaplar sayılır, sonuç
+  bildirilir). Smoke adımı kaldırma senaryosuyla genişletildi.
+
 ### Toplu etiketleme
 
 - Seçili kitaplara tek seferde etiket eklenebilir: başlıktaki

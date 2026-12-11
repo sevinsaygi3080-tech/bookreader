@@ -169,7 +169,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Haftalık hedef aşımı bildirimi | Tamamlandı — haftalık hedef aşıldığında haftada bir kez toast (`goal-week-toast-<pazartesi>`, `weekKey`); smoke adımı genişletildi |
 | Okuma serisi kilometre taşı bildirimi | Tamamlandı — 7/30 günlük seride bir kez toast (`streak-toast-<gün>-<başlangıç>`); smoke adımı eklendi |
 | Toplu seçim kalıcılığı | Tamamlandı — seçim `#selectedIds` kümesinde (sanallaştırma/yeni çizimde korunur), Tümünü Seç/Temizle düğmeleri, silinen kimlikler budanır; smoke adımı eklendi |
-| Toplu etiketleme | Tamamlandı — seçili kitaplara tek seferde etiket ekleme (`addTagsToBooks`, birleşim + eleme); smoke adımı eklendi |
+| Toplu etiketleme | Tamamlandı — seçili kitaplara tek seferde etiket ekleme (`addTagsToBooks`, birleşim + eleme) ve toplu kaldırma (`removeTagsFromBooks`); smoke adımı eklendi |
 
 ## Özet sıralama
 
