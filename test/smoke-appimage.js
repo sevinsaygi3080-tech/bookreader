@@ -1686,14 +1686,17 @@ async function waitForTarget() {
       const rows = [...document.querySelectorAll('.sidebar .stats-list .stat-row')];
       const goalRow = rows.find(r => (r.querySelector('.stat-label')?.textContent || '').includes('Günlük hedef'));
       const weekRow = rows.find(r => (r.querySelector('.stat-label')?.textContent || '').includes('Haftalık hedef'));
+      const monthRow = rows.find(r => (r.querySelector('.stat-label')?.textContent || '').includes('Aylık hedef'));
       return JSON.stringify({ stored, goalText: goalRow?.querySelector('.stat-value')?.textContent || '',
-        weekText: weekRow?.querySelector('.stat-value')?.textContent || '' });
+        weekText: weekRow?.querySelector('.stat-value')?.textContent || '',
+        monthText: monthRow?.querySelector('.stat-value')?.textContent || '' });
     })()`, true);
     const goal = JSON.parse(goalState);
     assert(goal.stored === '20', `hedef çipi saklanmadı: ${goalState}`);
     assert(/\/ 20 dk \(%\d+\)$/.test(goal.goalText), `hedef satırı çizilmedi: ${goalState}`);
     assert(/\/ 2 sa 20 dk \(%\d+\)$/.test(goal.weekText), `haftalık hedef satırı çizilmedi: ${goalState}`);
-    console.log(`ok  günlük okuma hedefi: 20 dk çipi + istatistik satırı (${goal.goalText}), haftalık (${goal.weekText})`);
+    assert(/\/ 10 sa \(%\d+\)$/.test(goal.monthText), `aylık hedef satırı çizilmedi: ${goalState}`);
+    console.log(`ok  günlük okuma hedefi: 20 dk çipi + istatistik satırı (${goal.goalText}), haftalık (${goal.weekText}), aylık (${goal.monthText})`);
 
     // Hedef aşımı bildirimi: bugünün süresini eşiğe getir, tick ile aşımı bekle.
     const goalToastState = await evaluate(`(async () => {
@@ -1703,16 +1706,18 @@ async function waitForTarget() {
       for (const b of books) {
         const cur = S.load(Storage, b.id);
         const have = cur?.days?.[todayK] || 0;
-        if (have < 8395) S.addTime(Storage, b.id, 8395 - have);
+        if (have < 35995) S.addTime(Storage, b.id, 35995 - have);
       }
       localStorage.removeItem('goal-toast-' + todayK);
       localStorage.removeItem('goal-week-toast-' + (S.weekKey ? S.weekKey() : todayK));
-      const shown = await window.__wf(() => (document.querySelector('#toasts')?.textContent || '').includes('Haftalık hedefe ulaştınız'), 90000);
-      return JSON.stringify({ shown: !!shown, toast: (document.querySelector('#toasts')?.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 160) });
+      localStorage.removeItem('goal-month-toast-' + todayK.slice(0, 7));
+      const shown = await window.__wf(() => (document.querySelector('#toasts')?.textContent || '').includes('Aylık hedefe ulaştınız'), 90000);
+      return JSON.stringify({ shown: !!shown, toast: (document.querySelector('#toasts')?.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 220) });
     })()`, true);
     const goalToast = JSON.parse(goalToastState);
-    assert(goalToast.shown, `haftalık hedef aşımı bildirimi gelmedi: ${goalToastState}`);
-    assert(goalToast.toast.includes('Günlük hedefe ulaştınız'), `günlük hedef bildirimi de gelmeliydi: ${goalToastState}`);
+    assert(goalToast.shown, `aylık hedef aşımı bildirimi gelmedi: ${goalToastState}`);
+    assert(goalToast.toast.includes('Günlük hedefe ulaştınız') && goalToast.toast.includes('Haftalık hedefe ulaştınız'),
+      `günlük+haftalık hedef bildirimleri de gelmeliydi: ${goalToastState}`);
     console.log(`ok  hedef aşımı bildirimleri: günlük + haftalık (${goalToast.toast})`);
 
     // Okuma serisi kilometre taşı: son 7 günün her birine kayıt gir, tik ile 7-gün bildirimini bekle.

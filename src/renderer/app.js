@@ -2246,6 +2246,15 @@ window.BookReaderApp = class BookReaderApp {
                                 window.showToast?.('success', toastText('notify.goalWeekMet', { minutes: goalMin * 7 }, `Haftalık hedefe ulaştınız (${goalMin * 7} dk)!`));
                             }
                         }
+                        // Aylık hedef ilk kez aşılırsa bildir (ayda bir kez)
+                        const monthFlagKey = `goal-month-toast-${todayK.slice(0, 7)}`;
+                        if (!Storage.get(monthFlagKey, '')) {
+                            const gpMonth = SharedReadingStats.goalProgress(sum.monthSeconds || 0, goalMin * 30);
+                            if (gpMonth.met) {
+                                Storage.set(monthFlagKey, '1');
+                                window.showToast?.('success', toastText('notify.goalMonthMet', { minutes: goalMin * 30 }, `Aylık hedefe ulaştınız (${goalMin * 30} dk)!`));
+                            }
+                        }
                         // Okuma serisi kilometre taşları (7/30 gün): aynı seride bir kez bildirilir
                         const streak = sum.currentStreakDays || 0;
                         for (const ms of [7, 30]) {
@@ -2365,6 +2374,8 @@ window.BookReaderApp = class BookReaderApp {
                 frag.appendChild(row(t('stats.goal'), `${fmtDur(gp.todaySeconds)} / ${fmtDur(gp.goalSeconds)} (%${gp.percent})`));
                 const gpWeek = SharedReadingStats.goalProgress(sum?.weekSeconds || 0, goalMin * 7);
                 frag.appendChild(row(t('stats.goalWeek'), `${fmtDur(gpWeek.todaySeconds)} / ${fmtDur(gpWeek.goalSeconds)} (%${gpWeek.percent})`));
+                const gpMonth = SharedReadingStats.goalProgress(sum?.monthSeconds || 0, goalMin * 30);
+                frag.appendChild(row(t('stats.goalMonth'), `${fmtDur(gpMonth.todaySeconds)} / ${fmtDur(gpMonth.goalSeconds)} (%${gpMonth.percent})`));
             }
             frag.appendChild(row(t('stats.streak'), `${sum?.currentStreakDays || 0}`));
             frag.appendChild(row(t('stats.activeDays'), String(sum?.activeDays || 0)));

@@ -8,6 +8,13 @@
   `__wf` ile sınıra (5 / 1) ulaşmayı bekliyor; yük altında aralıklı
   yanlış negatifler (render gecikmesi) giderildi.
 
+### Aylık okuma hedefi satırı + bildirimi
+
+- İstatistikler'de aylık hedef satırı (bu ayın toplamı / günlük
+  hedefin 30 katı) eklendi; aylık hedef ilk kez aşıldığında da
+  ayda bir kez bildirim gösterilir. `summarize` artık
+  `monthSeconds` (bu ayın toplamı) döndürüyor.
+
 ### Okuma serisi kilometre taşı bildirimi
 
 - Okuma serisi 7 veya 30 güne ulaştığında bir kez başarı bildirimi

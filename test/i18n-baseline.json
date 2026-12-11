@@ -128,6 +128,7 @@
     "${plan.books.length} kitap geri yüklenecek. Mevcut kayıtlar güncellenecek. ",
     "${result.restored} kitap geri yüklendi",
     "Arama günlükleri silinsin mi?",
+    "Aylık hedefe ulaştınız (${goalMin * 30} dk)!",
     "Bu PDF için içindekiler yok",
     "Bu ortamda dışa aktarma desteklenmiyor",
     "Duraklatıldı",

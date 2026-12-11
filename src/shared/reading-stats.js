@@ -169,6 +169,12 @@
             d.setDate(d.getDate() - i);
             weekSeconds += Number(mergedDays[dayKey(d)] || 0);
         }
+        // Bu ayın toplamı — aylık hedef ilerlemesi için
+        const ymPrefix = todayK.slice(0, 7);
+        let monthSeconds = 0;
+        for (const [k, v] of Object.entries(mergedDays)) {
+            if (k.startsWith(ymPrefix)) monthSeconds += Number(v) || 0;
+        }
         return {
             bookCount: ids.length,
             totalSeconds,
@@ -176,6 +182,7 @@
             activeDays,
             todaySeconds,
             weekSeconds,
+            monthSeconds,
             longestDaySeconds: longestDay,
             currentStreakDays: streakDays(mergedDays, new Date()),
             lastReadAt,
