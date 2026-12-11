@@ -2,6 +2,13 @@
 
 ## 4.0.21 (2026-12-11)
 
+### Ayrıştırma (#7): kenar menüsü kromu sidebar-chrome.js'te
+
+- Sekme etkinleştirme/aç-kapat kalıcılığı ve sekme tıklama-klavye
+  bağlamaları (`activateSidebarTab`/`setSidebarOpen`/`openSidebarTab`/
+  `bindSidebarTabs`) `src/renderer/sidebar-chrome.js`'e taşındı;
+  `window.*` olarak dışa açılır, çağrı yerleri değişmedi.
+
 ### Ayrıştırma (#7): ilerleme işaretleri progress-ui.js'te
 
 - İlerleme çubuğu çizimi (`updateProgressMarkers`/`updateChapterTicks`)

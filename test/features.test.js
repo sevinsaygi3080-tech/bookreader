@@ -485,9 +485,9 @@ test('Sidebar: içindekiler, arama, bilgi ve ayarlar ayrı sekmeler', () => {
     assert.ok(HTML.includes('class="tab search hidden"'));
     assert.ok(HTML.includes('class="tab info hidden"'));
     assert.ok(HTML.includes('class="tab settings hidden"'));
-    assert.ok(SCRIPT.includes('function bindSidebarTabs()'));
-    assert.ok(SCRIPT.includes('function activateSidebarTab(tabName)'));
-    assert.ok(SCRIPT.includes('activateSidebarTab(el.dataset.tab)'));
+    assert.ok(read('src/renderer/sidebar-chrome.js').includes('function bindSidebarTabs()'));
+    assert.ok(read('src/renderer/sidebar-chrome.js').includes('function activateSidebarTab(tabName)'));
+    assert.ok(read('src/renderer/sidebar-chrome.js').includes('activateSidebarTab(el.dataset.tab)'));
     assert.ok(SCRIPT.includes('book.totalPages = metadata.totalPages;'));
 });
 
@@ -686,8 +686,8 @@ test('Erişilebilirlik: sekme rolleri, ARIA durumu ve klavye', () => {
     assert.ok(HTML.includes('aria-label="İçindekiler"'));
     assert.ok(HTML.includes('aria-label="Ara"'));
     assert.ok(HTML.includes('../shared/tabs.js'));
-    assert.ok(SCRIPT.includes('list.addEventListener(\'keydown\''));
-    assert.ok(SCRIPT.includes("e.key === 'ArrowRight'"));
+    assert.ok(read('src/renderer/sidebar-chrome.js').includes('list.addEventListener(\'keydown\''));
+    assert.ok(read('src/renderer/sidebar-chrome.js').includes("e.key === 'ArrowRight'"));
     assert.ok(STYLE.includes(':focus-visible'));
 });
 
