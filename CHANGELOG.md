@@ -8,6 +8,11 @@
   `__wf` ile sınıra (5 / 1) ulaşmayı bekliyor; yük altında aralıklı
   yanlış negatifler (render gecikmesi) giderildi.
 
+### Duman testi: yer imi silme adımı
+
+- Yer imi adımına liste üzerinden silme doğrulaması eklendi
+  (kalan yer iminin sil düğmesi listeyi boşaltıyor).
+
 ### Aylık okuma hedefi satırı + bildirimi
 
 - İstatistikler'de aylık hedef satırı (bu ayın toplamı / günlük

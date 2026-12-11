@@ -2051,12 +2051,16 @@ async function waitForTarget() {
       document.querySelector('.bookmark-item .bookmark-label')?.click();
       await settle();
       const backAtFirst = viewer.getCurrentPage() === p1;
+      // Silme: kalan yer iminin sil dugmesi listeyi bosaltmali
+      document.querySelector('.bookmark-item .bookmark-delete')?.click();
+      await new Promise(r => setTimeout(r, 500));
+      const afterDelete = await pagesOf();
       // Sidebar'i kapat: sonraki adimlar (toast hit-test) acik kenar menusunden etkilenmesin
       if (!document.querySelector('.sidebar-wrapper')?.classList.contains('out')) {
         document.getElementById('sidebar-toggle-btn')?.click();
         await new Promise(r => setTimeout(r, 400));
       }
-      return JSON.stringify({ p1, p2, afterFirst, afterSecond, afterRemove, itemCount, backAtFirst });
+      return JSON.stringify({ p1, p2, afterFirst, afterSecond, afterRemove, itemCount, backAtFirst, afterDelete });
     })()`, true);
     const bm = JSON.parse(bmState);
     assert(JSON.stringify(bm.afterFirst) === JSON.stringify([bm.p1]),
@@ -2066,7 +2070,8 @@ async function waitForTarget() {
     assert(JSON.stringify(bm.afterRemove) === JSON.stringify([bm.p1]),
       `aynı sayfadaki toggle yanlış yer imini sildi: ${bmState}`);
     assert(bm.itemCount === 1 && bm.backAtFirst, `yer imi listesinden gitme çalışmadı: ${bmState}`);
-    console.log('ok  yer imleri: ekle/kaldır doğru sayfada (konum senkronu) + listeden gitme');
+    assert(JSON.stringify(bm.afterDelete) === '[]', `yer imi silme çalışmadı: ${bmState}`);
+    console.log('ok  yer imleri: ekle/kaldır doğru sayfada (konum senkronu) + listeden gitme + silme');
 
     // Sayfa numarası alanı: 3 yazıp Enter -> sayfa 3 / 5 ve ilerleme %60 olmalı.
     const pageJumpState = await evaluate(`(async () => {
