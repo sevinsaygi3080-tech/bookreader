@@ -133,6 +133,52 @@ function pruneSearchLogs(dir) {
     }
 }
 
+// Sözlük penceresi için izinli URL: yalnızca http/https (sözlük URL'leri bu şemalarda üretilir)
+function isAllowedDictionaryUrl(url) {
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+        return false;
+    }
+}
+
+// Sözlük penceresi: harici tarayıcı yerine uygulama içinde tek örnekli ayrı pencere.
+// Sözlük sitesi sayfada kalır; yeni aramalarda aynı pencere yeniden yüklenir.
+let dictionaryWindow = null;
+function openDictionaryWindowSafe(url) {
+    if (!isAllowedDictionaryUrl(url)) {
+        console.warn('[Main] Sözlük penceresi reddedildi:', String(url).slice(0, 80));
+        return { success: false };
+    }
+    const target = new URL(url).toString();
+    if (dictionaryWindow && !dictionaryWindow.isDestroyed()) {
+        dictionaryWindow.loadURL(target).catch(() => {});
+        dictionaryWindow.show();
+        dictionaryWindow.focus();
+        return { success: true };
+    }
+    dictionaryWindow = new BrowserWindow({
+        width: 520,
+        height: 680,
+        parent: mainWindow || undefined,
+        title: 'Sözlük',
+        autoHideMenuBar: true,
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            sandbox: true,
+        },
+    });
+    dictionaryWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    dictionaryWindow.webContents.on('will-navigate', (event, targetUrl) => {
+        if (!isAllowedDictionaryUrl(targetUrl)) event.preventDefault();
+    });
+    dictionaryWindow.on('closed', () => { dictionaryWindow = null; });
+    dictionaryWindow.loadURL(target).catch(() => {});
+    return { success: true };
+}
+
 // K4: yalnızca http/https bağlantılarını sistemde aç
 function openExternalSafe(url) {
     try {
@@ -563,6 +609,9 @@ ipcMain.handle('open-external-safe', (event, url) => {
     openExternalSafe(url);
     return { success: true };
 });
+
+// Sözlük araması: harici tarayıcı yerine uygulama içi sözlük penceresi
+ipcMain.handle('open-dictionary-window', (event, url) => openDictionaryWindowSafe(url));
 
 // F3: tam ekran geçişi
 ipcMain.handle('toggle-fullscreen', () => {

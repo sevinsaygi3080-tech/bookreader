@@ -167,7 +167,8 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Haftalık okuma hedefi satırı | Tamamlandı — `summarize` `weekSeconds` (son 7 gün) döndürür; İstatistikler'de haftalık ilerleme satırı; smoke adımı genişletildi |
 | Hedef aşımı bildirimi | Tamamlandı — günlük hedef aşıldığında günde bir kez toast (`goal-toast-<tarih>` bayrağı); smoke adımı eklendi |
 | Haftalık hedef aşımı bildirimi | Tamamlandı — haftalık hedef aşıldığında haftada bir kez toast (`goal-week-toast-<pazartesi>`, `weekKey`); smoke adımı genişletildi |
-| Okuma serisi kilometre taşı bildirimi | Tamamlandı — 7/30 günlük seride bir kez toast (`streak-toast-<gün>-<başlangıç>`); smoke adımı eklendi |
+| Okuma serisi kilometre taşı bildirimi | Tamamlandı — 7/30 günlük seride bir kez toast (`streak-toast-<gün>-<başlangıç}>`); smoke adımı eklendi |
+| Sözlük araması uygulama içi pencerede | Tamamlandı — `open-dictionary-window` IPC ile tek örnekli sözlük penceresi (http/https kısıtı, `isAllowedDictionaryUrl`); smoke adımı eklendi |
 | Aylık okuma hedefi | Tamamlandı — aylık ilerleme satırı (`monthSeconds`) + ayda bir aşım bildirimi (`goal-month-toast-`); smoke adımı genişletildi |
 | Yer imi konum senkronu | Tamamlandı — `#queuePositionSave` bellek konumunu da anında günceller (bayat konumla yanlış yer imi silme düzeltildi); smoke'a yer imi adımı eklendi |
 | Toplu seçim kalıcılığı | Tamamlandı — seçim `#selectedIds` kümesinde (sanallaştırma/yeni çizimde korunur), Tümünü Seç/Temizle düğmeleri, silinen kimlikler budanır; smoke adımı eklendi |

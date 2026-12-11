@@ -2073,6 +2073,44 @@ async function waitForTarget() {
     assert(JSON.stringify(bm.afterDelete) === '[]', `yer imi silme çalışmadı: ${bmState}`);
     console.log('ok  yer imleri: ekle/kaldır doğru sayfada (konum senkronu) + listeden gitme + silme');
 
+    // Sözlük popup'ı: çift tıklamada kelime gösterilir, düğme uygulama içi sözlük penceresini açar.
+    // electronAPI donmuş olduğundan IPC yerine gerçek pencere CDP hedefiyle doğrulanır.
+    const dictBefore = await fetch(`http://127.0.0.1:${PORT}/json`).then(r => r.json()).catch(() => []);
+    const dictClickState = await evaluate(`(async () => {
+      const span = [...document.querySelectorAll('.pdf-page-container[data-page="1"] .textLayer > span')]
+        .find(s => (s.textContent || '').trim().length > 3);
+      if (!span) return JSON.stringify({ error: 'span yok' });
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+      await window.__wf(() => {
+        const w = document.querySelector('.dictionary-wrapper');
+        const word = document.querySelector('.dictionary-word')?.textContent || '';
+        return word && !w?.classList.contains('hidden') ? word : false;
+      }, 15000);
+      const wordShown = document.querySelector('.dictionary-word')?.textContent || '';
+      document.querySelector('.dictionary-lookup-btn')?.click();
+      await new Promise(r => setTimeout(r, 800));
+      sel.removeAllRanges();
+      return JSON.stringify({ wordShown });
+    })()`, true);
+    const dictClick = JSON.parse(dictClickState);
+    assert(!dictClick.error && dictClick.wordShown.length > 0, `sözlük popup'ı açılmadı: ${dictClickState}`);
+    let dictTarget = null;
+    for (let i = 0; i < 40 && !dictTarget; i++) {
+      const list = await fetch(`http://127.0.0.1:${PORT}/json`).then(r => r.json()).catch(() => []);
+      dictTarget = list.find(t => t.type === 'page' && (t.url || '').includes('sozluk.gov.tr')
+        && !dictBefore.some(b => b.id === t.id)) || null;
+      if (!dictTarget) await sleep(500);
+    }
+    assert(dictTarget, 'sözlük penceresi açılmadı (yeni CDP hedefi yok)');
+    console.log(`ok  sözlük: çift tıklama popup + uygulama içi pencere (${dictTarget.url})`);
+    await fetch(`http://127.0.0.1:${PORT}/json/close/${dictTarget.id}`).catch(() => {});
+    await sleep(500);
+
     // Sayfa numarası alanı: 3 yazıp Enter -> sayfa 3 / 5 ve ilerleme %60 olmalı.
     const pageJumpState = await evaluate(`(async () => {
       const input = document.getElementById('reader-page-input');

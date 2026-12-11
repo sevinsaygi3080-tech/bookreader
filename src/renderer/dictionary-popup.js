@@ -21,7 +21,11 @@
         closeBtn?.addEventListener('click', hide);
 
         lookupBtn.addEventListener('click', () => {
-            if (currentUrl) window.electronAPI?.openExternal?.(currentUrl);
+            if (currentUrl) {
+                // Önce uygulama içi sözlük penceresi; yoksa sistem tarayıcısına düş
+                if (window.electronAPI?.openDictionaryWindow) window.electronAPI.openDictionaryWindow(currentUrl);
+                else window.electronAPI?.openExternal?.(currentUrl);
+            }
             hide();
         });
 

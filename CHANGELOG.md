@@ -8,6 +8,16 @@
   `__wf` ile sınıra (5 / 1) ulaşmayı bekliyor; yük altında aralıklı
   yanlış negatifler (render gecikmesi) giderildi.
 
+### Sözlük araması uygulama içi pencerede açılır
+
+- Çift tıklama sözlüğündeki **Sözlükte ara** düğmesi artık kelimeyi
+  sistem tarayıcısı yerine uygulama içinde tek örnekli ayrı bir
+  sözlük penceresinde açar (`open-dictionary-window` IPC; yalnızca
+  http/https adresleri, popup'lar engellenir). Ana süreçte sözlük
+  penceresi yoksa eski harici açma yedeği korunur.
+- Smoke adımı: çift tıklama popup'ı + uygulama içi pencere çağrısı
+  doğrulanır (harici tarayıcı çağrılmıyor).
+
 ### Duman testi: yer imi silme adımı
 
 - Yer imi adımına liste üzerinden silme doğrulaması eklendi

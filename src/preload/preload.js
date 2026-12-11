@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
     // PDF içi harici linkler için güvenli açma
     openExternal: (url) => ipcRenderer.invoke('open-external-safe', url),
+    openDictionaryWindow: (url) => ipcRenderer.invoke('open-dictionary-window', url),
     
     // Event listeners
     onOpenBook: (callback) => ipcRenderer.on('open-book', (event, filePath) => callback(filePath)),

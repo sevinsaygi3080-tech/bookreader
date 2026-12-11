@@ -254,6 +254,12 @@ süre sonra sessizce yeni sürüm denetler; sürüm hazır/indirilmiş ise ekran
 bildirimden **Yükle / Şimdi yeniden başlat** ile uygulayabilirsiniz. Denetim yalnızca
 yapılandırılmış güncelleme kanalına gider.
 
+## Sözlük
+
+Metinde bir kelimeye çift tıkladığınızda sözlük açıklaması küçük bir kutuda görünür.
+**Sözlükte ara (TDK)** düğmesi kelimeyi uygulama içinde ayrı bir sözlük penceresinde açar
+(İngilizce arayüzde Wiktionary); harici tarayıcı kullanılmaz.
+
 ## SSS
 
 **Verilerim nerede?** Cihazınızda: `<userData>/user` ve IndexedDB. Bkz. [Gizlilik](../PRIVACY.md).
