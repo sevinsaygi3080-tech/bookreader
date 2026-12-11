@@ -2,6 +2,12 @@
 
 ## 4.0.21 (2026-12-11)
 
+### Ayrıştırma (#7): hata sınırı error-boundary.js'te
+
+- `ErrorBoundary` + `window.onerror` bağlaması
+  `src/renderer/error-boundary.js`'e taşındı; `window.ErrorBoundary`
+  olarak dışa açılır, çağrı yerleri değişmedi.
+
 ### Ayrıştırma (#7): loglayıcı/tanılama logger.js'te
 
 - `Logger` + tanılama toplama halkası (`diagCollector`/`diagAction`)

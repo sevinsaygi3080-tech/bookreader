@@ -61,6 +61,7 @@ const browserGlobals = {
     Logger: 'readonly',
     diagAction: 'readonly',
     diagCollector: 'readonly',
+    ErrorBoundary: 'readonly',
     escapeHtmlText: 'readonly',
     sanitizeEpubHtml: 'readonly',
     isTypingTarget: 'readonly',

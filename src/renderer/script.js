@@ -74,26 +74,7 @@ function trLower(str) {
     return SharedText.trLower(str); // tek kaynak: src/shared/text.js
 }
 
-class ErrorBoundary {
-    static handle(context, error) {
-        let safeError = error || new Error("Unknown");
-        if (!safeError.message) safeError.message = String(error);
-        Logger.error(context, safeError);
-        const errorEl = document.querySelector(".app .error");
-        if (errorEl) {
-            errorEl.classList.remove("hidden");
-            const titleEl = errorEl.querySelector(".error-title");
-            const infoEl = errorEl.querySelector(".error-info");
-            if (titleEl) titleEl.textContent = "Hata Olustu";
-            if (infoEl) infoEl.textContent = `${context}: ${safeError.message}`;
-        }
-    }
-}
-
-window.onerror = (msg, url, line, col, err) => {
-    ErrorBoundary.handle("Beklenmeyen hata", err || new Error(String(msg)));
-    return true;
-};
+// Hata sınırı error-boundary.js'tedir: window.ErrorBoundary (+ window.onerror).
 
 // Polyfill for ReadableStream async iterator (required for PDF.js v5.7.284)
 if (typeof ReadableStream !== 'undefined' && ReadableStream.prototype[Symbol.asyncIterator] === undefined) {
