@@ -186,10 +186,10 @@ test('script.js has no stuck "Yükleniyor..." indicator on zero pages', () => {
 
 test('script.js zoom uses debounced render', () => {
     assert.ok(PDFVIEWER.includes('#requestZoomRender'));
-    assert.ok(SCRIPT.includes('setTimeout(() => {'));
+    assert.ok(PDFVIEWER.includes('setTimeout(() => {'));
     assert.ok(PDFVIEWER.includes('#rerenderAllPages()'));
-    assert.ok(!SCRIPT.includes('#applyZoom'));
-    assert.ok(!SCRIPT.includes('#renderedScale'));
+    assert.ok(!PDFVIEWER.includes('#applyZoom'));
+    assert.ok(!PDFVIEWER.includes('#renderedScale'));
 });
 
 test('script.js zoom only re-renders visible pages (fast for 190+ pages)', () => {

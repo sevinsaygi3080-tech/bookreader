@@ -10,6 +10,15 @@
   edildi (epub-viewer.js tarama listesinde).
 - Davranış smoke EPUB adımlarıyla doğrulanır.
 
+### Ayrıştırma (#7): BookReaderApp sınıfı app.js'te
+
+- BookReaderApp sınıfı (~2500 satır) script.js'ten
+  `src/renderer/app.js`'e taşındı; `window.BookReaderApp` olarak
+  dışa açılır. script.js artık yalnızca başlatma kodu, sözlük popup'ı
+  ve ePubViewer API cephesini içerir. Sınıfın Türkçe dizgeleri
+  baseline taramasına dahil edildi; kablo testleri 1:1 yeni dosyaya
+  taşındı, script-source yardımcısı üç dosyayı birlikte tarıyor.
+
 ### Ayrıştırma (#7): PdfViewer sınıfı pdf-viewer.js'te
 
 - PdfViewer sınıfı (~2100 satır) script.js'ten

@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'script.js'), 'utf8');
+const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'app.js'), 'utf8');
 
 function loadBindBody() {
     const m = SCRIPT.match(/    #bindCrashRecovery\(\) \{[\s\S]*?\n    \}/);

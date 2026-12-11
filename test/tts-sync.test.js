@@ -8,6 +8,8 @@ const T = require('../src/shared/tts-sync.js');
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
 const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
 const EPUBVIEWER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/epub-viewer.js'), 'utf8');
+const APP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/app.js'), 'utf8');
+const PDFVIEWER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/pdf-viewer.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/style.css'), 'utf8');
 
 test('tts-sync: normalizeMatch boşlukları kollapsa eder ve küçük harfe çevirir', () => {
@@ -61,22 +63,22 @@ test('tts-sync: styleText CSP uyumlu sınıf CSS\'i üretir', () => {
 test("tts-sync: kablo — script etiketi, onstart EPUB dalı, temizleme, stil enjeksiyonu tanımlı", () => {
     assert.ok(HTML.includes('../shared/tts-sync.js'), 'index.html script etiketi yok');
     // TTS onstart: PDF + EPUB her ikisi de vurgulanır
-    assert.ok(SCRIPT.includes("this.#highlightEpubSpoken(chunk)"), 'EPUB onstart vurgusu yok');
-    assert.ok(SCRIPT.includes("highlightSpokenText?.(chunk)"), 'PDF onstart vurgusu yok');
+    assert.ok(APP.includes("this.#highlightEpubSpoken(chunk)"), 'EPUB onstart vurgusu yok');
+    assert.ok(APP.includes("highlightSpokenText?.(chunk)"), 'PDF onstart vurgusu yok');
     // EPUB yardımcı metotları
-    assert.ok(SCRIPT.includes('#highlightEpubSpoken(chunk)'), 'highlightEpubSpoken yok');
-    assert.ok(SCRIPT.includes('#clearEpubSpoken()'), 'clearEpubSpoken yok');
-    assert.ok(SCRIPT.includes('SharedTtsSync.highlightInDocument(doc, chunk)'), 'highlightInDocument çağrısı yok');
-    assert.ok(SCRIPT.includes('SharedTtsSync.ensureStyle(doc)'), 'ensureStyle çağrısı yok');
-    assert.ok(SCRIPT.includes('SharedTtsSync.clearHighlights(doc)'), 'clearHighlights çağrısı yok');
+    assert.ok(APP.includes('#highlightEpubSpoken(chunk)'), 'highlightEpubSpoken yok');
+    assert.ok(APP.includes('#clearEpubSpoken()'), 'clearEpubSpoken yok');
+    assert.ok(APP.includes('SharedTtsSync.highlightInDocument(doc, chunk)'), 'highlightInDocument çağrısı yok');
+    assert.ok(APP.includes('SharedTtsSync.ensureStyle(doc)'), 'ensureStyle çağrısı yok');
+    assert.ok(APP.includes('SharedTtsSync.clearHighlights(doc)'), 'clearHighlights çağrısı yok');
     // stopTts EPUB vurgusunu da temizler
-    assert.ok(SCRIPT.includes("this.#clearEpubSpoken(); // EPUB TTS vurgularını temizle"), 'stopTts temizliği yok');
+    assert.ok(APP.includes("this.#clearEpubSpoken(); // EPUB TTS vurgularını temizle"), 'stopTts temizliği yok');
     // sayfa değişiminde stil tekrar enjekte edilir (content hook)
     assert.ok(EPUBVIEWER.includes('SharedTtsSync.ensureStyle(contents.document)'), 'content hook stil enjeksiyonu yok');
     // ana stil dosyasında da sınıf var
     assert.ok(STYLE.includes('.tts-sync-highlight'), 'style.css sınıfı yok');
     // log kaydı
-    assert.ok(SCRIPT.includes("diagAction('tts-sync-highlight'"), 'log kaydı yok');
+    assert.ok(APP.includes("diagAction('tts-sync-highlight'"), 'log kaydı yok');
     // CSP: satır içi script yok, style-src-elem unsafe-inline kapalı değil
     assert.ok(HTML.includes("style-src-elem 'self' app: 'unsafe-inline'"), 'CSP style-src-elem değişmiş!');
 });

@@ -6,7 +6,8 @@ const path = require('path');
 const assert = require('assert');
 
 const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'script.js'), 'utf8')
-    + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'pdf-viewer.js'), 'utf8');
+    + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'pdf-viewer.js'), 'utf8')
+    + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'app.js'), 'utf8');
 
 // Gövde, parametre listesinin kapanışından sonraki ") {" ile başlar; böylece varsayılan
 // parametre nesnesi «{ refresh = true }» gövde sanılmaz. `#özel` adlar `_özel` olur.

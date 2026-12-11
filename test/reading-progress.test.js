@@ -10,6 +10,7 @@ const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8'
 const PROGRESS_UI = fs.readFileSync(path.join(ROOT, 'src/renderer/progress-ui.js'), 'utf8');
 const EPUBVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/epub-viewer.js'), 'utf8');
 const PDFVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/pdf-viewer.js'), 'utf8');
+const APP = fs.readFileSync(path.join(ROOT, 'src/renderer/app.js'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'src/renderer/style.css'), 'utf8');
 
 test('clampPercent sınırları yuvarlar ve geçersizleri 0 yapar', () => {
@@ -300,11 +301,11 @@ test('kablo: ilerleme çubuğu vurgu işaretleri bağlı', () => {
     // locations üretildikten sonra işaretler güncellenir
     assert.ok(EPUBVIEWER.includes('updateProgressMarkers(this.progressMarks());\n            // Update page indicator'), 'locations sonrası çağrı yok');
     // kitap açılışı (hem PDF hem EPUB)
-    assert.ok(SCRIPT.includes('updateProgressMarkers(EpubViewer.instance?.progressMarks?.() || [])'), 'açılış EPUB çağrısı yok');
-    assert.ok(SCRIPT.includes('updateProgressMarkers(this.#pdfViewer?.getProgressMarks?.() || [])'), 'açılış PDF çağrısı yok');
+    assert.ok(APP.includes('updateProgressMarkers(EpubViewer.instance?.progressMarks?.() || [])'), 'açılış EPUB çağrısı yok');
+    assert.ok(APP.includes('updateProgressMarkers(this.#pdfViewer?.getProgressMarks?.() || [])'), 'açılış PDF çağrısı yok');
     // bölüm çentikleri
     assert.ok(SCRIPT.includes('updateChapterTicks'), 'çentik çizimi yok');
-    assert.ok(SCRIPT.includes('chapterTicks'), 'chapterTicks çağrısı yok');
+    assert.ok(APP.includes('chapterTicks'), 'chapterTicks çağrısı yok');
     assert.ok(CSS.includes('#reading-progress .progress-chapter'), 'çentik stili yok');
     // stil
     assert.ok(CSS.includes('#reading-progress .progress-marker'), 'işaret stili yok');

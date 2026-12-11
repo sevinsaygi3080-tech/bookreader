@@ -69,6 +69,7 @@ const browserGlobals = {
     DOM: 'readonly',
     EpubViewer: 'readonly',
     PdfViewer: 'readonly',
+    BookReaderApp: 'readonly',
     PDF_UNDO_MS: 'readonly',
     waitNextFrame: 'readonly',
     reportFatalError: 'readonly',
@@ -111,8 +112,8 @@ export default [
         languageOptions: { sourceType: 'module' },
     },
     {
-        // script.js, ayrı dosyalarda tanımlanan sınıfları global olarak kullanır
-        files: ['src/renderer/script.js'],
+        // script.js/app.js, ayrı dosyalarda tanımlanan sınıfları global olarak kullanır
+        files: ['src/renderer/script.js', 'src/renderer/app.js'],
         languageOptions: {
             globals: { BookLibrary: 'readonly', PDFToolbar: 'readonly' },
         },

@@ -9,6 +9,7 @@ const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html
 const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
 const EPUBVIEWER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/epub-viewer.js'), 'utf8');
 const PDFVIEWER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/pdf-viewer.js'), 'utf8');
+const APP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/app.js'), 'utf8');
 const MAIN = fs.readFileSync(path.join(__dirname, '..', 'src/main/main.js'), 'utf8');
 const ESLINT = fs.readFileSync(path.join(__dirname, '..', 'eslint.config.mjs'), 'utf8');
 
@@ -98,7 +99,7 @@ test("deep-link: kablo — #8 refactor sonrası kablo kontrolleri", () => {
     assert.ok(MAIN.includes('parseSharedDeepLink(url)'), 'main parse shared çağrısı yok');
     assert.ok(MAIN.includes('isSharedDeepLinkUrl('), "argv/open-url filtresi shared modüle bağlı değil");
     // renderer link üretimi shared build'e bağlı
-    assert.ok(SCRIPT.includes('SharedDeepLink.build('), 'currentDeepLink shared build kullanmıyor');
+    assert.ok(APP.includes('SharedDeepLink.build('), 'currentDeepLink shared build kullanmıyor');
     assert.ok(!SCRIPT.includes('epubviewer://open/${encodeURIComponent'), 'renderer içinde gömülü link üretimi kalmış');
 });
 
@@ -109,8 +110,8 @@ test('deep-link #13: vurgu hedefi kablosu — menü, açılış, yanıp sönme',
     // açılış: link.highlight hedef nesnesine aktarılıyor ve PDF'de focusHighlight çağrılıyor
     assert.ok(SCRIPT.includes('target.highlight = String(link.highlight)'), 'renderer link.highlight hedefe aktarılmıyor');
     // Hedef planı SharedOpenFlow'ta; yürütme adım türleriyle PdfViewer/EpubViewer'a iletilir
-    assert.ok(SCRIPT.includes('focusHighlight?.(step.groupId)'), 'vurgu hedefi PdfViewer tarafına iletilmiyor');
-    assert.ok(SCRIPT.includes('focusHighlight?.(step.cfi)'), 'vurgu hedefi EpubViewer tarafına iletilmiyor');
+    assert.ok(APP.includes('focusHighlight?.(step.groupId)'), 'vurgu hedefi PdfViewer tarafına iletilmiyor');
+    assert.ok(APP.includes('focusHighlight?.(step.cfi)'), 'vurgu hedefi EpubViewer tarafına iletilmiyor');
     // PdfViewer.focusHighlight: sayfa + span flash mekanizması
     assert.ok(PDFVIEWER.includes('focusHighlight(groupId)'), 'PdfViewer.focusHighlight yok');
     assert.ok(PDFVIEWER.includes("[data-group=\"${groupId}\"]"), 'flash için grup seçici yok');

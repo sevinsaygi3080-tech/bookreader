@@ -19,6 +19,7 @@ function memStorage() {
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
 const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+const APP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/app.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/style.css'), 'utf8');
 const I18N = fs.readFileSync(path.join(__dirname, '..', 'src/shared/i18n.js'), 'utf8');
 const BACKUP = fs.readFileSync(path.join(__dirname, '..', 'src/shared/backup.js'), 'utf8');
@@ -114,12 +115,12 @@ test("bookmarks: kablo — script etiketi, düğme, liste, bağlamalar tanımlı
     assert.ok(HTML.includes('bookmark-toggle-btn'), 'üst bar yer imi düğmesi yok');
     assert.ok(HTML.includes('bookmarks-list'), 'yer imi listesi yok');
     assert.ok(HTML.includes('bookmarks-section'), 'yer imi bölümü yok');
-    assert.ok(SCRIPT.includes('toggleBookmark()'), 'toggleBookmark yok');
-    assert.ok(SCRIPT.includes('SharedBookmarks.add'), 'add çağrısı yok');
-    assert.ok(SCRIPT.includes('SharedBookmarks.remove'), 'remove çağrısı yok');
-    assert.ok(SCRIPT.includes('refreshBookmarksUI'), 'UI güncelleme yok');
-    assert.ok(SCRIPT.includes("#bindBookmarkButton()"), 'düğme bağlama yok');
-    assert.ok(SCRIPT.includes("diagAction('bookmark-add'"), 'log kaydı yok');
+    assert.ok(APP.includes('toggleBookmark()'), 'toggleBookmark yok');
+    assert.ok(APP.includes('SharedBookmarks.add'), 'add çağrısı yok');
+    assert.ok(APP.includes('SharedBookmarks.remove'), 'remove çağrısı yok');
+    assert.ok(APP.includes('refreshBookmarksUI'), 'UI güncelleme yok');
+    assert.ok(APP.includes("#bindBookmarkButton()"), 'düğme bağlama yok');
+    assert.ok(APP.includes("diagAction('bookmark-add'"), 'log kaydı yok');
     assert.ok(STYLE.includes('.bookmark-item'), 'liste CSS yok');
     assert.ok(STYLE.includes('.bookmark-toggle-btn.active'), 'aktif düğme CSS yok');
     // i18n anahtarları her iki dilde de var
@@ -141,7 +142,7 @@ test('bookmarks: yedek entegrasyonu — createBackup/normalizeBackup bookmarks a
     const old = Backup.normalizeBackup({ format: Backup.FORMAT, version: Backup.VERSION, books: [] });
     assert.deepStrictEqual(old.bookmarks, {});
     // UI kablosu: dışa/içe aktarmada SharedBookmarks çağrısı var
-    assert.ok(SCRIPT.includes('SharedBookmarks.load(Storage, book.id)'), 'dışa aktarma kablosu yok');
-    assert.ok(SCRIPT.includes('SharedBookmarks.importAll(Storage, backupData.bookmarks)'), 'içe aktarma kablosu yok');
+    assert.ok(APP.includes('SharedBookmarks.load(Storage, book.id)'), 'dışa aktarma kablosu yok');
+    assert.ok(APP.includes('SharedBookmarks.importAll(Storage, backupData.bookmarks)'), 'içe aktarma kablosu yok');
     assert.ok(BACKUP.includes('bookmarks'), 'backup.js bookmarks alanı yok');
 });

@@ -18,6 +18,7 @@ function memStorage() {
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
 const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+const APP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/app.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/style.css'), 'utf8');
 const I18N = fs.readFileSync(path.join(__dirname, '..', 'src/shared/i18n.js'), 'utf8');
 const BACKUP = fs.readFileSync(path.join(__dirname, '..', 'src/shared/backup.js'), 'utf8');
@@ -160,16 +161,16 @@ test("stats: kablo — script etiketi, sekme, panel, takip ve yedek bağlamalar�
     assert.ok(HTML.includes('data-tab="stats"'), 'istatistik sekmesi yok');
     assert.ok(HTML.includes('id="panel-stats"'), 'istatistik paneli yok');
     assert.ok(HTML.includes('stats-list'), 'istatistik listesi yok');
-    assert.ok(SCRIPT.includes('#startReadingStats(book.id)'), 'oturum başlatma yok');
-    assert.ok(SCRIPT.includes('#stopReadingStats()'), 'oturum durdurma yok');
-    assert.ok(SCRIPT.includes('#tickReadingStats()'), 'süre tick yok');
-    assert.ok(SCRIPT.includes("document.visibilityState !== 'visible'"), 'görünürlük kontrolü yok');
-    assert.ok(SCRIPT.includes('SharedReadingStats.beginSession(Storage, bookId)'), 'oturum kaydı yok');
-    assert.ok(SCRIPT.includes('SharedReadingStats.addTime(Storage, this.#statsBookId'), 'süre kaydı yok');
-    assert.ok(SCRIPT.includes("activeTab === 'stats') this.#renderStats()"), 'sekme render hook yok');
-    assert.ok(SCRIPT.includes('SharedReadingStats.summarize'), 'özet çağrısı yok');
-    assert.ok(SCRIPT.includes('SharedReadingStats.importAll(Storage, backupData.readingStats)'), 'içe aktarma yok');
-    assert.ok(SCRIPT.includes('SharedReadingStats.load(Storage, book.id)'), 'dışa aktarma yok');
+    assert.ok(APP.includes('#startReadingStats(book.id)'), 'oturum başlatma yok');
+    assert.ok(APP.includes('#stopReadingStats()'), 'oturum durdurma yok');
+    assert.ok(APP.includes('#tickReadingStats()'), 'süre tick yok');
+    assert.ok(APP.includes("document.visibilityState !== 'visible'"), 'görünürlük kontrolü yok');
+    assert.ok(APP.includes('SharedReadingStats.beginSession(Storage, bookId)'), 'oturum kaydı yok');
+    assert.ok(APP.includes('SharedReadingStats.addTime(Storage, this.#statsBookId'), 'süre kaydı yok');
+    assert.ok(APP.includes("activeTab === 'stats') this.#renderStats()"), 'sekme render hook yok');
+    assert.ok(APP.includes('SharedReadingStats.summarize'), 'özet çağrısı yok');
+    assert.ok(APP.includes('SharedReadingStats.importAll(Storage, backupData.readingStats)'), 'içe aktarma yok');
+    assert.ok(APP.includes('SharedReadingStats.load(Storage, book.id)'), 'dışa aktarma yok');
     assert.ok(STYLE.includes('.stat-row'), 'istatistik CSS yok');
     // i18n anahtarları her iki dilde
     for (const key of ['tab.stats', 'stats.overall', 'stats.totalTime', 'stats.streak', 'stats.timeSpent', 'stats.noBook']) {

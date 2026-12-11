@@ -6,6 +6,7 @@ const H = require('../src/shared/epub-highlights.js');
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'script.js'), 'utf8');
+const APP = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
 const LIBRARY = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'library.js'), 'utf8');
 
 function memStorage(initial = {}) {
@@ -138,11 +139,11 @@ const EPUBVIEWER = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'epub-view
     // Storage sarmalayıcısı standart arayüzü de sunmalı (yoksa load her kaydı bozuk sanır)
     assert.ok(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'storage.js'), 'utf8').includes('getItem: (k) => localStorage.getItem(k)'), 'Storage.getItem yok');
     assert.ok(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'storage.js'), 'utf8').includes('setItem: (k, v) => localStorage.setItem(k, v)'), 'Storage.setItem yok');
-    assert.ok(SCRIPT.includes("SharedEpubHighlights.load(Storage, book.id)"), 'renderEpubNotes load çağrısı yok');
-    assert.ok(SCRIPT.includes('SharedEpubHighlights.remove(cur.list, cfi)'));
+    assert.ok(APP.includes("SharedEpubHighlights.load(Storage, book.id)"), 'renderEpubNotes load çağrısı yok');
+    assert.ok(APP.includes('SharedEpubHighlights.remove(cur.list, cfi)'));
     // Silme tek politikada: EpubViewer silmez, BookReaderApp'in "Geri al" akışını çağırır.
     assert.ok(EPUBVIEWER.includes('if (!this.#highlightDeleteHandler?.(key, cfi)) return;'), 'silme kancası bağlı değil');
-    assert.ok(SCRIPT.includes('setHighlightDeleteHandler((bookId, cfi) => this.#deleteEpubHighlight(bookId, cfi))'), 'silme kancası kurulmuyor');
+    assert.ok(APP.includes('setHighlightDeleteHandler((bookId, cfi) => this.#deleteEpubHighlight(bookId, cfi))'), 'silme kancası kurulmuyor');
     // kitap silme: EPUB anahtarları da temizleniyor
     assert.ok(LIBRARY.includes('window.SharedEpubHighlights.purgeBook(window.localStorage, key)'), 'deleteBook EPUB temizliği yok');
 });
