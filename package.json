@@ -1,6 +1,6 @@
 {
   "name": "epubviewer-desktop",
-  "version": "4.0.49",
+  "version": "4.0.50",
   "description": "Modern EPUB Reader Desktop Application",
   "main": "src/main/main.js",
   "scripts": {
