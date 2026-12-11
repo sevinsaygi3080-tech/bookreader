@@ -2266,7 +2266,11 @@ class BookLibrary {
     // İlk pencerede bir kartın gerçek yüksekliğini ölçer (satır aralığı dahil).
     async #measureVirtualCard(grid) {
         try {
-            await new Promise(r => requestAnimationFrame(r));
+            // rAF gelmezse 100ms zaman aşımı devralır (ölçüm yine de yapılır)
+            await Promise.race([
+                new Promise(r => requestAnimationFrame(r)),
+                new Promise(r => setTimeout(r, 100)),
+            ]);
             const row = grid.querySelector('.library-grid-row');
             const cards = row ? [...row.querySelectorAll('.book-card')] : [];
             if (!cards.length) return 0;

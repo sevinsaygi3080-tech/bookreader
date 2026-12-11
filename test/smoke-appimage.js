@@ -100,6 +100,43 @@ function makeEpub() {
   return fs.readFileSync(out).toString('base64');
 }
 
+// EPUB arama gezinmesi için 3 bölümlü fixture: her bölümde 3 "testkelime" eşleşmesi.
+function makeSearchEpub() {
+  const dir = path.join(HOME, 'epub-search-src');
+  fs.mkdirSync(path.join(dir, 'META-INF'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'OEBPS'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'mimetype'), 'application/epub+zip');
+  fs.writeFileSync(path.join(dir, 'META-INF/container.xml'),
+    '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+    + '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>'
+    + '</rootfiles></container>');
+  const chapter = (title, filler) =>
+    '<?xml version="1.0" encoding="utf-8"?>'
+    + '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="tr"><head><title>' + title + '</title></head>'
+    + '<body><h1>' + title + '</h1>'
+    + '<p>' + filler + ' testkelime burada ve bir testkelime daha var.</p>'
+    + '<p>' + filler + ' ikinci paragraf yine testkelime icerir.</p>'
+    + '</body></html>';
+  fs.writeFileSync(path.join(dir, 'OEBPS/content.opf'),
+    '<?xml version="1.0" encoding="UTF-8"?>'
+    + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">'
+    + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
+    + '<dc:identifier id="bookid">urn:uuid:epubsearch-smoke</dc:identifier>'
+    + '<dc:title>Arama Gezinme</dc:title><dc:language>tr-TR</dc:language>'
+    + '</metadata><manifest>'
+    + '<item id="c1" href="ch1.xhtml" media-type="application/xhtml+xml"/>'
+    + '<item id="c2" href="ch2.xhtml" media-type="application/xhtml+xml"/>'
+    + '<item id="c3" href="ch3.xhtml" media-type="application/xhtml+xml"/>'
+    + '</manifest><spine><itemref idref="c1"/><itemref idref="c2"/><itemref idref="c3"/></spine></package>');
+  fs.writeFileSync(path.join(dir, 'OEBPS/ch1.xhtml'), chapter('Birinci', 'Alfa metni'));
+  fs.writeFileSync(path.join(dir, 'OEBPS/ch2.xhtml'), chapter('Ikinci', 'Beta metni'));
+  fs.writeFileSync(path.join(dir, 'OEBPS/ch3.xhtml'), chapter('Ucuncu', 'Gama metni'));
+  const out = path.join(HOME, 'search-nav.epub');
+  execFileSync('zip', ['-q', '-X', '-0', out, 'mimetype'], { cwd: dir });
+  execFileSync('zip', ['-q', '-X', '-r', out, 'META-INF', 'OEBPS'], { cwd: dir });
+  return fs.readFileSync(out).toString('base64');
+}
+
 async function waitForTarget() {
   for (let i = 0; i < 120; i++) {
     try {
@@ -120,6 +157,7 @@ async function waitForTarget() {
   const pdfFourPagesBase64 = await makePdf(4);
   const pdfFivePagesBase64 = await makePdf(5);
   const epubBase64 = makeEpub();
+  const searchEpubBase64 = makeSearchEpub();
   const outlinedPdfBase64 = makeOutlinedPdfBase64();
   // ELECTRON_RUN_AS_NODE miras alınırsa Electron, Node gibi koşar ve CDP hiç açılmaz.
   const childEnv = { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config') };
@@ -299,6 +337,13 @@ async function waitForTarget() {
       await sleep(250);
     }
     assert(rendered, 'PDF ilk sayfası render edilmedi');
+
+    // Soğuk açılış regresyonu: ilk açılışta okuyucu görünümü gösterilmeli
+    // (loadBookFromBuffer #showReader çağırmazsa EPUB hiç çizilmez, PDF görünmez kalır).
+    const readerVisibleCold = await evaluate(
+      "!document.getElementById('reader-view')?.classList.contains('hidden')", false);
+    assert(readerVisibleCold === true, 'soğuk açılışta okuyucu görünümü gösterilmedi');
+    console.log('ok  soğuk açılış: okuyucu görünümü gösteriliyor (sürükle-bırak/CLI yolu)');
 
     // Aynı dosya ikinci kez açıldığında yeni kayıt oluşmamalı.
     const duplicateState = await evaluate(`(async () => {
@@ -1753,6 +1798,55 @@ async function waitForTarget() {
     assert(epubProgress.hidden === false && epubProgress.now > 0 && epubProgress.now <= 100,
       `EPUB ilerlemesi görünmüyor: ${epubProgressState}`);
     console.log(`ok  EPUB okuma ilerlemesi görünür (%${epubProgress.now})`);
+
+    // EPUB aramasında sonuç tıklama/gezinme sonrası bölüm vurguları yeniden kurulmalı:
+    // bölüm değişince iframe yenilenir; vurgular geri eklenmezse yeni bölümde kaybolur.
+    const epubSearchState = await evaluate(`(async () => {
+      const bin = atob('${searchEpubBase64}');
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      await window.bookReaderApp.loadBookFromBuffer(arr.buffer, 'search-nav.epub', 'epub');
+      const doc = () => document.querySelector('#epub-container iframe')?.contentDocument;
+      // EPUB vurguları CSS Custom Highlight ile çizilir (DOM bölünmez) — boyutunu say
+      const hl = () => {
+        try { return doc()?.defaultView?.CSS?.highlights?.get('bookreader-search')?.size || 0; }
+        catch { return 0; }
+      };
+      const bodyHas = (s) => (doc()?.body?.textContent || '').includes(s);
+      await window.__wf(() => bodyHas('Birinci'), 60000);
+      const box = document.querySelector('.sidebar .search-box');
+      box.value = 'testkelime';
+      document.querySelector('.sidebar .search-button')?.click();
+      await window.__wf(() => document.querySelectorAll('.sidebar .search-results .item').length >= 9, 60000);
+      const items = document.querySelectorAll('.sidebar .search-results .item').length;
+      await window.__wf(() => hl() >= 1, 30000);
+      const afterSearch = { items, hl: hl(), counter: document.querySelector('.sidebar .search-counter')?.textContent || '' };
+      // 2. bölümün ilk sonucuna tıkla (indeks 3): bölüm değişmeli, vurgu yeniden kurulmalı
+      document.querySelectorAll('.sidebar .search-results .item')[3]?.click();
+      await window.__wf(() => bodyHas('Beta'), 30000);
+      await window.__wf(() => hl() >= 1, 30000);
+      const afterClick = { hl: hl(), beta: bodyHas('Beta'), counter: document.querySelector('.sidebar .search-counter')?.textContent || '' };
+      // Sonraki sonuç düğmesi: sayaç ilerler, vurgu sürer
+      document.querySelector('[data-search-nav="next"]')?.click();
+      await new Promise(r => setTimeout(r, 1200));
+      await window.__wf(() => hl() >= 1, 30000);
+      const afterNext = { hl: hl(), counter: document.querySelector('.sidebar .search-counter')?.textContent || '' };
+      // Temizlik: sonraki adımlar arama durumundan etkilenmesin
+      document.querySelector('[data-search-nav="clear"]')?.click();
+      const errEl = document.querySelector('.app .error');
+      return JSON.stringify({ afterSearch, afterClick, afterNext,
+        errorHidden: errEl?.classList.contains('hidden') ?? null,
+        errorText: (errEl?.querySelector('.error-info')?.textContent || '').slice(0, 120) });
+    })()`, true);
+    const es = JSON.parse(epubSearchState);
+    assert(es.afterSearch.items >= 9 && es.afterSearch.hl >= 1, `EPUB araması ilk bölümde vurgulamadı: ${epubSearchState}`);
+    assert(es.afterClick.beta && es.afterClick.hl >= 1 && es.afterClick.counter === '4/9',
+      `sonuç tıklamasında bölüm vurguları kayboldu: ${epubSearchState}`);
+    assert(es.afterNext.hl >= 1 && es.afterNext.counter === '5/9',
+      `sonraki sonuçta vurgu sürmedi: ${epubSearchState}`);
+    assert(es.errorHidden === true,
+      `EPUB arama gezinmesinde hata katmanı açıldı (CFI bozulması olabilir): ${epubSearchState}`);
+    console.log('ok  EPUB araması: sonuç tıklama/gezinmede bölüm vurguları yeniden kuruluyor');
 
     const progressState = await evaluate(`(async () => {
       const bin = atob('${pdfFivePagesBase64}');

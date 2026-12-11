@@ -157,6 +157,8 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Döndürmede "sığdır" kipi yeniden uygulanması + sol kırpma | Tamamlandı — W/F kipinde döndürme sonrası otomatik yeniden sığdırma (`#fitMode`); sayfa kapsayıcıları `justify-content: safe center` ile taşmada sol kenar kırpılmıyor; smoke'a `rot-fit` adımı eklendi |
 | Toast kapsayıcısının araç çubuğu tıklamalarını emmesi | Tamamlandı — `#toasts` `pointer-events: none` (yalnızca `.toast` kartı tıklanabilir) ve `bottom: 64px` ile alt barda üst üste binmiyor; gerçek fare tıklaması (CDP) ile doğrulandı, smoke'a hit-test adımı eklendi |
 | Kitaplık klavye gezinmesi | Tamamlandı — kartlar roving tabindex ile odaklanabilir; ok tuşları/Home/End ızgarada gezdirir, Enter/Boşluk açar; saf indeks hesabı `shared/library-nav.js` + birim testleri; akış smoke adımında |
+| Soğuk açılışta doğrudan dosya açma | Tamamlandı — `loadBookFromBuffer` artık `#showReader()` çağırıyor (önceden taze uygulamada sürükle-bırak/CLI ile açılan PDF görünmez, EPUB hiç çizilmezdi); smoke'a soğuk-açılış adımı eklendi |
+| EPUB aramasında bölüm vurgularının gezinmede kaybolması | Tamamlandı — sonuç tıklama/gezinme sonrası `display()` bitince `#addSearchHighlights()` yeniden çağrılıyor; smoke'a 3 bölümlü EPUB ile regresyon adımı eklendi |
 
 ## Özet sıralama
 

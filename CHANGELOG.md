@@ -1,5 +1,42 @@
 # Değişiklikler
 
+## 4.0.19 (2026-12-11)
+
+### Soğuk açılışta doğrudan dosya açma okuyucuyu göstermiyordu
+
+- `loadBookFromBuffer` (sürükle-bırak, komut satırı, dosya ilişkilendirme)
+  `#showReader()` çağırmıyordu: taze uygulamada kitaplık görünümündeyken
+  açılan EPUB 0 boyutlu kapsayıcıda hiç çizilmiyordu. Artık kitaplık
+  açılışındakiyle aynı sırada okuyucu gösteriliyor (PDF yolu zaten
+  kendi içinde gösteriyordu).
+- Smoke'a soğuk-açılış adımı eklendi (ilk açılışta okuyucu görünümü gösteriliyor).
+- **Kök neden (canlı prob):** `#loadPdf` iki kez sınırsız
+  `await new Promise(requestAnimationFrame)` bekliyordu; rAF'ın gelmediği
+  bağlamlarda (arka plan sekmesi / penceresiz ortam) PDF yüklemesi
+  worker başlamadan sonsuza takılıyordu. Artık `waitNextFrame` yardımcısı
+  rAF ile 100ms zaman aşımını yarıştırıyor (aynı kalıp OCR katmanı ve
+  kitaplık kart ölçümünde de uygulandı).
+- Ayrıca pdf.js render kuyruğu da karelere bağımlı olduğundan, kare
+  hiç gelmezse render sonsuza asılı kalıyordu. Yeni `raf-watchdog.js`
+  (kütüphanelerden önce yüklenir; epub.js rAF'ı yüklenirken yakalar)
+  her `requestAnimationFrame` çağrısını 50ms `setTimeout` yedeğiyle
+  yarıştırıyor: yerel yol canlıysa davranış değişmez.
+
+### EPUB aramasında sonuç gezinmesinde bölüm vurguları kayboluyordu
+
+- `#addSearchHighlights` yalnızca ilk sonuç gösterilirken çağrılıyordu;
+  sonuç tıklaması (`#selectSearchResult`) ve önceki/sonraki gezinme
+  (`navigateSearchResult`) yeni bölümü görüntülüyor ama vurguları yeni
+  bölüme yeniden kurmuyordu — bölüm değişince iframe yenilendiği için
+  aranan vurgular kayboluyordu.
+- Artık her iki yol da `display()` bitince `#addSearchHighlights()` çağırıyor
+  (PDF yolundaki sayfa başına yeniden vurgulama ile aynı davranış). EPUB
+  vurguları artık metin düğümlerini bölmeyen CSS Custom Highlight ile
+  çiziliyor: span sarma epub.js CFI aralıklarını bozup
+  `Range.setEnd` hatasıyla tam ekran hata katmanını açıyordu.
+- Smoke'a regresyon adımı (3 bölümlü EPUB): arama → 2. bölüm sonucuna tıkla
+  ⇒ bölüm değişir ve vurgular yeniden kurulur; sonraki sonuçta sayaç/vurgu sürer.
+
 ## 4.0.18 (2026-12-11)
 
 ### Kitaplık klavye gezinmesi: ok tuşlarıyla kartlarda gez, Enter ile aç

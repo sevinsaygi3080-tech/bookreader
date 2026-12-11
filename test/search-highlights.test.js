@@ -4,12 +4,20 @@ const assert = require('assert');
 const test = require('node:test');
 const { JSDOM, skipIfUnavailable } = require('./jsdom-env.js');
 skipIfUnavailable(); // #10: jsdom yoksa dosya SKIP ile hatasız biter (CI Node 22'de gerçek test)
-const { highlightOccurrence } = require('../src/renderer/search-highlight.js');
+const { highlightOccurrence, findHighlightRanges } = require('../src/renderer/search-highlight.js');
 const { scrollToSearchResult } = require('../src/shared/search-scroll.js');
 
 function makeHighlightFn(dom) {
     return (layer, text, occurrence) =>
         highlightOccurrence(layer, text, occurrence, {
+            document: dom.window.document,
+            NodeFilter: dom.window.NodeFilter,
+        });
+}
+
+function makeRangesFn(dom) {
+    return (layer, text, occurrence) =>
+        findHighlightRanges(layer, text, occurrence, {
             document: dom.window.document,
             NodeFilter: dom.window.NodeFilter,
         });
@@ -61,6 +69,36 @@ test('olmayan tekrar istenirse vurgu eklenmez', () => {
     assert.strictEqual(highlight(layer, 'test', 1), 1);
     assert.strictEqual(highlight(layer, 'test', 2), 0);
     assert.strictEqual(layer.querySelectorAll('.search-highlight').length, 2);
+});
+
+test('findHighlightRanges DOM\'u değiştirmeden doğru aralığı döner', () => {
+    const { dom, layer, doc } = setup('<span>test first test second</span>');
+    const findRanges = makeRangesFn(dom);
+    const before = layer.textContent;
+    const nodeCountBefore = doc.querySelectorAll('.textLayer > span').length;
+
+    const first = findRanges(layer, 'test', 0);
+    assert.strictEqual(first.length, 1, 'ilk tekrar tek aralıklı olmalı');
+    assert.strictEqual(first[0].toString(), 'test');
+    const second = findRanges(layer, 'test', 1);
+    assert.strictEqual(second.length, 1, 'ikinci tekrar tek aralıklı olmalı');
+    assert.strictEqual(second[0].toString(), 'test');
+    assert.deepStrictEqual(findRanges(layer, 'test', 2), [], 'olmayan tekrar boş döner');
+
+    // DOM mutasyonu yok: span sarma yok, metin düğümleri bölünmedi
+    assert.strictEqual(layer.querySelectorAll('.search-highlight').length, 0, 'span sarılmamalı');
+    assert.strictEqual(layer.textContent, before);
+    assert.strictEqual(doc.querySelectorAll('.textLayer > span').length, nodeCountBefore);
+    // Aralıklar hâlâ aynı metin düğümlerine işaret eder (CFI dostu)
+    assert.strictEqual(first[0].startContainer.nodeType, 3);
+});
+
+test('findHighlightRanges span sınırını aşan tekrarı parçalar hâlinde döner', () => {
+    const { dom, layer } = setup('<span>te</span><span>st ortada</span>');
+    const findRanges = makeRangesFn(dom);
+    const ranges = findRanges(layer, 'test', 0);
+    assert.strictEqual(ranges.map(r => r.toString()).join(''), 'test');
+    assert.ok(ranges.length >= 1 && ranges.length <= 2, 'tekrar düğüm sınırlarında parçalanmalı');
 });
 
 test('Türkçe büyük/küçük harf farkı olan tekrarlar vurgulanır', () => {

@@ -10,11 +10,12 @@
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function (shared) {
     const trLower = shared.trLower;
 
-    function highlightOccurrence(textLayer, text, occurrence = 0, deps = {}) {
+    // Tekrarın metin düğümü aralığını bulur: [{node, startOff, endOff}] (DOM değişmez).
+    function collectSegments(textLayer, text, occurrence = 0, deps = {}) {
         const document = deps.document || globalThis.document;
         const NodeFilter = deps.NodeFilter || globalThis.NodeFilter;
         const needle = trLower(String(text || ''));
-        if (!textLayer || !needle) return 0;
+        if (!textLayer || !needle) return [];
 
         // Tüm metin düğümleri (mevcut vurgular dahil) sıra kaymasın diye modellenir;
         // daha önce vurgulanmış bir aralığa denk gelen tekrar atlanır.
@@ -51,7 +52,7 @@
             }
             from = idx + 1;
         }
-        if (found === -1) return 0;
+        if (found === -1) return [];
 
         const end = found + needle.length;
         const ranges = [];
@@ -64,6 +65,13 @@
                 endOff: Math.min(nEnd, end) - entry.start,
             });
         }
+        return ranges;
+    }
+
+    function highlightOccurrence(textLayer, text, occurrence = 0, deps = {}) {
+        const document = deps.document || globalThis.document;
+        const ranges = collectSegments(textLayer, text, occurrence, deps);
+        if (!ranges.length) return 0;
 
         // Sondan başa bölme: önceki aralıkların offsetleri bozulmasın
         for (let i = ranges.length - 1; i >= 0; i--) {
@@ -92,5 +100,18 @@
         return ranges.length ? 1 : 0;
     }
 
-    return { highlightOccurrence };
+    // DOM'u değiştirmeden tekrarın Range'lerini döner (CSS Custom Highlight için).
+    // epub.js CFI aralıkları çocuk dizinlerine bağlı olduğundan metin bölmek
+    // onları bozar; Range nesneleri ağaca dokunmaz.
+    function findHighlightRanges(textLayer, text, occurrence = 0, deps = {}) {
+        const document = deps.document || globalThis.document;
+        return collectSegments(textLayer, text, occurrence, deps).map(seg => {
+            const range = document.createRange();
+            range.setStart(seg.node, seg.startOff);
+            range.setEnd(seg.node, seg.endOff);
+            return range;
+        });
+    }
+
+    return { highlightOccurrence, findHighlightRanges };
 });

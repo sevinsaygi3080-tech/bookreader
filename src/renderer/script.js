@@ -86,6 +86,16 @@ function updateNotesTabBadge(count) {
 const notifyQueue = window.SharedNotify?.createNotifier?.() || null;
 let notifyTimer = null;
 
+// Sonraki kareyi bekler; rAF arka plan/penceresiz bağlamda gelmezse
+// zaman aşımı devralır. Sınırsız rAF beklemesi yüklemeyi sonsuza asar.
+// (Kalıcı koruma raf-watchdog.js'tedir; buradaki yarış yerel yedektir.)
+function waitNextFrame(timeoutMs = 100) {
+    return Promise.race([
+        new Promise(resolve => requestAnimationFrame(resolve)),
+        new Promise(resolve => setTimeout(resolve, timeoutMs)),
+    ]);
+}
+
 function toastText(key, vars, fallback) {
     let s = window.I18n?.t?.(key) || fallback || key;
     if (vars) {
@@ -563,7 +573,11 @@ class EpubViewer {
     onResultClick(href, event) {
         Logger.log("Search result clicked:", href);
         if (this.#state.rendition) {
-            this.#state.rendition.display(href);
+            // Bölüm değişince iframe içeriği yenilenir ve vurgular silinir:
+            // görüntüleme bitince bu bölümdeki eşleşmeleri yeniden vurgula
+            Promise.resolve(this.#state.rendition.display(href))
+                .then(() => this.#addSearchHighlights())
+                .catch(() => this.#addSearchHighlights());
         }
         event.stopPropagation();
         event.preventDefault();
@@ -888,17 +902,37 @@ class EpubViewer {
 
     // epub.js annotation'ları bu sürümde iframe DOM'una vurgu eklemediği için
     // PDF ile aynı paylaşılan vurgu modülünü iframe içinde kullanıyoruz.
+    // CSS Custom Highlight DOM'u bölmez: epub.js CFI aralıkları (çocuk dizinleri)
+    // bozulmaz — metin bölmek sonrası CFI->Range hesapları patlıyordu.
     #addSearchHighlights() {
         this.#removeSearchAnnotations();
         const doc = document.querySelector("#epub-container iframe")?.contentDocument;
         if (!doc || !this.#searchQuery) return;
+        const view = doc.defaultView;
+        const NodeFilter = view?.NodeFilter || globalThis.NodeFilter;
+        if (view?.CSS?.highlights && typeof view.Highlight === 'function' && window.SearchHighlight?.findHighlightRanges) {
+            if (!doc.getElementById("bookreader-search-highlight-style")) {
+                const style = doc.createElement("style");
+                style.id = "bookreader-search-highlight-style";
+                style.textContent = "::highlight(bookreader-search) { background-color: #ffeb3b; color: #000; }";
+                doc.head.appendChild(style);
+            }
+            const hl = new view.Highlight();
+            for (let i = 0; i < 50; i++) {
+                const ranges = SearchHighlight.findHighlightRanges(doc.body, this.#searchQuery, i, { document: doc, NodeFilter });
+                if (!ranges.length) break;
+                ranges.forEach(r => hl.add(r));
+            }
+            if (hl.size) view.CSS.highlights.set("bookreader-search", hl);
+            return;
+        }
+        // Yedek yol (CSS highlights desteksizse): eski span sarma davranışı
         if (!doc.getElementById("bookreader-highlight-style")) {
             const style = doc.createElement("style");
             style.id = "bookreader-highlight-style";
             style.textContent = ".search-highlight{background-color:#ffeb3b;color:#000;border-radius:2px}";
             doc.head.appendChild(style);
         }
-        const NodeFilter = doc.defaultView?.NodeFilter || globalThis.NodeFilter;
         for (let i = 0; i < 50; i++) {
             if (!SearchHighlight.highlightOccurrence(doc.body, this.#searchQuery, i, { document: doc, NodeFilter })) break;
         }
@@ -907,6 +941,7 @@ class EpubViewer {
     #removeSearchAnnotations() {
         const doc = document.querySelector("#epub-container iframe")?.contentDocument;
         if (!doc) return;
+        try { doc.defaultView?.CSS?.highlights?.delete("bookreader-search"); } catch { /* yoksay */ }
         doc.querySelectorAll(".search-highlight").forEach(highlight => {
             const parent = highlight.parentNode;
             if (parent) {
@@ -935,7 +970,12 @@ class EpubViewer {
         if (!this.#searchResults.length) return;
         this.#searchIndex = SharedNavigation.nextIndex(this.#searchIndex, direction, this.#searchResults.length);
         const result = this.#searchResults[this.#searchIndex];
-        if (result) this.#state.rendition?.display(result.cfi);
+        if (result) {
+            // Tıklamadakiyle aynı: yeni bölümde vurgular yeniden kurulmalı
+            Promise.resolve(this.#state.rendition?.display(result.cfi))
+                .then(() => this.#addSearchHighlights())
+                .catch(() => this.#addSearchHighlights());
+        }
         this.#updateSearchIndicator();
     }
 
@@ -2133,8 +2173,8 @@ class PdfViewer {
                 return;
             }
 
-            // Wait for canvas to be laid out
-            await new Promise(resolve => requestAnimationFrame(resolve));
+            // Wait for canvas to be laid out (rAF gelmezse zaman aşımı devralır)
+            await waitNextFrame();
 
             // Calculate scale factor to match canvas displayed size
             const canvas = container.querySelector('canvas');
@@ -4160,6 +4200,9 @@ class BookReaderApp {
         // sidebar arama ve mod bağlantıları kurulmalı
         this.#currentBook = book;
         this.#currentFormat = format;
+        // Soğuk açılışta okuyucu görünümü gizli başlar: göstermek şart —
+        // aksi halde EPUB 0 boyutlu kapsayıcıya çizilir (PDF kendi yolunda gösterir).
+        this.#showReader();
         this.#activateReaderTab(book);
         this.prepareSidebar(document.querySelector('.tab-list .item.active')?.dataset.tab);
 
@@ -4300,8 +4343,10 @@ class BookReaderApp {
             ? book.data.slice(0)
             : new Uint8Array(book.data).slice().buffer;
         // Important: wait for container to be visible/layouted; otherwise getBoundingClientRect() returns 0.
-        await new Promise(requestAnimationFrame);
-        await new Promise(requestAnimationFrame);
+        // rAF gelmezse (arka plan sekmesi) zaman aşımı devralır — sınırsız bekleme
+        // yüklemeyi sonsuza asardı (soğuk açılışta worker hiç başlamıyordu).
+        await waitNextFrame();
+        await waitNextFrame();
         const metadata = await this.#pdfViewer.loadBook(pdfData, book.id, startPage);
         // Y15b: arada başka bir kitap açıldıysa bu yüklemenin devamı yazılmaz
         // (eski yükleme artık yeni kitabın başlığını/sayfa sayısını ezmesin).
