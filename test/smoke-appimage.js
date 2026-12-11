@@ -1999,6 +1999,70 @@ async function waitForTarget() {
       `sayfa sınırları kırpılmıyor: ${navBtnState}`);
     console.log('ok  PDF sayfa çevirme düğmeleri (ileri/geri + sınırlar + hızlı basış)');
 
+    // Yer imleri: ekle (sayfa 1) -> sayfa 3'e git -> ekle -> aynı sayfada kaldır.
+    // (Konum senkronu düzeltmesi: toggle, debounced kayıttan bayat konumu okuyup yanlış sayfayı siliyordu.)
+    const bmState = await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const pagesOf = async () => {
+        const books = await window.bookReaderApp.getLibrary().getAllBooks();
+        const b = books.find(x => String(x.id) === String(viewer.getBookId()));
+        return window.SharedBookmarks.load(Storage, b.id).map(x => x.page);
+      };
+      // Smooth scroll sirasinda scroll isleyicisi ara sayfalari yazar; yerlesmeyi bekle
+      const settle = async () => {
+        let stable = 0;
+        let last = -1;
+        for (let i = 0; i < 40; i++) {
+          const cur = viewer.getCurrentPage();
+          if (cur === last) { if (++stable >= 3) break; } else { stable = 0; last = cur; }
+          await new Promise(r => setTimeout(r, 300));
+        }
+        return viewer.getCurrentPage();
+      };
+      const btn = document.getElementById('bookmark-toggle-btn');
+      // 1) Yerlesmis sayfada ekle: kayit tam o sayfada olmali
+      const p1 = await settle();
+      btn?.click();
+      await new Promise(r => setTimeout(r, 500));
+      const afterFirst = await pagesOf();
+      // 2) Baska sayfaya git, yerles, ekle: onceki korunmali, yeni tam o sayfada olmali
+      viewer.goToPage(p1 === 1 ? 3 : 1);
+      const p2 = await settle();
+      btn?.click();
+      await new Promise(r => setTimeout(r, 500));
+      const afterSecond = await pagesOf();
+      // 3) Ayni sayfada tekrar tikla: yalniz o sayfadaki kalkmali
+      btn?.click();
+      await new Promise(r => setTimeout(r, 500));
+      const afterRemove = await pagesOf();
+      // 4) Listeden gitme: sidebar TOC sekmesi -> kalan yer imi ogesine tikla
+      if (document.querySelector('.sidebar-wrapper')?.classList.contains('out')) {
+        document.getElementById('sidebar-toggle-btn')?.click();
+        await new Promise(r => setTimeout(r, 500));
+      }
+      document.querySelector('.tab-list .item[data-tab="toc"]')?.click();
+      await new Promise(r => setTimeout(r, 600));
+      const itemCount = document.querySelectorAll('.bookmark-item').length;
+      document.querySelector('.bookmark-item .bookmark-label')?.click();
+      await settle();
+      const backAtFirst = viewer.getCurrentPage() === p1;
+      // Sidebar'i kapat: sonraki adimlar (toast hit-test) acik kenar menusunden etkilenmesin
+      if (!document.querySelector('.sidebar-wrapper')?.classList.contains('out')) {
+        document.getElementById('sidebar-toggle-btn')?.click();
+        await new Promise(r => setTimeout(r, 400));
+      }
+      return JSON.stringify({ p1, p2, afterFirst, afterSecond, afterRemove, itemCount, backAtFirst });
+    })()`, true);
+    const bm = JSON.parse(bmState);
+    assert(JSON.stringify(bm.afterFirst) === JSON.stringify([bm.p1]),
+      `ilk yer imi tıklanan sayfada eklenmedi: ${bmState}`);
+    assert(bm.afterSecond.length === 2 && bm.afterSecond.includes(bm.p1) && bm.afterSecond.includes(bm.p2),
+      `ikinci yer imi yanlış sayfayı etkiledi: ${bmState}`);
+    assert(JSON.stringify(bm.afterRemove) === JSON.stringify([bm.p1]),
+      `aynı sayfadaki toggle yanlış yer imini sildi: ${bmState}`);
+    assert(bm.itemCount === 1 && bm.backAtFirst, `yer imi listesinden gitme çalışmadı: ${bmState}`);
+    console.log('ok  yer imleri: ekle/kaldır doğru sayfada (konum senkronu) + listeden gitme');
+
     // Sayfa numarası alanı: 3 yazıp Enter -> sayfa 3 / 5 ve ilerleme %60 olmalı.
     const pageJumpState = await evaluate(`(async () => {
       const input = document.getElementById('reader-page-input');

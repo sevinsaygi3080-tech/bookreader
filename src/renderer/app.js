@@ -1393,6 +1393,12 @@ window.BookReaderApp = class BookReaderApp {
 
     #queuePositionSave(bookId, position) {
         if (!bookId) return;
+        // Bellekteki konum da hemen güncellenir: yer imi toggle/durum
+        // sorguları debounced yazmayı beklemeden güncel sayfayı görür
+        // (yoksa eski sayfanın yer imi silinir/yanlış sayfa eklenirdi).
+        if (this.#currentBook && String(this.#currentBook.id) === String(bookId)) {
+            this.#currentBook.lastPosition = { ...(this.#currentBook.lastPosition || {}), ...position };
+        }
         this.#pendingSave = { bookId, position };
         clearTimeout(this._saveTimeout);
         this._saveTimeout = setTimeout(() => this.#flushPendingPositionSave(), 1000);
@@ -2057,11 +2063,26 @@ window.BookReaderApp = class BookReaderApp {
         return SharedBookmarks.load(Storage, book.id);
     }
 
+    // Canlı konum: görüntüleyicinin güncel sayfası/CFI'si (kuyruktaki
+    // kayıt gecikse bile toggle doğru sayfayı görür); yoksa saklı konum.
+    #currentPosition() {
+        const book = this.#currentBook;
+        if (!book) return {};
+        if (book.format === 'pdf') {
+            const page = this.#pdfViewer?.getCurrentPage?.();
+            if (page) return { page };
+        } else if (book.format === 'epub') {
+            const cfi = EpubViewer.instance?.getRendition?.()?.currentLocation?.()?.start?.cfi;
+            if (cfi) return { cfi };
+        }
+        return book.lastPosition || {};
+    }
+
     // Mevcut konum yer imli mi kontrol eder
     isBookmarked() {
         const book = this.#currentBook;
         if (!book?.id) return false;
-        const pos = book.lastPosition || {};
+        const pos = this.#currentPosition();
         return this.#bookmarkList().some(b =>
             (pos.page && b.page === pos.page) || (pos.cfi && b.cfi === pos.cfi));
     }
@@ -2070,7 +2091,7 @@ window.BookReaderApp = class BookReaderApp {
     toggleBookmark() {
         const book = this.#currentBook;
         if (!book?.id || !window.SharedBookmarks) return { added: false };
-        const pos = book.lastPosition || {};
+        const pos = this.#currentPosition();
         const list = SharedBookmarks.load(Storage, book.id);
         const existing = list.find(b =>
             (pos.page && b.page === pos.page) || (pos.cfi && b.cfi === pos.cfi));

@@ -37,6 +37,15 @@
   7 katı). `summarize` artık `weekSeconds` döndürüyor (son 7 gün,
   bugün dahil); birim testleriyle kapsandı.
 
+### Yer imi konum senkronu düzeltildi
+
+- Konum kaydı debounced olduğu için yer imi düğmesi, sayfa
+  değişiminden kısa süre sonra basılırsa eski sayfadaki yer imini
+  siliyor / yanlış sayfayı ekliyordu (bellekteki `lastPosition`
+  güncellenmiyordu). `#queuePositionSave` artık konumu bellek
+  nesnesine de anında yazıyor.
+- Smoke'a yer imi adımı eklendi (ekle/kaldır doğru sayfada + listeden gitme).
+
 ### Toplu etiket kaldırma
 
 - Seçili kitaplardan etiket de toplu kaldırılabilir (**Etiketi Kaldır**
