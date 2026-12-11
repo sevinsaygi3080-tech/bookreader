@@ -2,6 +2,13 @@
 
 ## 4.0.21 (2026-12-11)
 
+### Ayrıştırma (#7): güvenlik yardımcıları security-helpers.js'te
+
+- HTML kaçışı, EPUB açıklama sanitizasyonu ve yazı alanı hedefi sınaması
+  (`escapeHtmlText`/`sanitizeEpubHtml`/`isTypingTarget`)
+  `src/renderer/security-helpers.js`'e taşındı; `window.*` olarak dışa
+  açılır, çağrı yerleri değişmedi.
+
 ### Ayrıştırma (#7): kenar menüsü kromu sidebar-chrome.js'te
 
 - Sekme etkinleştirme/aç-kapat kalıcılığı ve sekme tıklama-klavye

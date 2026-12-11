@@ -91,23 +91,7 @@ const Storage = {
     key: (i) => localStorage.key(i),
 };
 
-// Güvenlik yardımcıları (K2, Y8)
-function escapeHtmlText(value) {
-    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-}
-function sanitizeEpubHtml(html) {
-    const raw = String(html ?? '');
-    if (typeof sanitizeHtml !== 'function') return escapeHtmlText(raw);
-    return sanitizeHtml(raw, {
-        allowedTags: ['p', 'br', 'b', 'i', 'em', 'strong', 'u', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'span', 'div', 'a'],
-        allowedAttributes: { a: ['href'] },
-        allowedSchemes: ['http', 'https', 'mailto'],
-        allowProtocolRelative: false
-    });
-}
-function isTypingTarget(el) {
-    return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable === true);
-}
+// Güvenlik yardımcıları security-helpers.js'tedir: window.escapeHtmlText/sanitizeEpubHtml/isTypingTarget.
 
 // Y9: Türkçe'ye duyarlı küçük harf - I->ı, İ->i (uzunluk korunur)
 function trLower(str) {

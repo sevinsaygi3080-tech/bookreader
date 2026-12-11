@@ -55,7 +55,7 @@ test('trLower: Türkçe I/İ dönüşümü ve uzunluk koruma', () => {
 });
 
 test('escapeHtmlText / libEscapeHtml: XSS kaçışı', () => {
-    const escapeHtmlText = fn(SCRIPT, 'escapeHtmlText');
+    const escapeHtmlText = fn(read('src/renderer/security-helpers.js'), 'escapeHtmlText');
     const libEscapeHtml = fn(LIBRARY, 'libEscapeHtml');
     const payload = '<img src=x onerror="alert(1)">';
     for (const esc of [escapeHtmlText, libEscapeHtml]) {
@@ -318,7 +318,7 @@ test('K1: arama paneli DOM API ile kuruluyor (innerHTML yok)', () => {
 
 test('K2: EPUB açıklaması sanitize ediliyor, TOC kaçışlanıyor', () => {
     assert.ok(SCRIPT.includes('sanitizeEpubHtml(metadata.description)'));
-    assert.ok(SCRIPT.includes('typeof sanitizeHtml !== \'function\''));
+    assert.ok(read('src/renderer/security-helpers.js').includes('typeof sanitizeHtml !== \'function\''));
     assert.ok(SCRIPT.includes('a.textContent = "\\u00A0".repeat'));
     assert.ok(LIBRARY.includes('libEscapeHtml(book.title)'));
 });
