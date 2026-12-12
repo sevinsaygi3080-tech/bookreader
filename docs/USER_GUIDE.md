@@ -187,7 +187,10 @@ Yedek Al** düğmesi PDF/EPUB dosyalarını da yedeğe ekler; her dosyanın SHA-
 yüklemede doğrulanır ve bozuk dosya işlemi durdurur. Toplam dosya boyutu **100 MB**'ı aşarsa tam
 yedek oluşturulmaz; büyük kitapları ayrı ayrı yedekleyin veya normal yedeği kullanın. **Parola ile şifrele** kutusunu işaretleyip
 parola yazarsanız yedek PBKDF2 + AES-GCM ile şifrelenir; içe aktarmak için aynı parola gerekir.
-Parolanızı unutursanız yedek açılamaz, bu yüzden güvenli bir yerde saklayın. İçe aktarma öncesinde
+Parolanızı unutursanız yedek açılamaz, bu yüzden güvenli bir yerde saklayın. Uygulama açılışında,
+son otomatik yedekten 7 gün geçtiyse kitap dosyası olmadan aynı içerikli bir yedek sessizce alınır
+(`user/backups/bookreader-backup-otomatik-<tarih>.json`); en yeni 3 yedek tutulur, eskileri silinir.
+Bu yedek de **Yedeği Yükle** ile geri yüklenebilir. İçe aktarma öncesinde
 yedek doğrulanır; yazma sırasında bir hata olursa önceki kitaplık durumu geri yüklenir ve
 kısmi kayıt bırakılmaz.
 

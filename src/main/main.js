@@ -7,6 +7,7 @@ const SharedOpds = require('../shared/opds.js');
 // Derin bağlantı yardımcıları (global adla çakışmaması için destructure)
 const { parse: parseSharedDeepLink, isDeepLinkUrl: isSharedDeepLinkUrl } = require('../shared/deep-link.js');
 const WindowState = require('../shared/window-state.js');
+const SharedBackupAuto = require('../shared/backup.js');
 const { escapeTomlString, unescapeTomlString, parseBooksToml, validateBooksToml, tagsToString } = require('./toml.js');
 const { recoverLibraryToml } = require('./recovery.js');
 const path = require('path');
@@ -962,7 +963,28 @@ ipcMain.handle('clear-search-logs', async () => {
     }
 });
 
-// Yedek dosyası seçimi: yazma ana süreçte, okuma allow-list üzerinden renderer'da
+// Yedek dosyası seçimi (elle): yazma ana süreçte, okuma allow-list üzerinden renderer'da
+// Otomatik yedek (backup-auto-save): diyalog yok; user/backups altına tarihlidir,
+// en yeni SharedBackupAuto.AUTO_BACKUP_KEEP dosya tutulur. Yazma main'de kalır (CSP).
+ipcMain.handle('backup-auto-save', async (event, { content, name } = {}) => {
+    try {
+        const dir = path.join(getUserDataDir(), 'backups');
+        fs.mkdirSync(dir, { recursive: true });
+        const padded = new Date().toISOString().slice(0, 10);
+        const safeName = typeof name === 'string' && /^bookreader-backup-otomatik-\d{4}-\d{2}-\d{2}\.json$/.test(name)
+            ? name
+            : `bookreader-backup-otomatik-${padded}.json`;
+        const filePath = path.join(dir, safeName);
+        fs.writeFileSync(filePath, String(content || ''), 'utf8');
+        for (const old of SharedBackupAuto.planAutoBackupPrune(fs.readdirSync(dir))) {
+            fs.unlinkSync(path.join(dir, old));
+        }
+        return { success: true, filePath };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
 ipcMain.handle('backup-save', async (event, { content, defaultName } = {}) => {
     try {
         const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {

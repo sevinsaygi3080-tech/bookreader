@@ -154,5 +154,34 @@
         };
     }
 
-    return { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, toTomlBook, prepareImport };
+    // Otomatik yedek (açılışta): son yedekten bu kadar süre geçtiyse yeniden alınır,
+    // dizinde en yeni AUTO_BACKUP_KEEP dosya tutulur. Karar ve budama saf; yazma main'de.
+    const AUTO_BACKUP_PREFIX = 'bookreader-backup-otomatik-';
+    const AUTO_BACKUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+    const AUTO_BACKUP_KEEP = 3;
+
+    function autoBackupName(date = new Date()) {
+        const d = date instanceof Date ? date : new Date(date);
+        const iso = Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+        return `${AUTO_BACKUP_PREFIX}${iso}.json`;
+    }
+
+    function isAutoBackupDue(lastMs, nowMs = Date.now()) {
+        const last = Number(lastMs);
+        if (!Number.isFinite(last) || last <= 0) return true;
+        const now = Number(nowMs);
+        return !Number.isFinite(now) || now - last >= AUTO_BACKUP_INTERVAL_MS;
+    }
+
+    // Tarih adlı dosyalar ada göre sıralanır (ISO tarih sözlük sırasında da sıralıdır).
+    function planAutoBackupPrune(names, keep = AUTO_BACKUP_KEEP) {
+        const limit = Math.max(1, Math.floor(Number(keep)) || AUTO_BACKUP_KEEP);
+        return (Array.isArray(names) ? names : [])
+            .filter((n) => typeof n === 'string' && n.startsWith(AUTO_BACKUP_PREFIX) && n.endsWith('.json'))
+            .sort()
+            .reverse()
+            .slice(limit);
+    }
+
+    return { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, AUTO_BACKUP_PREFIX, AUTO_BACKUP_INTERVAL_MS, AUTO_BACKUP_KEEP, autoBackupName, isAutoBackupDue, planAutoBackupPrune, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, toTomlBook, prepareImport };
 });

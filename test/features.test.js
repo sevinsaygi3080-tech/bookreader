@@ -709,17 +709,13 @@ test('Erişilebilirlik: sekme rolleri, ARIA durumu ve klavye', () => {
 });
 
 test('Yedek alma ve geri yükleme akışı', () => {
-    assert.ok(MAIN.includes("ipcMain.handle('backup-save'"));
-    assert.ok(MAIN.includes("ipcMain.handle('backup-open'"));
-    assert.ok(PRELOAD.includes('backupSave:'));
     assert.ok(PRELOAD.includes('function base64ToArrayBuffer'));
     assert.ok(!PRELOAD.includes("require('../shared/base64.js')"),
         'sandboxed preload yerel modül require edemez');
     assert.ok(LIBRARY.includes('backup-export-btn'));
     assert.ok(LIBRARY.includes('getAllOcrText()'));
     assert.ok(LIBRARY.includes('restoreOcrText(entries)'));
-    assert.ok(APP.includes('#exportBackup()'));
-    assert.ok(APP.includes('#importBackupFile(file)'));
+    assert.ok(APP.includes('#importBackupFile(file)')); // #exportBackup: test_main 7e + yeni toplama
     assert.ok(PDFVIEWER.includes('if (!result?.success)'));
     const importModule = read('src/shared/backup-import.js');
     // Geri yükleme orkestrasyonu (meta snapshot, OCR anahtarları, rollback)
@@ -743,6 +739,9 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(APP.includes('SHA-256 uyuşmadı'));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'backup-large.test.js')));
     assert.ok(HTML.includes('../shared/backup.js'));
+    // Otomatik yedek (sıra 2): açılış tetiği + diyalogsuz kanal + ortak toplama yolu
+    assert.ok(MAIN.includes("ipcMain.handle('backup-auto-save'"));
+    assert.ok(PRELOAD.includes('backupAutoSave:')); // test_main 7e2 davranış kanıtı
 });
 
 test('TOML bozuk algılama ve yedekten kurtarma', () => {
@@ -1522,7 +1521,10 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: otomatik yedek (sıra 2) — davranış kanıtı test_backup (vade/budama) ve
+    // test_main 7e2 (yazma/budama) davranış testlerinde; backup-save/backup-open kablo
+    // iddiaları kaldırıldı.
     // Bu tur: PDF hedef çözümü + outline düzleştirme SharedPdfDestination
     // (test/pdf-destination.test.js); getPdfDocument kablo iddiası kaldırıldı.
     // Önceki tur: OCR sayfa durumu SharedOcrPageState (test/ocr-page-state.test.js).
@@ -1544,7 +1546,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 95;
+    const MAX = 94;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

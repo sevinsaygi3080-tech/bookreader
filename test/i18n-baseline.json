@@ -202,7 +202,8 @@
     "Çöp kutusu boşaltıldı.",
     "İptal edildi",
     "Şifreleme için parola gerekli",
-    "Şimdi yeniden başlat"
+    "Şimdi yeniden başlat",
+    "Otomatik yedek alındı"
   ],
   "src/renderer/dictionary-popup.js": [
     "Sözlükte ara (TDK)"

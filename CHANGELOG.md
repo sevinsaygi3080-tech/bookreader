@@ -2,6 +2,12 @@
 
 ## 4.0.52 (2026-12-12)
 
+### Otomatik yedek
+
+- Açılışta son yedekten 7 gün geçtiyse, şartsız bir yedek sessizce
+  `user/backups/bookreader-backup-otomatik-<tarih>.json` dosyasına yazılır.
+  En yeni 3 otomatik yedek tutulur. Elle alınan yedekler etkilenmez.
+
 ### Notlar arasında klavye kısayolları
 
 - `Alt` + `↓` / `Alt` + `↑` sıradaki/önceki notu açar. Sıra Notlar panelinindir (renk

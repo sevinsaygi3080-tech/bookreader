@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, prepareImport } = require('../src/shared/backup.js');
+const { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, prepareImport, AUTO_BACKUP_PREFIX, AUTO_BACKUP_INTERVAL_MS, AUTO_BACKUP_KEEP, autoBackupName, isAutoBackupDue, planAutoBackupPrune } = require('../src/shared/backup.js');
 
 const backup = createBackup({
     books: [{ id: 'b1', title: 'Kitap' }],
@@ -107,3 +107,27 @@ assert.equal(assembled.files, undefined, 'dosyasız yedekte files alanı olmamal
 
 console.log('ok  yedek biçimi: doğrulama, kitaplık kaydı ve içe aktarma planı');
 console.log('ok  yedek dışa aktarma toplaması: ayrıştırma ve dahil etme kuralları');
+
+// Otomatik yedek kararı (sıra 2): vade hiç yoksa / 7 günden eskiyse dolu, değilse boş.
+const now = Date.parse('2026-12-12T12:00:00Z');
+assert.strictEqual(AUTO_BACKUP_KEEP, 3);
+assert.strictEqual(isAutoBackupDue(0, now), true, 'hiç yedek yoksa vade dolu');
+assert.strictEqual(isAutoBackupDue('', now), true);
+assert.strictEqual(isAutoBackupDue(now - AUTO_BACKUP_INTERVAL_MS + 1, now), false, '7 günden yeniyse vade dolu değil');
+assert.strictEqual(isAutoBackupDue(now - AUTO_BACKUP_INTERVAL_MS, now), true, 'tam 7 gün dolmuşsa vade dolu');
+assert.strictEqual(isAutoBackupDue(now - AUTO_BACKUP_INTERVAL_MS - 1, now), true);
+assert.strictEqual(autoBackupName(new Date('2026-12-12T23:59:00Z')), 'bookreader-backup-otomatik-2026-12-12.json');
+assert.ok(autoBackupName().startsWith(AUTO_BACKUP_PREFIX));
+// Budama: yalnızca otomatik önekli .json'lar, en yeni 3 tutulur, sıralı geri kalan döner.
+const names = [
+    'bookreader-backup-otomatik-2026-12-01.json',
+    'bookreader-backup-otomatik-2026-12-08.json',
+    'bookreader-backup-otomatik-2026-12-05.json',
+    'bookreader-backup-otomatik-2026-12-12.json',
+    'bookreader-backup-2026-12-12.json',
+    'baska.json',
+];
+assert.deepStrictEqual(planAutoBackupPrune(names), ['bookreader-backup-otomatik-2026-12-01.json']);
+assert.deepStrictEqual(planAutoBackupPrune(names.slice(0, 3)), []);
+assert.deepStrictEqual(planAutoBackupPrune(null), []);
+console.log('ok  otomatik yedek: vade kararı, tarih adı ve budama planı');

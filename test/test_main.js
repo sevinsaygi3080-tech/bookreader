@@ -374,6 +374,31 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     dialogResponse = { canceled: true, filePaths: [] };
     console.log('ok  yedek: kaydetme, açma ve okuma izni');
 
+    // 7e2) Otomatik yedek (sıra 2): diyalogsuz user/backups altına yazar, en yeni 3 tutulur.
+    assert.ok(handlers.has('backup-auto-save'), 'backup-auto-save handler kayıtlı değil');
+    const autoDir = path.join(dataDir, 'backups');
+    fs.mkdirSync(autoDir, { recursive: true });
+    for (const d of ['2026-11-20', '2026-11-27', '2026-12-04', '2026-12-11']) {
+        fs.writeFileSync(path.join(autoDir, `bookreader-backup-otomatik-${d}.json`), '{}');
+    }
+    fs.writeFileSync(path.join(autoDir, 'bookreader-backup-2026-12-11.json'), '{}');
+    const autoSaved = await call('backup-auto-save', { content: backupJson, name: 'bookreader-backup-otomatik-2026-12-12.json' });
+    assert.strictEqual(autoSaved.success, true);
+    assert.strictEqual(fs.readFileSync(path.join(autoDir, 'bookreader-backup-otomatik-2026-12-12.json'), 'utf8'), backupJson);
+    const kept = fs.readdirSync(autoDir).filter(f => f.startsWith('bookreader-backup-otomatik-')).sort();
+    assert.deepStrictEqual(kept, [
+        'bookreader-backup-otomatik-2026-12-04.json',
+        'bookreader-backup-otomatik-2026-12-11.json',
+        'bookreader-backup-otomatik-2026-12-12.json',
+    ], 'en yeni 3 otomatik yedek tutulmalı');
+    assert.ok(fs.existsSync(path.join(autoDir, 'bookreader-backup-2026-12-11.json')), 'elle yedek budanmamalı');
+    // Geçersiz ad kabul edilmez; tarihli güvenli ad kullanılır, yol dışına çıkılmaz.
+    const badName = await call('backup-auto-save', { content: backupJson, name: '../../kotu.json' });
+    assert.strictEqual(badName.success, true);
+    assert.ok(path.basename(badName.filePath).startsWith('bookreader-backup-otomatik-'), badName.filePath);
+    assert.ok(!fs.existsSync(path.join(autoDir, '..', '..', 'kotu.json')));
+    console.log('ok  otomatik yedek: diyalogsuz yazma, budama ve güvenli ad');
+
     // 7f) Güncelleme kanalı yapılandırılmadığında güvenli şekilde kapalı
     const updateCheck = await call('check-for-updates');
     assert.strictEqual(updateCheck.configured, false);

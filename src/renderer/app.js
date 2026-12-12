@@ -130,6 +130,8 @@ window.BookReaderApp = class BookReaderApp {
         this.#bindEpubLocation();
         this.#bindDropZone();
         this.#bindCrashRecovery();
+        // Açılışta otomatik yedek: vadesi dolduysa arka planda, karıştırmadan (hata sessiz).
+        this.#maybeAutoBackup().catch(() => {});
 
         // Son oturum: okuyucu açık kaldıysa sekmeleri geri yükle ve aktif kitabı aç.
         try {
@@ -1835,6 +1837,55 @@ window.BookReaderApp = class BookReaderApp {
         return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
     }
 
+    // Elle ve otomatik yedek aynı toplama yolu: renderer ham okur, kurallar SharedBackup'ta.
+    async #collectBackupData(books) {
+        const rawHighlights = {};
+        const rawEpubHighlights = {};
+        const bookmarks = {};
+        const readingStats = {};
+        books.forEach(book => {
+            rawHighlights[book.id] = Storage.get(`pdf-highlights-${book.id}`, '[]');
+            rawEpubHighlights[book.id] = Storage.get(`epub-highlights-${book.id}`, '[]');
+            if (window.SharedBookmarks) {
+                const bm = SharedBookmarks.load(Storage, book.id);
+                if (bm.length) bookmarks[book.id] = bm;
+            }
+            if (window.SharedReadingStats) {
+                const st = SharedReadingStats.load(Storage, book.id);
+                if (st) readingStats[book.id] = st;
+            }
+        });
+        const ocrTexts = await this.#library?.getAllOcrText?.() || {};
+        return { rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts };
+    }
+
+    // Açılış otomatik yedeği (sıra 2): son yedek 7 günden eskiyse ya da hiç yoksa
+    // şartsız (kitap dosyası/parolasız) yedek main'de user/backups altına yazılır.
+    // Vade Storage'da tutulur; hata açılışı bozmaz, yalnız diag'e düşer.
+    async #maybeAutoBackup() {
+        if (!window.electronAPI?.backupAutoSave || !SharedBackup) return false;
+        const last = Number(Storage.get('backup-auto-last', '')) || 0;
+        if (!SharedBackup.isAutoBackupDue(last)) return false;
+        try {
+            const meta = await window.electronAPI.loadAllBookMetadata();
+            if (!meta?.success || !Array.isArray(meta.books) || !meta.books.length) return false;
+            if (meta.books.some((book) => !book?.id)) return false;
+            const { rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts } = await this.#collectBackupData(meta.books);
+            const backup = SharedBackup.assembleExport({ books: meta.books, rawHighlights, rawEpubHighlights, bookmarks, stats: readingStats, ocrTexts });
+            const result = await window.electronAPI.backupAutoSave(
+                JSON.stringify(backup, null, 2),
+                SharedBackup.autoBackupName());
+            if (!result?.success) return false;
+            Storage.set('backup-auto-last', String(Date.now()));
+            diagAction('backup-auto', { count: meta.books.length });
+            window.showToast?.('success', window.I18n?.t?.('lib.backup.autoDone') || 'Otomatik yedek alındı');
+            return true;
+        } catch (err) {
+            diagAction('backup-auto-error', { error: String(err?.message || err) });
+            return false;
+        }
+    }
+
     async #exportBackup(full = false) {
         const status = document.getElementById('backup-status');
         if (!window.electronAPI?.backupSave || !SharedBackup) return;
@@ -1852,23 +1903,7 @@ window.BookReaderApp = class BookReaderApp {
             }
             const books = meta.books;
             // Toplama kuralları shared/backup assembleExport'ta; burada yalnızca ham okuma yapılır.
-            const rawHighlights = {};
-            const rawEpubHighlights = {};
-            const bookmarks = {};
-            const readingStats = {};
-            books.forEach(book => {
-                rawHighlights[book.id] = Storage.get(`pdf-highlights-${book.id}`, '[]');
-                rawEpubHighlights[book.id] = Storage.get(`epub-highlights-${book.id}`, '[]');
-                if (window.SharedBookmarks) {
-                    const bm = SharedBookmarks.load(Storage, book.id);
-                    if (bm.length) bookmarks[book.id] = bm;
-                }
-                if (window.SharedReadingStats) {
-                    const st = SharedReadingStats.load(Storage, book.id);
-                    if (st) readingStats[book.id] = st;
-                }
-            });
-            const ocrTexts = await this.#library?.getAllOcrText?.() || {};
+            const { rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts } = await this.#collectBackupData(books);
             const files = {};
             const fileHashes = {};
             let missingFiles = 0;
