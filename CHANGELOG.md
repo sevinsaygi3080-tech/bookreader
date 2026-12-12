@@ -1,6 +1,15 @@
 # Değişiklikler
 
-## 4.0.53 (2026-12-12)
+## 4.0.55 (2026-12-12)
+
+### Geri alma duman adımı düzeltmesi
+
+- Silme sonrası oluştuğu doğrulanan **Geri al** düğmesi artık ek bir 10
+  saniyelik bekleme ve API yedeği olmadan gerçek CDP fare olayıyla hemen
+  tıklanıyor. CI'daki tanımsız `viewer` hatası ve 12 saniyelik pencerenin
+  test içinde tüketilmesi giderildi.
+
+## 4.0.54 (2026-12-12)
 
 ### CI tetikleyici tekilleştirme ve geri alma flake'i
 
@@ -11,6 +20,8 @@
   12 sn penceresi yoğun CI yükünde kapandıysa bekleyen kayıt üzerinden
   aynı genel geri alma API'si kullanılır. `undoButton` varlığı ayrıca
   doğrulanır, zamanlama kaynaklı yanlış negatif giderilir.
+
+## 4.0.53 (2026-12-12)
 
 ### Gerçek giriş olayları için kalıcı test yardımcısı
 

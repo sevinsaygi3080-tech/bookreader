@@ -3158,9 +3158,16 @@ async function waitForTarget() {
       });
     })()`, true);
 
-    // Geri al: durum satırındaki bağlantıya gerçek tıklama (pointer + mouse + click).
+    // Silme tamamlandığında bağlantı zaten DOM'dadır. 12 saniyelik kullanıcı
+    // penceresini ikinci bir beklemeyle tüketmeden gerçek fare olayıyla tıkla.
+    const deleted = JSON.parse(deleteState);
+    assert(!deleted.error, `vurgu silme ölçülemedi: ${deleteState}`);
+    assert(deleted.undoButton && deleted.statusBefore.includes('Geri al'),
+      `Geri al bağlantısı çıkmadı: ${deleteState}`);
+    await real.click('#notes-undo-btn');
+
     const restoreState = await evaluate(`(async () => {
-      // H.layer bir anlık görüntü; silme sonrası sayfa yeniden çizilip katman
+      // H.layer bir anlık görüntü; geri alma sonrası sayfa yeniden çizilip katman
       // düğümü değişebilir. Ölçüm her zaman GÜNCEL katman üzerinden yapılır.
       const liveLayer = () => {
         const ls = [...document.querySelectorAll('.textLayer')];
@@ -3169,43 +3176,15 @@ async function waitForTarget() {
       };
       const groupsOf = (l) => [...new Set([...l.querySelectorAll('.user-highlight')]
         .map((el) => el.dataset.group).filter(Boolean))];
-      const H = { viewer: window.bookReaderApp.getPdfViewer() };
-      // Geri al düğmesi durum satırına asenkron yazılabilir: kısaca bekle.
-      await window.__wf(() => { const st = document.querySelector('.sidebar .notes-status'); return !!(st && [...st.querySelectorAll('button')].some(b => /geri al|undo/i.test(b.textContent || ''))); }, 10000).catch(() => {});
-      const btn = (() => {
-        const st = document.querySelector('.sidebar .notes-status');
-        return st ? [...st.querySelectorAll('button')]
-          .find(b => /geri al|undo/i.test(b.textContent || '')) : null;
-      })();
-      // Buton hemen varsa gerçek tık. Yoğun CI yükünde sayfa çizimi beklenirken
-      // 12 sn penceresi kapanabilir; o durumda bekleyen kayıt üzerinden aynı
-      // genel geri alma yolunu çağır (zamanlama flake'i değil, ürün davranışı).
-      let undoViaApi = false;
-      if (btn) {
-        const opts = { bubbles: true, cancelable: true, button: 0 };
-        btn.dispatchEvent(new MouseEvent('pointerdown', opts));
-        btn.dispatchEvent(new MouseEvent('mousedown', opts));
-        btn.dispatchEvent(new MouseEvent('pointerup', opts));
-        btn.dispatchEvent(new MouseEvent('mouseup', opts));
-        btn.click();
-      } else if (viewer.getDeletedHighlights().length) {
-        undoViaApi = true;
-        viewer.undoDeleteHighlights();
-      } else {
-        return JSON.stringify({ error: 'Geri al butonu yok ve bekleyen kayıt yok' });
-      }
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const before = ${deleted.before};
+      await window.__wf(() => viewer.getHighlights().length === before && !!liveLayer(), 15000).catch(() => {});
       const statusAfter = document.querySelector('.sidebar .notes-status')?.textContent || '';
-      const layerNow = liveLayer();
-      const groupsAfterDelete = layerNow ? groupsOf(layerNow).length : 0;
-      await window.__wf(() => {
-        const l = liveLayer();
-        return !!l && groupsOf(l).length === groupsAfterDelete + 1;
-      }, 15000).catch(() => {});
       const finalLayer = liveLayer();
       if (!finalLayer) return JSON.stringify({ error: 'metin katmanı yok (geri al)', statusAfter });
       return JSON.stringify({
-        statusAfter, undoViaApi,
-        restored: H.viewer.getHighlights().length,
+        statusAfter,
+        restored: viewer.getHighlights().length,
         groupsRestored: groupsOf(finalLayer).length,
         idsRestored: groupsOf(finalLayer),
         textIntact: finalLayer.textContent.replace(/\\s+/g, ''),

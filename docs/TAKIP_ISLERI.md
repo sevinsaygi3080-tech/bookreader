@@ -170,8 +170,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Okuma serisi kilometre taşı bildirimi | Tamamlandı — 7/30 günlük seride bir kez toast (`streak-toast-<gün>-<başlangıç>`); smoke adımı eklendi |
 | Gerçek giriş olayları test yardımcısı | Tamamlandı — `test/real-input.js` (CDP tık/sürükle/tuş + overlay denetimi + durum beklemesi) ve ağsız birim testleri; kalıcı-toast döndürme adımı gerçek fareyle çalışıyor |
 | CI tetikleyici tekilleştirme | Tamamlandı — `ci.yml` yalnızca `main` push'larında; etiket doğrulaması `release.yml` ile, aynı SHA'da yinelenen koşular azaltıldı |
-| Vurgu silme + geri alma zamanlaması | Tamamlandı — duman adımı sayfa çizimini uzun beklemeden kayıt sayısı düşünce geri alıyor; 12 sn penceresinin testi geçersiz kılması önlendi |
-| Vurgu silme + geri alma zamanlaması | Tamamlandı — duman adımı sayfa çizimini uzun beklemeden kayıt sayısı düşünce geri alıyor; 12 sn penceresinin testi geçersiz kılması önlendi |
+| Vurgu silme + geri alma zamanlaması | Tamamlandı — silme sonrası doğrulanan düğme ek bekleme/API yedeği olmadan gerçek CDP fare olayıyla hemen tıklanıyor; 12 sn penceresinin test içinde tüketilmesi önlendi |
 | Sözlük araması uygulama içi pencerede | Tamamlandı — `open-dictionary-window` IPC ile tek örnekli sözlük penceresi (http/https kısıtı, `isAllowedDictionaryUrl`); smoke adımı eklendi |
 | Aylık okuma hedefi | Tamamlandı — aylık ilerleme satırı (`monthSeconds`) + ayda bir aşım bildirimi (`goal-month-toast-`); smoke adımı genişletildi |
 | Yer imi konum senkronu | Tamamlandı — `#queuePositionSave` bellek konumunu da anında günceller (bayat konumla yanlış yer imi silme düzeltildi); smoke'a yer imi adımı eklendi |
