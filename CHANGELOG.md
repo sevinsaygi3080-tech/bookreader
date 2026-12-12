@@ -2,6 +2,15 @@
 
 ## 4.0.52 (2026-12-12)
 
+### Not numaraları: belge sırası, boşluksuz
+
+- Numaralar artık kayıtta tutulmaz. Notu olan vurgular sayfa ve sayfa içi konuma göre
+  sıralanır, sonra 1..n numaralanır (`SharedNotes.withNumbers`). Ortadan bir not silinince
+  kalanlar boşluksuz yeniden numaralanır; geri alınan not listenin sonuna değil, belgedeki
+  yerine düşer. Panel, rozet ve dışa aktarılan PDF özeti aynı sırayı kullanır.
+- Bu politika 4.0.1 ("#5", kalıcı high-water) ve 4.0.11 dönemindeki nottan farklıdır.
+  Eski kayıtlar `number` alanı taşıyorsa yok sayılır; numara her açılışta yeniden verilir.
+
 ### Aynı aralıktaki notlar
 
 - Aynı metin aralığına iki not düşünce, sayfadaki vurguya tıklama not seçimi sunar:

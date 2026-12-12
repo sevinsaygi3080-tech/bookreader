@@ -89,6 +89,11 @@ ortadan silmede 1,3 kalır. İddiadaki prob `withNumbers([{number:1},{number:3}]
 "yeniden hesaplanır" diyerek politikayı yanlış anlatıyor. Belge/test değil, tek bir yorum
 düzeltmesi.
 
+**Bu politika değişti (12 Aralık 2026):** Numaralar artık kayıtta tutulmuyor; `#noteHighWater`
+ve `saveSeq` kaldırıldı. `withNumbers` notu olan vurguları belge sırasıyla 1..n numaralıyor,
+ortadan silmede boşluk kalmıyor. Yukarıdaki 10 Aralık değerlendirmesi o günkü kod için
+doğrudur; bugünkü davranışı anlatmaz. Ayrıntı: `CHANGELOG.md`, 4.0.52.
+
 ---
 
 ## 5. "'Tüm vurguları sil' yolu yeni silme akışından kopuk" — **Doğru**
