@@ -1804,10 +1804,16 @@ async function waitForTarget() {
         await new Promise(r => setTimeout(r, 300));
         const after = key ? JSON.parse(localStorage.getItem(key) || '[]') : [];
         const doc3 = rendition?.getContents?.()[0]?.document;
+        // Silme tek politika: kayıt çöpe yazılır, sayfada "Geri al" düğmesi kalır.
+        const bookId = key ? key.slice('epub-highlights-'.length) : '';
+        const trash = bookId ? JSON.parse(localStorage.getItem('highlight-trash-epub-' + bookId) || '[]') : [];
         removed = {
           stillThere: after.some(h => h.cfi === targetCfi),
           spanLeft: doc3 ? doc3.querySelectorAll('span.user-highlight').length : -1,
           textKept: doc3 ? (doc3.body?.textContent || '').includes(beforeText) : false,
+          trashCount: trash.length,
+          undoButton: !!document.getElementById('epub-notes-undo-btn'),
+          panelLeft: document.querySelectorAll('.sidebar .notes-list .epub-note-item').length,
         };
       }
       return JSON.stringify({ count: list.length, cfi, text: list[0]?.text || '', marked, notesCount, noteEdit, removed });
@@ -1822,7 +1828,9 @@ async function waitForTarget() {
     console.log('ok  EPUB vurgusuna Notlar sekmesinden not eklenebiliyor');
     assert(epubHl.removed && epubHl.removed.stillThere === false && epubHl.removed.spanLeft === 0
       && epubHl.removed.textKept, `EPUB vurgusu silinemedi: ${epubHlState}`);
-    console.log('ok  EPUB vurgusu: CFI kaydı, yeniden göstermede görünme ve tıklamayla silme');
+    assert(epubHl.removed.trashCount >= 1 && epubHl.removed.undoButton && epubHl.removed.panelLeft === 0,
+      `EPUB silmesi çöpe yazılmadı / "Geri al" yok / panel yenilenmedi: ${epubHlState}`);
+    console.log('ok  EPUB vurgusu: CFI kaydı, yeniden göstermede görünme, tıklamayla silme (çöp + "Geri al")');
     // EPUB konum geri yükleme: CFI kaydedilir, başa dönülür ve geri yüklenir.
     const epubRestore = await evaluate(`(async () => {
       const rendition = typeof EpubViewer !== 'undefined' ? EpubViewer.instance?.getRendition?.() : null;
