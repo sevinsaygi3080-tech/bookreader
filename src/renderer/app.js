@@ -495,6 +495,9 @@ window.BookReaderApp = class BookReaderApp {
             await this.#loadPdf(book);
         }
         diagAction('book-open', { file: fileName, format });
+        // Doğrudan açılan kitapta da okuma istatistiği oturumu başlasın
+        // (kitaplık üzerinden açılışta #openBookFromLibrary başlatıyor).
+        this.#startReadingStats(book.id);
     }
 
     async #loadEpub(book) {
@@ -2107,6 +2110,7 @@ window.BookReaderApp = class BookReaderApp {
         document.title = 'BookReader - EPUB & PDF';
         this.#flushPendingPositionSave();
         this.#stopReadingStats();
+        this.#stopTts(true); // kitaplığa dönünce sesli okuma da durur (denetimler okuyucuda kalıyor)
         this.#ocr?.cancelBook(this.#currentBook?.id);
         this.#pdfViewer?.resetOcrPages?.();
         EpubViewer.instance?.clearSearchHighlights?.();

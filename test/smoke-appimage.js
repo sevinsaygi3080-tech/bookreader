@@ -1256,6 +1256,30 @@ async function waitForTarget() {
     assert(tts.highlights >= 1, `okunan metin vurgulanmadı: ${ttsState}`);
     console.log('ok  sesli okuma: sayfa metni, hız ve vurgu utterance oluşturdu');
 
+    // Kitaplığa dönünce sesli okuma da durmalı: denetim düğmeleri okuyucu görünümünde kalıyor,
+    // sessiz konuşma kitaplığa taşmamalı. (cancel sayacı olan sahte synth ile doğrulanır.)
+    const ttsLibraryState = await evaluate(`(async () => {
+      let cancels = 0;
+      const fakeSynth = {
+        speak() {}, cancel() { cancels++; }, pause() {}, resume() {},
+        getVoices: () => [{ name: 'Test TR', lang: 'tr-TR', default: true }],
+        speaking: false, paused: false, addEventListener() {},
+      };
+      Object.defineProperty(window, 'speechSynthesis', { value: fakeSynth, configurable: true });
+      document.getElementById('back-to-library')?.click();
+      await new Promise(r => setTimeout(r, 300));
+      return JSON.stringify({
+        cancels,
+        pressed: document.getElementById('tts-play')?.getAttribute('aria-pressed'),
+        stopDisabled: document.getElementById('tts-stop')?.disabled,
+        libraryVisible: !document.getElementById('library-view')?.classList.contains('hidden'),
+      });
+    })()`, true);
+    const ttsLib = JSON.parse(ttsLibraryState);
+    assert(ttsLib.cancels >= 1 && ttsLib.pressed === 'false' && ttsLib.stopDisabled && ttsLib.libraryVisible,
+      `kitaplığa dönüşte sesli okuma durmadı: ${ttsLibraryState}`);
+    console.log('ok  sesli okuma: kitaplığa dönünce duruyor (sessiz TTS kalmadı)');
+
     // Sürekli okuma: sayfa bitince sonraki sayfaya geçer.
     const continuousState = await evaluate(`(async () => {
       const spoken = [];
@@ -1812,7 +1836,19 @@ async function waitForTarget() {
       localStorage.removeItem('goal-week-toast-' + (S.weekKey ? S.weekKey() : todayK));
       localStorage.removeItem('goal-month-toast-' + todayK.slice(0, 7));
       const shown = await window.__wf(() => (document.querySelector('#toasts')?.textContent || '').includes('Aylık hedefe ulaştınız'), 90000);
-      return JSON.stringify({ shown: !!shown, toast: (document.querySelector('#toasts')?.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 220) });
+      const ids = books.map(b => b.id);
+      const sum = S.summarize(S.loadAll(Storage, ids));
+      return JSON.stringify({
+        shown: !!shown,
+        toast: (document.querySelector('#toasts')?.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 220),
+        vis: document.visibilityState,
+        goalMin: Storage.get('reading-goal', ''),
+        bookCount: books.length,
+        monthSeconds: sum.monthSeconds,
+        weekSeconds: sum.weekSeconds,
+        monthFlag: localStorage.getItem('goal-month-toast-' + todayK.slice(0, 7)),
+        dailyFlag: localStorage.getItem('goal-toast-' + todayK),
+      });
     })()`, true);
     const goalToast = JSON.parse(goalToastState);
     assert(goalToast.shown, `aylık hedef aşımı bildirimi gelmedi: ${goalToastState}`);

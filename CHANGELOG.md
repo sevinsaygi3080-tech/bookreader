@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.0.62 (2026-12-12)
+
+### Okuma oturumu yaşam döngüsü düzeltmeleri
+
+- Kitaplığa dönüş artık sesli okumayı da sessizce durduruyor.
+  Daha önce okuma istatistiği ve OCR dururken konuşma, denetim
+  düğmeleri görünmezken kitaplığa taşıyordu.
+- Sürükle-bırak/komut satırıyla doğrudan açılan kitaplarda okuma
+  istatistiği oturumu artık başlıyor; önceden süre takibi yalnızca
+  kitaplığa tıklanarak açılan kitaplarda çalışıyordu.
+
 ## 4.0.61 (2026-12-12)
 
 ### EPUB aramasında tüm tekrarlar vurgulanıyor
