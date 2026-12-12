@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.0.80 (2026-12-12)
+
+### Vurgu çöpü hata yolları testleri
+
+- Yazma/okuma/silme hata davranışları ve eski get/set/remove depo
+  biçimi birim testleriyle kapsanıyor (davranış aynı).
+
 ## 4.0.79 (2026-12-12)
 
 ### Vurgu deposu hata yolları testleri

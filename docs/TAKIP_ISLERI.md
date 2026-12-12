@@ -201,6 +201,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Vurgulu PDF özet sarmalama kapsamı | Tamamlandı — sayfa genişliğinden uzun tek kelimenin karakter bazlı bölünmesi birim testiyle kapsanıyor |
 | EPUB vurgu hata yolları kapsamı | Tamamlandı — okuma hatası, yazılamayan karantina ve listeleyemeyen depoda purge davranışları testleriyle kapsanıyor |
 | Vurgu deposu hata yolları kapsamı | Tamamlandı — okuma hatası, karantina listeleme hatası, salvage dengesizlikleri ve kısmi purge sayımı testleriyle kapsanıyor |
+| Vurgu çöpü hata yolları kapsamı | Tamamlandı — yazma/okuma/silme hataları ve eski depo biçimi testleriyle kapsanıyor |
 
 ## Özet sıralama
 

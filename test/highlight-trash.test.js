@@ -61,6 +61,41 @@ test('çöp sınırı aşılınca en eski kayıt düşer, bozuk veri boş sayıl
     assert.deepStrictEqual(SharedHighlightTrash.load(broken, 'b9', 'pdf'), []);
 });
 
+test('çöp modülü: yazma/okuma/silme hataları sessizce yutulur, eski depo biçimi çalışır', () => {
+    // Yazma hatası: add null döner, depo boş kalır.
+    const writeFail = makeStorage();
+    writeFail.setItem = () => { throw new Error('kota'); };
+    assert.strictEqual(SharedHighlightTrash.add(writeFail, 'b1', 'pdf', [{ groupId: 'g1', text: 'x' }]), null);
+    assert.deepStrictEqual(SharedHighlightTrash.load(writeFail, 'b1', 'pdf'), []);
+
+    // Okuma hatası: load boş liste sayılır.
+    const readFail = makeStorage({ [SharedHighlightTrash.storageKey('b1', 'pdf')]: '[]' });
+    readFail.getItem = () => { throw new Error('disk'); };
+    assert.deepStrictEqual(SharedHighlightTrash.load(readFail, 'b1', 'pdf'), []);
+
+    // Silme hatası: removeEntry ok:false ama kaydı yine de döndürür; kayıt kalır.
+    const storage = makeStorage();
+    const entry = SharedHighlightTrash.add(storage, 'b1', 'pdf', [{ groupId: 'g1', text: 'x' }]);
+    storage.removeItem = () => { throw new Error('silinemedi'); };
+    const taken = SharedHighlightTrash.removeEntry(storage, 'b1', 'pdf', entry.id);
+    assert.strictEqual(taken.ok, false);
+    assert.strictEqual(taken.entry.id, entry.id);
+    assert.strictEqual(SharedHighlightTrash.load(storage, 'b1', 'pdf').length, 1, 'silinemeyen kayıt kalmalı');
+
+    // Eski get/set/remove biçimi (getItem yok) da çalışır.
+    const map = new Map();
+    const legacy = {
+        get: (k, d = null) => (map.has(k) ? map.get(k) : d),
+        set: (k, v) => map.set(k, String(v)),
+        remove: (k) => map.delete(k),
+    };
+    const e2 = SharedHighlightTrash.add(legacy, 'b2', 'pdf', [{ groupId: 'g9', text: 'y' }]);
+    assert.ok(e2, 'eski biçimle kayıt oluşmadı');
+    assert.strictEqual(SharedHighlightTrash.load(legacy, 'b2', 'pdf').length, 1);
+    assert.strictEqual(SharedHighlightTrash.removeEntry(legacy, 'b2', 'pdf', e2.id).ok, true);
+    assert.strictEqual(SharedHighlightTrash.load(legacy, 'b2', 'pdf').length, 0);
+});
+
 // ---- 2) PDF: silinen vurgu penceresi dolsa da çöpte kalır -------------------
 const PDF_METHODS = [
     '#deleteHighlightGroup',
