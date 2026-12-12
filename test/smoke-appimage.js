@@ -2216,6 +2216,18 @@ async function waitForTarget() {
     }
     assert(dictTarget, 'sözlük penceresi açılmadı (yeni CDP hedefi yok)');
     console.log(`ok  sözlük: çift tıklama popup + uygulama içi pencere (${dictTarget.url})`);
+    // İzin listesi: sözlük kökü olmayan veya https olmayan adresler ağa çıkmadan reddedilir.
+    const dictRejectState = await evaluate(`(async () => {
+      const bad = [];
+      for (const u of ['https://example.com/x', 'http://sozluk.gov.tr/?kelime=x', 'https://sozluk.gov.tr@evil.example/x', 'javascript:alert(1)', 'file:///etc/passwd']) {
+        const r = await window.electronAPI.openDictionaryWindow(u).catch(e => ({ error: String(e) }));
+        bad.push(r && r.success === false ? 'red' : JSON.stringify(r));
+      }
+      return JSON.stringify({ bad });
+    })()`, true);
+    const dictReject = JSON.parse(dictRejectState);
+    assert(dictReject.bad.every(b => b === 'red'), `sözlük izin listesi dışı URL kabul edildi: ${dictRejectState}`);
+    console.log('ok  sözlük penceresi: izin listesi dışı URL reddediliyor (ağsız)');
     await fetch(`http://127.0.0.1:${PORT}/json/close/${dictTarget.id}`).catch(() => {});
     await sleep(500);
 

@@ -178,6 +178,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Toplu etiketleme | Tamamlandı — seçili kitaplara tek seferde etiket ekleme (`addTagsToBooks`, birleşim + eleme) ve toplu kaldırma (`removeTagsFromBooks`); smoke adımı eklendi |
 | rAF bekçisi zamanlayıcı kaydı temizliği | Tamamlandı — kare tamamlanınca yedek zamanlayıcı iptal ediliyor ve zamanlayıcı eşlemesinden düşüyor; iptal/eşzamanlı ateşleme yolları `test/raf-watchdog.test.js` ile doğrulandı |
 | OPDS modalı odak tuzağı | Tamamlandı — `Tab`/`Shift+Tab` görünür öğeler arasında sarıyor, gizli bölüm listeye girmiyor, kapanış odağı açana dönüyor; birim + gerçek tuş duman adımıyla doğrulandı |
+| Sözlük penceresi adres izin listesi | Tamamlandı — yalnızca https + `sozluk.gov.tr`/`wiktionary.org` kökleri (alt alanlar dahil), kimlik bilgisi/sahte kök reddi; kural `SharedDictionary.isAllowedDictionaryUrl` tek kaynağında, gezinme ve açılışta uygulanıyor |
 
 ## Özet sıralama
 

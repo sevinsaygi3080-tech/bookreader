@@ -3,6 +3,7 @@ const { pathToFileURL } = require('url');
 const { trLower } = require('../shared/text.js');
 const { validateSearchResults } = require('../shared/search-validation.js');
 const SharedOpds = require('../shared/opds.js');
+const SharedDictionary = require('../shared/dictionary.js');
 
 // Derin bağlantı yardımcıları (global adla çakışmaması için destructure)
 const { parse: parseSharedDeepLink, isDeepLinkUrl: isSharedDeepLinkUrl } = require('../shared/deep-link.js');
@@ -134,21 +135,14 @@ function pruneSearchLogs(dir) {
     }
 }
 
-// Sözlük penceresi için izinli URL: yalnızca http/https (sözlük URL'leri bu şemalarda üretilir)
-function isAllowedDictionaryUrl(url) {
-    try {
-        const parsed = new URL(url);
-        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-    } catch {
-        return false;
-    }
-}
+// Sözlük penceresi için izinli URL: yalnızca sözlük kökleri ve https
+// (bkz. src/shared/dictionary.js — tek kaynak, birim testli).
 
 // Sözlük penceresi: harici tarayıcı yerine uygulama içinde tek örnekli ayrı pencere.
 // Sözlük sitesi sayfada kalır; yeni aramalarda aynı pencere yeniden yüklenir.
 let dictionaryWindow = null;
 function openDictionaryWindowSafe(url) {
-    if (!isAllowedDictionaryUrl(url)) {
+    if (!SharedDictionary.isAllowedDictionaryUrl(url)) {
         console.warn('[Main] Sözlük penceresi reddedildi:', String(url).slice(0, 80));
         return { success: false };
     }
@@ -173,7 +167,7 @@ function openDictionaryWindowSafe(url) {
     });
     dictionaryWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     dictionaryWindow.webContents.on('will-navigate', (event, targetUrl) => {
-        if (!isAllowedDictionaryUrl(targetUrl)) event.preventDefault();
+        if (!SharedDictionary.isAllowedDictionaryUrl(targetUrl)) event.preventDefault();
     });
     dictionaryWindow.on('closed', () => { dictionaryWindow = null; });
     dictionaryWindow.loadURL(target).catch(() => {});

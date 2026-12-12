@@ -36,6 +36,23 @@
         return `https://sozluk.gov.tr/?kelime=${encodeURIComponent(w)}`;
     }
 
+    // Sözlük penceresi izin listesi: yalnızca üretilen kökler (TDK/Wiktionary)
+    // ve yalnızca https. Alt alan adları kök üzerinden kabul edilir; kimlik
+    // bilgisi taşıyan veya köke benzer sahte adresler reddedilir.
+    const DICTIONARY_ROOT_HOSTS = ['sozluk.gov.tr', 'wiktionary.org'];
+
+    function isAllowedDictionaryUrl(url) {
+        try {
+            const parsed = new URL(url);
+            if (parsed.protocol !== 'https:') return false;
+            if (parsed.username || parsed.password) return false;
+            const host = parsed.hostname.toLowerCase();
+            return DICTIONARY_ROOT_HOSTS.some((root) => host === root || host.endsWith('.' + root));
+        } catch {
+            return false;
+        }
+    }
+
     // Seçim + dilden hazır sorgu nesnesi: { word, url, valid }
     function lookup(selectionText, lang) {
         const word = extractWord(selectionText);
@@ -43,5 +60,5 @@
         return { word, url: valid ? dictionaryUrl(word, lang) : null, valid };
     }
 
-    return { extractWord, isValidWord, dictionaryUrl, lookup };
+    return { extractWord, isValidWord, dictionaryUrl, lookup, isAllowedDictionaryUrl };
 });

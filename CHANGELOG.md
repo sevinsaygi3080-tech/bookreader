@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.0.58 (2026-12-12)
+
+### Sözlük penceresi adres izin listesi
+
+- Uygulama içi sözlük penceresi artık yalnızca `https` adreslerini ve
+  üretilen sözlük köklerini (`sozluk.gov.tr`, `wiktionary.org` ve alt
+  alanları) kabul ediyor; kimlik bilgisi taşıyan, yabancı veya sahte
+  köklü adresler ağa çıkmadan reddediliyor. Aynı liste sayfa içi
+  gezinmeye de uygulanıyor; kural paylaşılan sözlük modülünde tek
+  kaynaktan birim testleriyle doğrulanıyor.
+
 ## 4.0.57 (2026-12-12)
 
 ### Geri al hazırlığında bekleme düzeltmesi

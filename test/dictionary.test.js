@@ -60,6 +60,35 @@ test('dictionary: lookup seçim + dilden sorgu nesnesi', () => {
     assert.strictEqual(r3.url, null);
 });
 
+test('dictionary: izin listesi üretilen sözlük URL’lerini kabul eder', () => {
+    assert.ok(D.isAllowedDictionaryUrl(D.dictionaryUrl('kitap', 'tr')));
+    assert.ok(D.isAllowedDictionaryUrl(D.dictionaryUrl('book', 'en')));
+    assert.ok(D.isAllowedDictionaryUrl(D.lookup('merhaba dünya', 'tr').url));
+    assert.ok(D.isAllowedDictionaryUrl('https://www.sozluk.gov.tr/?kelime=x'), 'alt alan kabul edilmeli');
+    assert.ok(D.isAllowedDictionaryUrl('https://tr.wiktionary.org/wiki/kitap'), 'diğer dil alt alanı kabul edilmeli');
+});
+
+test('dictionary: izin listesi http, yabancı ve sahte kökleri reddeder', () => {
+    const rejected = [
+        'http://sozluk.gov.tr/?kelime=x',
+        'https://example.com/kitap',
+        'https://evilsozluk.gov.tr/kitap',
+        'https://sozluk.gov.tr.evil.example/kitap',
+        'https://sozluk.gov.tr@evil.example/kitap',
+        'https://user:pass@sozluk.gov.tr/kitap',
+        'javascript:alert(1)',
+        'data:text/html,<b>x</b>',
+        'file:///etc/passwd',
+        'notaurl',
+        '',
+    ];
+    for (const url of rejected) {
+        assert.ok(!D.isAllowedDictionaryUrl(url), `reddedilmeli: ${url}`);
+    }
+    assert.ok(!D.isAllowedDictionaryUrl(null));
+    assert.ok(!D.isAllowedDictionaryUrl(undefined));
+});
+
 test("dictionary: kablo — script etiketi, popup HTML, dblclick bağlama tanımlı", () => {
     assert.ok(HTML.includes('../shared/dictionary.js'), 'index.html script etiketi yok');
     assert.ok(HTML.includes('dictionary-lookup-btn'), 'popup lookup düğmesi yok');
