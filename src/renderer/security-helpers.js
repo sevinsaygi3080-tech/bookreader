@@ -21,7 +21,13 @@
         return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable === true);
     }
 
+    function isNoteInputTarget(el) {
+        return !!el && (el.id === 'note-input' || el.id === 'highlight-label-input');
+    }
+
     window.escapeHtmlText = escapeHtmlText;
     window.sanitizeEpubHtml = sanitizeEpubHtml;
     window.isTypingTarget = isTypingTarget;
+    // Not düzenleyicisinin alanları (not ve etiket): not geri alma yalnız buralarda çalışır.
+    window.isNoteInputTarget = isNoteInputTarget;
 })();

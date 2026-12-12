@@ -48,6 +48,7 @@
     #deletedHighlights = []; // geri alınabilir son silme(ler)
     #undoTrashIds = []; // bu silmelere ait kalıcı çöp kayıtları ("Geri al" bunları kaldırır)
     #undoTimer = null;
+    #lastNoteEdit = null; // son not kaydetmesinin önceki notu (geri al; bellek içi, tek adım)
     #editingNoteGroup = null;
     #noteDraftTimer = null; // yazarken otomatik kaydın bekleyen zamanlayıcısı
     #activeColor = 'yellow';
@@ -1488,6 +1489,7 @@
             color === SharedHighlightColors.normalize(stored.color) &&
             label === SharedHighlightColors.normalizeLabel(stored.label);
         if (unchanged) return false;
+        this.#lastNoteEdit = { groupId, note: String(stored.note || '') };
         const highlights = SharedNotes.setNote(this.#highlights, groupId, input.value);
         this.#highlights = highlights.map(item => item.groupId === groupId ? { ...item, color, label } : item);
         this.#saveHighlights();
@@ -1504,6 +1506,33 @@
     // Kitap/pencere kapanışı gibi DOM'un hemen atılacağı yollar için: yeniden çizmeden kaydeder.
     flushNoteDraft() {
         return this.#saveNoteFromInput({ refresh: false });
+    }
+
+    // Son not düzenlemesini geri al (Ctrl/Cmd+Z ve Alt+Z). Önceki tembel
+    // kaydı yeniden yazar; taslak bekliyorsa önce vazgeçilir.
+    undoNoteEdit() {
+        const previous = this.#lastNoteEdit;
+        if (!previous) return false;
+        if (this.#noteDraftTimer) {
+            clearTimeout(this.#noteDraftTimer);
+            this.#noteDraftTimer = null;
+        }
+        const result = SharedNotes.undoNoteEdit(this.#highlights, previous);
+        if (!result.restored) {
+            this.#lastNoteEdit = null;
+            return false;
+        }
+        this.#highlights = result.highlights;
+        this.#lastNoteEdit = null;
+        this.#saveHighlights();
+        this.#renderNotesPanel();
+        this.#applyStoredHighlights(this.#currentPage);
+        if (this.#editingNoteGroup === previous.groupId) {
+            const input = document.getElementById('note-input');
+            if (input) input.value = SharedNotes.findByGroup(this.#highlights, previous.groupId)?.note || '';
+        }
+        this.#setNotesStatus(window.I18n?.t?.('notes.edit.undo.done') || 'Not düzenlemesi geri alındı.');
+        return true;
     }
 
     // EPUB modunda Notlar sekmesini başka bir fonksiyon doldurur (BookReaderApp).

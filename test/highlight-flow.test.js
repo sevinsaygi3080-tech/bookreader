@@ -507,3 +507,66 @@ test('JSON vurgu dosyası içe aktarılır: aynı kayıt iki kez yazılmaz, pane
     assert.strictEqual(viewer._highlights.length, 2);
     assert.ok(String(status.textContent).includes('İçe aktarma hatası'), 'hata bildirilmedi');
 });
+
+test('not düzenlemesine geri al: son kayıt önceki notu geri getirir, panel ve giriş güncellenir', () => {
+    const source = [
+        methodSource('#saveNoteFromInput'),
+        methodSource('undoNoteEdit'),
+        'return { saveNoteFromInput, undoNoteEdit };',
+    ].join('\n');
+    const { doc, container, layer } = require('./mini-dom.js').setup('elma', 'armut');
+    const noteInput = doc.createElement('input');
+    const labelInput = doc.createElement('input');
+    doc.getElementById = (id) => (id === 'note-input' ? noteInput : id === 'highlight-label-input' ? labelInput : null);
+    doc.querySelectorAll = () => [];
+    doc.querySelector = () => null;
+
+    const fns = new Function(
+        'document', 'window', 'SharedNotes', 'SharedHighlightColors', 'NOTE_DRAFT_DEBOUNCE_MS', source
+    )(
+        doc,
+        { I18n: null },
+        SharedNotes,
+        SharedHighlightColors,
+        1000
+    );
+
+    let saves = 0;
+    let panels = 0;
+    const viewer = {
+        _editingNoteGroup: 'g1',
+        _activeColor: 'yellow',
+        _noteDraftTimer: null,
+        _highlights: [{ page: 1, text: 'elma', groupId: 'g1', note: 'eski not', color: 'yellow', label: '' }],
+        _saveHighlights() { saves++; return true; },
+        _renderNotesPanel() { panels++; },
+        _applyStoredHighlights() {},
+        _setNotesStatus(text) { this._status = text; },
+        saveNoteFromInput: fns.saveNoteFromInput,
+        undoNoteEdit: fns.undoNoteEdit,
+    };
+
+    // Yanlış yaz: kaydet (renk/etiket aynı kalır, öncekisi bellekte tutulur).
+    noteInput.value = 'yanlış yazıldı';
+    assert.strictEqual(viewer.saveNoteFromInput(), true);
+    assert.strictEqual(viewer._highlights[0].note, 'yanlış yazıldı');
+    assert.strictEqual(saves, 1);
+
+    // Değişiklik yoksa ikinci kayıt önceki notu ezmez.
+    noteInput.value = 'yanlış yazıldı';
+    assert.strictEqual(viewer.saveNoteFromInput(), false);
+
+    // Geri al: önceki not döner, giriş ve panel güncellenir, tek adımda biter.
+    assert.strictEqual(viewer.undoNoteEdit(), true);
+    assert.strictEqual(viewer._highlights[0].note, 'eski not');
+    assert.strictEqual(noteInput.value, 'eski not');
+    assert.strictEqual(saves, 2);
+    assert.strictEqual(panels, 2);
+    assert.strictEqual(viewer.undoNoteEdit(), false, 'ikinci geri al çalıştı');
+
+    // Yeni düzenleme yeniden geri alınabilir.
+    noteInput.value = 'üçüncü yazı';
+    assert.strictEqual(viewer.saveNoteFromInput(), true);
+    assert.strictEqual(viewer.undoNoteEdit(), true);
+    assert.strictEqual(viewer._highlights[0].note, 'eski not');
+});

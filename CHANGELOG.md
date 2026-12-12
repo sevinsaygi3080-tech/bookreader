@@ -2,6 +2,12 @@
 
 ## 4.0.52 (2026-12-12)
 
+### Not düzenlemesine geri al
+
+- Son not kaydetmesinin önceki notu bellekte tutulur. Not alanında
+  `Ctrl`/`Cmd` + `Z` veya `Alt` + `Z` son düzenlemeyi geri alır; tek adımdır.
+  Renk ve etiket değişimi geri alınmaz.
+
 ### Vurgularda içe aktarma
 
 - **İçe aktar** düğmesi, daha önce JSON olarak dışa aktarılmış vurgu dosyasını

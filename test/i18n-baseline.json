@@ -130,7 +130,8 @@
     "İçe aktarılacak yeni vurgu yok",
     "kayıt",
     "${added} vurgu içe aktarıldı",
-    "İçe aktarma hatası: ${err?.message || err}"
+    "İçe aktarma hatası: ${err?.message || err}",
+    "Not düzenlemesi geri alındı."
   ],
   "src/renderer/app.js": [
     " (kitap dosyaları dahil değil)",

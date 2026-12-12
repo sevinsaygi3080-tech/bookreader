@@ -120,11 +120,24 @@ window.BookReaderApp = class BookReaderApp {
         });
 
         // Ctrl/Cmd + Z = son vurgu silmesini geri al. Yazı alanında tarayıcı geri alması kalır.
+        // Not alanındayken son not düzenlemesini geri al (Ctrl/Cmd+Z ve Alt+Z çalışır).
         document.addEventListener('keydown', (e) => {
             if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
             if (e.key.toLowerCase() !== 'z') return;
-            if (isTypingTarget(e.target)) return;
+            if (isTypingTarget(e.target)) {
+                if (isNoteInputTarget(e.target) && this.#pdfViewer?.undoNoteEdit?.()) e.preventDefault();
+                return;
+            }
             if (!this.#pdfViewer?.undoDeleteHighlights?.()) return;
+            e.preventDefault();
+        });
+
+        // Alt + Z = not alanındayken son not düzenlemesini geri al (tarayıcı geri almasına dokunmaz).
+        document.addEventListener('keydown', (e) => {
+            if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            if (e.key.toLowerCase() !== 'z') return;
+            if (!isNoteInputTarget(e.target)) return;
+            if (!this.#pdfViewer?.undoNoteEdit?.()) return;
             e.preventDefault();
         });
 
