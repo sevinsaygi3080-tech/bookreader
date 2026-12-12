@@ -5,6 +5,7 @@ window.EpubViewer = class EpubViewer {
     #searchResults = []; #searchIndex = -1; #searchQuery = '';
     #tocEntries = []; // içindekiler girdileri (bölüm çentikleri için: { label, href })
     #epubBookId = null; // kitaplık kimliği (vurgu anahtarı ve yedek için)
+    #loadToken = 0; // ardışık doBook yarışında eski yüklemenin geri çağrıları yenisini ezmesin
     #highlightDeleteHandler = null; // vurgu silme (BookReaderApp kurar: tek silme politikası)
     constructor(el) { this.#rootEl = el; this.#state = {}; this.#init(); }
     setHighlightDeleteHandler(fn) { this.#highlightDeleteHandler = typeof fn === 'function' ? fn : null; }
@@ -753,6 +754,8 @@ window.EpubViewer = class EpubViewer {
         }
         // Kitaplık kimliği varsa vurgu anahtarı olarak kullan (yedekle hizalı)
         this.#epubBookId = opts?.bookId || null;
+        const loadToken = ++this.#loadToken;
+        const isCurrent = () => loadToken === this.#loadToken;
         Logger.log("Loading book", opts);
         const bookEl = document.getElementById('epub-container') || this.#getEl(".book");
         DOM.setText(bookEl, "Yukleniyor...");
@@ -771,21 +774,25 @@ window.EpubViewer = class EpubViewer {
             
             // Load navigation (TOC), metadata, and cover like original
             this.#state.book.loaded.navigation.then((nav) => {
+                if (!isCurrent()) return;
                 Logger.log("Navigation loaded", nav);
                 this.onNavigationLoaded(nav);
             }).catch(err => Logger.warn("Error loading TOC:", err));
             
             this.#state.book.loaded.metadata.then((metadata) => {
+                if (!isCurrent()) return;
                 Logger.log("Metadata loaded", metadata);
                 this.onBookMetadataLoaded(metadata);
             }).catch(err => Logger.warn("Error loading metadata:", err));
             
             this.#state.book.loaded.cover.then((url) => {
+                if (!isCurrent()) return;
                 Logger.log("Cover loaded", url);
                 this.onBookCoverLoaded(url);
             }).catch(err => Logger.warn("Error loading cover:", err));
             
             this.#state.book.ready.then(() => {
+                if (!isCurrent()) return;
                 Logger.log("Book ready");
                 Logger.log("Book archive:", this.#state.book.archive);
                 Logger.log("Book resources:", this.#state.book.resources);
@@ -898,7 +905,8 @@ window.EpubViewer = class EpubViewer {
                     }
                 });
                 
-                this.#state.rendition.display(firstValidSection.href).then(() => { 
+                this.#state.rendition.display(firstValidSection.href).then(() => {
+                    if (!isCurrent()) return;
                     Logger.log("Displayed from section:", firstValidSection?.href); 
                     this.onBookReady();
                     this.applyTheme();
@@ -908,11 +916,13 @@ window.EpubViewer = class EpubViewer {
                         this.updatePageIndicator(currentLoc);
                     }
                 }).catch(err => {
+                    if (!isCurrent()) return;
                     Logger.error("Display error:", err);
                     // Try displaying from firstValidSection index as fallback
                     const fallbackIndex = firstValidSection?.index || 2;
                     Logger.log("Trying fallback display at index:", fallbackIndex);
                     this.#state.rendition.display(fallbackIndex).then(() => {
+                        if (!isCurrent()) return;
                         Logger.log("Fallback display worked at index:", fallbackIndex);
                         this.onBookReady();
                         this.applyTheme();
@@ -967,7 +977,9 @@ window.EpubViewer = class EpubViewer {
             return;
         }
         
+        const locToken = this.#loadToken;
         this.#state.book.locations.generate(chars).then(() => {
+            if (locToken !== this.#loadToken) return;
             const count = this.#state.book.locations.length();
             Logger.log("Locations generated:", count);
             // Konumlar hazırlanınca ilerleme çubuğu işaretleri hesaplanabilir hale gelir.
@@ -982,6 +994,7 @@ window.EpubViewer = class EpubViewer {
                 Storage.set(this.#state.book.key() + "_locations", this.#state.book.locations.save());
             } catch (err) {}
         }).catch(err => {
+            if (locToken !== this.#loadToken) return;
             Logger.warn("Could not generate locations:", err);
             // Try to generate with a higher chars value to skip problematic sections
             Logger.log("Retrying location generation with higher chars value...");

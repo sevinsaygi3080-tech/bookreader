@@ -187,6 +187,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Karma PDF geometrisi (sığdır) | Tamamlandı — `fitToWidth`/`fitToPage` ilk sayfa yerine aktif sayfayı ölçüyor; dikey/yatay karışık fixture ile duman adımında doğrulandı |
 | Büyük kitaplık ölçek testi | Tamamlandı — 600 kayıtla sanallaştırma penceresi ve sona kaydırma duman adımında doğrulandı; DOM kartı sayısı sınırlı kalıyor |
 | Anahtarlı i18n (EPUB arama boş durumu) | Tamamlandı — `search.noResults` anahtarı tr/en eklendi, EPUB boş durumu anahtardan besleniyor; sabit metin tabanı değişmedi (yedek korunuyor) |
+| Async yarışlar (ardışık EPUB/PDF yükleme) | Tamamlandı — EpubViewer ve uygulama EPUB belirteçleri eski yükleme geri çağrılarını yoksayıyor; PDF yüklemesinde belge sonrası belirteç denetimi eklendi; ardışık EPUB duman adımıyla doğrulandı |
 
 ## Özet sıralama
 

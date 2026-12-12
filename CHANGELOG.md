@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.0.66 (2026-12-12)
+
+### Ardışık kitap yüklemelerinde yarışı koruması
+
+- EPUB yüklemesine belirteç koruması eklendi: önceki yüklemenin
+  içindekiler/metadata/konum geri çağrıları, arada açılan yeni
+  kitabın görünümünü ezemiyor; gecikmeli konum geri yüklemesi de
+  yalnız güncel kitaba uygulanıyor. PDF yüklemesinde de belge
+  geldikten sonraki ilk belirteç denetimi ve içindekiler geri
+  çağrısı koruması eklendi.
+
 ## 4.0.65 (2026-12-12)
 
 ### EPUB arama boş durumu i18n anahtarında

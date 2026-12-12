@@ -6,6 +6,7 @@ const DUPLICATE_SCAN_LIMIT = 50;
 window.BookReaderApp = class BookReaderApp {
     #library = null;
     #pdfLoadToken = 0; // #loadPdf çağrıları arasında sıra: eski yükleme sonucu ezilmesin
+    #epubLoadToken = 0; // #loadEpub çağrıları arasında sıra (konum geri yükleme gecikmeli)
     #epubViewer = null;
     #pdfViewer = null;
     #epubUndo = null; // EPUB: son silmeden önceki liste ({ bookId, list }) "Geri al" için
@@ -501,6 +502,7 @@ window.BookReaderApp = class BookReaderApp {
     }
 
     async #loadEpub(book) {
+        const epubToken = ++this.#epubLoadToken;
         this.#stopTts(true);
         // Y5: EPUB konum değişimini kaydet
         const activeBook = book;
@@ -558,10 +560,12 @@ window.BookReaderApp = class BookReaderApp {
                 name: book.title,
                 bookId: book.id
             });
+            if (epubToken !== this.#epubLoadToken) return; // arada başka EPUB açıldı
 
             // Restore position if available
             if (book.lastPosition && book.lastPosition.cfi) {
                 setTimeout(() => {
+                    if (epubToken !== this.#epubLoadToken) return; // eski kitabın CFI'dı yeni renditionsa gitmesin
                     const inst = EpubViewer.instance;
                     if (inst && inst.getRendition) {
                         inst.getRendition()?.display(book.lastPosition.cfi);

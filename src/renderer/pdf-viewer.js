@@ -282,12 +282,17 @@
                 useSystemFonts: true
             });
             this.#pdf = await loadingTask.promise;
+            if (loadToken !== this.#loadToken) return; // arada yeni kitap açıldı: durumunu ezme
             this.#totalPages = this.#pdf.numPages;
             diagAction('pdf-open', { bookId, pages: this.#totalPages });
 
             // PDF içindekilerini (outline) yükle
             if (this.#onOutline) {
-                this.#pdf.getOutline().then(items => this.#onOutline(items)).catch(() => this.#onOutline([]));
+                this.#pdf.getOutline().then(items => {
+                    if (loadToken === this.#loadToken) this.#onOutline(items);
+                }).catch(() => {
+                    if (loadToken === this.#loadToken) this.#onOutline([]);
+                });
             }
 
             // Clear container

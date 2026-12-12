@@ -3525,6 +3525,37 @@ async function waitForTarget() {
       `toplu OCR iptali çalışmadı: ${JSON.stringify(cancelOutcome)}`);
     console.log('ok  toplu OCR: koşu sırasında iptal çalışıyor');
 
+    // Ardışık EPUB yükleme yarışı: önceki yüklemenin geri çağrıları yenisini ezmemeli.
+    const epubRaceState = await evaluate(`(async () => {
+      const load = (b64, name) => {
+        const bin = atob(b64);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return window.bookReaderApp.loadBookFromBuffer(arr.buffer, name, 'epub');
+      };
+      const pA = load('${searchEpubBase64}', 'yaris-a.epub');
+      const pB = load('${epubBase64}', 'yaris-b.epub');
+      await Promise.allSettled([pA, pB]);
+      await window.__wf(() => {
+        const t = document.querySelector('#epub-container iframe')?.contentDocument?.body?.textContent || '';
+        return t.includes('Erisilebilirlik') ? t : false;
+      }, 30000).catch(() => {});
+      await new Promise(r => setTimeout(r, 800));
+      const text = document.querySelector('#epub-container iframe')?.contentDocument?.body?.textContent || '';
+      const tocText = document.querySelector('.toc-list')?.textContent || '';
+      return JSON.stringify({
+        hasB: text.includes('Erisilebilirlik'),
+        hasA: text.includes('testkelime'),
+        tocHasBolum: tocText.includes('Bolum'),
+        snippet: text.replace(/\\s+/g, ' ').trim().slice(0, 160),
+        toc: tocText.replace(/\\s+/g, ' ').trim().slice(0, 120),
+      });
+    })()`, true);
+    const epubRace = JSON.parse(epubRaceState);
+    assert(epubRace.hasB && !epubRace.hasA, `ardışık EPUB yüklemede son kitap görünmüyor: ${epubRaceState}`);
+    assert(epubRace.tocHasBolum, `EPUB içindekiler eski kitaptan kaldı: ${epubRaceState}`);
+    console.log('ok  ardışık EPUB yüklemeleri: son kitap ve içindekiler ezilmedi');
+
     // Büyük kitaplık ölçeği: 600 kayıtlı kitapta DOM penceresi sınırlı kalmalı,
     // sona kaydırınca pencere başe sarılmalı (sanallaştırma kanıtı).
     const scaleState = await evaluate(`(async () => {
