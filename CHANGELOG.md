@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.83 (2026-12-12)
+
+### Vurgu geri yükleme kenar durumları testleri
+
+- Aynı aralığa çözülen ikinci grubun ilk span'e birleşmesi ve
+  katman dışı sınırda kompakt indeksin -1 dönmesi birim
+  testleriyle kapsanıyor (davranış aynı).
+
 ## 4.0.82 (2026-12-12)
 
 ### Yedek şifreleme ve base64 kenar durumları testleri

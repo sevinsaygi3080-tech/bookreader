@@ -4,7 +4,7 @@
 const assert = require('assert');
 const test = require('node:test');
 const { setup, NodeFilter } = require('./mini-dom.js');
-const { applyStoredHighlights } = require('../src/shared/highlight-restore.js');
+const { applyStoredHighlights, selectionCompactRange, boundaryCompactIndex } = require('../src/shared/highlight-restore.js');
 
 function run(env, highlights) {
     applyStoredHighlights({ container: env.container, highlights, document: env.doc, NodeFilter, onClick: () => {} }, 1);
@@ -154,4 +154,34 @@ test('aynı grup iki kayıt: tek vurgu kurulur, metin bölünmez', () => {
     const groups = new Set(spans.map(s => s.dataset.group));
     assert.strictEqual(groups.size, 1, `tek grup bekleniyor, ${groups.size} bulundu`);
     assert.strictEqual(env.layer.textContent, 'Merhaba dünya', `metin bozuldu: ${env.layer.textContent}`);
+});
+
+// Aynı aralığa çözülen ikinci grup ayrı span kurmaz; ilk span iki grubu da taşır.
+test('aynı aralığa düşen ikinci grup ilk span\'e eklenir (iç içe span yok)', () => {
+    const env = setup('bir');
+    const res = applyStoredHighlights({
+        container: env.container,
+        highlights: [
+            { page: 1, text: 'bir', groupId: 'ga' },
+            { page: 1, text: 'bir', groupId: 'gb', occurrence: 1 },
+        ],
+        document: env.doc, NodeFilter, onClick: () => {},
+    }, 1);
+    const spans = env.layer.querySelectorAll('.user-highlight');
+    assert.strictEqual(spans.length, 1, `tek vurgu span\'i bekleniyor, ${spans.length} bulundu`);
+    assert.strictEqual(spans[0].dataset.group, 'ga');
+    assert.strictEqual(spans[0].dataset.groups, 'ga gb');
+    assert.deepStrictEqual(res.missing, [], 'iki grup da yerleşmiş sayılmalı');
+    assert.strictEqual(env.layer.textContent, 'bir', 'metin bozuldu');
+});
+
+// Katman dışı düğümde kompakt indeks -1 ve seçim aralığı null döner.
+test('katman dışı sınır: boundaryCompactIndex -1, selectionCompactRange null', () => {
+    const env = setup('elma');
+    const outside = env.doc.createTextNode('disari');
+    assert.strictEqual(boundaryCompactIndex(env.layer, outside, 0, env.doc, NodeFilter), -1);
+    assert.strictEqual(selectionCompactRange(env.layer, {
+        startContainer: outside, startOffset: 0, endContainer: outside, endOffset: 1,
+    }, env.doc, NodeFilter), null);
+    assert.strictEqual(selectionCompactRange(null, { startContainer: outside, startOffset: 0, endContainer: outside, endOffset: 1 }, env.doc, NodeFilter), null);
 });
