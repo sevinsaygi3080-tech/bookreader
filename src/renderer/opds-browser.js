@@ -11,6 +11,7 @@
     let els = null;        // modal içindeki elemanlara doğrudan referanslar (querySelector yok — vm testleri için)
     let stack = [];      // [{ url, title }] — geri gezinme için
     let catalogs = [];
+    let returnFocusTo = null; // modalı açan öğe; kapanışta odak ona döner
 
     function t(key, vars) {
         let s = window.I18n?.t?.(key) || key;
@@ -260,8 +261,54 @@
         }
     }
 
+    // ---------- odak tuzağı (aria-modal'ın klavye karşılığı) ----------
+    function containsNode(root, node) {
+        for (let n = node; n; n = n.parentNode) if (n === root) return true;
+        return false;
+    }
+
+    function isVisibleInModal(node) {
+        for (let n = node; n; n = n.parentNode) {
+            if (n.classList?.contains('hidden')) return false;
+            if (n === modal) break;
+        }
+        return true;
+    }
+
+    // querySelectorAll yerine ağaç gezintisi: sahte DOM'da da aynı sonuç verir.
+    function focusableElements() {
+        if (!els?.panel) return [];
+        const out = [];
+        const walk = (node) => {
+            for (const child of node.children || []) {
+                const tag = child.tagName || '';
+                const href = tag === 'A' ? child.getAttribute?.('href') : null;
+                const tabbable = (typeof child.tabIndex === 'number' && child.tabIndex >= 0)
+                    || tag === 'BUTTON' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA'
+                    || (tag === 'A' && href);
+                if (tabbable && !child.disabled && isVisibleInModal(child)) out.push(child);
+                walk(child);
+            }
+        };
+        walk(els.panel);
+        return out;
+    }
+
+    function trapTab(e) {
+        const list = focusableElements();
+        if (!list.length) { e.preventDefault?.(); return; }
+        const idx = list.indexOf(document.activeElement);
+        if (e.shiftKey) {
+            if (idx <= 0) { e.preventDefault?.(); list[list.length - 1].focus?.(); }
+        } else if (idx === -1 || idx === list.length - 1) {
+            e.preventDefault?.(); list[0].focus?.();
+        }
+    }
+
     function openModal() {
         if (!modal) buildModal();
+        const active = document.activeElement;
+        if (active && active !== document.body && !containsNode(modal, active)) returnFocusTo = active;
         catalogs = loadCatalogs();
         showCatalogs();
         modal.classList.remove('hidden');
@@ -272,6 +319,9 @@
         if (modal) modal.classList.add('hidden');
         stack = [];
         setStatus('');
+        const back = returnFocusTo;
+        returnFocusTo = null;
+        if (back && typeof back.focus === 'function') { try { back.focus(); } catch (err) {} }
     }
 
     window.OpdsBrowser = {
@@ -280,7 +330,9 @@
                 if (e.target.closest?.('#opds-open-btn')) openModal();
             });
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) closeModal();
+                const isOpen = modal && !modal.classList.contains('hidden');
+                if (e.key === 'Escape' && isOpen) closeModal();
+                else if (e.key === 'Tab' && isOpen) trapTab(e);
             });
         },
         open: openModal,

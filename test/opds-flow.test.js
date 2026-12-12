@@ -246,3 +246,56 @@ test('OPDS akışı: Escape ile kapanır, tekrar open() modalı yeniden kurmaz',
     assert.equal(findWithin(document.body, 'opds-modal').length, 1, 'yeniden open() ikinci modal oluşturdu');
     assert.equal(modal.classList.contains('hidden'), false, 'yeniden açılmadı');
 });
+
+test('OPDS odağı: Tab modal içinde sarılır, gizli bölüm dışarıda kalır, kapanış odağı açana döner', async () => {
+    const { sandbox, document } = createBrowser({ feeds: FEEDS });
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    document.activeElement = opener;
+
+    sandbox.OpdsBrowser.open();
+    sandbox.OpdsBrowser.init();
+    const modal = findWithin(document.body, 'opds-modal')[0];
+    const closeBtn = findWithin(document.body, 'opds-close')[0];
+    const input = findWithin(document.body, 'opds-url-input')[0];
+    const addBtn = findWithin(document.body, 'opds-add-btn')[0];
+    assert.ok(input.focused, 'açılışta odak URL alanına gitmedi');
+
+    const keydown = (ev) => {
+        ev.preventDefault = () => { ev.defaultPrevented = true; };
+        document.dispatch('keydown', ev);
+        return ev;
+    };
+
+    // Son görünür öğedeyken Tab ilk öğeye sarılır (gizli feed'deki geri düğmesi listede yok).
+    document.activeElement = addBtn;
+    closeBtn.focused = false;
+    let ev = keydown({ key: 'Tab' });
+    assert.ok(ev.defaultPrevented, 'son öğede Tab engellenmedi');
+    assert.ok(closeBtn.focused, 'Tab ilk öğeye sarmadı');
+
+    // İlk öğedeyken Shift+Tab son görünür öğeye sarılır.
+    document.activeElement = closeBtn;
+    addBtn.focused = false;
+    ev = keydown({ key: 'Tab', shiftKey: true });
+    assert.ok(ev.defaultPrevented, 'ilk öğede Shift+Tab engellenmedi');
+    assert.ok(addBtn.focused, 'Shift+Tab son öğeye sarmadı');
+
+    // Odak modal dışındaysa Tab ilk öğeye alınır.
+    document.activeElement = opener;
+    closeBtn.focused = false;
+    ev = keydown({ key: 'Tab' });
+    assert.ok(ev.defaultPrevented && closeBtn.focused, 'dışarıdaki odak içeri alınmadı');
+
+    // Ortadaki öğede Tab doğal akışa bırakılır.
+    document.activeElement = input;
+    input.focused = false;
+    ev = keydown({ key: 'Tab' });
+    assert.ok(!ev.defaultPrevented && !input.focused, 'orta öğede tuzak gereksiz müdahale etti');
+
+    // Escape kapanınca odak açan düğmeye döner.
+    opener.focused = false;
+    keydown({ key: 'Escape' });
+    assert.ok(modal.classList.contains('hidden'), 'Escape modalı kapatmadı');
+    assert.ok(opener.focused, 'kapanışta odak açana dönmedi');
+});

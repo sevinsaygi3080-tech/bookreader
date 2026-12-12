@@ -288,6 +288,21 @@ async function waitForTarget() {
     assert(axeViolations.length === 0, `a11y ihlalleri: ${axeState}`);
     console.log('ok  erişilebilirlik otomatik denetimi (axe): ihlal yok');
 
+    // OPDS modalı odak tuzağı: gerçek Tab/Shift+Tab/Esc odağı modal içinde tutar, kapanışta açana döner.
+    await real.click('#opds-open-btn');
+    await real.waitFor("() => !!document.querySelector('.opds-modal:not(.hidden)') && !!document.activeElement?.classList.contains('opds-url-input')", { timeoutMs: 10000, label: 'OPDS modalı' });
+    for (let i = 0; i < 6; i++) await real.key('Tab', 'Tab', 9);
+    const trapInside = await evaluate("document.querySelector('.opds-modal').contains(document.activeElement)", false);
+    assert(trapInside, 'OPDS odağı 6xTab sonrası modal dışına taştı');
+    await evaluate("document.querySelector('.opds-add-btn')?.focus(); 'ok'", false);
+    await real.key('Tab', 'Tab', 9);
+    await real.waitFor("() => !!document.activeElement?.classList.contains('opds-close')", { timeoutMs: 5000, label: 'OPDS Tab sarmalama' });
+    await real.key('Tab', 'Tab', 9, { shiftKey: true });
+    await real.waitFor("() => !!document.activeElement?.classList.contains('opds-add-btn')", { timeoutMs: 5000, label: 'OPDS Shift+Tab sarmalama' });
+    await real.key('Escape', 'Escape', 27);
+    await real.waitFor("() => !!document.querySelector('.opds-modal')?.classList.contains('hidden') && document.activeElement?.id === 'opds-open-btn'", { timeoutMs: 5000, label: 'OPDS kapanış odağı' });
+    console.log('ok  OPDS modalı odak tuzağı: Tab/Shift+Tab sarma + Esc ile açana dönüş');
+
     const assets = await evaluate(
       `Promise.all(['app://bundle/libs/ocr/worker.min.js',`
       + `'app://bundle/libs/ocr/tesseract-core-lstm.wasm.js',`
@@ -3053,6 +3068,8 @@ async function waitForTarget() {
     // (kitap değişimi), bu yüzden kitap her koşulda yeniden yüklenir.
     // Zaman aşımı tanısı: her adım ayrı ayrı __wf ile sınırlanır ki hangi adımda
     // takıldığı görünsün (tüm adım 900 s'lik sarmalayıcıyı dolduruyordu).
+    // awaitPromise=true şart: false olursa düğüm yüklemeyi beklemez ve silme,
+    // kitap değişiminin bekleyen geri almayı temizlemesiyle yarışır (CI'da görüldü).
     const reloadRaw = await evaluate(`(async () => {
       const t0 = Date.now();
       const marks = {};
@@ -3071,7 +3088,7 @@ async function waitForTarget() {
       return JSON.stringify({ marks, layerOk: !!layerOk,
         bookId: v.getBookId ? v.getBookId() : null,
         highlights: v.getHighlights().length });
-    })()`, false);
+    })()`, true);
     // evaluate returnByValue ile bazen nesneyi çözer: ikisini de kabul et.
     const reloadState = typeof reloadRaw === 'string' ? reloadRaw : JSON.stringify(reloadRaw);
     const reload = JSON.parse(reloadState);

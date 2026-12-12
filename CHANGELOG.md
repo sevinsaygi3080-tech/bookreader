@@ -1,5 +1,22 @@
 # Değişiklikler
 
+## 4.0.57 (2026-12-12)
+
+### Geri al hazırlığında bekleme düzeltmesi
+
+- Duman adımındaki kitap yeniden yüklemesi artık `awaitPromise=true`
+  ile bekleniyor. Önceden düğüm yüklemeyi beklemeden döndüğü için
+  kitap değişimi, silme sonrası **Geri al** tıklamasıyla yarışıp
+  bekleyen kaydı temizleyebiliyordu (v4.0.56 CI hatası).
+
+### OPDS modalında odak tuzağı
+
+- OPDS katalog modalı açıkken `Tab`/`Shift+Tab` odağı modal içindeki
+  görünür öğeler arasında sarıyor; gizli bölümdeki düğmeler listeye
+  girmiyor. Kapanışta odak, modalı açan düğmeye geri dönüyor.
+- Birim testleri sarma, gizli bölüm dışlama ve odak geri yüklemeyi;
+  duman adımı gerçek Tab/Shift+Tab/Esc olaylarıyla doğruluyor.
+
 ## 4.0.56 (2026-12-12)
 
 ### rAF bekçisi zamanlayıcı kaydı temizliği
