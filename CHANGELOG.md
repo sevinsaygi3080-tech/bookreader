@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.87 (2026-12-12)
+
+### Arama endeksi yönetici ve IDB testleri
+
+- Depo yazma hatasının yutulması, kitap başına sayfa sınırı,
+  boş metin önbelleği ve gerçek (sahte) IndexedDB deposunun
+  yaz/oku/önekle-temizle akışı birim testleriyle kapsanıyor
+  (davranış aynı).
+
 ## 4.0.86 (2026-12-12)
 
 ### Şifreli PDF reddi testi

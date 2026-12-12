@@ -119,6 +119,72 @@ test('library-search: index parametresi ile önbellekli arama (tek çıkarım)',
     assert.strictEqual(extractCalls, 2, 'endekssiz her aramada çıkarım');
 });
 
+test('search-index: store.set hatası yutulur, metin yine de döner ve önbellekte kalır', async () => {
+    const store = S.createMemoryStore();
+    store.set = async () => { throw new Error('kota'); };
+    const idx = S.createSearchIndex(store);
+    let calls = 0;
+    const t = await idx.getPageText('b1', 'h', 1, async () => { calls++; return 'metin'; });
+    assert.strictEqual(t, 'metin');
+    assert.strictEqual(await idx.getPageText('b1', 'h', 1, async () => { calls++; return 'baska'; }), 'metin');
+    assert.strictEqual(calls, 1, 'ikinci okuma önbellekten gelmeli');
+    assert.strictEqual(store.size(), 0, 'yazılamayan kayıt depoda olmamalı');
+});
+
+test('search-index: kitap başına sınırdan sonra sayfa depoya yazılmaz ama önbellekte kalır', async () => {
+    const store = S.createMemoryStore();
+    const idx = S.createSearchIndex(store);
+    const extract = async (page) => `sayfa ${page}`;
+    for (let p = 1; p <= S.MAX_PAGES_PER_BOOK + 1; p++) {
+        await idx.getPageText('b1', 'h', p, extract);
+    }
+    assert.strictEqual(store.size(), S.MAX_PAGES_PER_BOOK, 'sınır sonrası kayıt depolanmamalı');
+    const extraKey = S.keyOf('b1', 'h', S.MAX_PAGES_PER_BOOK + 1);
+    assert.strictEqual(await store.get(extraKey), null);
+    let calls = 0;
+    const again = await idx.getPageText('b1', 'h', S.MAX_PAGES_PER_BOOK + 1, async () => { calls++; return 'yeni'; });
+    assert.strictEqual(again, `sayfa ${S.MAX_PAGES_PER_BOOK + 1}`);
+    assert.strictEqual(calls, 0, 'sınır dışı sayfa da oturum önbelleğinde kalmalı');
+});
+
+test('search-index: invalidateBook store hatasını yutar; boş metin önbelleğe alınır', async () => {
+    const store = S.createMemoryStore();
+    const idx = S.createSearchIndex(store);
+    await idx.getPageText('b1', 'h', 1, async () => 'metin');
+    store.clearBook = async () => { throw new Error('temizlenemedi'); };
+    await idx.invalidateBook('b1', 'h'); // hata yutulmalı
+
+    // Store temizlenemediği için kayıt depodan geri okunur (çıkarım yapılmaz).
+    let calls = 0;
+    const kept = await idx.getPageText('b1', 'h', 1, async () => { calls++; return 'yeni'; });
+    assert.strictEqual(kept, 'metin');
+    assert.strictEqual(calls, 0);
+
+    // Boş metin de önbelleğe alınır.
+    const idx2 = S.createSearchIndex(S.createMemoryStore());
+    const empty = await idx2.getPageText('b1', 'h', 1, async () => { calls++; return null; });
+    assert.strictEqual(empty, '');
+    const emptyAgain = await idx2.getPageText('b1', 'h', 1, async () => { calls++; return 'dolu'; });
+    assert.strictEqual(emptyAgain, '');
+    assert.strictEqual(calls, 1, 'boş metin de önbellekte kalmalı');
+});
+
+test('search-index: IDB deposu yazar, okur ve önekle temizler (fake-indexeddb)', async () => {
+    require('fake-indexeddb/auto');
+    const store = await S.createIdbStore();
+    assert.strictEqual(store.kind, 'idb');
+    await store.set(S.keyOf('idbkitap', 'h', 1), 'bir');
+    await store.set(S.keyOf('idbkitap', 'h', 2), 'iki');
+    await store.set(S.keyOf('diger', 'h', 1), 'kal');
+    assert.strictEqual(await store.get(S.keyOf('idbkitap', 'h', 1)), 'bir');
+    assert.strictEqual(await store.get(S.keyOf('idbkitap', 'h', 99)), null);
+    await store.clearBook('idbkitap::h::');
+    assert.strictEqual(await store.get(S.keyOf('idbkitap', 'h', 1)), null);
+    assert.strictEqual(await store.get(S.keyOf('idbkitap', 'h', 2)), null);
+    assert.strictEqual(await store.get(S.keyOf('diger', 'h', 1)), 'kal', 'başka kitap kalmalı');
+    store.close();
+});
+
 test('search-index: kablo — index.html script etiketi ve library.js entegrasyonu tanımlı', () => {
     assert.ok(HTML.includes('../shared/search-index.js'), 'index.html script etiketi yok');
     assert.ok(LIB.includes('#getSearchIndex'), 'library.js endeks başlatma yok');
