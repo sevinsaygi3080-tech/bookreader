@@ -1053,6 +1053,35 @@
     font-size: 13px;
 }
 
+/* Notlar panelinin altındaki kalıcı çöp: süresi dolan silmeler buradan geri yüklenir */
+.app .sidebar .notes-list .notes-trash {
+    margin-top: 8px;
+    border-top: 1px solid rgba(128, 128, 128, .25);
+}
+
+.app .sidebar .notes-list .notes-trash-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: .85;
+}
+
+.app .sidebar .notes-list .trash-item {
+    padding: 6px 12px;
+    cursor: default;
+    font-size: 12px;
+}
+
+.app .sidebar .notes-list .trash-item .note-trash-text {
+    display: block;
+    margin-bottom: 2px;
+    overflow-wrap: anywhere;
+}
+
 /* EPUB modunda Notlar sekmesi: PDF'e özgü kontroller gizli, CFI vurgu listesi görünür */
 .sidebar-epub-mode .notes-editor,
 .sidebar-epub-mode .highlight-options,

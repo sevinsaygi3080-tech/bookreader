@@ -46,6 +46,7 @@
     #highlightMenuCleanup = null;
     #highlightMenuTrigger = null; // menüyü açan vurgu (kapanışta odak geri verilir)
     #deletedHighlights = []; // geri alınabilir son silme(ler)
+    #undoTrashIds = []; // bu silmelere ait kalıcı çöp kayıtları ("Geri al" bunları kaldırır)
     #undoTimer = null;
     #editingNoteGroup = null;
     #noteDraftTimer = null; // yazarken otomatik kaydın bekleyen zamanlayıcısı
@@ -1487,11 +1488,8 @@
         const list = document.querySelector('.sidebar .notes-list');
         if (!list) return;
         list.replaceChildren();
-        // Bozuk kayıt karantinadayken kurtarma satırı en üstte durur.
-        if (this.#highlightsLoadFailed) {
-            list.appendChild(this.#quarantineRow());
-            if (!this.#highlights.length) return;
-        }
+        // Bozuk kayıt karantinadayken kurtarma satırı en üstte durur; çöp bölümü yine çizilir.
+        if (this.#highlightsLoadFailed) list.appendChild(this.#quarantineRow());
         // Tüm vurgular listelenir (notu olmayanlar da); boş durum yalnızca hiç vurgu yokken gösterilir.
         // Numaralar tüm listeden türetilir, sonra renk filtresi uygulanır: filtre numarayı değiştirmez.
         const items = SharedHighlightColors.filter(SharedNotes.withNumbers(this.#highlights), this.#notesFilter);
@@ -1502,7 +1500,6 @@
                 ? 'Seçili renkte vurgu yok.'
                 : 'Henüz vurgu yok. PDF\'de metin seçip vurgulayın; not yazmak için vurguya tıklayın.';
             list.appendChild(empty);
-            return;
         }
         items.forEach(h => {
             const item = document.createElement('div');
@@ -1555,6 +1552,44 @@
             });
             list.appendChild(item);
         });
+        this.#renderTrash(list);
+    }
+
+    // Notlar panelinin altındaki çöp bölümü: süresi dolan ya da kaçırılan silmeler burada durur.
+    #renderTrash(list) {
+        const entries = SharedHighlightTrash.load(Storage, this.#bookId, 'pdf');
+        SharedHighlightTrash.renderInto({
+            document,
+            container: list,
+            entries,
+            labels: SharedHighlightTrash.labels((key) => window.I18n?.t?.(key)),
+            onRestore: (trashId) => this.restoreTrashedHighlights(trashId),
+            onClear: () => this.clearTrash(),
+        });
+    }
+
+    // Çöpteki tek silmeyi geri yükler: kayıt listesine ve sayfaya döner, çöpten düşer.
+    restoreTrashedHighlights(trashId) {
+        const result = SharedHighlightTrash.removeEntry(Storage, this.#bookId, 'pdf', trashId);
+        if (!result.ok) return false;
+        const existing = new Set(this.#highlights.map(h => h.groupId));
+        const back = (result.entry?.items || []).filter(h => h.groupId && !existing.has(h.groupId));
+        if (back.length) {
+            this.#highlights = [...this.#highlights, ...back];
+            this.#saveHighlights();
+            this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
+        }
+        this.#renderNotesPanel();
+        this.#setNotesStatus(window.I18n?.t?.('notes.trash.restored') || 'Vurgu çöp kutusundan geri yüklendi.');
+        return back.length > 0;
+    }
+
+    // Çöpü boşaltır; geri alma kuyruğuna dokunmaz.
+    clearTrash() {
+        const removed = SharedHighlightTrash.clear(Storage, this.#bookId, 'pdf');
+        this.#renderNotesPanel();
+        this.#setNotesStatus(window.I18n?.t?.('notes.trash.cleared') || 'Çöp kutusu boşaltıldı.');
+        return removed;
     }
 
     // Sayfadaki vurguya tıklanınca menü açılır: notlu vurguda "Notu aç", notsuzda "Not ekle".
@@ -1568,7 +1603,7 @@
     // #deleteHighlightGroup üzerinden geçer. Silme anında kalıcı değildir:
     // grup bellekte tutulur ve durum satırındaki "Geri al" ile geri yazılır. Yeni bir vurgu
     // eklendiğinde, kitap kapandığında veya süre dolduğunda geri alma düşer.
-    #deleteHighlightGroup(groupId, { remember = true } = {}) {
+    #deleteHighlightGroup(groupId) {
         const removed = (this.#highlights || []).filter(h => h.groupId === groupId);
         if (!removed.length) return null;
         this.#highlights = SharedNotes.removeGroup(this.#highlights, groupId);
@@ -1579,8 +1614,7 @@
         }
         this.#saveHighlights();
         this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
-        this.#renderNotesPanel();
-        if (remember) this.#rememberDeletedHighlights(removed);
+        this.#rememberDeletedHighlights(removed); // paneli de yeniden çizer
         console.log(`[PDFViewer] Highlight group deleted: ${groupId}`);
         return removed;
     }
@@ -1593,8 +1627,12 @@
 
     #rememberDeletedHighlights(removed) {
         this.#deletedHighlights = [...removed, ...this.#deletedHighlights];
+        // Kalıcı çöp: kayıt silme anında yazılır, geri alma penceresi kaçırılsa da kaybolmaz.
+        const entry = SharedHighlightTrash.add(Storage, this.#bookId, 'pdf', removed);
+        if (entry) this.#undoTrashIds = [...this.#undoTrashIds, entry.id];
         this.#scheduleUndoExpiry();
         this.#renderUndoAffordance();
+        this.#renderNotesPanel();
     }
 
     #scheduleUndoExpiry() {
@@ -1607,6 +1645,7 @@
         if (this.#undoTimer) clearTimeout(this.#undoTimer);
         this.#undoTimer = null;
         this.#deletedHighlights = [];
+        this.#undoTrashIds = [];
         this.#renderUndoAffordance();
     }
 
@@ -1614,10 +1653,13 @@
     undoDeleteHighlights() {
         if (!this.#deletedHighlights.length) return false;
         const restored = this.#deletedHighlights;
+        const trashIds = this.#undoTrashIds.slice();
         this.#clearUndo();
+        // Geri alınan kayıtlar çöpten düşer: aynı vurgu iki yerde görünmez.
+        trashIds.forEach((id) => SharedHighlightTrash.removeEntry(Storage, this.#bookId, 'pdf', id));
         const existing = new Set(this.#highlights.map(h => h.groupId));
         const back = restored.filter(h => !existing.has(h.groupId));
-        if (!back.length) return false;
+        if (!back.length) { this.#renderNotesPanel(); return false; }
         this.#highlights = [...this.#highlights, ...back];
         this.#saveHighlights();
         this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
@@ -1964,8 +2006,7 @@
         if (input) input.value = '';
         this.#saveHighlights();
         this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
-        this.#renderNotesPanel();
-        this.#rememberDeletedHighlights(removed);
+        this.#rememberDeletedHighlights(removed); // paneli de yeniden çizer
         console.log('[PDFViewer] All highlights deleted');
     }
 

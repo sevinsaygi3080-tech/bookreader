@@ -1048,10 +1048,13 @@ window.BookReaderApp = class BookReaderApp {
         if (cur.corrupt) { setEpubHighlightStatus(cur.error); return false; }
         const next = SharedEpubHighlights.remove(cur.list, cfi);
         if (next.length === cur.list.length) return false;
+        const removed = cur.list.find(h => h.cfi === cfi) || null;
         const saved = SharedEpubHighlights.save(Storage, bookId, next);
         if (!saved.ok) { setEpubHighlightStatus(saved.error); return false; }
         if (this.#epubUndoTimer) clearTimeout(this.#epubUndoTimer);
-        this.#epubUndo = { bookId, list: cur.list };
+        // Kalıcı çöp: kayıt silme anında yazılır, geri alma penceresi kaçırılsa da kaybolmaz.
+        const trashEntry = removed ? SharedHighlightTrash.add(Storage, bookId, 'epub', [removed]) : null;
+        this.#epubUndo = { bookId, list: cur.list, trashId: trashEntry?.id || '' };
         this.#epubUndoTimer = setTimeout(() => this.#clearEpubUndo(), PDF_UNDO_MS);
         this.#renderEpubNotes();
         EpubViewer.instance?.refreshHighlights?.();
@@ -1064,6 +1067,8 @@ window.BookReaderApp = class BookReaderApp {
         if (this.#epubUndoTimer) clearTimeout(this.#epubUndoTimer);
         this.#epubUndoTimer = null;
         this.#epubUndo = null;
+        // Süre dolunca durum satırındaki "Geri al" de gitmeli; yoksa tıklanınca hiçbir şey yapmaz.
+        this.#renderEpubUndoAffordance();
     }
 
     // Son EPUB silmesini geri yazar: liste eski hâline döner, bölüm ve panel yeniden çizilir.
@@ -1071,6 +1076,8 @@ window.BookReaderApp = class BookReaderApp {
         const pending = this.#epubUndo;
         this.#clearEpubUndo();
         if (!pending) return false;
+        // Geri alınan kayıt çöpten düşer: aynı vurgu iki yerde görünmez.
+        if (pending.trashId) SharedHighlightTrash.removeEntry(Storage, pending.bookId, 'epub', pending.trashId);
         const saved = SharedEpubHighlights.save(Storage, pending.bookId, pending.list);
         if (!saved.ok) { setEpubHighlightStatus(saved.error); return false; }
         this.#renderEpubNotes();
@@ -1083,9 +1090,11 @@ window.BookReaderApp = class BookReaderApp {
     // Silme sonrası durum satırında "Geri al" bağlantısı (PDF paneliyle aynı yer ve süre).
     #renderEpubUndoAffordance() {
         const status = document.querySelector('.sidebar .notes-status');
-        if (!status || !this.#epubUndo) return;
+        if (!status) return;
+        status.replaceChildren();
+        if (!this.#epubUndo) return;
         const t = (key, fallback) => window.I18n?.t?.(key) || fallback;
-        status.textContent = t('notes.deleted', 'Vurgu silindi.');
+        status.appendChild(document.createTextNode(t('notes.deleted', 'Vurgu silindi.')));
         const undo = document.createElement('button');
         undo.type = 'button';
         undo.className = 'link-button';
@@ -1113,6 +1122,7 @@ window.BookReaderApp = class BookReaderApp {
                 ? 'Seçili renkte vurgu yok.'
                 : 'Henüz vurgu yok';
             listEl.appendChild(empty);
+            this.#renderEpubTrash(listEl);
             return;
         }
         for (const h of list) {
@@ -1153,6 +1163,55 @@ window.BookReaderApp = class BookReaderApp {
             item.appendChild(del);
             listEl.appendChild(item);
         }
+        this.#renderEpubTrash(listEl);
+    }
+
+    // EPUB notlarının altındaki çöp bölümü: süresi dolan ya da kaçırılan silmeler burada durur.
+    #renderEpubTrash(listEl) {
+        const book = this.#currentBook;
+        if (!book?.id) return;
+        const entries = SharedHighlightTrash.load(Storage, book.id, 'epub');
+        SharedHighlightTrash.renderInto({
+            document,
+            container: listEl,
+            entries,
+            labels: SharedHighlightTrash.labels((key) => window.I18n?.t?.(key)),
+            onRestore: (trashId) => this.restoreTrashedEpubHighlight(trashId),
+            onClear: () => this.clearEpubTrash(),
+        });
+    }
+
+    // Çöpteki EPUB vurgusunu geri yükler: CFI kaydı listeye ve bölüme döner.
+    restoreTrashedEpubHighlight(trashId) {
+        const book = this.#currentBook;
+        if (!book?.id) return false;
+        const result = SharedHighlightTrash.removeEntry(Storage, book.id, 'epub', trashId);
+        if (!result.ok) return false;
+        const cur = SharedEpubHighlights.load(Storage, book.id);
+        if (cur.corrupt) { setEpubHighlightStatus(cur.error); return false; }
+        let list = cur.list;
+        for (const item of result.entry?.items || []) {
+            if (!item?.cfi) continue;
+            list = SharedEpubHighlights.add(list, item).list;
+        }
+        const saved = SharedEpubHighlights.save(Storage, book.id, list);
+        if (!saved.ok) { setEpubHighlightStatus(saved.error); return false; }
+        this.#renderEpubNotes();
+        EpubViewer.instance?.refreshHighlights?.();
+        const status = document.querySelector('.sidebar .notes-status');
+        if (status) status.textContent = window.I18n?.t?.('notes.trash.restored') || 'Vurgu çöp kutusundan geri yüklendi.';
+        return true;
+    }
+
+    // EPUB çöpünü boşaltır; geri alma kuyruğuna dokunmaz.
+    clearEpubTrash() {
+        const book = this.#currentBook;
+        if (!book?.id) return 0;
+        const removed = SharedHighlightTrash.clear(Storage, book.id, 'epub');
+        this.#renderEpubNotes();
+        const status = document.querySelector('.sidebar .notes-status');
+        if (status) status.textContent = window.I18n?.t?.('notes.trash.cleared') || 'Çöp kutusu boşaltıldı.';
+        return removed;
     }
 
     // PDF'in tüm sayfalarındaki kelime sayısını sayar ve önbelleğe alır (Bilgi sekmesi için).

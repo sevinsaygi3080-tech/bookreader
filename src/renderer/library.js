@@ -2013,6 +2013,10 @@ class BookLibrary {
         if (typeof window !== 'undefined' && window.SharedEpubHighlights) {
             window.SharedEpubHighlights.purgeBook(window.localStorage, key);
         }
+        // Silinen vurguların kalıcı çöpü de kitap silinince temizlenir.
+        if (typeof window !== 'undefined' && window.SharedHighlightTrash) {
+            window.SharedHighlightTrash.purgeBook(window.localStorage, key);
+        }
         return { success: true };
     }
 

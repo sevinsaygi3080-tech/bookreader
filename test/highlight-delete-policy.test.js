@@ -23,6 +23,7 @@ const SharedNotes = {
 };
 const SharedHighlightColors = { normalize: (c) => c || 'yellow', normalizeLabel: (l) => String(l || '') };
 const SharedHighlightStore = { save: () => ({ ok: true }) };
+const SharedHighlightTrash = { load: () => [], add: () => null, removeEntry: () => ({ ok: true }), clear: () => 0 };
 const SharedText = { trLower: (s) => String(s || '').toLowerCase() };
 const SharedHighlightRestore = { highlightTextContent: () => '', makeAccessibleHighlight() {}, selectionCompactRange: () => null };
 const Storage = { get: () => '', set() {} };
@@ -148,6 +149,12 @@ function makeViewer(overrides = {}) {
         get: () => state.timer || null,
         set: (v) => {
             state.timer = v;
+        },
+    });
+    Object.defineProperty(viewer, '_undoTrashIds', {
+        get: () => state.trashIds || [],
+        set: (v) => {
+            state.trashIds = v;
         },
     });
 

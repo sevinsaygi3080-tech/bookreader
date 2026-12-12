@@ -1,5 +1,19 @@
 # Değişiklikler
 
+## 4.0.51 (2026-12-12)
+
+### Silinen vurgular için kalıcı çöp kutusu
+
+- PDF ve EPUB vurgusu silindiği anda `highlight-trash-pdf-<bookId>` ve
+  `highlight-trash-epub-<bookId>` anahtarına yazılır. 12 saniyelik
+  "Geri al" penceresi kaçırılsa da kayıt kalır. Notlar panelinin
+  sonundaki "Silinenler" bölümü "Geri yükle" ve "Çöpü boşalt" sunar;
+  kitap başına en yeni 50 silme tutulur. Kitap silinince çöpü de temizlenir.
+- Çöp bölümü karantina uyarısı varken de çizilir; silme paneli bir kez
+  yeniden çizer.
+- EPUB "Geri al" düğmesi 12 saniye sonra durum satırından kalkıyor.
+  Önceden kalıyordu ve tıklanınca iş yapmıyordu.
+
 ## 4.0.37 (2026-12-11)
 
 ### Duman testi: sayfa-çevirme adımı sağlamlaştırıldı

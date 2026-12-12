@@ -8,6 +8,7 @@ const { methodSource } = require('./script-source.js');
 const SharedNotes = require('../src/shared/notes.js');
 const SharedHighlightColors = require('../src/shared/highlight-colors.js');
 const SharedHighlightRestore = require('../src/shared/highlight-restore.js');
+const SharedHighlightTrash = require('../src/shared/highlight-trash.js');
 
 const METHODS = [
     '#handleHighlightClick',
@@ -18,6 +19,7 @@ const METHODS = [
     '#clearUndo',
     '#renderUndoAffordance',
     '#renderNotesPanel',
+    '#renderTrash',
     '#setNotesStatus',
     'undoDeleteHighlights',
 ];
@@ -31,6 +33,7 @@ const privates = (fns) => ({
     _clearUndo: fns.clearUndo,
     _renderUndoAffordance: fns.renderUndoAffordance,
     _renderNotesPanel: fns.renderNotesPanel,
+    _renderTrash: fns.renderTrash,
     _setNotesStatus: fns.setNotesStatus,
     _undoDeleteHighlights: fns.undoDeleteHighlights,
 });
@@ -61,6 +64,8 @@ function build() {
         'navigator',
         'SharedNotes',
         'SharedHighlightColors',
+        'Storage',
+        'SharedHighlightTrash',
         source
     )(
         doc,
@@ -69,7 +74,9 @@ function build() {
         { build: () => 'epubviewer://vurgu' },
         { clipboard: { writeText: () => Promise.resolve() } },
         SharedNotes,
-        SharedHighlightColors
+        SharedHighlightColors,
+        { getItem: () => null, setItem() {}, removeItem() {} },
+        SharedHighlightTrash
     );
 
     const viewer = {
@@ -79,6 +86,7 @@ function build() {
         _highlightsLoadFailed: false,
         _editingNoteGroup: null,
         _deletedHighlights: [],
+        _undoTrashIds: [],
         _undoTimer: null,
         _highlightMenu: null,
         _highlightMenuTrigger: null,

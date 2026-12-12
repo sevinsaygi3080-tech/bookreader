@@ -7,9 +7,10 @@ const test = require('node:test');
 const { makeDocument } = require('./mini-dom.js');
 const { SCRIPT, methodSource } = require('./script-source.js');
 const SharedEpubHighlights = require('../src/shared/epub-highlights.js');
+const SharedHighlightTrash = require('../src/shared/highlight-trash.js');
 
 const BUILD = new Function(
-    'SharedEpubHighlights', 'Storage', 'setEpubHighlightStatus', 'EpubViewer', 'window', 'document', 'PDF_UNDO_MS',
+    'SharedEpubHighlights', 'SharedHighlightTrash', 'Storage', 'setEpubHighlightStatus', 'EpubViewer', 'window', 'document', 'PDF_UNDO_MS',
     [
         methodSource('#deleteEpubHighlight'),
         methodSource('#clearEpubUndo'),
@@ -39,6 +40,7 @@ function makeViewer(initialList = []) {
     // `confirm` bilinçli olarak verilmez: silme akışına geri gelirse test ReferenceError ile düşer.
     const fns = BUILD(
         SharedEpubHighlights,
+        SharedHighlightTrash,
         storage,
         (text) => state.errors.push(text),
         { instance: { refreshHighlights() { state.refreshed++; } } },
@@ -93,6 +95,15 @@ test('"Geri al" silinen EPUB vurgusunu geri yazar', () => {
     assert.strictEqual(state.timer, null, 'zamanlayıcı temizlenmedi');
     assert.strictEqual(status.textContent, 'Vurgu geri alındı.');
     assert.strictEqual(state.refreshed, 2, 'geri alma sonrası sayfa yenilenmedi');
+});
+
+test('"Geri al" süresi dolunca düğme durum satırından kalkar', () => {
+    const { viewer, state, status } = makeViewer(LIST);
+    viewer._deleteEpubHighlight('b1', LIST[0].cfi);
+    assert.ok(status.childNodes.some((n) => n.tagName === 'BUTTON'), 'Geri al düğmesi yok');
+    viewer._clearEpubUndo();
+    assert.strictEqual(state.undo, null, 'bekleyen geri alma kalmadı');
+    assert.strictEqual(status.childNodes.length, 0, 'durum satırı temizlenmedi');
 });
 
 test('olmayan vurgu silinmez, kayıt yazılmaz', () => {

@@ -107,6 +107,7 @@
     "Son silinen vurguları geri yükle",
     "Vurgu bağlantısı panoya kopyalandı",
     "Vurgu geri alındı.",
+    "Vurgu çöp kutusundan geri yüklendi.",
     "Vurgular karantinadan kurtarıldı.",
     "Yazdırma hatası: ",
     "Yazdırılacak sayfa aralığı (örn. 1-3, 5, 8-10 — boş bırakırsanız tüm sayfaler yazdırılır):",
@@ -117,6 +118,7 @@
     "[PDF] Vurgular yüklenemedi:",
     "[PDF] Yazdırma hatası:",
     "[PDF] Yeniden render hatası:",
+    "Çöp kutusu boşaltıldı.",
     "İptal edildi"
   ],
   "src/renderer/app.js": [
@@ -175,6 +177,7 @@
     "Tamamlandı",
     "Tanılama modülü yüklenemedi",
     "Vurgu geri alındı.",
+    "Vurgu çöp kutusundan geri yüklendi.",
     "Yapıştır",
     "Yapıştırılamadı",
     "Yedek alınamadı: ${err?.message || err}",
@@ -190,6 +193,7 @@
     "[App] PDF metadata okunamadı:",
     "[App] Sürükle-bırak hatası:",
     "[App] İstatistikler yüklenemedi:",
+    "Çöp kutusu boşaltıldı.",
     "İptal edildi",
     "Şifreleme için parola gerekli",
     "Şimdi yeniden başlat"
