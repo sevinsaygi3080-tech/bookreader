@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { documentOrder, withNumbers, setNote, undoNoteEdit, findByGroup, removeGroup, normalizeSearch, matchesSearch, search } = require('../src/shared/notes.js');
+const { documentOrder, withNumbers, setNote, findByGroup, removeGroup, normalizeSearch, matchesSearch, search } = require('../src/shared/notes.js');
 
 const highlights = [
     { page: 1, text: 'ilk', groupId: 'a' },
@@ -92,22 +92,3 @@ assert.deepStrictEqual(search(searchable, 'yok'), [], 'eşleşme yokken boş lis
 assert.strictEqual(matchesSearch({ text: 'x' }, '  '), true, 'boş sorgu her kayıtla eşleşmeli');
 assert.notStrictEqual(search(searchable, ''), searchable, 'boş sorguda kopya dönmeli');
 console.log('ok  notlarda arama: metin, not, etiket, sayfa ve CFI eşleşmesi');
-
-// Not düzenlemesine geri al (sıra 10): önceki not tek adımda döner.
-{
-    const base = [
-        { page: 1, text: 'elma', groupId: 'g1', note: 'eski not' },
-        { page: 1, text: 'armut', groupId: 'g2', note: 'kaldı' },
-    ];
-    const edited = setNote(base, 'g1', 'yanlış yazıldı');
-    const restored = undoNoteEdit(edited, { groupId: 'g1', note: 'eski not' });
-    assert.strictEqual(restored.restored, true);
-    assert.strictEqual(findByGroup(restored.highlights, 'g1').note, 'eski not');
-    assert.strictEqual(findByGroup(restored.highlights, 'g2').note, 'kaldı');
-    // Kayıp grupta dokunmaz.
-    const missing = undoNoteEdit(base, { groupId: 'yok', note: 'x' });
-    assert.strictEqual(missing.restored, false);
-    assert.deepStrictEqual(missing.highlights, base);
-    assert.strictEqual(undoNoteEdit(base, null).restored, false);
-    console.log('ok  not düzenlemesine geri al: önceki not döner, kayıp grupta dokunmaz');
-}

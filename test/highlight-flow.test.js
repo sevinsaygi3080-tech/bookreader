@@ -570,3 +570,68 @@ test('not düzenlemesine geri al: son kayıt önceki notu geri getirir, panel ve
     assert.strictEqual(viewer.undoNoteEdit(), true);
     assert.strictEqual(viewer._highlights[0].note, 'eski not');
 });
+
+test('not düzenlemesine geri al: grup silinmişse dokunmaz; kitap yüklenince kopya temizlenir', () => {
+    const source = [
+        methodSource('#saveNoteFromInput'),
+        methodSource('undoNoteEdit'),
+        methodSource('#loadHighlights'),
+        'return { saveNoteFromInput, undoNoteEdit, loadHighlights };',
+    ].join('\n');
+    const { doc } = require('./mini-dom.js').setup('elma');
+    const noteInput = doc.createElement('input');
+    const labelInput = doc.createElement('input');
+    doc.getElementById = (id) => (id === 'note-input' ? noteInput : id === 'highlight-label-input' ? labelInput : null);
+    doc.querySelectorAll = () => [];
+    doc.querySelector = () => null;
+
+    const store = {
+        load: () => ({ highlights: [{ page: 1, text: 'armut', groupId: 'g2', note: 'yeni kitap notu' }], corrupt: false, error: '' }),
+        save: () => ({ ok: true }),
+    };
+    const fns = new Function(
+        'document', 'window', 'SharedNotes', 'SharedHighlightColors', 'SharedHighlightStore',
+        'localStorage', 'updateNotesTabBadge', 'updateProgressMarkers', 'NOTE_DRAFT_DEBOUNCE_MS', source
+    )(
+        doc, { I18n: null }, SharedNotes, SharedHighlightColors, store,
+        {}, () => {}, () => {}, 1000
+    );
+
+    const viewer = {
+        _editingNoteGroup: 'g1',
+        _activeColor: 'yellow',
+        _noteDraftTimer: null,
+        _highlights: [{ page: 1, text: 'elma', groupId: 'g1', note: 'eski', color: 'yellow', label: '' }],
+        _highlightsLoadFailed: false,
+        _highlightsLoadWarning: false,
+        _bookId: 'b2',
+        _unplaced: new Map([['x', ['g1']]]),
+        _saveHighlights() { return true; },
+        _loadHighlights: fns.loadHighlights,
+        _renderNotesPanel() {},
+        _updateThumbHighlights() {},
+        _applyStoredHighlights() {},
+        _setNotesStatus() {},
+        getProgressMarks() { return []; },
+        saveNoteFromInput: fns.saveNoteFromInput,
+        undoNoteEdit: fns.undoNoteEdit,
+    };
+
+    noteInput.value = 'yanlış';
+    assert.strictEqual(viewer.saveNoteFromInput(), true);
+
+    // Grup silinmişse geri alma yazmaz ve kopyayı düşürür.
+    viewer._highlights = viewer._highlights.filter((h) => h.groupId !== 'g1');
+    assert.strictEqual(viewer.undoNoteEdit(), false);
+    assert.strictEqual(viewer._highlights.length, 0);
+
+    // Yeni kitapta eski kopya taşınmaz.
+    noteInput.value = 'yanlış2';
+    viewer._highlights = [{ page: 1, text: 'elma', groupId: 'g1', note: 'eski2', color: 'yellow', label: '' }];
+    viewer._editingNoteGroup = 'g1';
+    assert.strictEqual(viewer.saveNoteFromInput(), true);
+    viewer._loadHighlights();
+    assert.strictEqual(viewer.undoNoteEdit(), false, 'yeni kitapta eski not geri alındı');
+    assert.strictEqual(viewer._highlights[0].note, 'yeni kitap notu');
+    assert.strictEqual(viewer._unplaced.size, 0);
+});

@@ -37,19 +37,6 @@
         return (highlights || []).map(h => (h.groupId === groupId ? { ...h, note } : h));
     }
 
-    // Not düzenlemesine geri al: son kaydetmenin önceki notunu yazar.
-    // emergency yanlışlıkla ezmeye karşı tek adım; grup kalmadıysa dokunmaz.
-    function undoNoteEdit(highlights, previous) {
-        const list = Array.isArray(highlights) ? highlights : [];
-        if (!previous || !previous.groupId || !list.some(h => h.groupId === previous.groupId)) {
-            return { highlights: list.slice(), restored: false };
-        }
-        return {
-            highlights: setNote(list, previous.groupId, previous.note || ''),
-            restored: true,
-        };
-    }
-
     // Tek tık kopyalama: vurgu metni, sayfa ve not tek metinde. Not yoksa satırı yazılmaz.
     function quoteText(highlight) {
         const h = highlight || {};
@@ -89,5 +76,5 @@
         return (highlights || []).filter(h => h.groupId !== groupId);
     }
 
-    return { documentOrder, withNumbers, setNote, undoNoteEdit, findByGroup, removeGroup, quoteText, normalizeSearch, matchesSearch, search };
+    return { documentOrder, withNumbers, setNote, findByGroup, removeGroup, quoteText, normalizeSearch, matchesSearch, search };
 });

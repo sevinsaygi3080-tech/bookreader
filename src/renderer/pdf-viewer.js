@@ -1508,8 +1508,8 @@
         return this.#saveNoteFromInput({ refresh: false });
     }
 
-    // Son not düzenlemesini geri al (Ctrl/Cmd+Z ve Alt+Z). Önceki tembel
-    // kaydı yeniden yazar; taslak bekliyorsa önce vazgeçilir.
+    // Son not düzenlemesini geri al (not alanında Ctrl/Cmd+Z). Önceki notu
+    // yeniden yazar; taslak bekliyorsa önce vazgeçilir.
     undoNoteEdit() {
         const previous = this.#lastNoteEdit;
         if (!previous) return false;
@@ -1517,13 +1517,9 @@
             clearTimeout(this.#noteDraftTimer);
             this.#noteDraftTimer = null;
         }
-        const result = SharedNotes.undoNoteEdit(this.#highlights, previous);
-        if (!result.restored) {
-            this.#lastNoteEdit = null;
-            return false;
-        }
-        this.#highlights = result.highlights;
         this.#lastNoteEdit = null;
+        if (!SharedNotes.findByGroup(this.#highlights, previous.groupId)) return false;
+        this.#highlights = SharedNotes.setNote(this.#highlights, previous.groupId, previous.note || '');
         this.#saveHighlights();
         this.#renderNotesPanel();
         this.#applyStoredHighlights(this.#currentPage);
@@ -2196,6 +2192,8 @@
     #loadHighlights() {
         // Yeni kitap: önceki kitabın "yeri bulunamadı" etiketleri taşınmaz.
         this.#unplaced.clear();
+        // Yeni kitap: önceki kitabın son not düzenlemesi geri alınmaz.
+        this.#lastNoteEdit = null;
         const result = SharedHighlightStore.load(localStorage, this.#bookId);
         this.#highlightsLoadFailed = !!result.corrupt;
         // Eski kayıtlarda groupId yoktu; not düzenleyici/silme grup kimliğiyle çalıştığı için tamamla.

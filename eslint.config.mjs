@@ -77,7 +77,6 @@ const browserGlobals = {
     escapeHtmlText: 'readonly',
     sanitizeEpubHtml: 'readonly',
     isTypingTarget: 'readonly',
-    isNoteInputTarget: 'readonly',
     Tesseract: 'readonly',
     ePub: 'readonly',
     pdfjsLib: 'readonly',

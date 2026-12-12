@@ -5,7 +5,7 @@
 ### Not düzenlemesine geri al
 
 - Son not kaydetmesinin önceki notu bellekte tutulur. Not alanında
-  `Ctrl`/`Cmd` + `Z` veya `Alt` + `Z` son düzenlemeyi geri alır; tek adımdır.
+  `Ctrl`/`Cmd` + `Z` son düzenlemeyi geri alır; tek adımdır.
   Renk ve etiket değişimi geri alınmaz.
 
 ### Vurgularda içe aktarma
