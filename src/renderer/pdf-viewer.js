@@ -810,7 +810,9 @@
     focusHighlight(groupId) {
         const h = this.#highlights.find(item => item.groupId === groupId);
         if (!h) return false;
-        this.goToPage(h.page);
+        // Zaten o sayfadayız: goToPage sayfayı yeniden ortalardı (ikinci kaydırma).
+        // Span'ı ortaya almak yeter; sayfa değişmiyorsa konum/OCR tazelemesi de gerekmez.
+        if (h.page !== this.#currentPage) this.goToPage(h.page);
         // Sayfa render'ı async: span'lar hazırolana kadar sınırlı sayıda dener.
         const flash = () => {
             const spans = this.#container.querySelectorAll(`.user-highlight[data-group="${groupId}"]`);
@@ -1420,10 +1422,9 @@
         if (this.#editingNoteGroup !== groupId) this.#saveNoteFromInput();
         this.#editingNoteGroup = groupId;
         const stored = SharedNotes.findByGroup(this.#highlights, groupId) || {};
-        // Not listesinden veya sayfadaki vurgudan açıldığında vurgunun sayfasına git
-        if (!isNew && stored.page && stored.page !== this.#currentPage) {
-            this.goToPage(stored.page);
-        }
+        // Not listesinden veya sayfadaki vurgudan açıldığında vurguya git: sayfa + kısa
+        // yanıp sönme. Sayfa çizimi async olduğu için focusHighlight span'i bekler.
+        if (!isNew && stored.page) this.focusHighlight(groupId);
         const input = document.getElementById('note-input');
         if (input) {
             input.value = isNew ? '' : (stored.note || '');

@@ -179,6 +179,80 @@ test('restore -> tıkla -> menü -> sil -> geri al akışı bozulmadan döner', 
     assert.strictEqual(log.saves, 2, 'geri alma kaydedilmedi');
 });
 
+test('panelde nota tıklama vurguya gider: göz atma yolu focusHighlight çağırır', () => {
+    const source = [methodSource('#openNoteEditor'), 'return { openNoteEditor };'].join('\n');
+    const fns = new Function('document', 'window', 'SharedNotes', 'SharedHighlightColors', source)(
+        { getElementById: () => null, querySelectorAll: () => [] },
+        {},
+        SharedNotes,
+        SharedHighlightColors
+    );
+    const calls = [];
+    const viewer = {
+        _editingNoteGroup: null,
+        _currentPage: 1,
+        _activeColor: null,
+        _highlights: [{ page: 3, text: 'elma', groupId: 'g1', note: 'n' }],
+        _saveNoteFromInput() { calls.push('save'); },
+        focusHighlight(groupId) { calls.push(`focus:${groupId}`); },
+        _renderNotesPanel() { calls.push('panel'); },
+        _openNoteEditor: fns.openNoteEditor,
+    };
+    viewer._openNoteEditor('g1');
+    assert.deepStrictEqual(calls, ['save', 'focus:g1', 'panel'], 'vurguya gidilmedi');
+
+    // Aynı sayfadaki not da vurguya kaydırılır (eski kod sayfa değişmedikçe atlıyordu).
+    viewer._currentPage = 3;
+    calls.length = 0;
+    viewer._openNoteEditor('g1');
+    assert.deepStrictEqual(calls, ['focus:g1', 'panel'], 'aynı sayfada vurguya gidilmedi');
+
+    // Yeni vurgu: düzenleyici açılır, sayfa atlanmaz (kullanıcı zaten orada).
+    calls.length = 0;
+    viewer._openNoteEditor('g1', true);
+    assert.deepStrictEqual(calls, ['panel'], 'yeni vurguda gereksiz atlama');
+
+    // Kaydı olmayan kimlik: atlama yok, çökme yok.
+    calls.length = 0;
+    viewer._openNoteEditor('yok');
+    assert.deepStrictEqual(calls, ['save', 'panel'], 'bilinmeyen kimlikte atlama denendi');
+});
+
+test('focusHighlight aynı sayfada sayfayı yeniden ortalaz, vurguyu yine gösterir', async () => {
+    const source = [methodSource('focusHighlight'), 'return { focusHighlight };'].join('\n');
+    const fns = new Function('document', source)({});
+    const calls = [];
+    const added = [];
+    let scrolled = 0;
+    const span = {
+        classList: { add: (c) => added.push(c), remove: () => {} },
+        scrollIntoView: () => { scrolled++; },
+    };
+    const viewer = {
+        _currentPage: 3,
+        _highlights: [{ page: 3, text: 'elma', groupId: 'g1' }],
+        _container: { querySelectorAll: () => [span] },
+        goToPage(page) { calls.push(page); },
+        focusHighlight: fns.focusHighlight,
+    };
+
+    // Aynı sayfa: sayfa ortalama yok, yalnız vurgu kaydırılır ve yanar.
+    assert.strictEqual(viewer.focusHighlight('g1'), true);
+    await new Promise((r) => setTimeout(r, 400));
+    assert.deepStrictEqual(calls, [], 'aynı sayfada gereksiz goToPage');
+    assert.deepStrictEqual(added, ['flash'], 'vurgu yanmadı');
+    assert.strictEqual(scrolled, 1, 'vurgu görünüme kaydırılmadı');
+
+    // Farklı sayfa: sayfaya gidilir, sonra vurgu kaydırılır.
+    viewer._currentPage = 1;
+    viewer.focusHighlight('g1');
+    assert.deepStrictEqual(calls, [3], 'farklı sayfada sayfaya gidilmedi');
+
+    // Kayıt yok: atlama yok.
+    assert.strictEqual(viewer.focusHighlight('yok'), false);
+    assert.deepStrictEqual(calls, [3], 'bilinmeyen kimlikte atlama denendi');
+});
+
 test('yeri bulunamayan kayıt haritaya yazılır; küme değişince panel yeniden çizilir', () => {
     const { doc, container, NodeFilter } = setup('elma', 'armut');
     const source = [methodSource('#applyStoredHighlights'), 'return { applyStoredHighlights };'].join('\n');

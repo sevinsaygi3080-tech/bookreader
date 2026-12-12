@@ -42,6 +42,46 @@ test('v2 aralık + occurrence: biri silinince kalan kendi yerinde kalır (kayma 
     assert.strictEqual(env.layer.textContent, 'elma,elma');
 });
 
+// Silme sonrası kalan kayıt: konum + menü + yeniden açılış. Kullanıcı kalan vurguya
+// tıklayınca menü YANLIŞ grubu açarsa silme/bağlantı yanlış nota işlenir.
+test('ilk eşleşme silinince kalan kayıt kendi aralığında kalır, tıklama doğru grubu bildirir', () => {
+    const env = setup('elma', ',', 'elma');
+    const clicked = [];
+    const apply = (list) => applyStoredHighlights({
+        container: env.container, highlights: list, document: env.doc, NodeFilter,
+        onClick: (groupId, page) => clicked.push([groupId, page]),
+    }, 1);
+    const both = [
+        { page: 1, text: 'elma', start: 0, end: 4, groupId: 'g-0', occurrence: 0 },
+        { page: 1, text: 'elma', start: 5, end: 9, groupId: 'g-1', occurrence: 1 },
+    ];
+    apply(both);
+    // İlk kayıt silindi: yalnızca ikinci kalır (occurrence 1, aralık 5..9).
+    const kalan = [{ page: 1, text: 'elma', start: 5, end: 9, groupId: 'g-1', occurrence: 1 }];
+    apply(kalan);
+    assert.deepStrictEqual(groupsBySpan(env), [[], [], ['g-1']], 'kalan kayıt kendi aralığına dönmedi');
+    assert.strictEqual(env.layer.querySelectorAll('.user-highlight').length, 1, 'tek vurgu bekleniyor');
+    const click = () => {
+        const hl = env.layer.querySelectorAll('.user-highlight');
+        assert.strictEqual(hl.length, 1, `tek vurgu bekleniyor, ${hl.length} bulundu`);
+        assert.strictEqual(hl[0].dataset.group, 'g-1', 'vurgu yanlış gruba bağlı');
+        hl[0].listeners.click.forEach((fn) => fn({ stopPropagation() {} }));
+    };
+    click();
+    assert.deepStrictEqual(clicked, [['g-1', 1]], 'menü yanlış grubu açtı');
+    // Kitap yeniden açıldı: kayıt aynı, sonuç aynı kalır (konum kaymaz, metin bölünmez).
+    apply(kalan);
+    assert.deepStrictEqual(groupsBySpan(env), [[], [], ['g-1']], 'yeniden açılışta konum kaydı');
+    assert.strictEqual(env.layer.textContent, 'elma,elma', 'metin bozuldu');
+    clicked.length = 0;
+    click();
+    assert.deepStrictEqual(clicked, [['g-1', 1]], 'yeniden açılışta menü yanlış grubu açtı');
+    // Geri al: iki kayıt geri gelir, iki vurgu iki ayrı yerde durur.
+    apply(both);
+    assert.deepStrictEqual(groupsBySpan(env), [['g-0'], [], ['g-1']], 'geri al sonrası konum');
+    assert.strictEqual(env.layer.textContent, 'elma,elma');
+});
+
 test('geriye dönük uyum: occurrence=0 + v2 aralık -> aralık kullanılır (ilk eşleşme)', () => {
     const env = setup('elma', ',', 'elma');
     run(env, [{ page: 1, text: 'elma', start: 0, end: 4, groupId: 'g-a', occurrence: 0 }]);
