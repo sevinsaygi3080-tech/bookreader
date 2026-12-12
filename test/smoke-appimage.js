@@ -1041,6 +1041,88 @@ async function waitForTarget() {
       `seçim kaybolduktan sonra vurgu oluşmadı: ${chipHighlightState}`);
     console.log('ok  seçim kaybolsa bile renk çipi + vurgu düğmesi çalışıyor (mavi)');
 
+    // Not düzenleme geri alma: yanlış not kaydedilir, not alanında gerçek Ctrl+Z eski notu döndürür;
+    // vurgu silinir, alan dışında Ctrl+Z silme geri almasını çalıştırır (CDP Input ile gerçek tuş).
+    const ctrlZState = await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const input = document.getElementById('note-input');
+      if (!input) return JSON.stringify({ error: 'not alanı yok' });
+      const find = (gid) => viewer.getHighlights().find(h => h.groupId === gid);
+      const item = [...document.querySelectorAll('.note-item[data-group-id]')][0];
+      if (!item) return JSON.stringify({ error: 'not satırı yok' });
+      const gid = item.dataset.groupId;
+      item.click();
+      await new Promise(r => setTimeout(r, 500));
+      input.focus();
+      input.value = 'dogru not';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('note-save-btn')?.click();
+      await new Promise(r => setTimeout(r, 900));
+      const savedRight = find(gid)?.note || '';
+      input.value = 'yanlis yazildi';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('note-save-btn')?.click();
+      await new Promise(r => setTimeout(r, 900));
+      return JSON.stringify({
+        gid, savedRight, savedWrong: find(gid)?.note || '',
+        active: document.activeElement?.id || '',
+      });
+    })()`, true);
+    const cz = JSON.parse(ctrlZState);
+    assert(!cz.error && cz.savedRight === 'dogru not' && cz.savedWrong === 'yanlis yazildi',
+      `notlar kaydedilemedi: ${ctrlZState}`);
+    await evaluate(`document.getElementById('note-input')?.focus(); ''`);
+    for (const type of ['keyDown', 'keyUp']) {
+      await send('Input.dispatchKeyEvent', {
+        type, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, nativeVirtualKeyCode: 90, modifiers: 2,
+      });
+    }
+    await sleep(800);
+    const noteUndoState = await evaluate(`(() => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const mid = document.querySelector('.note-item.active');
+      const gid = mid?.dataset?.groupId || '';
+      const h = viewer.getHighlights().find(x => x.groupId === gid);
+      return JSON.stringify({
+        note: h?.note || '',
+        input: document.getElementById('note-input')?.value || '',
+        status: document.querySelector('.notes-status')?.textContent || '',
+      });
+    })()`);
+    const nu = JSON.parse(noteUndoState);
+    assert(nu.note === 'dogru not' && nu.input === 'dogru not',
+      `not geri alma çalışmadı (Ctrl+Z, not alanı): ${noteUndoState}`);
+    console.log('ok  not alanında Ctrl+Z son not düzenlemesini geri alıyor');
+
+    const delState = await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      const active = document.querySelector('.note-item.active');
+      const row = active || document.querySelector('.note-item[data-group-id]');
+      const before = viewer.getHighlights().length;
+      row?.querySelector('.note-delete')?.click();
+      await new Promise(r => setTimeout(r, 700));
+      return JSON.stringify({ before, after: viewer.getHighlights().length });
+    })()`, true);
+    const del = JSON.parse(delState);
+    assert(del.after === del.before - 1, `vurgu silinemedi: ${delState}`);
+    await evaluate(`document.body.setAttribute('tabindex', '-1'); document.body.focus(); ''`);
+    for (const type of ['keyDown', 'keyUp']) {
+      await send('Input.dispatchKeyEvent', {
+        type, key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, nativeVirtualKeyCode: 90, modifiers: 2,
+      });
+    }
+    await sleep(800);
+    const undoDeleteState = await evaluate(`(() => {
+      const viewer = window.bookReaderApp.getPdfViewer();
+      return JSON.stringify({
+        count: viewer.getHighlights().length,
+        status: document.querySelector('.notes-status')?.textContent || '',
+      });
+    })()`);
+    const ud = JSON.parse(undoDeleteState);
+    assert(ud.count === del.before, `silme geri alma çalışmadı (Ctrl+Z, alan dışı): ${undoDeleteState}`);
+    console.log('ok  alan dışında Ctrl+Z vurgu silmesini geri alıyor');
+
     // Yazdırma sayfa aralığı: önce 5 sayfalık PDF yüklenir, sonra Ctrl+P + prompt "2-3, 5"
     // -> printPdf logunda pageRanges görünmeli. (window.electronAPI contextBridge ile frozen
     //  olduğu için IPC çağrısı stub'lanamaz; istek Logger üzerinden gözlemlenir.)
