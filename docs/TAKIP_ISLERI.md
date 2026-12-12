@@ -195,6 +195,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | OTA feed CLI kapsamı | Tamamlandı — `make-ota-feed.js` release yolundaki gibi süreç olarak sınanıyor (başarı çıktısı + hata çıkışı) |
 | library.toml kurtarma kapsamı | Tamamlandı — bozuk yedek, kopyalama hatası ve bozuk-ana kopyası yolları `test/recovery.test.js` ile kapsanıyor |
 | Arama kaydırma kenar durumları | Tamamlandı — bağlam/katman/eşleşme yokluğu ve occurrence kenetlenmesi birim testleriyle kapsanıyor |
+| Sürüm yükseltme CLI kapsamı | Tamamlandı — `bump-version.js` süreç olarak (başarı + hata çıkışları) geçici kökle sınanıyor; `BUMP_VERSION_ROOT` kök geçersiz kılma |
 
 ## Özet sıralama
 

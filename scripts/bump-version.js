@@ -63,7 +63,8 @@ if (require.main === module) {
     try {
         const version = process.argv[2];
         if (!version) throw new Error('kullanım: npm run bump -- <x.y.z>');
-        const changed = bumpInRoot(path.join(__dirname, '..'), version);
+        const root = process.env.BUMP_VERSION_ROOT || path.join(__dirname, '..');
+        const changed = bumpInRoot(root, version);
         console.log(`Sürüm ${version} yazıldı:`);
         for (const c of changed) console.log(`- ${c.file} (${c.replacements} değişiklik)`);
     } catch (e) {

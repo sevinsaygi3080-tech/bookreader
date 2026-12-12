@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.74 (2026-12-12)
+
+### Sürüm yükseltme CLI testleri
+
+- `bump-version.js` komut satırı yolu (başarı/kullanım hatası/
+  geçersiz sürüm) geçici kökle süreç olarak sınanıyor; kök seçimi
+  `BUMP_VERSION_ROOT` ile test edilebilir (davranış aynı).
+
 ## 4.0.73 (2026-12-12)
 
 ### Arama kaydırma kenar durumları testleri

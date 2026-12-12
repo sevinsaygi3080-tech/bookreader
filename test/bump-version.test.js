@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { bumpInRoot } = require('../scripts/bump-version.js');
+const { bumpInRoot, computePlan } = require('../scripts/bump-version.js');
 
 function fixture({ unpublished = true } = {}) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bump-version-'));
@@ -36,6 +36,41 @@ test('bump: geçersiz sürüm reddedilir, dosyalar değişmez', () => {
     const root = fixture();
     assert.throws(() => bumpInRoot(root, '1.2', '2026-12-12'), /geçersiz sürüm/);
     assert.equal(JSON.parse(read(root, 'package.json')).version, '1.2.3');
+});
+
+test('bump: geçersiz tarih ve sürümsüz package.json reddedilir', () => {
+    const root = fixture();
+    assert.throws(() => computePlan(root, '1.2.4', '12.12.2026'), /geçersiz tarih/);
+    fs.writeFileSync(path.join(root, 'package.json'), '{"name":"x"}\n');
+    assert.throws(() => computePlan(root, '1.2.4', '2026-12-12'), /sürüm alanı bulunamadı/);
+});
+
+test('bump CLI: süreç olarak başarı ve hata çıkışları (geçici kök)', () => {
+    const { spawnSync } = require('child_process');
+    const script = path.join(__dirname, '..', 'scripts', 'bump-version.js');
+    const run = (root, args) => spawnSync(process.execPath, [script, ...args], {
+        encoding: 'utf8',
+        env: { ...process.env, BUMP_VERSION_ROOT: root },
+    });
+
+    const root = fixture();
+    const ok = run(root, ['1.2.4']);
+    assert.strictEqual(ok.status, 0, `CLI başarısız: ${ok.stdout} ${ok.stderr}`);
+    assert.ok(ok.stdout.includes('Sürüm 1.2.4 yazıldı:'));
+    assert.ok(/## 1\.2\.4 \(\d{4}-\d{2}-\d{2}\)/.test(read(root, 'CHANGELOG.md')), 'CLI tarihi bugünden yazmalı');
+
+    const noArg = run(root, []);
+    assert.strictEqual(noArg.status, 1);
+    assert.ok(noArg.stderr.includes('kullanım: npm run bump'), `kullanım mesajı yok: ${noArg.stderr}`);
+
+    const badVer = run(root, ['1.2']);
+    assert.strictEqual(badVer.status, 1);
+    assert.ok(badVer.stderr.includes('geçersiz sürüm'));
+
+    const root2 = fixture({ unpublished: false });
+    const missing = run(root2, ['9.9.9']);
+    assert.strictEqual(missing.status, 1);
+    assert.equal(JSON.parse(read(root2, 'package.json')).version, '1.2.3', 'hata durumunda dosya değişmemeli');
 });
 
 test('bump: Yayınlanmamış bölümü yoksa hata verir ve hiçbir dosyayı yazmaz', () => {
