@@ -114,10 +114,13 @@ class BrowserWindow {
     isDestroyed() { return false; }
     static getFocusedWindow() { return null; }
     static getAllWindows() { return []; }
-    once() {}
+    once(n, fn) { (this._handlers[n] ||= []).push(fn); }
     on(n, fn) { (this._handlers[n] ||= []).push(fn); }
     loadURL(url) { this.loadedUrls.push(String(url)); return Promise.resolve(); }
     show() { this.shown = true; }
+    maximize() { this._max = true; }
+    getBounds() { return this._bounds || { x: 0, y: 0, width: 1200, height: 800 }; }
+    isMaximized() { return !!this._max; }
     isDestroyed() { return false; }
     isMinimized() { return false; }
     restore() {}
@@ -723,6 +726,59 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         assert.strictEqual(restored.book.title, 'Kopya Yolu', 'başarısız yazım önceki kaydı bozmamalı');
     }
     console.log('ok  atomik yazım: yedek/rename/kopya hata yolları ve bozuk arama ayarları');
+
+    // 14) Pencere durumu kalıcılığı + ana pencere dış bağlantı koruması
+    {
+        const mainWin = BrowserWindow.instances[0];
+        assert.ok(mainWin, 'ana pencere oluşmadı');
+        assert.ok(Number(mainWin.opts.width) > 0 && Number(mainWin.opts.height) > 0, 'kayıtlı durumla pencere kurulmalı');
+        assert.ok(mainWin.loadedUrls.some(u => u.startsWith('app://')), 'ana pencere app:// yüklemeli');
+
+        // Boyutlandırma olayı durumu yazar (anında kaydetme yolu: maximize işleyicisi).
+        mainWin._bounds = { x: 33, y: 44, width: 1111, height: 777 };
+        mainWin.maximize();
+        mainWin._handlers.maximize[0]();
+        const stateFile = path.join(dataDir, 'window-state.json');
+        const savedState = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+        assert.deepStrictEqual(
+            { x: savedState.x, y: savedState.y, width: savedState.width, height: savedState.height, maximized: savedState.maximized },
+            { x: 33, y: 44, width: 1111, height: 777, maximized: true }
+        );
+
+        // Kapanış da kaydeder; activate (pencere yok) kayıtlı durumla yeniden kurar.
+        mainWin._handlers.closed[0]();
+        const activate = appEvents.get('activate');
+        assert.ok(activate, 'activate işleyicisi yok');
+        const beforeCount = BrowserWindow.instances.length;
+        activate();
+        assert.strictEqual(BrowserWindow.instances.length, beforeCount + 1, 'activate yeni pencere kurmalı');
+        const reopenedWin = BrowserWindow.instances.at(-1);
+        assert.strictEqual(reopenedWin.opts.width, 1111);
+        assert.strictEqual(reopenedWin.opts.height, 777);
+        assert.strictEqual(reopenedWin.opts.x, 33);
+        // ready-to-show: gösterilir ve kayıtlıysa büyütülür.
+        reopenedWin._handlers['ready-to-show'][0]();
+        assert.ok(reopenedWin.shown, 'ready-to-show pencereyi göstermeli');
+        assert.ok(reopenedWin.isMaximized(), 'kayıtlı maximized durumu uygulanmalı');
+
+        // Bozuk pencere durumu dosyası varsayılan boyutla açar (çökmez).
+        fs.writeFileSync(stateFile, '{bozuk');
+        activate();
+        const defaultedWin = BrowserWindow.instances.at(-1);
+        assert.ok(Number(defaultedWin.opts.width) > 0 && Number(defaultedWin.opts.height) > 0, 'bozuk durumda varsayılan boyut kullanılmalı');
+
+        // Ana pencere dış bağlantıları: yalnızca http/https, her zaman deny.
+        const openedExternal = [];
+        electron.shell.openExternal = async (url) => { openedExternal.push(url); };
+        const winOpen = mainWin._windowOpenHandler;
+        assert.ok(winOpen, 'ana pencere window-open işleyicisi yok');
+        assert.strictEqual(winOpen({ url: 'https://example.com/x' }).action, 'deny');
+        assert.deepStrictEqual(openedExternal, ['https://example.com/x']);
+        assert.strictEqual(winOpen({ url: 'file:///etc/passwd' }).action, 'deny');
+        assert.strictEqual(winOpen({ url: 'not a url' }).action, 'deny');
+        assert.deepStrictEqual(openedExternal, ['https://example.com/x'], 'izin dışı/geçersiz adres dışa açılmamalı');
+    }
+    console.log('ok  pencere durumu: kaydetme, yeniden kurma, bozuk dosyada varsayılan; dış bağlantı koruması');
 
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');

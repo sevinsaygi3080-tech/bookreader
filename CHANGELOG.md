@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.92 (2026-12-12)
+
+### Pencere durumu ana süreç testleri
+
+- Pencere boyut/konum/maximized durumunun kaydedilmesi,
+  `activate` ile kayıtlı durumla yeniden kurulması, bozuk
+  durum dosyasında varsayılan boyut ve ana pencerenin dış
+  bağlantı koruması ana süreç testinde kapsanıyor (davranış aynı).
+
 ## 4.0.91 (2026-12-12)
 
 ### Atomik TOML yazımı hata yolu testleri
