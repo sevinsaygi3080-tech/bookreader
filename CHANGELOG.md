@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.59 (2026-12-12)
+
+### Sürüm yükseltme otomasyonu
+
+- `npm run bump -- <x.y.z>`: `package.json` sürümü, README/CONTRIBUTING
+  içindeki AppImage adları ve CHANGELOG **Yayınlanmamış** başlığı tek
+  adımda güncelleniyor. Hata durumunda hiçbir dosya yazılmıyor;
+  geçici kökte çalışan birim testleriyle doğrulandı.
+
 ## 4.0.58 (2026-12-12)
 
 ### Sözlük penceresi adres izin listesi

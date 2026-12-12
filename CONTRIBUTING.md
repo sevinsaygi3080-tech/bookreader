@@ -70,9 +70,20 @@ Node.js 22+ önerilir. Electron binary'si kurulmazsa `npm install electron@45.5.
   pdf.js ile PDF'in gerçekten taranmış olduğunu (metin katmanı yetersiz) doğrular.
 - **Büyük PDF performans ölçümü (#11)**: `npm run perf:large-pdf` komutu aynı fixture ile
   AppImage'de açılış/ilk render/sayfa atlama sürelerini ve JS heap belleğini ölçer, sonucu
-  `dist/perf-large-pdf.json`'a yazar (AppImage yolu `APPIMAGE` ortam değişkeniyle değişir, varsayılan `dist/ePubViewer-4.0.58.AppImage`). Fixture yoksa zarifçe atlanır (exit 0).
+  `dist/perf-large-pdf.json`'a yazar (AppImage yolu `APPIMAGE` ortam değişkeniyle değişir, varsayılan `dist/ePubViewer-4.0.59.AppImage`). Fixture yoksa zarifçe atlanır (exit 0).
 
 Yeni bir hata düzeltmesi için en az bir test ekleyin. `npm test` geçmeden PR açmayın.
+
+## Sürüm yükseltme
+
+Değişiklik notları `CHANGELOG.md` içinde **Yayınlanmamış** bölümüne yazıldıktan sonra:
+
+```bash
+npm run bump -- x.y.z   # package.json + README/CONTRIBUTING AppImage adları + CHANGELOG başlığı
+```
+
+Yardımcı (`scripts/bump-version.js`) önce tüm yeni içerikleri hesaplar; hata
+durumunda hiçbir dosyayı yazmaz. Ardından commit, `v<version>` etiketi ve push yapılır.
 
 ## PR kontrol listesi
 
