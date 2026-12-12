@@ -6,6 +6,7 @@ const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 const { PDFDocument, StandardFonts } = require('pdf-lib');
 const { buildTaggedPdf } = require('./fixtures/tagged-pdf.js');
+const { createRealInput } = require('./real-input.js');
 
 const PKG_VERSION = require('../package.json').version;
 const APP = path.resolve(process.argv[2] || `dist/ePubViewer-${PKG_VERSION}.AppImage`);
@@ -216,6 +217,8 @@ async function waitForTarget() {
       }
       return r.result?.result?.value;
     };
+    // DOM el.click yerine gerçek CDP fare/tuş olayları (hit-test dahil).
+    const real = createRealInput({ send, evaluate, sleep });
 
     // Durum tabanlı bekleme: sabit sleep'ler yük altında yanlış negatif üretiyordu.
     // check() truthy döndüğünde değeri verir, timeout dolarsa son değeri döndürür.
@@ -2520,21 +2523,23 @@ async function waitForTarget() {
         wrapBottom: Math.round(wrapRect.bottom),
         barTop: Math.round(bar.top),
       };
-      // Hit-test geçiyorsa gerçek tıklama da düğmeye ulaşır; el.click ile döndürmeyi doğrula
-      const before = viewer.getRotation();
-      btn.click();
-      await window.__wf(() => viewer.getRotation() === 90 && !viewer._rerendering && !viewer._zoomPending, 90000);
-      const rotated = viewer.getRotation() === 90;
-      // Temizlik: toast'ı kapat, 0°'ye dön
+      return JSON.stringify({ hit, before: viewer.getRotation() });
+    })()`, true);
+    const thit = JSON.parse(toastHitState);
+    // DOM el.click yerine gerçek fare olayı: kalıcı toast açıkken de düğmeye ulaşır.
+    await real.click('[data-action="rotate-right"]');
+    await real.waitFor('() => window.bookReaderApp.getPdfViewer().getRotation() === 90 && !window.bookReaderApp.getPdfViewer()._rerendering && !window.bookReaderApp.getPdfViewer()._zoomPending', { timeoutMs: 90000, label: 'PDF döndürme' });
+    thit.rotated = await evaluate('window.bookReaderApp.getPdfViewer().getRotation() === 90', false);
+    await evaluate(`(async () => {
+      const viewer = window.bookReaderApp.getPdfViewer();
       document.querySelector('#toasts .toast .toast-close')?.click();
       await window.__wf(() => !document.querySelector('#toasts .toast'), 10000).catch(() => {});
       while (viewer.getRotation() !== 0) {
         document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }));
         await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 60000);
       }
-      return JSON.stringify({ hit, rotated, before });
+      return 'ok';
     })()`, true);
-    const thit = JSON.parse(toastHitState);
     assert(thit.hit.wrapPointerEvents === 'none',
       `#toasts kapsayıcısı tıklamayı emiyor (pointer-events=${thit.hit.wrapPointerEvents}): ${toastHitState}`);
     assert(thit.hit.toastPointerEvents === 'auto',
@@ -3136,10 +3141,9 @@ async function waitForTarget() {
       const textBefore = H.layer.textContent.replace(/\\s+/g, '');
       document.querySelector('.sidebar .notes-list .note-item .note-delete')?.click();
       await window.__wf(() => viewer.getHighlights().length < before, 5000).catch(() => {});
-      // Silme sayfaya asenkron uygulanır; sayfa oturmadan tıklanırsa buton DOM'dan kalkar.
-      // Aynı metindeki ikinci kayıt yeniden uygulanırsa grup sayısı aynı kalabilir;
-      // ölçüt silinen grubun katmanda artık görünmemesidir.
-      await window.__wf(() => !H.groups(H.layer).includes(idsBefore[0]), 8000).catch(() => {});
+      // Geri al düğmesi 12 sn sonra kalkar. Sayfanın yeniden çizilmesini uzun süre
+      // beklemek butonu test dışı zaman aşımına düşürür; kullanıcı akışındaki gibi
+      // kayıt sayısı düşer düşmez geri alınır. Sayfa bütünlüğü restore sonrası ölçülür.
       return JSON.stringify({
         before, groupsBefore, spansBefore, idsBefore, textBefore,
         afterDelete: viewer.getHighlights().length,

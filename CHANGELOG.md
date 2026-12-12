@@ -1,5 +1,20 @@
 # Değişiklikler
 
+## 4.0.53 (2026-12-12)
+
+### Gerçek giriş olayları için kalıcı test yardımcısı
+
+- `test/real-input.js`: enjeksiyonlu CDP fare/tuş yardımcıları
+  (görünürlük + `elementFromPoint` denetimi, merkez tıklama, oranlı
+  sürükleme, Shift tuşu ve durum tabanlı bekleme). Ağsız birim testleri
+  koordinatları, overlay reddini ve sürükleme yolunu doğrular.
+- Duman testindeki kalıcı-toast döndürme adımı artık `el.click()`
+  yerine gerçek fare olayı kullanıyor.
+- Vurgu silme + geri alma adımı, sayfanın yeniden çizilmesini uzun
+  süre beklemek yerine kayıt sayısı düşer düşmez geri alıyor;
+  12 saniyelik kullanıcı penceresinin test zaman aşımına dönüşmesi
+  önlendi (CI'daki `Geri al butonu yok` hatası).
+
 ## 4.0.52 (2026-12-12)
 
 ### Not düzenlemesine geri al
