@@ -211,6 +211,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Arama endeksi yönetici/IDB kapsamı | Tamamlandı — yazma hatası yutma, sayfa sınırı, boş metin önbelleği ve fake-indexeddb deposu testleriyle kapsanıyor |
 | Küçük modül kenar durumları kapsamı | Tamamlandı — ses seçimi yedeği, Intl dil yedeği, arama debug günlükleri, boş vurgu kaydı ve rollback vurgu geri yazımı testleriyle kapsanıyor |
 | Son kenar durumları kapsamı | Tamamlandı — OCR iğnesi modelden uzunsa null, stil/sarma hata yolları testleriyle kapsanıyor |
+| Sözlük penceresi ana süreç kapsamı | Tamamlandı — izin listesi reddi, tek örnek yaşamı, popup/gezinme reddi sahte Electron testiyle kapsanıyor |
 
 ## Özet sıralama
 

@@ -96,10 +96,18 @@ const wcOnHandlers = {};        // webContents.on ile kayıtlanan dinleyiciler (
 let wcLoading = false;          // sahte isLoading durumu (kuyruk flush kanıtı için)
 let exitCode = null;            // app.exit çağrıları
 class BrowserWindow {
-    constructor() {
+    constructor(opts) {
+        this.opts = opts || {};
+        this.loadedUrls = [];
+        this.shown = false;
+        this.focused = false;
+        this._handlers = {};
+        this._windowOpenHandler = null;
+        BrowserWindow.instances.push(this);
         this.webContents = {
             on: (n, fn) => { (wcOnHandlers[n] ||= []).push(fn); },
-            send: (ch) => { sentChannels.push(ch); }, once: (n, fn) => { wcOnceHandlers[n] = fn; }, setWindowOpenHandler: () => {},
+            send: (ch) => { sentChannels.push(ch); }, once: (n, fn) => { wcOnceHandlers[n] = fn; },
+            setWindowOpenHandler: (fn) => { this._windowOpenHandler = fn; },
             print: () => {}, isLoading: () => wcLoading,
         };
     }
@@ -107,16 +115,17 @@ class BrowserWindow {
     static getFocusedWindow() { return null; }
     static getAllWindows() { return []; }
     once() {}
-    on() {}
-    loadURL() {}
-    show() {}
+    on(n, fn) { (this._handlers[n] ||= []).push(fn); }
+    loadURL(url) { this.loadedUrls.push(String(url)); return Promise.resolve(); }
+    show() { this.shown = true; }
     isDestroyed() { return false; }
     isMinimized() { return false; }
     restore() {}
-    focus() {}
+    focus() { this.focused = true; }
     setFullScreen() {}
     isFullScreen() { return false; }
 }
+BrowserWindow.instances = [];
 let dialogResponse = { canceled: true, filePaths: [] };
 const electron = {
     app,
@@ -624,6 +633,47 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(localReport.success, false, 'loopback issue URL reddedilmeli (SSRF)');
     delete env.BOOKREADER_ISSUE_URL;
     console.log('ok  report-diagnostics: varsayılan kapalı, env şablonu doğrulandı, geçersiz hedef reddedildi');
+
+    // 12) Sözlük penceresi: izin listesi, tek örnek, popup reddi, gezinme koruması
+    assert.ok(handlers.has('open-dictionary-window'), 'open-dictionary-window handler kayıtlı değil');
+    const dictBefore = BrowserWindow.instances.length;
+    const dictRejected = await call('open-dictionary-window', 'https://example.com/sahte');
+    assert.strictEqual(dictRejected.success, false, 'izin dışı sözlük adresi kabul edildi');
+    assert.strictEqual(BrowserWindow.instances.length, dictBefore, 'reddedilen URL pencere açmamalı');
+
+    const dictOpened = await call('open-dictionary-window', 'https://sozluk.gov.tr/?kelime=elma');
+    assert.strictEqual(dictOpened.success, true);
+    assert.strictEqual(BrowserWindow.instances.length, dictBefore + 1, 'sözlük penceresi kurulmadı');
+    const dictWin = BrowserWindow.instances.at(-1);
+    assert.deepEqual(dictWin.loadedUrls, ['https://sozluk.gov.tr/?kelime=elma']);
+    assert.strictEqual(dictWin.opts.webPreferences.sandbox, true, 'sözlük penceresi sandbox olmalı');
+    assert.strictEqual(dictWin.opts.webPreferences.nodeIntegration, false);
+    assert.strictEqual(dictWin.opts.webPreferences.contextIsolation, true);
+    assert.strictEqual(dictWin._windowOpenHandler({ url: 'https://ornek.com/x' }).action, 'deny', 'popup reddedilmeli');
+
+    // Gezinme koruması: son will-navigate dinleyicisi sözlük penceresinindir.
+    const navHandler = (wcOnHandlers['will-navigate'] || []).at(-1);
+    assert.ok(navHandler, 'will-navigate dinleyicisi yok');
+    let prevented = false;
+    navHandler({ preventDefault: () => { prevented = true; } }, 'https://evil.example/sahte');
+    assert.strictEqual(prevented, true, 'izin dışı gezinme engellenmeli');
+    prevented = false;
+    navHandler({ preventDefault: () => { prevented = true; } }, 'https://sozluk.gov.tr/diger');
+    assert.strictEqual(prevented, false, 'izinli gezinme engellenmemeli');
+
+    // Tek örnek: ikinci çağrı aynı pencereyi yeniden yükler, gösterip odaklar.
+    const dictAgain = await call('open-dictionary-window', 'https://en.wiktionary.org/wiki/elma');
+    assert.strictEqual(dictAgain.success, true);
+    assert.strictEqual(BrowserWindow.instances.length, dictBefore + 1, 'ikinci pencere kurulmamalı');
+    assert.strictEqual(dictWin.loadedUrls.at(-1), 'https://en.wiktionary.org/wiki/elma');
+    assert.ok(dictWin.shown && dictWin.focused, 'mevcut sözlük penceresi gösterilip odaklanmalı');
+
+    // Kapanış tek örneği sıfırlar: sonraki çağrı yeni pencere kurar.
+    dictWin._handlers.closed[0]();
+    const dictReopened = await call('open-dictionary-window', 'https://sozluk.gov.tr/?kelime=armut');
+    assert.strictEqual(dictReopened.success, true);
+    assert.strictEqual(BrowserWindow.instances.length, dictBefore + 2, 'kapanış sonrası yeni pencere kurulmalı');
+    console.log('ok  sözlük penceresi: izin listesi, tek örnek, popup/gezinme reddi, kapanışta sıfırlama');
 
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');

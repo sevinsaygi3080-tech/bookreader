@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.90 (2026-12-12)
+
+### Sözlük penceresi ana süreç testleri
+
+- `open-dictionary-window` IPC'sinin izin listesi reddi, tek
+  örnekli pencere yaşamı, popup reddi ve gezinme koruması sahte
+  Electron ile ana süreç testinde kapsanıyor (davranış aynı).
+
 ## 4.0.89 (2026-12-12)
 
 ### Son kenar durumları testleri
