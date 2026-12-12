@@ -47,6 +47,8 @@ test('i18n: t() çevirisi ve normalize/düşme davranışı', () => {
     assert.strictEqual(I18n.normalize(''), 'tr');
     assert.strictEqual(I18n.t('tab.search', 'tr'), 'Arama');
     assert.strictEqual(I18n.t('tab.search', 'en'), 'Search');
+    assert.strictEqual(I18n.t('search.noResults', 'tr'), 'Sonuç bulunamadı');
+    assert.strictEqual(I18n.t('search.noResults', 'en'), 'No results found');
     assert.strictEqual(I18n.t('olmayan.anahtar', 'en'), 'olmayan.anahtar');
 });
 

@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.0.65 (2026-12-12)
+
+### EPUB arama boş durumu i18n anahtarında
+
+- "Sonuç bulunamadı" metni `search.noResults` anahtarına bağlandı;
+  İngilizce arayüzde artık Türkçe sabit metin görünmüyor.
+
 ## 4.0.64 (2026-12-12)
 
 ### Büyük kitaplık ölçek duman adımı

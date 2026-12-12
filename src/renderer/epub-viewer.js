@@ -229,7 +229,7 @@ window.EpubViewer = class EpubViewer {
             if (this.#searchResults.length === 0) {
                 const empty = document.createElement("div");
                 empty.className = "item";
-                empty.textContent = "Sonuç bulunamadı";
+                empty.textContent = toastText('search.noResults', null, 'Sonuç bulunamadı');
                 resultsContainer.appendChild(empty);
                 this.#updateSearchIndicator();
                 return;
