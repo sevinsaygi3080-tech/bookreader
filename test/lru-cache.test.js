@@ -25,4 +25,27 @@ assert.strictEqual(cleared.get('x'), 'y');
 cleared.clear();
 assert.strictEqual(cleared.size, 0);
 
-console.log('ok  LRU önbellek: kayıt/karakter sınırı ve tazeleme');
+// Üzerine yazma: eski karakter uzunluğu düşülür, kayıt en yeniye taşınır.
+assert.strictEqual(chars.set('b', '12'), chars, 'set zincirlenebilir olmalı');
+assert.strictEqual(chars.get('b'), '12');
+chars.set('c', '34');
+assert.ok(chars.has('b') && chars.has('c'), 'üzerine yazmada eski uzunluk düşülmeli');
+chars.set('d', '56');
+assert.ok(!chars.has('b') && chars.has('c') && chars.has('d'), 'en eski (b) atılmalı');
+
+// Silme: bulunan/bulunamayan, boyut ve karakter muhasebesi.
+assert.strictEqual(chars.delete('c'), true);
+assert.strictEqual(chars.delete('c'), false);
+assert.strictEqual(chars.delete('yok'), false);
+assert.strictEqual(chars.size, 1);
+chars.set('e', '789');
+assert.ok(chars.has('d') && chars.has('e'), 'silinen karakterler yer açmalı');
+
+// Sınırı aşan tek kayıt kendini de atar; eksik anahtar undefined döner.
+const tiny = new LruCache({ maxChars: 5 });
+tiny.set('big', '123456789');
+assert.strictEqual(tiny.size, 0, 'oversize kayıt tutulmamalı');
+assert.strictEqual(tiny.get('yok'), undefined);
+assert.ok(!tiny.has('big'));
+
+console.log('ok  LRU önbellek: kayıt/karakter sınırı, tazeleme, üzerine yazma, silme');

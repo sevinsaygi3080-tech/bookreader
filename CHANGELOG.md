@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.76 (2026-12-12)
+
+### LRU önbellek test kapsamı
+
+- Üzerine yazmada karakter muhasebesi ve tazeleme, silme ve
+  sınırı aşan tek kaydın kendini atması testleri eklendi
+  (davranış aynı).
+
 ## 4.0.75 (2026-12-12)
 
 ### Yedek geri yükleme test kapsamı
