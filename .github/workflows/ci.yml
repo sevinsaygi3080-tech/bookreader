@@ -2,6 +2,9 @@ name: CI
 
 on:
   push:
+    # v* etiketleri ayrıca tetiklenmez: release.yml etiketle zaten tam doğrulama yapar.
+    # Böylece aynı SHA'da iki CI + bir Release yerine ana CI + Release koşusu kalır.
+    branches: [ main ]
   pull_request:
 
 jobs:

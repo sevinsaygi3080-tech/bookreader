@@ -93,6 +93,10 @@ ve `GH_TOKEN` gerekir. Token yalnızca GitHub Secrets'ta tutulmalıdır.
 
 ## 4b. Tag ile otomatik yayın (CI, #2)
 
+`ci.yml` yalnızca `main` push'larında çalışır; `v*` etiketleri ayrıca CI tetiklemez.
+Böylece aynı SHA'da iki CI + bir Release yerine ana CI + Release koşusu kalır; etiket
+doğrulaması `release.yml` içindeki tam paketle yapılır ve macOS runner tekrarları azalır.
+
 `v*` tag'i atılınca `.github/workflows/release.yml` çalışır:
 
 1. Tam doğrulama: bundle sürümü, varlık bütünlüğü, lint, `npm run coverage:check`, AppImage derleme,

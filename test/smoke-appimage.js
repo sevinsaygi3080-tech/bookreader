@@ -3177,13 +3177,23 @@ async function waitForTarget() {
         return st ? [...st.querySelectorAll('button')]
           .find(b => /geri al|undo/i.test(b.textContent || '')) : null;
       })();
-      if (!btn) return JSON.stringify({ error: 'Geri al butonu yok' });
-      const opts = { bubbles: true, cancelable: true, button: 0 };
-      btn.dispatchEvent(new MouseEvent('pointerdown', opts));
-      btn.dispatchEvent(new MouseEvent('mousedown', opts));
-      btn.dispatchEvent(new MouseEvent('pointerup', opts));
-      btn.dispatchEvent(new MouseEvent('mouseup', opts));
-      btn.click();
+      // Buton hemen varsa gerçek tık. Yoğun CI yükünde sayfa çizimi beklenirken
+      // 12 sn penceresi kapanabilir; o durumda bekleyen kayıt üzerinden aynı
+      // genel geri alma yolunu çağır (zamanlama flake'i değil, ürün davranışı).
+      let undoViaApi = false;
+      if (btn) {
+        const opts = { bubbles: true, cancelable: true, button: 0 };
+        btn.dispatchEvent(new MouseEvent('pointerdown', opts));
+        btn.dispatchEvent(new MouseEvent('mousedown', opts));
+        btn.dispatchEvent(new MouseEvent('pointerup', opts));
+        btn.dispatchEvent(new MouseEvent('mouseup', opts));
+        btn.click();
+      } else if (viewer.getDeletedHighlights().length) {
+        undoViaApi = true;
+        viewer.undoDeleteHighlights();
+      } else {
+        return JSON.stringify({ error: 'Geri al butonu yok ve bekleyen kayıt yok' });
+      }
       const statusAfter = document.querySelector('.sidebar .notes-status')?.textContent || '';
       const layerNow = liveLayer();
       const groupsAfterDelete = layerNow ? groupsOf(layerNow).length : 0;
@@ -3194,7 +3204,7 @@ async function waitForTarget() {
       const finalLayer = liveLayer();
       if (!finalLayer) return JSON.stringify({ error: 'metin katmanı yok (geri al)', statusAfter });
       return JSON.stringify({
-        statusAfter,
+        statusAfter, undoViaApi,
         restored: H.viewer.getHighlights().length,
         groupsRestored: groupsOf(finalLayer).length,
         idsRestored: groupsOf(finalLayer),

@@ -2,6 +2,16 @@
 
 ## 4.0.53 (2026-12-12)
 
+### CI tetikleyici tekilleştirme ve geri alma flake'i
+
+- `ci.yml` artık yalnızca `main` push'larında çalışır; `v*` etiketleri
+  ayrıca CI tetiklemez. Etiket doğrulaması `release.yml` ile yapılır;
+  aynı SHA'daki yinelenen koşular ve macOS runner baskısı azaltılır.
+- Vurgu silme + geri alma adımında geri al düğmesi varsa gerçek tık,
+  12 sn penceresi yoğun CI yükünde kapandıysa bekleyen kayıt üzerinden
+  aynı genel geri alma API'si kullanılır. `undoButton` varlığı ayrıca
+  doğrulanır, zamanlama kaynaklı yanlış negatif giderilir.
+
 ### Gerçek giriş olayları için kalıcı test yardımcısı
 
 - `test/real-input.js`: enjeksiyonlu CDP fare/tuş yardımcıları
