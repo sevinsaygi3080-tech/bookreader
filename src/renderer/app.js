@@ -19,6 +19,7 @@ window.BookReaderApp = class BookReaderApp {
     #focusMode = false;
     #readerTabs = []; // açık kitap sekmeleri: [{ id, title }]
     #notesFilter = 'all'; // EPUB not filtresi (PDF #'ninkinden ayrı)
+    #notesSearch = ''; // EPUB not araması (renk filtresiyle birlikte)
     #pendingSave = null;
     #crashRecoveryTimer = null; // periyodik güvenlik kaydı zamanlayıcısı
     // Okuma istatistikleri takibi
@@ -1063,6 +1064,12 @@ window.BookReaderApp = class BookReaderApp {
         this.#renderEpubNotes();
     }
 
+    // Notlarda metin arama (EPUB paneli; PDF paneli PdfViewer'da aynı kutuyu paylaşır).
+    setNotesSearch(query) {
+        this.#notesSearch = SharedNotes.normalizeSearch(query);
+        this.#renderEpubNotes();
+    }
+
     // EPUB silme politikası PDF ile aynı: onay penceresi yok; son silme 12 saniye "Geri al" ile döner.
     // Bozuk kayıtta üzerine yazmaz (karantinadaki ham veri korunur).
     #deleteEpubHighlight(bookId, cfi) {
@@ -1134,14 +1141,19 @@ window.BookReaderApp = class BookReaderApp {
         const res = SharedEpubHighlights.load(Storage, book.id);
         if (res.corrupt) setEpubHighlightStatus(res.error);
         updateNotesTabBadge(res.list.length); // rozet filtreye bakmaz, toplam vurgu sayısı
-        // Renk filtresi PDF notas paneliyle aynı davranışla uygulanır (#notesFilter).
-        const list = SharedHighlightColors.filter(res.list, this.#notesFilter);
+        // Renk + metin filtresi PDF notas paneliyle aynı davranışla uygulanır.
+        const list = SharedNotes.search(
+            SharedHighlightColors.filter(res.list, this.#notesFilter),
+            this.#notesSearch
+        );
         listEl.replaceChildren();
         if (!list.length) {
             const empty = document.createElement('div');
             empty.className = 'notes-empty';
             empty.textContent = res.list.length
-                ? 'Seçili renkte vurgu yok.'
+                ? (this.#notesSearch
+                    ? (window.I18n?.t?.('notes.search.empty') || 'Aramada eşleşen not yok.')
+                    : 'Seçili renkte vurgu yok.')
                 : 'Henüz vurgu yok';
             listEl.appendChild(empty);
             this.#renderEpubTrash(listEl);

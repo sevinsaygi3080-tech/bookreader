@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { documentOrder, withNumbers, setNote, findByGroup, removeGroup } = require('../src/shared/notes.js');
+const { documentOrder, withNumbers, setNote, findByGroup, removeGroup, normalizeSearch, matchesSearch, search } = require('../src/shared/notes.js');
 
 const highlights = [
     { page: 1, text: 'ilk', groupId: 'a' },
@@ -72,3 +72,23 @@ assert.deepStrictEqual(
 );
 
 console.log('ok  vurgu notları: boşluksuz yeniden numaralama (belge sırası)');
+
+// Notlarda arama (sıra 7): metin, not, etiket ve sayfa/CFI içinde Türkçe duyarlı.
+const searchable = [
+    { page: 1, text: 'Elma ağacı', note: 'Kanıt önemli', label: 'delil', groupId: 'a', color: 'yellow' },
+    { page: 12, text: 'Armut', note: '', label: '', groupId: 'b', color: 'green' },
+    { page: 3, text: 'Kiraz İSTANBUL', note: 'Başkent notu', label: 'şehir', groupId: 'c', cfi: 'epubcfi(/6/2!x)', color: 'yellow' },
+];
+assert.strictEqual(normalizeSearch('  İSTANBUL '), 'istanbul');
+assert.strictEqual(normalizeSearch(null), '');
+assert.deepStrictEqual(search(searchable, '').map(h => h.groupId), ['a', 'b', 'c'], 'boş sorgu listeyi değiştirmemeli');
+assert.deepStrictEqual(search(searchable, 'elma').map(h => h.groupId), ['a'], 'vurgu metninde arama çalışmadı');
+assert.deepStrictEqual(search(searchable, 'KANIT').map(h => h.groupId), ['a'], 'notta arama çalışmadı');
+assert.deepStrictEqual(search(searchable, 'delil').map(h => h.groupId), ['a'], 'etikette arama çalışmadı');
+assert.deepStrictEqual(search(searchable, '12').map(h => h.groupId), ['b'], 'sayfada arama çalışmadı');
+assert.deepStrictEqual(search(searchable, 'istanbul').map(h => h.groupId), ['c'], 'Türkçe İ eşleşmesi çalışmadı');
+assert.deepStrictEqual(search(searchable, 'epubcfi').map(h => h.groupId), ['c'], 'CFI araması çalışmadı');
+assert.deepStrictEqual(search(searchable, 'yok'), [], 'eşleşme yokken boş liste dönmeli');
+assert.strictEqual(matchesSearch({ text: 'x' }, '  '), true, 'boş sorgu her kayıtla eşleşmeli');
+assert.notStrictEqual(search(searchable, ''), searchable, 'boş sorguda kopya dönmeli');
+console.log('ok  notlarda arama: metin, not, etiket, sayfa ve CFI eşleşmesi');

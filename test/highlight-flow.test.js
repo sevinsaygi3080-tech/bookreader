@@ -83,6 +83,7 @@ function build() {
         _bookId: 'b1',
         _currentPage: 1,
         _notesFilter: 'all',
+        _notesSearch: '',
         _highlightsLoadFailed: false,
         _editingNoteGroup: null,
         _deletedHighlights: [],
@@ -257,6 +258,7 @@ test('notlar arasında klavye dolaşması: sıra panel sırasıdır, uçta döne
     const viewer = {
         _editingNoteGroup: null,
         _notesFilter: 'all',
+        _notesSearch: '',
         // Dizi sırası bilinçli karışık: belge sırası elma (gB) sonra armut (gA).
         _highlights: [
             { page: 1, text: 'armut', groupId: 'gA', note: 'nA', start: 4 },
@@ -385,4 +387,45 @@ test('yeri bulunamayan kayıt haritaya yazılır; küme değişince panel yenide
     viewer._applyStoredHighlights(1);
     assert.strictEqual(viewer._unplaced.get(1).size, 0, 'düzelen kayıt haritadan düşmedi');
     assert.strictEqual(log.panels, 2, 'etiket kalkarken panel yenilenmedi');
+});
+
+test('notlarda metin arama: panel satırları sorguyla daralır, numaralar korunur', () => {
+    const { viewer, list, panelNumbers, panelTexts } = build();
+    viewer._highlights = [
+        { page: 1, start: 0, text: 'elma', groupId: 'gB', note: 'nE', color: 'yellow', label: 'delil' },
+        { page: 2, start: 0, text: 'armut', groupId: 'gA', note: 'nA', color: 'green' },
+        { page: 3, start: 0, text: 'kiraz', groupId: 'gC', note: 'özel not', color: 'yellow' },
+    ];
+
+    // Sorgu yok: üç satır, belge sırasıyla.
+    viewer._renderNotesPanel();
+    assert.deepStrictEqual(panelTexts(), ['delilelma', 'armut', 'kiraz']); // satır metni etiketi de içerir
+
+    // Not metninde arama: yalnız eşleşen satır; numara belge sırasındaki yeriyle kalır.
+    viewer._notesSearch = 'özel';
+    viewer._renderNotesPanel();
+    assert.deepStrictEqual(panelTexts(), ['kiraz']);
+    assert.deepStrictEqual(panelNumbers(), ['3.'], 'süzülmüş satırda numara korunmadı');
+
+    // Etikette arama.
+    viewer._notesSearch = 'delil';
+    viewer._renderNotesPanel();
+    assert.deepStrictEqual(panelTexts(), ['delilelma']);
+
+    // Sayfada arama.
+    viewer._notesSearch = '2';
+    viewer._renderNotesPanel();
+    assert.deepStrictEqual(panelTexts(), ['armut']);
+
+    // Renk filtresiyle birlikte: sarı + "elma" yalnız elmayı gösterir.
+    viewer._notesFilter = 'yellow';
+    viewer._notesSearch = 'elma';
+    viewer._renderNotesPanel();
+    assert.deepStrictEqual(panelTexts(), ['delilelma']);
+
+    // Eşleşme yoksa boş durum satırı (sıfır vurgu mesajı değil).
+    viewer._notesSearch = 'yokboyle';
+    viewer._renderNotesPanel();
+    assert.strictEqual(list.childNodes.length, 1);
+    assert.ok(String(list.childNodes[0].textContent).includes('eşleşen not yok'), 'boş durum metni yanlış');
 });

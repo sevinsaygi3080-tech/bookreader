@@ -933,6 +933,21 @@
     font-size: 12px;
 }
 
+.app .sidebar .notes-search {
+    padding: 6px 12px 0;
+}
+
+.app .sidebar .notes-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 5px 8px;
+    border: 1px solid rgba(128, 128, 128, .4);
+    border-radius: 4px;
+    font-size: 12px;
+    background: transparent;
+    color: inherit;
+}
+
 .app .sidebar .notes-filter {
     display: flex;
     flex-wrap: wrap;
@@ -1116,6 +1131,10 @@
 .sidebar-epub-mode .notes-filter,
 .sidebar-epub-mode .notes-actions {
     display: none;
+}
+/* Arama kutusu iki kipte de görünür: metin araması PDF ve EPUB'ta ortaktır. */
+.sidebar-epub-mode .notes-search {
+    display: block;
 }
 .app .sidebar .notes-list .epub-note-item {
     padding: 8px 12px;

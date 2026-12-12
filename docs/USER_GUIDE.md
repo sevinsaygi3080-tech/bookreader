@@ -168,7 +168,9 @@ kopyalanan bağlantı vurguyu hedefler ve açan kişi vurguya götürülüp yan�
 Üstteki ilerleme çubuğundaki renkli işaretlere tıklamak da ilgili sayfaya/bölüme gider. Notlar listesi klavyeyle gezilebilir: satırlar `Tab` ile odaklanır,
 `Enter`/`Boşluk` ile not düzenleyici açılır; vurgu menüsü `Escape` ile kapanınca odak
 vurgunun kendisine döner. Üstteki renk
-düğmeleriyle not listesini renge göre filtreleyebilirsiniz. Notlar ve etiketler vurgu
+düğmeleriyle not listesini renge göre filtreleyebilirsiniz. Notlar sekmesindeki arama kutusu
+vurgu metninde, notta, etikette ve sayfada (EPUB'ta CFI'da) arar; sonuç renge göre filtreyle
+birlikte daralır. Süzülmüş satırların numaraları değişmez. Notlar ve etiketler vurgu
 kayıtlarıyla birlikte saklanır, yedekte ve dışa aktarmada yer alır. **Vurguları PDF'e göm**
 düğmesi vurguları seçilen renkte kaynak sayfalara çizer, sonuna numaralı not özeti ekler ve
 yeni bir PDF kaydeder. Taranmış sayfalarda metin katmanı yoksa vurgulanan metin, OCR

@@ -125,7 +125,8 @@
     "[PDF] Yazdırma hatası:",
     "[PDF] Yeniden render hatası:",
     "Çöp kutusu boşaltıldı.",
-    "İptal edildi"
+    "İptal edildi",
+    "Aramada eşleşen not yok."
   ],
   "src/renderer/app.js": [
     " (kitap dosyaları dahil değil)",
@@ -203,7 +204,8 @@
     "İptal edildi",
     "Şifreleme için parola gerekli",
     "Şimdi yeniden başlat",
-    "Otomatik yedek alındı"
+    "Otomatik yedek alındı",
+    "Aramada eşleşen not yok."
   ],
   "src/renderer/dictionary-popup.js": [
     "Sözlükte ara (TDK)"

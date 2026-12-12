@@ -52,6 +52,7 @@
     #noteDraftTimer = null; // yazarken otomatik kaydın bekleyen zamanlayıcısı
     #activeColor = 'yellow';
     #notesFilter = 'all';
+    #notesSearch = ''; // panel metin araması (renk filtresiyle birlikte)
     #notesOverride = null; // EPUB modunda Notlar sekmesi BookReaderApp tarafından doldurulur
     #unplaced = new Map(); // sayfa -> sayfada yeri bulunamayan vurgu kimlikleri
     #sourceBytes = null;      // vurgulanmış PDF dışa aktarımı için kaynak kopyası
@@ -147,6 +148,16 @@
                 // EPUB notas paneli aynı renk filtresini uygular (BookReaderApp tarafında).
                 window.bookReaderApp?.setNotesFilter?.(chip.dataset.filter);
             });
+        });
+
+        // Notlarda metin arama: vurgu metni, not, etiket ve sayfa içinde arar.
+        const searchInput = document.getElementById('notes-search-input');
+        searchInput?.addEventListener('input', () => {
+            this.#notesSearch = SharedNotes.normalizeSearch(searchInput.value);
+            if (!document.body.classList.contains('sidebar-epub-mode')) {
+                this.#renderNotesPanel();
+            }
+            window.bookReaderApp?.setNotesSearch?.(searchInput.value);
         });
     }
 
@@ -1503,12 +1514,17 @@
         if (this.#highlightsLoadFailed) list.appendChild(this.#quarantineRow());
         // Tüm vurgular listelenir (notu olmayanlar da); boş durum yalnızca hiç vurgu yokken gösterilir.
         // Numaralar tüm listeden türetilir, sonra renk filtresi uygulanır: filtre numarayı değiştirmez.
-        const items = SharedHighlightColors.filter(SharedNotes.withNumbers(this.#highlights), this.#notesFilter);
+        const items = SharedNotes.search(
+            SharedHighlightColors.filter(SharedNotes.withNumbers(this.#highlights), this.#notesFilter),
+            this.#notesSearch
+        );
         if (!items.length) {
             const empty = document.createElement('div');
             empty.className = 'note-item';
             empty.textContent = this.#highlights.length
-                ? 'Seçili renkte vurgu yok.'
+                ? (this.#notesSearch
+                    ? (window.I18n?.t?.('notes.search.empty') || 'Aramada eşleşen not yok.')
+                    : 'Seçili renkte vurgu yok.')
                 : 'Henüz vurgu yok. PDF\'de metin seçip vurgulayın; not yazmak için vurguya tıklayın.';
             list.appendChild(empty);
         }
@@ -1716,10 +1732,13 @@
         return true;
     }
 
-    // Alt+↓/↑: panelde sıradaki/önceki notu açar (panel sırası, renk filtresi dahil).
+    // Alt+↓/↑: panelde sıradaki/önceki notu açar (panel sırası, renk + metin filtresi dahil).
     // Uçta başa/sona döner; odak panel satırında kalır, böylece tuş tekrar çalışır.
     focusAdjacentNote(step = 1) {
-        const items = SharedHighlightColors.filter(SharedNotes.withNumbers(this.#highlights), this.#notesFilter);
+        const items = SharedNotes.search(
+            SharedHighlightColors.filter(SharedNotes.withNumbers(this.#highlights), this.#notesFilter),
+            this.#notesSearch
+        );
         if (!items.length) return null;
         const current = items.findIndex(h => h.groupId === this.#editingNoteGroup);
         const index = current === -1

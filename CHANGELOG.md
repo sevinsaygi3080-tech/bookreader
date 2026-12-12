@@ -2,6 +2,12 @@
 
 ## 4.0.52 (2026-12-12)
 
+### Notlarda arama
+
+- Notlar sekmesine metin arama kutusu eklendi. Sorgu vurgu metninde, notta,
+  etikette ve sayfada (EPUB'ta CFI'da) arar; renk filtresiyle birlikte uygulanır.
+  Süzülmüş satırlarda numaralar korunur.
+
 ### Otomatik yedek
 
 - Açılışta son yedekten 7 gün geçtiyse, şartsız bir yedek sessizce

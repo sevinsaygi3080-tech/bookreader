@@ -1,9 +1,11 @@
-// Vurgu notları: numaralandırma ve güncelleme (saf, doğrudan test edilir).
+// Vurgu notları: numaralandırma, güncelleme ve metin arama (saf, doğrudan test edilir).
 (function (root, factory) {
-    const api = factory();
-    if (typeof module !== 'undefined' && module.exports) module.exports = api;
+    const node = typeof module !== 'undefined' && module.exports;
+    const text = node ? require('./text.js') : root && root.SharedText;
+    const api = factory(text ? text.trLower : (value) => String(value ?? '').toLowerCase());
+    if (node) module.exports = api;
     if (root) root.SharedNotes = api;
-})(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function () {
+})(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this), function (trLower) {
     const pageOf = (h) => (Number.isInteger(h.page) ? h.page : 0);
     const startOf = (h) => (Number.isInteger(h.start) ? h.start : Number.POSITIVE_INFINITY);
 
@@ -45,6 +47,26 @@
         return lines.filter(Boolean).join('\n');
     }
 
+    // Panel araması: vurgu metni, not, etiket ve sayfa/CFI içinde Türkçe duyarlı eşleşme.
+    // Boş sorgu listeyi değiştirmez; numaralar bu filtre öncesi verildiğinden korunur.
+    function normalizeSearch(query) {
+        return trLower(String(query == null ? '' : query)).trim();
+    }
+
+    function matchesSearch(highlight, query) {
+        const q = normalizeSearch(query);
+        if (!q) return true;
+        const h = highlight || {};
+        const page = Number.isInteger(h.page) && h.page > 0 ? String(h.page) : '';
+        const haystack = trLower([h.text, h.note, h.label, page, h.cfi].map((v) => String(v ?? '')).join(' '));
+        return haystack.includes(q);
+    }
+
+    function search(highlights, query) {
+        const list = Array.isArray(highlights) ? highlights : [];
+        return normalizeSearch(query) ? list.filter((h) => matchesSearch(h, query)) : list.slice();
+    }
+
     function findByGroup(highlights, groupId) {
         return (highlights || []).find(h => h.groupId === groupId) || null;
     }
@@ -54,5 +76,5 @@
         return (highlights || []).filter(h => h.groupId !== groupId);
     }
 
-    return { documentOrder, withNumbers, setNote, findByGroup, removeGroup, quoteText };
+    return { documentOrder, withNumbers, setNote, findByGroup, removeGroup, quoteText, normalizeSearch, matchesSearch, search };
 });
