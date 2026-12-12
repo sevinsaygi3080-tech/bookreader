@@ -8,11 +8,23 @@
         return `"${String(value ?? '').replace(/"/g, '""')}"`;
     }
 
+    // Dışa aktarma alanları: konum verisi (start/end/occurrence) JSON ile taşınır;
+    // MD/CSV insan okumasıdır ve bu alanları kullanmaz. Geçersiz değer atlanır,
+    // restore eski metin eşleşmesine dönebilir.
+    function positionFields(h) {
+        const out = {};
+        if (Number.isInteger(h.start) && h.start >= 0) out.start = h.start;
+        if (Number.isInteger(h.end) && h.end >= 0) out.end = h.end;
+        if (Number.isInteger(h.occurrence) && h.occurrence >= 0) out.occurrence = h.occurrence;
+        return out;
+    }
+
     function normalize(highlights) {
         return (Array.isArray(highlights) ? highlights : [])
             .filter((h) => h && (h.text || h.note))
             .map((h) => ({
                 ...(h.groupId ? { groupId: String(h.groupId) } : {}),
+                ...positionFields(h),
                 page: Number(h.page) || 1,
                 text: String(h.text || ''),
                 color: String(h.color || ''),
@@ -22,8 +34,27 @@
             .sort((a, b) => a.page - b.page);
     }
 
+    // Bir dosyadaki kimliksiz kayıtlar için konuma bağlı kararlı kimlik.
+    // Aynı dosya ikinci kez içe alınırsa aynı kimlikler üretilir (yanlış atlanır);
+    // yeni notlar farklı metin/konum olduğundan farklı kimlik alır.
+    function generatedGroupId(h, seen) {
+        const textHash = [...String(h.text || '')].reduce(
+            (sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 0).toString(36);
+        const base = `h-import-${h.page}-${textHash}` +
+            (Number.isInteger(h.start) ? `-${h.start}-${Number.isInteger(h.end) ? h.end : ''}` : '') +
+            (Number.isInteger(h.occurrence) ? `-o${h.occurrence}` : '');
+        let id = base;
+        let suffix = 2;
+        while (seen.has(id)) {
+            id = `${base}-${suffix}`;
+            suffix++;
+        }
+        return id;
+    }
+
     // İçe aktarma: dışa aktarılan JSON'u tek kitabın kayıtlarına çevirir (saf).
-    // `groupId` yoksa kimlik sayfa + metinden üretilir; aynı kayıt ikinci kez yazılmaz.
+    // `groupId` yoksa konumdan kararlı kimlik üretilir; aynı dosya iki kez
+    // içe alınırsa kayıtlar atlanır, içeriği değişen dosyanın yeni notları eklenir.
     function parseImportJson(text) {
         const data = typeof text === 'string' ? JSON.parse(text) : text;
         if (!data || typeof data !== 'object' || !Array.isArray(data.highlights)) {
@@ -35,7 +66,7 @@
         const seen = new Set();
         const out = [];
         for (const h of normalize(data.highlights)) {
-            const groupId = h.groupId || `h-import-${h.page}-${out.length}`;
+            const groupId = h.groupId || generatedGroupId(h, seen);
             if (seen.has(groupId)) continue;
             seen.add(groupId);
             out.push({ ...h, groupId });
@@ -198,5 +229,5 @@
         return fn(args);
     }
 
-    return { csvCell, normalize, parseImportJson, mergeImport, toMarkdown, toCsv, toJson, render, slugify, defaultFileName, FORMATS, libraryEntries, toLibraryMarkdown, toLibraryCsv, toLibraryJson, renderLibrary };
+    return { csvCell, normalize, parseImportJson, mergeImport, generatedGroupId, toMarkdown, toCsv, toJson, render, slugify, defaultFileName, FORMATS, libraryEntries, toLibraryMarkdown, toLibraryCsv, toLibraryJson, renderLibrary };
 });

@@ -451,8 +451,8 @@ test('JSON vurgu dosyası içe aktarılır: aynı kayıt iki kez yazılmaz, pane
     const fileJson = SharedHighlightExport.toJson({
         title: 'Kitap',
         highlights: [
-            { groupId: 'gB', page: 1, text: 'elma', note: 'nE', color: 'yellow' },
-            { groupId: 'gA', page: 1, text: 'armut', note: 'nA', color: 'yellow' },
+            { groupId: 'gB', page: 1, text: 'elma', note: 'nE', color: 'yellow', start: 0, end: 4, occurrence: 0 },
+            { groupId: 'gA', page: 1, text: 'armut', note: 'nA', color: 'yellow', start: 5, end: 10, occurrence: 1 },
         ],
     });
     const file = { text: async () => fileJson };
@@ -486,6 +486,13 @@ test('JSON vurgu dosyası içe aktarılır: aynı kayıt iki kez yazılmaz, pane
     assert.strictEqual(panels, 1, 'panel yenilenmedi');
     assert.deepStrictEqual(list.childNodes.map(n => n.textContent), ['elma', 'armut']);
     assert.ok(String(status.textContent).includes('1 vurgu içe aktarıldı'), 'durum bildirilmedi');
+
+    // Konum verisi kayıtla birlikte gelir: yeni kayıt doğru yere döner.
+    const imported = viewer._highlights.find((h) => h.groupId === 'gA');
+    assert.deepStrictEqual(
+        { start: imported.start, end: imported.end, occurrence: imported.occurrence },
+        { start: 5, end: 10, occurrence: 1 }
+    );
 
     // Aynı dosya ikinci kez: hiçbiri eklenmez, kayıt değişmez.
     const second = await viewer.importHighlightsFile(file);

@@ -153,3 +153,69 @@ test('mergeImport çiftleri tekilleştirir ve geçersiz girdiyi tolere eder', ()
     assert.strictEqual(merged.length, 1);
     assert.strictEqual(merged[0].text, 'a');
 });
+
+test('konum alanları korunur: start/end/occurrence dışa/ içe aktarımda kaybolmaz', () => {
+    const source = [
+        { groupId: 'g1', page: 2, text: 'armut', start: 10, end: 15, occurrence: 1, color: 'yellow', note: 'n' },
+        { groupId: 'g2', page: 1, text: 'elma', start: 0, end: 4, occurrence: 0, color: 'green' },
+        { groupId: 'g3', page: 1, text: 'kiraz', start: -1, end: 'x', occurrence: 1.5 },
+    ];
+    const json = JSON.parse(SharedHighlightExport.toJson({ title: 'T', highlights: source }));
+    const byId = Object.fromEntries(json.highlights.map((h) => [h.groupId, h]));
+    assert.deepStrictEqual(
+        { start: byId.g1.start, end: byId.g1.end, occurrence: byId.g1.occurrence },
+        { start: 10, end: 15, occurrence: 1 },
+    );
+    assert.deepStrictEqual(
+        { start: byId.g2.start, end: byId.g2.end, occurrence: byId.g2.occurrence },
+        { start: 0, end: 4, occurrence: 0 },
+    );
+    assert.strictEqual('start' in byId.g3, false, 'geçersiz start taşınmamalı');
+    assert.strictEqual('end' in byId.g3, false, 'geçersiz end taşınmamalı');
+    assert.strictEqual('occurrence' in byId.g3, false, 'geçersiz occurrence taşınmamalı');
+
+    const incoming = SharedHighlightExport.parseImportJson(JSON.stringify(json));
+    const merged = SharedHighlightExport.mergeImport([], incoming).merged;
+    assert.deepStrictEqual(
+        merged.map((h) => [h.groupId, h.start, h.end, h.occurrence]),
+        [['g2', 0, 4, 0], ['g3', undefined, undefined, undefined], ['g1', 10, 15, 1]],
+    );
+});
+
+test('kimliksiz dosya: aynı dosya iki kez aynı kimlikleri üretir; yeni not atlanmaz', () => {
+    const file = {
+        highlights: [
+            { page: 1, text: 'elma', start: 0, end: 4, occurrence: 0 },
+            { page: 1, text: 'armut', start: 5, end: 10, occurrence: 0 },
+        ],
+    };
+    const first = SharedHighlightExport.parseImportJson(JSON.stringify(file));
+    const secondParse = SharedHighlightExport.parseImportJson(JSON.stringify(file));
+    assert.deepStrictEqual(secondParse.map((h) => h.groupId), first.map((h) => h.groupId),
+        'aynı dosya aynı kimlikleri üretmeli');
+
+    const merged1 = SharedHighlightExport.mergeImport([], first);
+    assert.strictEqual(merged1.added, 2);
+    const merged2 = SharedHighlightExport.mergeImport(merged1.merged, secondParse);
+    assert.strictEqual(merged2.added, 0, 'aynı dosya yeniden içe alınca yazılmamalı');
+    assert.strictEqual(merged2.skipped, 2);
+
+    // Başına yeni not eklenmiş dosya: eskiler atlanır, yeni not eklenir.
+    const grownFile = {
+        highlights: [
+            { page: 1, text: 'kiraz', start: 11, end: 16, occurrence: 0 },
+            ...file.highlights,
+        ],
+    };
+    const grown = SharedHighlightExport.parseImportJson(JSON.stringify(grownFile));
+    const merged3 = SharedHighlightExport.mergeImport(merged1.merged, grown);
+    assert.strictEqual(merged3.added, 1, 'yalnız yeni not eklenmeli');
+    assert.strictEqual(merged3.skipped, 2);
+    assert.ok(merged3.merged.some((h) => h.text === 'kiraz'));
+
+    // Aynı metin, farklı konum: farklı kimlik.
+    const moved = SharedHighlightExport.parseImportJson(JSON.stringify({
+        highlights: [{ page: 1, text: 'elma', start: 20, end: 24, occurrence: 1 }],
+    }));
+    assert.notStrictEqual(moved[0].groupId, first[0].groupId);
+});
