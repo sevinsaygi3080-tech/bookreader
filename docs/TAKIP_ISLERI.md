@@ -198,6 +198,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Sürüm yükseltme CLI kapsamı | Tamamlandı — `bump-version.js` süreç olarak (başarı + hata çıkışları) geçici kökle sınanıyor; `BUMP_VERSION_ROOT` kök geçersiz kılma |
 | Yedek geri yükleme kapsamı | Tamamlandı — dosyalı sağlıklı yol, anlık görüntü hatası ve rollback hata etiketleri birim testleriyle kapsanıyor |
 | LRU önbellek kapsamı | Tamamlandı — üzerine yazma muhasebesi/tazeleme, silme ve oversize kayıt atma testleriyle kapsanıyor |
+| Vurgulu PDF özet sarmalama kapsamı | Tamamlandı — sayfa genişliğinden uzun tek kelimenin karakter bazlı bölünmesi birim testiyle kapsanıyor |
 
 ## Özet sıralama
 

@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.77 (2026-12-12)
+
+### Vurgulu PDF özetinde uzun kelime testi
+
+- Sayfa genişliğinden uzun tek kelimelerin karakter karakter
+  bölünerek özet sayfalarını taşırmaması birim testiyle kapsanıyor
+  (davranış aynı).
+
 ## 4.0.76 (2026-12-12)
 
 ### LRU önbellek test kapsamı

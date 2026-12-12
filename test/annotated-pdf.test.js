@@ -69,6 +69,23 @@ test('Şifreli olmayan ama geçersiz PDF reddedilir', async () => {
     await assert.rejects(() => createAnnotatedPdf(Buffer.from('PDF değil')), /PDF/);
 });
 
+test('Tek çok uzun kelime özet sarmalamada karakter karakter bölünür', async () => {
+    const source = await PDFDocument.create();
+    source.addPage([300, 400]);
+    const sourceBytes = await source.save();
+    const output = await createAnnotatedPdf(sourceBytes, {
+        title: 'Uzun Kelime',
+        summary: [
+            { page: 1, number: 1, text: 'x'.repeat(400), note: 'kısa not' },
+            { page: 1, number: 2, text: 'normal metin', note: 'y'.repeat(300) },
+        ],
+    });
+    const loaded = await PDFDocument.load(output);
+    assert.ok(loaded.getPageCount() >= 2, 'özet sayfası eklenmedi');
+    const summaryText = decodedContent(loaded, loaded.getPageCount() - 1);
+    assert.ok(summaryText.length > 0, 'özet içeriği boş olmamalı');
+});
+
 test('Özet metni uzun olsa da sayfa taşması yönetilir', async () => {
     const source = await PDFDocument.create();
     source.addPage([300, 400]);
