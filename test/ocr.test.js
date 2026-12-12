@@ -185,6 +185,66 @@ describe('Türkçe sözlük düzeltmesi', () => {
     assert.equal(out.width, 10);
   });
 
+  test('karışık harfli OCR tokenı sözlük yazımına düşer; null sonuç korunur', () => {
+    const correct = correction.createCorrector(['Kûfe']);
+    assert.equal(correct('kUfe'), 'Kûfe');
+    assert.equal(correction.correctOcrResult(null, correction.DEFAULT_DICTIONARY), null);
+  });
+
+  test('kullanıcı sözlüğü: yükleme süzgeci ve ekleme birleştirme/kalıcılık', () => {
+    const withStorage = (value, fn) => {
+      const prevDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+      if (value === undefined) delete globalThis.localStorage;
+      else Object.defineProperty(globalThis, 'localStorage', { value, configurable: true, writable: true });
+      try { return fn(); } finally {
+        if (prevDesc) Object.defineProperty(globalThis, 'localStorage', prevDesc);
+        else delete globalThis.localStorage;
+      }
+    };
+    const fake = (initial = {}) => {
+      const store = { ...initial };
+      return {
+        store,
+        getItem: (k) => (k in store ? store[k] : null),
+        setItem: (k, v) => { store[k] = String(v); },
+        removeItem: (k) => { delete store[k]; },
+      };
+    };
+
+    withStorage(fake(), () => {
+      assert.deepEqual(correction.loadUserDictionary(), []);
+    });
+    withStorage(fake({ 'ocr-user-dictionary': '["Kûfe", 5, "Akîl"]' }), () => {
+      assert.deepEqual(correction.loadUserDictionary(), ['Kûfe', 'Akîl']);
+    });
+    withStorage(fake({ 'ocr-user-dictionary': '{bozuk json' }), () => {
+      assert.deepEqual(correction.loadUserDictionary(), []);
+    });
+    withStorage(fake({ 'ocr-user-dictionary': '{"a":1}' }), () => {
+      assert.deepEqual(correction.loadUserDictionary(), []);
+    });
+    withStorage(undefined, () => {
+      assert.deepEqual(correction.loadUserDictionary(), []);
+    });
+
+    withStorage(fake(), () => {
+      const merged = correction.addUserWords(['Kûfe', ' Akîl ', 'Kûfe', '', 5, null]);
+      assert.deepEqual(merged, ['Kûfe', 'Akîl']);
+      assert.deepEqual(correction.loadUserDictionary(), ['Kûfe', 'Akîl']);
+      assert.deepEqual(correction.addUserWords('Şûra'), ['Kûfe', 'Akîl', 'Şûra']);
+      assert.deepEqual(correction.addUserWords(['Şûra']), ['Kûfe', 'Akîl', 'Şûra'], 'tekrar eklenmemeli');
+    });
+
+    const throwing = {
+      getItem: () => null,
+      setItem: () => { throw new Error('kota dolu'); },
+      removeItem: () => {},
+    };
+    withStorage(throwing, () => {
+      assert.deepEqual(correction.addUserWords(['Kûfe']), ['Kûfe'], 'yazma hatası birleştirmeyi engellememeli');
+    });
+  });
+
   test('motora verilen correct fonksiyonu çağrılır', async () => {
     let called = false;
     const fakeTesseract = {

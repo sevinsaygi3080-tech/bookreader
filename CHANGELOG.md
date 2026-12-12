@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.69 (2026-12-12)
+
+### OCR sözlük düzeltmesi test kapsamı
+
+- Karışık harfli OCR tokenının sözlük yazımına düşmesi ve kullanıcı
+  sözlüğünün yükleme/ekleme/kalıcılık yolları birim testleriyle
+  kapsandı (uygulama davranışı değişmedi).
+
 ## 4.0.68 (2026-12-12)
 
 ### TTS senkron vurgusunda İ kayması düzeltildi
