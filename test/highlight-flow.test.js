@@ -178,3 +178,36 @@ test('restore -> tıkla -> menü -> sil -> geri al akışı bozulmadan döner', 
     assert.strictEqual(status.textContent, 'Vurgu geri alındı.');
     assert.strictEqual(log.saves, 2, 'geri alma kaydedilmedi');
 });
+
+test('yeri bulunamayan kayıt haritaya yazılır; küme değişince panel yeniden çizilir', () => {
+    const { doc, container, NodeFilter } = setup('elma', 'armut');
+    const source = [methodSource('#applyStoredHighlights'), 'return { applyStoredHighlights };'].join('\n');
+    const fns = new Function('document', 'NodeFilter', 'SharedHighlightRestore', source)(
+        doc, NodeFilter, SharedHighlightRestore
+    );
+    const log = { panels: 0 };
+    const viewer = {
+        _container: container,
+        _unplaced: new Map(),
+        _highlights: [
+            { page: 1, text: 'armut', groupId: 'g-var' },
+            { page: 1, text: 'kiraz', groupId: 'g-yok' },
+        ],
+        _renderNotesPanel() { log.panels++; },
+    };
+    viewer._applyStoredHighlights = fns.applyStoredHighlights;
+
+    viewer._applyStoredHighlights(1);
+    assert.deepStrictEqual([...viewer._unplaced.get(1)], ['g-yok'], 'yeri bulunamayan kayıt haritada yok');
+    assert.strictEqual(log.panels, 1, 'küme değişince panel yeniden çizilmedi');
+
+    // Aynı kayıtlar: ikinci uygulama paneli boşuna çizmez.
+    viewer._applyStoredHighlights(1);
+    assert.strictEqual(log.panels, 1, 'değişmeyen kümede panel yeniden çizildi');
+
+    // Kayıt yerine oturunca etiket kalkar: harita boşalır, panel bir kez daha çizilir.
+    viewer._highlights = [{ page: 1, text: 'armut', groupId: 'g-var' }];
+    viewer._applyStoredHighlights(1);
+    assert.strictEqual(viewer._unplaced.get(1).size, 0, 'düzelen kayıt haritadan düşmedi');
+    assert.strictEqual(log.panels, 2, 'etiket kalkarken panel yenilenmedi');
+});

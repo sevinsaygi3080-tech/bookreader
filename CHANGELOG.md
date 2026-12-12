@@ -1,5 +1,20 @@
 # Değişiklikler
 
+## 4.0.52 (2026-12-12)
+
+### Aynı aralıktaki notlar
+
+- Aynı metin aralığına iki not düşünce, sayfadaki vurguya tıklama not seçimi sunar:
+  her not bir satırdır. Ardından "Bağlantıyı kopyala" ve "Vurguyu sil" gelir.
+- Silme, aralıktaki tüm notları tek kayıt olarak kaldırır: tek çöp kaydı ve tek
+  "Geri al" oluşur.
+
+### Yeri bulunamayan vurgular
+
+- Sayfada eşleşmeyen vurgu, Notlar panelinde "Sayfada yeri bulunamadı" etiketi alır.
+  Not ve satır durur, kayıp sessiz kalmaz.
+- Etiket, sayfa çizilince kendiliğinden gelir. Yeni kitap açılınca eski etiketler temizlenir.
+
 ## 4.0.51 (2026-12-12)
 
 ### Silinen vurgular için kalıcı çöp kutusu

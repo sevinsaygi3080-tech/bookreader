@@ -53,6 +53,7 @@
     #activeColor = 'yellow';
     #notesFilter = 'all';
     #notesOverride = null; // EPUB modunda Notlar sekmesi BookReaderApp tarafından doldurulur
+    #unplaced = new Map(); // sayfa -> sayfada yeri bulunamayan vurgu kimlikleri
     #sourceBytes = null;      // vurgulanmış PDF dışa aktarımı için kaynak kopyası
     #pdfFileName = 'belge.pdf';
     #loadToken = 0; // Y15: eski render döngülerini iptal et
@@ -423,13 +424,19 @@
     }
 
     #applyStoredHighlights(pageNum) {
-        SharedHighlightRestore.applyStoredHighlights({
+        const result = SharedHighlightRestore.applyStoredHighlights({
             container: this.#container,
             highlights: this.#highlights,
             document,
             NodeFilter,
             onClick: (groupId, page, event) => this.#handleHighlightClick(groupId, page, event),
         }, pageNum);
+        const next = new Set(result?.missing || []);
+        const prev = this.#unplaced.get(pageNum);
+        this.#unplaced.set(pageNum, next);
+        // Panel etiketi bayat kalmasın: yalnız küme değiştiyse yeniden çiz.
+        const changed = !prev || prev.size !== next.size || [...next].some(id => !prev.has(id));
+        if (changed) this.#renderNotesPanel();
     }
 
     async #renderPage(pageNum, container) {
@@ -1488,6 +1495,9 @@
         const list = document.querySelector('.sidebar .notes-list');
         if (!list) return;
         list.replaceChildren();
+        // Sayfada yeri bulunamayan kayıtlar tek kümede toplanır: panel satırı etiket alır.
+        const unplaced = new Set();
+        for (const ids of this.#unplaced?.values?.() || []) for (const id of ids) unplaced.add(id);
         // Bozuk kayıt karantinadayken kurtarma satırı en üstte durur; çöp bölümü yine çizilir.
         if (this.#highlightsLoadFailed) list.appendChild(this.#quarantineRow());
         // Tüm vurgular listelenir (notu olmayanlar da); boş durum yalnızca hiç vurgu yokken gösterilir.
@@ -1530,6 +1540,13 @@
                 text.className = 'note-text';
                 text.textContent = h.note;
                 item.appendChild(text);
+            }
+            // Vurgu sayfada çizilemediyse not durur ama sessiz kalmaz.
+            if (unplaced.has(h.groupId)) {
+                const miss = document.createElement('span');
+                miss.className = 'note-unplaced';
+                miss.textContent = 'Sayfada yeri bulunamadı';
+                item.appendChild(miss);
             }
             const remove = document.createElement('button');
             remove.type = 'button';
@@ -1595,19 +1612,27 @@
     // Sayfadaki vurguya tıklanınca menü açılır: notlu vurguda "Notu aç", notsuzda "Not ekle".
     // Böylece sayfadan not yazmaya giriş var ve silme bloklayan onay sormuyor.
     #handleHighlightClick(groupId, pageNum, event) {
-        const stored = this.#highlights.find(h => h.groupId === groupId);
-        if (stored) this.#showHighlightMenu(stored, pageNum, event);
+        // Aynı aralığa birden çok not düşmüşse span'in dataset.groups değeri tüm kimlikleri taşır.
+        const groups = String(event?.currentTarget?.dataset?.groups || '').split(/\s+/).filter(Boolean);
+        const ids = groups.length > 1 ? groups : [groupId];
+        const stored = ids.map(id => this.#highlights.find(h => h.groupId === id)).filter(Boolean);
+        if (stored.length) this.#showHighlightMenu(stored, pageNum, event);
     }
 
     // Silme politikası tek: her yol (vurgu menüsü, Notlar panelindeki ×, "tümünü sil")
     // #deleteHighlightGroup üzerinden geçer. Silme anında kalıcı değildir:
     // grup bellekte tutulur ve durum satırındaki "Geri al" ile geri yazılır. Yeni bir vurgu
     // eklendiğinde, kitap kapandığında veya süre dolduğunda geri alma düşer.
-    #deleteHighlightGroup(groupId) {
-        const removed = (this.#highlights || []).filter(h => h.groupId === groupId);
+    // Tek metin aralığında iki not varsa menü kimlik listesi verir: ikisi tek silme sayılır,
+    // tek çöp kaydı ve tek "Geri al" oluşur.
+    #deleteHighlightGroup(groupIdOrIds) {
+        const ids = new Set(Array.isArray(groupIdOrIds) ? groupIdOrIds : [groupIdOrIds]);
+        const removed = (this.#highlights || []).filter(h => ids.has(h.groupId));
         if (!removed.length) return null;
-        this.#highlights = SharedNotes.removeGroup(this.#highlights, groupId);
-        if (this.#editingNoteGroup === groupId) {
+        let next = this.#highlights;
+        for (const id of ids) next = SharedNotes.removeGroup(next, id);
+        this.#highlights = next;
+        if (ids.has(this.#editingNoteGroup)) {
             this.#editingNoteGroup = null;
             const input = document.getElementById('note-input');
             if (input) input.value = '';
@@ -1615,7 +1640,7 @@
         this.#saveHighlights();
         this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
         this.#rememberDeletedHighlights(removed); // paneli de yeniden çizer
-        console.log(`[PDFViewer] Highlight group deleted: ${groupId}`);
+        console.log(`[PDFViewer] Highlight group deleted: ${[...ids].join(', ')}`);
         return removed;
     }
 
@@ -1725,8 +1750,11 @@
     }
 
     // Vurgu menüsünü kendi kaydıyla açar (not durumu çağıranda okunmuş olur).
-    #showHighlightMenu(stored, pageNum, event) {
-        const groupId = stored.groupId;
+    // Aynı aralıkta birden çok kayıt varsa her not ayrı satırdır.
+    #showHighlightMenu(storedOrList, pageNum, event) {
+        const list = (Array.isArray(storedOrList) ? storedOrList : [storedOrList]).filter(Boolean);
+        if (!list.length) return;
+        const groupIds = list.map(h => h.groupId);
         this.#closeHighlightMenu();
         // WCAG 2.4.3: menü kapanınca odak menüyü açan vurguya geri döner
         const trigger = event?.target?.closest?.('.user-highlight') || document.activeElement;
@@ -1747,13 +1775,16 @@
             });
             return button;
         };
-        const openItem = makeItem(stored.note ? 'Notu aç' : 'Not ekle', () => {
-            openSidebarTab('notes');
-            this.#openNoteEditor(groupId);
-        });
-        // #13: bu vurguya gotüren paylaşılabilir derin bağlantı (epubviewer://...&highlight=<groupId>)
+        // Tek notta menü kısa kalır; aynı aralıkta iki not varsa etiket not metniyle ayrılır.
+        const noteItem = (h) => makeItem(
+            list.length > 1
+                ? `${h.note ? 'Notu aç' : 'Not ekle'}: ${String(h.text || '').slice(0, 40)}`
+                : (h.note ? 'Notu aç' : 'Not ekle'),
+            () => { openSidebarTab('notes'); this.#openNoteEditor(h.groupId); }
+        );
+        // #13: bu vurguya götüren paylaşılabilir derin bağlantı (epubviewer://...&highlight=<groupId>)
         const linkItem = makeItem('Bağlantıyı kopyala', () => {
-            const link = SharedDeepLink.build(this.#bookId, { page: pageNum, highlight: groupId });
+            const link = SharedDeepLink.build(this.#bookId, { page: pageNum, highlight: groupIds[0] });
             if (link && navigator.clipboard?.writeText) {
                 navigator.clipboard.writeText(link).then(
                     () => this.#setNotesStatus('Vurgu bağlantısı panoya kopyalandı'),
@@ -1763,13 +1794,18 @@
                 this.#setNotesStatus('Bağlantı üretilemedi');
             }
         });
-        menu.append(openItem, linkItem, makeItem('Vurguyu sil', () => this.#deleteHighlightGroup(groupId)));
+        // Bağlantı ve silme bütün aralık için geçerlidir: iki not tek kayıt olarak silinir.
+        menu.append(
+            ...list.map(noteItem),
+            linkItem,
+            makeItem('Vurguyu sil', () => this.#deleteHighlightGroup(groupIds))
+        );
 
         menu.style.left = `${Math.max(8, Math.min(event?.clientX ?? 0, window.innerWidth - 150))}px`;
         menu.style.top = `${Math.max(8, Math.min(event?.clientY ?? 0, window.innerHeight - 110))}px`;
         (document.querySelector('.app') || document.body).appendChild(menu);
         this.#highlightMenu = menu;
-        openItem.focus();
+        (menu.firstChild || menu).focus?.();
 
         const onOutside = (e) => { if (!menu.contains(e.target)) this.#closeHighlightMenu(); };
         const onKeyDown = (e) => { if (e.key === 'Escape') this.#closeHighlightMenu(); };
@@ -2035,6 +2071,8 @@
     }
 
     #loadHighlights() {
+        // Yeni kitap: önceki kitabın "yeri bulunamadı" etiketleri taşınmaz.
+        this.#unplaced.clear();
         const result = SharedHighlightStore.load(localStorage, this.#bookId);
         this.#highlightsLoadFailed = !!result.corrupt;
         // Eski kayıtlarda groupId yoktu; not düzenleyici/silme grup kimliğiyle çalıştığı için tamamla.

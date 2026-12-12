@@ -126,7 +126,7 @@
             } = ctx || {};
             const pageContainer = container?.querySelector(`.pdf-page-container[data-page="${pageNum}"]`);
             const textLayer = pageContainer?.querySelector('.textLayer');
-            if (!textLayer || !doc) return;
+            if (!textLayer || !doc) return { missing: [] };
 
             // 1) Önceki vurguları kaldır; metin düğümleri yerinde kalır (vurgular üst üste binmez)
             textLayer.querySelectorAll('span.user-highlight').forEach((hl) => {
@@ -317,6 +317,12 @@
                     firstHighlight.appendChild(badge);
                 }
             });
+
+            // Sayfada yer bulamayan kayıtlar panelde işaretlenir: not korunur, kayıp sessiz kalmaz.
+            const missing = stored
+                .filter((h) => h.groupId && !placedGroups.has(h.groupId))
+                .map((h) => h.groupId);
+            return { missing };
         }
 
         return { highlightTextContent, applyStoredHighlights, selectionCompactRange, boundaryCompactIndex, makeAccessibleHighlight };

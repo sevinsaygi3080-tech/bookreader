@@ -446,7 +446,7 @@ test('vurgu silme: cümle tek grup olarak siliniyor', () => {
     assert.ok(PDFVIEWER.includes('const groupId = `h-${Date.now()}'));
     assert.ok(PDFVIEWER.includes('highlight.dataset.group = groupId'));
     // şema v2 aralığı (selectionCompactRange) davranışı test/test_highlights.js 14'te.
-    assert.ok(PDFVIEWER.includes('#deleteHighlightGroup(groupId)'));
+    assert.ok(PDFVIEWER.includes('#deleteHighlightGroup(groupIdOrIds)'));
     // Silme sonrası sayfaların kayıttan yeniden uygulanması test/highlight-delete-policy.test.js'te.
     assert.ok(PDFVIEWER.includes('removeGroup'), 'silme ortak not fonksiyonuyla yapılmalı');
     assert.ok(RESTORE.includes('highlight.dataset.group = groupId'));

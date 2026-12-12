@@ -48,6 +48,20 @@ test('geriye dönük uyum: occurrence=0 + v2 aralık -> aralık kullanılır (il
     assert.deepStrictEqual(groupsBySpan(env), [['g-a'], [], []]);
 });
 
+test('yeri bulunamayan kayıt `missing` listesinde bildirilir', () => {
+    const env = setup('elma', ',', 'armut');
+    const res = applyStoredHighlights({
+        container: env.container,
+        highlights: [
+            { page: 1, text: 'armut', groupId: 'g-var' },
+            { page: 1, text: 'kiraz', groupId: 'g-yok' },
+        ],
+        document: env.doc, NodeFilter, onClick: () => {},
+    }, 1);
+    assert.deepStrictEqual(res.missing, ['g-yok'], 'yeri bulunamayan kayıt bildirilmedi');
+    assert.deepStrictEqual(groupsBySpan(env), [[], [], ['g-var']], 'yeri olan kayıt çizilmedi');
+});
+
 test('metin de aralık da uyuşmuyorsa vurgu kurulmaz (yanlış yere konmaz)', () => {
     const env = setup('elma', ',', 'elma');
     run(env, [{ page: 1, text: 'BASKA', start: 0, end: 4, groupId: 'g-b', occurrence: 1 }]);

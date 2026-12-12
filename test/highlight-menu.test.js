@@ -61,6 +61,20 @@ test('sağ tık yolu (showHighlightMenuAt) aynı menüyü açar', () => {
     assert.strictEqual(viewer._showHighlightMenuAt('yok', 5, 5), false, 'olmayan grupta menü açılmamalı');
 });
 
+test('aynı aralıktaki iki not ayrı satır olur; silme ikisini birden kaldırır', () => {
+    const { viewer, calls } = makeViewer('');
+    viewer._highlights.push({ page: 1, text: 'armut', groupId: 'g2', color: 'yellow', note: 'ikinci' });
+    const click = { clientX: 10, clientY: 10, currentTarget: { dataset: { groups: 'g1 g2' } } };
+    viewer._handleHighlightClick('g1', 1, click);
+    assert.deepStrictEqual(menuTexts(viewer),
+        ['Not ekle: elma', 'Notu aç: armut', 'Bağlantıyı kopyala', 'Vurguyu sil']);
+    viewer._highlightMenu.childNodes[1].listeners.click[0]({ stopPropagation() {} });
+    assert.deepStrictEqual(calls.opened, ['g2'], 'seçilen not açılmadı');
+    viewer._handleHighlightClick('g1', 1, click);
+    viewer._highlightMenu.childNodes[3].listeners.click[0]({ stopPropagation() {} });
+    assert.deepStrictEqual(calls.deleted, [['g1', 'g2']], 'silme iki kimliği birlikte vermedi');
+});
+
 test('"Not ekle" not düzenleyicisini açar ve menüyü kapatır', () => {
     const { viewer, calls } = makeViewer('');
     viewer._handleHighlightClick('g1', 1, { clientX: 10, clientY: 10 });
