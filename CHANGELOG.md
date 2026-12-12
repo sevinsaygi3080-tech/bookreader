@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.0.56 (2026-12-12)
+
+### rAF bekçisi zamanlayıcı kaydı temizliği
+
+- `raf-watchdog.js`: kare tamamlanınca (yerel rAF veya 50 ms yedeği,
+  hangisi önce gelirse) bekçi zamanlayıcısı iptal ediliyor ve
+  zamanlayıcı eşlemesinden düşüyor. Uzun oturumlarda eşleme
+  sınırsız büyümüyor; iptal ve eşzamanlı ateşleme yolları ağsız
+  birim testleriyle doğrulandı.
+
 ## 4.0.55 (2026-12-12)
 
 ### Geri alma duman adımı düzeltmesi
