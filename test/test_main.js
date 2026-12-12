@@ -780,6 +780,47 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     }
     console.log('ok  pencere durumu: kaydetme, yeniden kurma, bozuk dosyada varsayılan; dış bağlantı koruması');
 
+    // 15) Pencere durumu gecikmeli kaydı + yazma hatası yutma; arama günlüğü budama hatası
+    {
+        const stateFile = path.join(dataDir, 'window-state.json');
+        const lastWin = BrowserWindow.instances.at(-1);
+        // Debounce: resize sonrası ~500 ms içinde durum dosyası yazılır.
+        lastWin._bounds = { x: 5, y: 6, width: 999, height: 555 };
+        lastWin._max = false;
+        lastWin._handlers.resize[0]();
+        await new Promise(r => setTimeout(r, 700));
+        const debounced = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+        assert.strictEqual(debounced.width, 999, 'gecikmeli kayıt boyutu yazmadı');
+        assert.strictEqual(debounced.maximized, false);
+
+        // Hedef bir dizinse rename başarısız olur; hata yutulur, geçici dosya testçe temizlenir.
+        fs.rmSync(stateFile, { force: true });
+        fs.mkdirSync(stateFile);
+        lastWin._handlers.maximize[0]();
+        assert.ok(fs.statSync(stateFile).isDirectory(), 'başarısız kayıt durumu değiştirmemeli');
+        fs.rmSync(stateFile, { recursive: true, force: true });
+        fs.rmSync(`${stateFile}.tmp-${process.pid}`, { force: true });
+
+        // Budama sırasında dizin okunamazsa günlük yine de başarıyla yazılır.
+        const origReaddir = fs.readdirSync;
+        fs.readdirSync = (p, ...rest) => {
+            if (String(p).endsWith('prune.pdf')) throw new Error('okunamadı');
+            return origReaddir(p, ...rest);
+        };
+        try {
+            const logged = await call('log-search-results', {
+                query: 'budama', timestamp: new Date().toISOString(), totalResults: 1,
+                pdfFile: 'prune.pdf', results: [{ text: 'budama metni', page: 1 }],
+            });
+            assert.strictEqual(logged.success, true, 'budama hatası günlüğü durdurmamalı');
+        } finally {
+            fs.readdirSync = origReaddir;
+        }
+        const pruneDir = path.join(dataDir, 'search', 'prune.pdf');
+        assert.ok(fs.readdirSync(pruneDir).some(f => f.startsWith('search-')), 'günlük dosyası yazılmalı');
+    }
+    console.log('ok  pencere durumu debounce + yazma hatası yutma; günlük budama hatası yutma');
+
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

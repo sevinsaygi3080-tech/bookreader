@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.93 (2026-12-12)
+
+### Pencere durumu gecikme ve hata yolları testleri
+
+- Resize sonrası gecikmeli durum kaydı, hedef dizinken yazma
+  hatasının yutulması ve arama günlüğü budama hatasının
+  yazmayı durdurmaması ana süreç testinde kapsanıyor (davranış aynı).
+
 ## 4.0.92 (2026-12-12)
 
 ### Pencere durumu ana süreç testleri
