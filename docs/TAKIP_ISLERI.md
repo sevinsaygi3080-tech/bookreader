@@ -176,6 +176,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Yer imi konum senkronu | Tamamlandı — `#queuePositionSave` bellek konumunu da anında günceller (bayat konumla yanlış yer imi silme düzeltildi); smoke'a yer imi adımı eklendi |
 | Toplu seçim kalıcılığı | Tamamlandı — seçim `#selectedIds` kümesinde (sanallaştırma/yeni çizimde korunur), Tümünü Seç/Temizle düğmeleri, silinen kimlikler budanır; smoke adımı eklendi |
 | Toplu etiketleme | Tamamlandı — seçili kitaplara tek seferde etiket ekleme (`addTagsToBooks`, birleşim + eleme) ve toplu kaldırma (`removeTagsFromBooks`); smoke adımı eklendi |
+| rAF bekçisi zamanlayıcı kaydı temizliği | Tamamlandı — kare tamamlanınca yedek zamanlayıcı iptal ediliyor ve zamanlayıcı eşlemesinden düşüyor; iptal/eşzamanlı ateşleme yolları `test/raf-watchdog.test.js` ile doğrulandı |
 
 ## Özet sıralama
 

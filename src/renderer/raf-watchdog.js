@@ -16,14 +16,23 @@
     const timeouts = new Map();
     window.requestAnimationFrame = function (cb) {
         let done = false;
+        let id = null;
+        let to = null;
+        const cleanup = () => {
+            if (to !== null) clearTimeout(to);
+            if (id !== null) timeouts.delete(id);
+        };
         const fire = (t) => {
-            if (done) return;
+            if (done) { cleanup(); return; }
             done = true;
+            cleanup();
             cb(t);
         };
-        const id = boundRaf(fire);
-        const to = setTimeout(() => fire(performance.now()), 50);
+        // Yerel rAF kimliği korunur: iptal doğal olarak ona bağlı kalır.
+        id = boundRaf(fire);
+        to = setTimeout(() => fire(performance.now()), 50);
         timeouts.set(id, to);
+        if (done) cleanup(); // yerel yol eşzamanlı ateşlendiyse kayıt da düşer
         return id;
     };
     if (typeof window.cancelAnimationFrame === 'function') {
