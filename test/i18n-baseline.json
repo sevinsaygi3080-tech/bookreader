@@ -126,7 +126,11 @@
     "[PDF] Yeniden render hatası:",
     "Çöp kutusu boşaltıldı.",
     "İptal edildi",
-    "Aramada eşleşen not yok."
+    "Aramada eşleşen not yok.",
+    "İçe aktarılacak yeni vurgu yok",
+    "kayıt",
+    "${added} vurgu içe aktarıldı",
+    "İçe aktarma hatası: ${err?.message || err}"
   ],
   "src/renderer/app.js": [
     " (kitap dosyaları dahil değil)",

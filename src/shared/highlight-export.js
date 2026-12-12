@@ -12,6 +12,7 @@
         return (Array.isArray(highlights) ? highlights : [])
             .filter((h) => h && (h.text || h.note))
             .map((h) => ({
+                ...(h.groupId ? { groupId: String(h.groupId) } : {}),
                 page: Number(h.page) || 1,
                 text: String(h.text || ''),
                 color: String(h.color || ''),
@@ -19,6 +20,41 @@
                 note: String(h.note || ''),
             }))
             .sort((a, b) => a.page - b.page);
+    }
+
+    // İçe aktarma: dışa aktarılan JSON'u tek kitabın kayıtlarına çevirir (saf).
+    // `groupId` yoksa kimlik sayfa + metinden üretilir; aynı kayıt ikinci kez yazılmaz.
+    function parseImportJson(text) {
+        const data = typeof text === 'string' ? JSON.parse(text) : text;
+        if (!data || typeof data !== 'object' || !Array.isArray(data.highlights)) {
+            throw new Error('Geçersiz vurgu dosyası: highlights listesi yok');
+        }
+        if (data.library) {
+            throw new Error('Kitaplık dışa aktarımı tek kitaba içe aktarılamaz');
+        }
+        const seen = new Set();
+        const out = [];
+        for (const h of normalize(data.highlights)) {
+            const groupId = h.groupId || `h-import-${h.page}-${out.length}`;
+            if (seen.has(groupId)) continue;
+            seen.add(groupId);
+            out.push({ ...h, groupId });
+        }
+        return out;
+    }
+
+    // Birleştirme: `groupId`'si mevcutta olan kayıt atlanır (mevcut kayıt korunur).
+    // Yeni kimlikler `existing` sonuna eklenir; sıra `SharedNotes` ile yeniden verilir.
+    function mergeImport(existing, incoming) {
+        const list = Array.isArray(existing) ? existing : [];
+        const ids = new Set(list.map((h) => h?.groupId).filter(Boolean));
+        const added = [];
+        for (const h of Array.isArray(incoming) ? incoming : []) {
+            if (!h?.groupId || ids.has(h.groupId)) continue;
+            ids.add(h.groupId);
+            added.push(h);
+        }
+        return { merged: [...list, ...added], added: added.length, skipped: (Array.isArray(incoming) ? incoming.length : 0) - added.length };
     }
 
     function toMarkdown({ title = '', highlights = [] } = {}) {
@@ -162,5 +198,5 @@
         return fn(args);
     }
 
-    return { csvCell, normalize, toMarkdown, toCsv, toJson, render, slugify, defaultFileName, FORMATS, libraryEntries, toLibraryMarkdown, toLibraryCsv, toLibraryJson, renderLibrary };
+    return { csvCell, normalize, parseImportJson, mergeImport, toMarkdown, toCsv, toJson, render, slugify, defaultFileName, FORMATS, libraryEntries, toLibraryMarkdown, toLibraryCsv, toLibraryJson, renderLibrary };
 });

@@ -93,3 +93,63 @@ test('renderLibrary kitapları gruplar (MD/CSV/JSON)', () => {
 
     assert.throws(() => SharedHighlightExport.renderLibrary('xml', { books }), /Bilinmeyen/);
 });
+
+test('toJson groupId taşır; parseImportJson + mergeImport aynı kaydı iki kez yazmaz', () => {
+    const source = [
+        { groupId: 'h-1', page: 1, text: 'elma', color: 'yellow', note: 'n1' },
+        { groupId: 'h-2', page: 2, text: 'armut', color: 'green', note: '' },
+    ];
+    const json = SharedHighlightExport.toJson({ title: 'Kitap', highlights: source });
+    const incoming = SharedHighlightExport.parseImportJson(json);
+    assert.deepStrictEqual(incoming.map(h => h.groupId), ['h-1', 'h-2']);
+
+    // Bir kez içe aktar, sonra aynı dosyayı yeniden içe aktar: ikinci kez hiçbiri eklenmez.
+    const first = SharedHighlightExport.mergeImport([], incoming);
+    assert.strictEqual(first.added, 2);
+    assert.strictEqual(first.skipped, 0);
+    const second = SharedHighlightExport.mergeImport(first.merged, incoming);
+    assert.strictEqual(second.added, 0, 'aynı vurgu iki kez yazıldı');
+    assert.strictEqual(second.skipped, 2);
+    assert.strictEqual(second.merged.length, 2);
+
+    // Mevcut kayıt korunur; yalnız yeni kimlikler eklenir.
+    const partial = SharedHighlightExport.mergeImport(
+        [{ groupId: 'h-1', page: 1, text: 'elma', note: 'yerelde düzenlendi' }],
+        incoming
+    );
+    assert.strictEqual(partial.added, 1);
+    assert.strictEqual(partial.merged.find(h => h.groupId === 'h-1').note, 'yerelde düzenlendi');
+});
+
+test('parseImportJson: groupIdsiz kayıtta kimlik üretir, geçersiz dosyayı reddeder', () => {
+    const incoming = SharedHighlightExport.parseImportJson(JSON.stringify({
+        highlights: [
+            { page: 1, text: 'a' },
+            { page: 1, text: 'a' },
+            { page: 2 },
+        ],
+    }));
+    assert.strictEqual(incoming.length, 2);
+    assert.ok(incoming.every(h => h.groupId), 'üretilen kimlik yok');
+    assert.notStrictEqual(incoming[0].groupId, incoming[1].groupId);
+
+    assert.throws(() => SharedHighlightExport.parseImportJson('{"highlights": "x"}'), /highlight/);
+    assert.throws(() => SharedHighlightExport.parseImportJson('not json'), SyntaxError);
+    assert.throws(
+        () => SharedHighlightExport.parseImportJson(JSON.stringify({ library: true, highlights: [] })),
+        /tek kitaba/
+    );
+});
+
+test('mergeImport çiftleri tekilleştirir ve geçersiz girdiyi tolere eder', () => {
+    const { merged, added, skipped } = SharedHighlightExport.mergeImport(null, [
+        { groupId: 'x', page: 1, text: 'a' },
+        { groupId: 'x', page: 1, text: 'a kopya' },
+        { page: 1, text: 'kimliksiz' },
+        null,
+    ]);
+    assert.strictEqual(added, 1);
+    assert.strictEqual(skipped, 3);
+    assert.strictEqual(merged.length, 1);
+    assert.strictEqual(merged[0].text, 'a');
+});

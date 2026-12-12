@@ -105,6 +105,14 @@
         document.querySelectorAll('[data-highlight-export]').forEach(btn => {
             btn.addEventListener('click', () => this.#exportHighlightsFile(btn.dataset.highlightExport));
         });
+        document.getElementById('import-highlights-btn')?.addEventListener('click', () => {
+            document.getElementById('import-highlights-input')?.click();
+        });
+        document.getElementById('import-highlights-input')?.addEventListener('change', (event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) this.#importHighlightsFile(file);
+        });
 
         // Vurgu rengi seçimi (radyo grubu) ve etiket alanı
         const colorChips = [...document.querySelectorAll('.highlight-colors .color-chip')];
@@ -1939,6 +1947,32 @@
         if (result?.success) setStatus('Dışa aktarıldı');
         else if (!result?.canceled) setStatus('Dışa aktarma hatası');
         return result;
+    }
+
+    // Daha önce dışa aktarılmış JSON vurgu dosyasını bu kitaba birleştirir.
+    // Aynı groupId iki kez yazılmaz; karantinadaki kayıt üzerine yazılmaz.
+    async #importHighlightsFile(file) {
+        const setStatus = (text) => this.#setNotesStatus(text);
+        try {
+            const incoming = SharedHighlightExport.parseImportJson(await file.text());
+            const { merged, added, skipped } = SharedHighlightExport.mergeImport(this.#highlights, incoming);
+            if (!added) {
+                setStatus(window.I18n?.t?.('notes.import.done', { added: 0, skipped: skipped ? ` (${skipped})` : '' }) || 'İçe aktarılacak yeni vurgu yok');
+                return { added: 0, skipped };
+            }
+            this.#highlights = merged;
+            if (!this.#saveHighlights()) return { added: 0, skipped, error: 'kayıt' };
+            this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
+            this.#renderNotesPanel();
+            const skippedText = skipped
+                ? (window.I18n?.t?.('notes.import.skipped', { skipped }) || '')
+                : '';
+            setStatus(window.I18n?.t?.('notes.import.done', { added, skipped: skippedText }) || `${added} vurgu içe aktarıldı`);
+            return { added, skipped };
+        } catch (err) {
+            setStatus(`İçe aktarma hatası: ${err?.message || err}`);
+            return { added: 0, skipped: 0, error: String(err?.message || err) };
+        }
     }
 
     // Sesli okuma için aktif sayfanın metnini döndürür.

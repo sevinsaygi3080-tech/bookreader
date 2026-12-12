@@ -2,6 +2,12 @@
 
 ## 4.0.52 (2026-12-12)
 
+### Vurgularda içe aktarma
+
+- **İçe aktar** düğmesi, daha önce JSON olarak dışa aktarılmış vurgu dosyasını
+  bu kitaba ekler. Birleştirme grup kimliğine göredir: aynı vurgu iki kez
+  yazılmaz, mevcut kayıtların üzerine yazılmaz.
+
 ### Notlarda arama
 
 - Notlar sekmesine metin arama kutusu eklendi. Sorgu vurgu metninde, notta,

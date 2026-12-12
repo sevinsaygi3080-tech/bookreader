@@ -236,7 +236,8 @@ tıklamak) onay sormadan siler; Notlar sekmesinin durum satırındaki “Geri al
 
 Notlar sekmesindeki **MD / CSV / JSON** düğmeleri o anki kitabın tüm vurgularını (sayfa,
 metin, renk, etiket, not) dosya olarak kaydeder; **Vurguları PDF'e göm** aynı vurguları
-kaynak PDF'e çizerek kaydeder.
+kaynak PDF'e çizerek kaydeder. **İçe aktar** düğmesi daha önce JSON olarak dışa aktarılmış
+vurgu dosyasını bu kitaba ekler; aynı vurgu iki kez yazılmaz.
 
 Kitap kartındaki **Düzenle** ile başlık, yazar ve etiketleri değiştirebilirsiniz. Etiketleri
 virgülle ayırın; kitaplık aramasında `#etiket` yazarak o etikete sahip kitapları filtreleyin.

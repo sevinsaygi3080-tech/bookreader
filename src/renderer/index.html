@@ -134,6 +134,8 @@
                             <button type="button" class="link-button" data-highlight-export="md" title="Vurguları Markdown dosyası olarak kaydet" data-i18n-title="notes.exportMd.title">MD</button>
                             <button type="button" class="link-button" data-highlight-export="csv" title="Vurguları CSV dosyası olarak kaydet" data-i18n-title="notes.exportCsv.title">CSV</button>
                             <button type="button" class="link-button" data-highlight-export="json" title="Vurguları JSON dosyası olarak kaydet" data-i18n-title="notes.exportJson.title">JSON</button>
+                            <button type="button" class="link-button" id="import-highlights-btn" title="Daha önce dışa aktarılmış JSON vurgu dosyasını bu kitaba içe aktar" data-i18n-title="notes.importJson.title" data-i18n="notes.import">İçe aktar</button>
+                            <input type="file" id="import-highlights-input" accept=".json,application/json" hidden>
                             <span class="notes-status" role="status" aria-live="polite"></span>
                         </div>
                         <div class="notes-list"></div>

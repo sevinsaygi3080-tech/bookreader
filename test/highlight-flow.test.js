@@ -429,3 +429,74 @@ test('notlarda metin arama: panel satırları sorguyla daralır, numaralar korun
     assert.strictEqual(list.childNodes.length, 1);
     assert.ok(String(list.childNodes[0].textContent).includes('eşleşen not yok'), 'boş durum metni yanlış');
 });
+
+test('JSON vurgu dosyası içe aktarılır: aynı kayıt iki kez yazılmaz, panel güncellenir', async () => {
+    const SharedHighlightExport = require('../src/shared/highlight-export.js');
+    const source = [methodSource('#importHighlightsFile'), 'return { importHighlightsFile };'].join('\n');
+    const fns = new Function('SharedHighlightExport', 'window', source)(SharedHighlightExport, { I18n: null });
+
+    const { doc, list, status } = (() => {
+        const { setup: mini } = require('./mini-dom.js');
+        const made = mini('elma', 'armut', 'kiraz');
+        const listEl = made.doc.createElement('div');
+        const statusEl = made.doc.createElement('div');
+        made.doc.querySelector = (sel) => {
+            if (sel === '.sidebar .notes-list') return listEl;
+            if (sel === '.sidebar .notes-status') return statusEl;
+            return null;
+        };
+        return { doc: made.doc, list: listEl, status: statusEl };
+    })();
+
+    const fileJson = SharedHighlightExport.toJson({
+        title: 'Kitap',
+        highlights: [
+            { groupId: 'gB', page: 1, text: 'elma', note: 'nE', color: 'yellow' },
+            { groupId: 'gA', page: 1, text: 'armut', note: 'nA', color: 'yellow' },
+        ],
+    });
+    const file = { text: async () => fileJson };
+
+    let saves = 0;
+    let panels = 0;
+    const viewer = {
+        _highlights: [{ page: 1, text: 'elma', groupId: 'gB', note: 'nE', start: 0, end: 4, color: 'yellow' }],
+        _pagesRendered: new Set(),
+        _saveHighlights() { saves++; return true; },
+        _setNotesStatus(text) { status.textContent = text || ''; },
+        _applyStoredHighlights() {},
+        _renderNotesPanel() {
+            panels++;
+            list.replaceChildren();
+            SharedNotes.withNumbers(this._highlights).forEach((h) => {
+                const row = doc.createElement('div');
+                row.className = 'note-item';
+                row.textContent = h.text;
+                list.appendChild(row);
+            });
+        },
+        importHighlightsFile: fns.importHighlightsFile,
+    };
+
+    const first = await viewer.importHighlightsFile(file);
+    assert.strictEqual(first.added, 1, 'yalnız yeni vurgu eklenmeli');
+    assert.strictEqual(first.skipped, 1);
+    assert.strictEqual(viewer._highlights.length, 2);
+    assert.strictEqual(saves, 1, 'kayıt yazılmadı');
+    assert.strictEqual(panels, 1, 'panel yenilenmedi');
+    assert.deepStrictEqual(list.childNodes.map(n => n.textContent), ['elma', 'armut']);
+    assert.ok(String(status.textContent).includes('1 vurgu içe aktarıldı'), 'durum bildirilmedi');
+
+    // Aynı dosya ikinci kez: hiçbiri eklenmez, kayıt değişmez.
+    const second = await viewer.importHighlightsFile(file);
+    assert.strictEqual(second.added, 0);
+    assert.strictEqual(second.skipped, 2);
+    assert.strictEqual(viewer._highlights.length, 2);
+    assert.strictEqual(saves, 1, 'yeniden yazıldı');
+
+    // Geçersiz dosya: hata durum satırına yazılır, kayıt bozulmaz.
+    const bad = await viewer.importHighlightsFile({ text: async () => '{"x":1}' });
+    assert.strictEqual(bad.added, 0);
+    assert.strictEqual(viewer._highlights.length, 2);
+    assert.ok(String(status.textContent).includes('İçe aktarma hatası'), 'hata bildirilmedi');
+});
