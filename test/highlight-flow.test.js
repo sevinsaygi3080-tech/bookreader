@@ -218,6 +218,39 @@ test('panelde nota tıklama vurguya gider: göz atma yolu focusHighlight çağı
     assert.deepStrictEqual(calls, ['save', 'panel'], 'bilinmeyen kimlikte atlama denendi');
 });
 
+test('dışa aktarılan özet belge sırasında: numaralar satır sırasıyla aynı', async () => {
+    const SharedPdfAnnotations = require('../src/shared/pdf-annotations.js');
+    const source = [methodSource('exportAnnotatedPdf'), 'return { exportAnnotatedPdf };'].join('\n');
+    const fns = new Function('document', 'window', 'SharedNotes', 'SharedHighlightColors', 'SharedPdfAnnotations', source)(
+        { querySelector: () => null, getElementById: () => null },
+        {},
+        SharedNotes,
+        SharedHighlightColors,
+        SharedPdfAnnotations
+    );
+    // Dizi sırası bilinçli karışık: aynı sayfada sonra gelen vurgu önce yazılmış.
+    const viewer = {
+        _sourceBytes: new Uint8Array([1]),
+        _pdfFileName: 'kitap.pdf',
+        _bookId: 'b1',
+        _highlights: [
+            { page: 2, text: 'kiraz', groupId: 'g3', note: 'n3' },
+            { page: 1, text: 'armut', groupId: 'g2', note: 'n2', start: 4 },
+            { page: 1, text: 'elma', groupId: 'g1', note: 'n1', start: 0 },
+        ],
+        _pdf: { getPage: async () => ({ getTextContent: async () => ({ items: [] }), cleanup() {}, getViewport: () => ({ width: 1, height: 1 }) }) },
+        exportAnnotatedPdf: fns.exportAnnotatedPdf,
+    };
+    let captured = null;
+    await viewer.exportAnnotatedPdf({ save: async (bytes, payload) => { captured = payload; return { success: true }; } });
+    assert.ok(captured, 'kaydetme çağrılmadı');
+    assert.deepStrictEqual(
+        captured.summary.map((row) => `${row.number}:${row.page}:${row.text}`),
+        ['1:1:elma', '2:1:armut', '3:2:kiraz'],
+        'özet numara ile sayfa sırası uyuşmuyor'
+    );
+});
+
 test('focusHighlight aynı sayfada sayfayı yeniden ortalaz, vurguyu yine gösterir', async () => {
     const source = [methodSource('focusHighlight'), 'return { focusHighlight };'].join('\n');
     const fns = new Function('document', source)({});

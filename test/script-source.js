@@ -13,7 +13,9 @@ const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'sc
 // Gövde, parametre listesinin kapanışından sonraki ") {" ile başlar; böylece varsayılan
 // parametre nesnesi «{ refresh = true }» gövde sanılmaz. `#özel` adlar `_özel` olur.
 function methodSource(name) {
-    const start = SCRIPT.indexOf(`    ${name}(`);
+    // async metotlar da çıkarılabilir: imza "async ad(" ile başlar.
+    let start = SCRIPT.indexOf(`    ${name}(`);
+    if (start < 0) start = SCRIPT.indexOf(`    async ${name}(`);
     assert.ok(start > 0, `${name} bulunamadı`);
     const bodyStart = SCRIPT.indexOf(') {', start) + 2;
     let depth = 0;
@@ -27,7 +29,7 @@ function methodSource(name) {
     }
     return SCRIPT.slice(start, i + 1)
         .replace(/#(\w)/g, '_$1')
-        .replace(/^\s*_?(\w+)\(/, 'function $1(');
+        .replace(/^\s*(async\s+)?_?(\w+)\(/, (_m, async, fn) => `${async ? 'async ' : ''}function ${fn}(`);
 }
 
 module.exports = { SCRIPT, methodSource };

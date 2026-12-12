@@ -1997,17 +1997,16 @@
                 }
             }
 
-            const numbered = SharedNotes.withNumbers(this.#highlights);
-            const summary = [...this.#highlights]
-                .sort((a, b) => a.page - b.page)
-                .map(highlight => ({
-                    page: highlight.page,
-                    text: highlight.text,
-                    note: highlight.note || '',
-                    label: SharedHighlightColors.normalizeLabel(highlight.label),
-                    color: SharedHighlightColors.normalize(highlight.color),
-                    number: numbered.find(item => item.groupId === highlight.groupId)?.number || 0,
-                }));
+            // Özet belge sırasında yazılır: numara ile satır sırası aynı kaynaktan gelir
+            // (aynı sayfada ayrıca sıralamak "3, 1, 2" görüntüsünü üretiyordu).
+            const summary = SharedNotes.withNumbers(this.#highlights).map(h => ({
+                page: h.page,
+                text: h.text,
+                note: h.note,
+                label: SharedHighlightColors.normalizeLabel(h.label),
+                color: SharedHighlightColors.normalize(h.color),
+                number: h.number,
+            }));
 
             const result = await save(this.#sourceBytes, {
                 fileName: this.#pdfFileName,
