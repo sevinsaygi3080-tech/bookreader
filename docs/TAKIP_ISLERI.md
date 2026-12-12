@@ -199,6 +199,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Yedek geri yükleme kapsamı | Tamamlandı — dosyalı sağlıklı yol, anlık görüntü hatası ve rollback hata etiketleri birim testleriyle kapsanıyor |
 | LRU önbellek kapsamı | Tamamlandı — üzerine yazma muhasebesi/tazeleme, silme ve oversize kayıt atma testleriyle kapsanıyor |
 | Vurgulu PDF özet sarmalama kapsamı | Tamamlandı — sayfa genişliğinden uzun tek kelimenin karakter bazlı bölünmesi birim testiyle kapsanıyor |
+| EPUB vurgu hata yolları kapsamı | Tamamlandı — okuma hatası, yazılamayan karantina ve listeleyemeyen depoda purge davranışları testleriyle kapsanıyor |
 
 ## Özet sıralama
 

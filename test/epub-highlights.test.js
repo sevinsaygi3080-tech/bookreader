@@ -83,6 +83,43 @@ test('purgeBook: ana kayıt + karantina temizlenir, başka kitap kalır (#14 EPU
     assert.equal(s.map.get('baska'), 'kalsın');
 });
 
+test('load: okuma hatası bozuk sayılır ama karantina denenmez', () => {
+    const s = memStorage({ [H.storageKey('k')]: '[]' });
+    s.getItem = () => { throw new Error('disk hatası'); };
+    const res = H.load(s, 'k');
+    assert.equal(res.corrupt, true);
+    assert.equal(res.quarantined, false);
+    assert.ok(res.error.includes('okunamadı'), `hata metni yok: ${res.error}`);
+});
+
+test('load: karantina kopyası yazılamazsa quarantined false ve asıl veri korunur', () => {
+    const s = memStorage({ [H.storageKey('k')]: '{bozuk' });
+    s.setItem = () => { throw new Error('kota dolu'); };
+    const res = H.load(s, 'k', { now: () => 5 });
+    assert.equal(res.corrupt, true);
+    assert.equal(res.quarantined, false);
+    assert.equal(res.quarantineKey, '');
+    assert.ok(res.error.includes('Karantina kopyası yazılamadı'), `hata metni yok: ${res.error}`);
+    assert.equal(s.map.get(H.storageKey('k')), '{bozuk');
+});
+
+test('purgeBook: length/key sunmayan depoda yalnız ana kayıt silinir', () => {
+    const map = new Map(Object.entries({
+        [H.storageKey('b1')]: '[]',
+        'epub-highlights-broken-b1-1': '{bozuk}',
+        [H.storageKey('b2')]: '[]',
+    }));
+    const legacy = {
+        get: (k, d = '') => (map.has(k) ? map.get(k) : d),
+        set: (k, v) => map.set(k, String(v)),
+        remove: (k) => map.delete(k),
+    };
+    assert.equal(H.purgeBook(legacy, 'b1'), 1);
+    assert.ok(!map.has(H.storageKey('b1')));
+    assert.ok(map.has('epub-highlights-broken-b1-1'), 'anahtar listelenemediği için karantina kalır');
+    assert.ok(map.has(H.storageKey('b2')));
+});
+
 test('eski Storage sarmalayıcısı (get/set/remove, getItem yok) yanlış "bozuk" sayılmaz', () => {
     const map = new Map();
     const legacy = {

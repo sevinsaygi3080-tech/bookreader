@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.78 (2026-12-12)
+
+### EPUB vurgu hata yolları testleri
+
+- Okuma hatası, yazılamayan karantina kopyası ve anahtar
+  listeleyemeyen depoda `purgeBook` davranışları birim
+  testleriyle kapsanıyor (davranış aynı).
+
 ## 4.0.77 (2026-12-12)
 
 ### Vurgulu PDF özetinde uzun kelime testi
