@@ -107,6 +107,26 @@ window.BookReaderApp = class BookReaderApp {
             }
         });
 
+        // Notlar arasında klavye dolaşması (PDF): Alt + ↓/↑ sıradaki/önceki notu açar.
+        document.addEventListener('keydown', (e) => {
+            if (!e.altKey || e.ctrlKey || e.metaKey) return;
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            if (isTypingTarget(e.target)) return;
+            if (document.querySelector('.reader-view.hidden')) return;
+            if (!this.#pdfViewer?.getTotalPages?.()) return;
+            e.preventDefault();
+            this.#pdfViewer.focusAdjacentNote(e.key === 'ArrowDown' ? 1 : -1);
+        });
+
+        // Ctrl/Cmd + Z = son vurgu silmesini geri al. Yazı alanında tarayıcı geri alması kalır.
+        document.addEventListener('keydown', (e) => {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+            if (e.key.toLowerCase() !== 'z') return;
+            if (isTypingTarget(e.target)) return;
+            if (!this.#pdfViewer?.undoDeleteHighlights?.()) return;
+            e.preventDefault();
+        });
+
         this.#bindEpubLocation();
         this.#bindDropZone();
         this.#bindCrashRecovery();

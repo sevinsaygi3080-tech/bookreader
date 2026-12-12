@@ -1515,6 +1515,7 @@
         items.forEach(h => {
             const item = document.createElement('div');
             item.className = 'note-item' + (h.groupId === this.#editingNoteGroup ? ' active' : '');
+            item.dataset.groupId = h.groupId; // klavye dolaşması satırı bu kimlikle bulur
             // Notlar listesi klavyeyle gezilebilir: satır role=button, Enter/Space ile açılır
             item.tabIndex = 0;
             item.setAttribute('role', 'button');
@@ -1713,6 +1714,25 @@
         this.#renderNotesPanel();
         this.#setNotesStatus(window.I18n?.t?.('notes.undo.done') || 'Vurgu geri alındı.');
         return true;
+    }
+
+    // Alt+↓/↑: panelde sıradaki/önceki notu açar (panel sırası, renk filtresi dahil).
+    // Uçta başa/sona döner; odak panel satırında kalır, böylece tuş tekrar çalışır.
+    focusAdjacentNote(step = 1) {
+        const items = SharedHighlightColors.filter(SharedNotes.withNumbers(this.#highlights), this.#notesFilter);
+        if (!items.length) return null;
+        const current = items.findIndex(h => h.groupId === this.#editingNoteGroup);
+        const index = current === -1
+            ? (step > 0 ? 0 : items.length - 1)
+            : (current + step + items.length) % items.length;
+        const target = items[index];
+        openSidebarTab('notes');
+        this.#openNoteEditor(target.groupId);
+        const row = document.querySelectorAll('.sidebar .notes-list .note-item');
+        for (const el of row || []) {
+            if (el.dataset?.groupId === target.groupId) { el.focus?.(); break; }
+        }
+        return target.groupId;
     }
 
     // Karantinaya alınan bozuk kayıttan okunabilen vurguları geri yükler (görünür kurtarma yolu).

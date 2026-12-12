@@ -241,6 +241,51 @@ test('panelde nota tıklama vurguya gider: göz atma yolu focusHighlight çağı
     assert.deepStrictEqual(calls, ['save', 'panel'], 'bilinmeyen kimlikte atlama denendi');
 });
 
+test('notlar arasında klavye dolaşması: sıra panel sırasıdır, uçta döner', () => {
+    const source = [methodSource('focusAdjacentNote'), 'return { focusAdjacentNote };'].join('\n');
+    const rows = [
+        { dataset: { groupId: 'gB' }, focused: false, focus() { this.focused = true; } },
+        { dataset: { groupId: 'gA' }, focused: false, focus() { this.focused = true; } },
+    ];
+    const fns = new Function('document', 'openSidebarTab', 'SharedNotes', 'SharedHighlightColors', source)(
+        { querySelectorAll: () => rows },
+        () => {},
+        SharedNotes,
+        SharedHighlightColors
+    );
+    const opened = [];
+    const viewer = {
+        _editingNoteGroup: null,
+        _notesFilter: 'all',
+        // Dizi sırası bilinçli karışık: belge sırası elma (gB) sonra armut (gA).
+        _highlights: [
+            { page: 1, text: 'armut', groupId: 'gA', note: 'nA', start: 4 },
+            { page: 1, text: 'elma', groupId: 'gB', note: 'nE', start: 0 },
+        ],
+        _openNoteEditor(groupId) { opened.push(groupId); },
+        focusAdjacentNote: fns.focusAdjacentNote,
+    };
+
+    // Seçim yokken ileri: panelin ilk satırı (belge sırası).
+    assert.strictEqual(viewer.focusAdjacentNote(1), 'gB');
+    assert.deepStrictEqual(opened, ['gB'], 'ilk not açılmadı');
+    assert.strictEqual(rows[0].focused, true, 'odak panel satırına gitmedi');
+
+    // Seçimden sonra ileri: sonraki not; uçta başa döner.
+    viewer._editingNoteGroup = 'gB';
+    assert.strictEqual(viewer.focusAdjacentNote(1), 'gA');
+    viewer._editingNoteGroup = 'gA';
+    assert.strictEqual(viewer.focusAdjacentNote(1), 'gB', 'sondan sonra başa dönmedi');
+
+    // Geri: ilk nottan son nota döner.
+    viewer._editingNoteGroup = 'gB';
+    assert.strictEqual(viewer.focusAdjacentNote(-1), 'gA');
+
+    // Vurgu yoksa sessizce hiçbir şey yapmaz.
+    viewer._highlights = [];
+    assert.strictEqual(viewer.focusAdjacentNote(1), null);
+});
+
 test('dışa aktarılan özet belge sırasında: numaralar satır sırasıyla aynı', async () => {
     const SharedPdfAnnotations = require('../src/shared/pdf-annotations.js');
     const source = [methodSource('exportAnnotatedPdf'), 'return { exportAnnotatedPdf };'].join('\n');

@@ -2,6 +2,13 @@
 
 ## 4.0.52 (2026-12-12)
 
+### Notlar arasında klavye kısayolları
+
+- `Alt` + `↓` / `Alt` + `↑` sıradaki/önceki notu açar. Sıra Notlar panelinindir (renk
+  filtresi dahil); uçta başa/sona döner. Not açılınca odak panel satırında kalır, böylece
+  tuşa art arda basılabilir.
+- `Ctrl`/`Cmd` + `Z` son vurgu silmesini geri alır. Yazı alanında tuş tarayıcıya kalır.
+
 ### Not numaraları: belge sırası, boşluksuz
 
 - Numaralar artık kayıtta tutulmaz. Notu olan vurgular sayfa ve sayfa içi konuma göre

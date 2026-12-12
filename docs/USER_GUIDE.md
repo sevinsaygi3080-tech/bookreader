@@ -72,6 +72,11 @@ tıklamak o sayfaya gider, aktif sayfanın minyatürü vurgulanır (döndürmede
 | `Enter` | Arama sonucunu uygula |
 | `↑`, `↓` | Önceki / sonraki arama sonucu |
 | `Esc` | Arama panelini kapat |
+| `Alt` + `↓` / `Alt` + `↑` | Sonraki / önceki notu aç (Notlar paneli sırası; uçta başa/sona döner) |
+| `Ctrl`/`Cmd` + `Z` | Son vurgu silmesini geri al |
+
+Not kısayolları yazı alanı dışında çalışır. `Alt` + `↓` notu açar ve odağı Notlar
+panelindeki satırda bırakır; tuşa art arda basarak notlar arasında gezebilirsiniz.
 | `Ctrl/Cmd + P` | Yazdırma (sayfa aralığı sorar: `1-3, 5, 8-10`; boş = tümü, iptal = vazgeç) |
 | `Ctrl/Cmd + H` | Tam ekran |
 
