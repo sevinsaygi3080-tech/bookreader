@@ -1020,7 +1020,8 @@
         this.#fitMode = 'width';
 
         const containerWidth = this.#container.clientWidth - 40;
-        this.#pdf.getPage(1).then(page => {
+        // Aktif sayfayı ölç: karma boyutlu PDF'te ilk sayfa ölçeği yatay sayfayı taşımaz.
+        this.#pdf.getPage(this.#currentPage || 1).then(page => {
             // Döndürmede genişlik ile yükseklik yer değiştirir: viewport rotasyonsuz
             // alınırsa 90°/270°'de sayfa yanlış ölçeklenir.
             const viewport = page.getViewport({ scale: 1.0, rotation: this.#rotation });
@@ -1036,7 +1037,7 @@
         this.#fitMode = 'page';
         const containerWidth = this.#container.clientWidth - 40;
         const containerHeight = this.#container.clientHeight - 40;
-        this.#pdf.getPage(1).then(page => {
+        this.#pdf.getPage(this.#currentPage || 1).then(page => {
             const viewport = page.getViewport({ scale: 1.0, rotation: this.#rotation });
             const scale = Math.min(containerWidth / viewport.width, containerHeight / viewport.height) * 0.95;
             this.#zoom = SharedPdfView.clampZoom(scale);

@@ -184,6 +184,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | EPUB tam occurrence vurguları | Tamamlandı — `findAllHighlightRanges`/`highlightAllOccurrences` tek geçişte üst sınırsız tüm tekrarları topluyor; önceden vurgulu aralıklar atlanıyor, 50 sınırı kaldırıldı |
 | TTS yaşam döngüsü (kitaplığa dönüş) | Tamamlandı — `#showLibrary` sessizce `#stopTts` çağırıyor; denetimler görünmezken konuşma sürmüyor, duman adımında cancel sayacıyla doğrulandı |
 | Doğrudan açılışta okuma istatistiği oturumu | Tamamlandı — `loadBookFromBuffer` yeni kitapta da `#startReadingStats` çağırıyor; önceden yalnız kitaplık tıklamasıyla açılan kitaplarda süre/hedef takibi çalışıyordu |
+| Karma PDF geometrisi (sığdır) | Tamamlandı — `fitToWidth`/`fitToPage` ilk sayfa yerine aktif sayfayı ölçüyor; dikey/yatay karışık fixture ile duman adımında doğrulandı |
 
 ## Özet sıralama
 

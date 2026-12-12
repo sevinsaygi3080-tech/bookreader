@@ -32,6 +32,19 @@ async function makePdf(pageCount = 1) {
   return Buffer.from(bytes).toString('base64');
 }
 
+// Karma boyutlu PDF: dikey (600x800) + yatay (1000x500) + dikey sayfalar.
+async function makeMixedPdf() {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const sizes = [[600, 800], [1000, 500], [600, 800]];
+  sizes.forEach(([w, h], idx) => {
+    const page = doc.addPage([w, h]);
+    page.drawText(`mixed page ${idx + 1} test`, { x: 40, y: h - 50, size: 18, font });
+  });
+  const bytes = await doc.save();
+  return Buffer.from(bytes).toString('base64');
+}
+
 // Outline (içindekiler) içeren 2 sayfalık ham PDF fixture'ı: pdf-lib 1.17 outline API'si
 // taşımıyor, bu yüzden PDF nesneleri elle yazılıyor (TOC filtresi duman testi için).
 function makeOutlinedPdfBase64() {
@@ -157,6 +170,7 @@ async function waitForTarget() {
   const pdfThreePagesBase64 = await makePdf(3);
   const pdfFourPagesBase64 = await makePdf(4);
   const pdfFivePagesBase64 = await makePdf(5);
+  const mixedPdfBase64 = await makeMixedPdf();
   const epubBase64 = makeEpub();
   const searchEpubBase64 = makeSearchEpub();
   const outlinedPdfBase64 = makeOutlinedPdfBase64();
@@ -2560,6 +2574,38 @@ async function waitForTarget() {
     assert(rf.savedBack === '0', `döndürme sıfırlanamadı: ${rotFitState}`);
     console.log(`ok  döndürme + genişliğe sığdır: yeniden sığdırma (zoom ${rf.at0.zoom.toFixed(2)} -> ${rf.at90.zoom.toFixed(2)}), ` +
       `sol kırpma yok (leftDelta=${rf.at90.leftDelta}), yatay taşma yok`);
+
+    // Karma boyutlu PDF: "genişliğe sığdır" aktif sayfayı ölçmeli (ilk sayfa değil).
+    const mixedFitState = await evaluate(`(async () => {
+      const bin = atob('${mixedPdfBase64}');
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      await window.bookReaderApp.loadBookFromBuffer(arr.buffer, 'mixed.pdf', 'pdf');
+      const viewer = window.bookReaderApp.getPdfViewer();
+      await window.__wf(() => viewer.getPdfDocument() !== null, 30000);
+      const settled = async () => { await window.__wf(() => !viewer._rerendering && !viewer._zoomPending, 30000); };
+      viewer.goToPage(1);
+      await window.__wf(() => viewer.getCurrentPage() === 1, 15000).catch(() => {});
+      viewer.fitToWidth(); await settled();
+      const z1 = viewer.getScale();
+      viewer.goToPage(2);
+      await window.__wf(() => viewer.getCurrentPage() === 2, 15000).catch(() => {});
+      await settled();
+      viewer.fitToWidth(); await settled();
+      const z2 = viewer.getScale();
+      viewer.goToPage(3);
+      await window.__wf(() => viewer.getCurrentPage() === 3, 15000).catch(() => {});
+      await settled();
+      viewer.fitToWidth(); await settled();
+      const z3 = viewer.getScale();
+      return JSON.stringify({ z1, z2, z3, page: viewer.getCurrentPage() });
+    })()`, true);
+    const mixed = JSON.parse(mixedFitState);
+    assert(mixed.z2 < mixed.z1 * 0.75,
+      `yatay sayfada sığdır ilk sayfa ölçüsünü kullandı (z1=${mixed.z1}, z2=${mixed.z2}): ${mixedFitState}`);
+    assert(mixed.z3 > mixed.z1 * 0.85 && mixed.z3 < mixed.z1 * 1.15,
+      `dikey sayfaya dönüşte sığdır zoomu geri gelmedi (z1=${mixed.z1}, z3=${mixed.z3}): ${mixedFitState}`);
+    console.log(`ok  karma boyutlu PDF: sığdır aktif sayfayı ölçüyor (dikey ${mixed.z1.toFixed(2)} -> yatay ${mixed.z2.toFixed(2)} -> dikey ${mixed.z3.toFixed(2)})`);
 
     // Toast kapsayıcısı (#toasts) araç çubuğu düğmelerinin tıklamalarını emmemeli:
     // pointer-events: none olmalı ve görünür toast bile alt barda (yazdır/döndür) üstüne

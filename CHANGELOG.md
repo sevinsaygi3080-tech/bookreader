@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.63 (2026-12-12)
+
+### Karma boyutlu PDF'te sığdır aktif sayfayı ölçüyor
+
+- "Genişliğe sığdır" ve "sayfaya sığdır" artık ilk sayfa yerine
+  aktif sayfanın boyutunu kullanıyor. Yatay/dikey karışık sayfalı
+  PDF'lerde ikinci sayfada sığdırma artık yanlış ölçeklenmiyor.
+
 ## 4.0.62 (2026-12-12)
 
 ### Okuma oturumu yaşam döngüsü düzeltmeleri
