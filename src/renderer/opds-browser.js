@@ -12,6 +12,7 @@
     let stack = [];      // [{ url, title }] — geri gezinme için
     let catalogs = [];
     let returnFocusTo = null; // modalı açan öğe; kapanışta odak ona döner
+    let feedLoadToken = 0; // ardışık feed yüklemelerinde eski yanıt yeniyi ezmesin
 
     function t(key, vars) {
         let s = window.I18n?.t?.(key) || key;
@@ -163,6 +164,7 @@
     }
 
     function showCatalogs() {
+        feedLoadToken++; // bekleyen feed yanıtı katalog listesine yazılmasın
         stack = [];
         els.feedBox.classList.add('hidden');
         els.catBox.classList.remove('hidden');
@@ -171,6 +173,8 @@
     }
 
     async function loadFeed(url, isBack = false) {
+        const loadToken = ++feedLoadToken;
+        const isCurrent = () => loadToken === feedLoadToken;
         const feedBox = els.feedBox;
         const catBox = els.catBox;
         catBox.classList.add('hidden');
@@ -184,9 +188,11 @@
         try {
             res = await window.electronAPI?.opdsFetch({ url, responseType: 'text' });
         } catch (e) {
+            if (!isCurrent()) return;
             setStatus(`${t('opds.error')}: ${e?.message || e}`);
             return;
         }
+        if (!isCurrent()) return;
         if (!res?.success) {
             setStatus(`${t('opds.error')}: ${res?.error || 'bilinmeyen hata'}`);
             return;
@@ -195,6 +201,7 @@
         try {
             feed = O().parseFeed(res.text, res.finalUrl || url);
         } catch (e) {
+            if (!isCurrent()) return;
             setStatus(`${t('opds.error')}: ${e.message}`);
             return;
         }

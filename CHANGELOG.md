@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.67 (2026-12-12)
+
+### OPDS feed yükleme yarışı koruması
+
+- Hızlı katalog gezinmesinde geç gelen eski feed yanıtı artık
+  yeni görünümü ezmiyor; katalog listesine dönüş de bekleyen
+  yanıtı geçersiz kılıyor.
+
 ## 4.0.66 (2026-12-12)
 
 ### Ardışık kitap yüklemelerinde yarışı koruması

@@ -299,3 +299,40 @@ test('OPDS odağı: Tab modal içinde sarılır, gizli bölüm dışarıda kalı
     assert.ok(modal.classList.contains('hidden'), 'Escape modalı kapatmadı');
     assert.ok(opener.focused, 'kapanışta odak açana dönmedi');
 });
+
+test('OPDS feed yarışı: geç gelen eski yanıt yeni feed\'i ezmez', async () => {
+    let resolveSlow = null;
+    const { sandbox, document } = createBrowser({
+        fetchImpl: ({ url }) => {
+            if (url.includes('slow.example.com')) {
+                return new Promise((resolve) => {
+                    resolveSlow = () => resolve({ success: true, text: ROOT_FEED, finalUrl: url });
+                });
+            }
+            return Promise.resolve({ success: true, text: SUB_FEED, finalUrl: url });
+        },
+    });
+    sandbox.OpdsBrowser.open();
+    const addCatalog = (url) => {
+        const input = findWithin(document.body, 'opds-url-input')[0];
+        input.value = url;
+        findWithin(document.body, 'opds-add-btn')[0].click();
+    };
+    addCatalog('https://slow.example.com/opds.xml');
+    addCatalog('https://catalog.example.com/sub.xml');
+
+    // Yavaş kataloga gir (yanıt beklemede), geri dön, hızlı kataloğa gir.
+    findWithin(document.body, 'opds-catalog-name')[0].click();
+    findWithin(document.body, 'opds-back-btn')[0].click();
+    findWithin(document.body, 'opds-catalog-name')[1].click();
+    await flush();
+    assert.equal(findWithin(document.body, 'opds-feed-title')[0].textContent, 'Alt Katalog');
+    assert.equal(findWithin(document.body, 'opds-entry').length, 1);
+
+    // Eski yanıt geç gelince görünüm yeni feed'de kalmalı.
+    resolveSlow();
+    await flush();
+    assert.equal(findWithin(document.body, 'opds-feed-title')[0].textContent, 'Alt Katalog', 'eski yanıt başlığı ezdi');
+    assert.equal(findWithin(document.body, 'opds-entry').length, 1, 'eski yanıt girdileri ezdi');
+    assert.equal(within(findWithin(document.body, 'opds-entry')[0], 'opds-entry-title')[0].textContent, 'Dergi');
+});
