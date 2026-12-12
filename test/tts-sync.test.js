@@ -4,6 +4,7 @@ const test = require('node:test');
 const fs = require('fs');
 const path = require('path');
 const T = require('../src/shared/tts-sync.js');
+const { JSDOM, available: jsdomAvailable } = require('./jsdom-env.js');
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
 const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
@@ -81,4 +82,65 @@ test("tts-sync: kablo — script etiketi, onstart EPUB dalı, temizleme, stil en
     assert.ok(APP.includes("diagAction('tts-sync-highlight'"), 'log kaydı yok');
     // CSP: satır içi script yok, style-src-elem unsafe-inline kapalı değil
     assert.ok(HTML.includes("style-src-elem 'self' app: 'unsafe-inline'"), 'CSP style-src-elem değişmiş!');
+});
+
+// ---------- DOM glue (jsdom): ensureStyle / highlightInDocument / clearHighlights ----------
+const domTest = jsdomAvailable ? test : (name, fn) => test(name, { skip: 'jsdom yok' }, fn);
+
+function setupDom(html) {
+    const dom = new JSDOM(`<!doctype html><body>${html}</body>`);
+    return { dom, doc: dom.window.document };
+}
+
+domTest('tts-sync DOM: ensureStyle tek style ekler, null dokümanda false döner', () => {
+    const { doc } = setupDom('<p>metin</p>');
+    assert.strictEqual(T.ensureStyle(doc), true);
+    assert.strictEqual(T.ensureStyle(doc), true, 'ikinci çağrı tekrar eklememeli');
+    assert.strictEqual(doc.querySelectorAll('style').length, 1);
+    assert.ok(doc.getElementById(T.STYLE_ID).textContent.includes(T.HIGHLIGHT_CLASS));
+    assert.strictEqual(T.ensureStyle(null), false);
+});
+
+domTest('tts-sync DOM: tek düğümde chunk vurgulanır, metin korunur', () => {
+    const { doc } = setupDom('<p>Birinci cümle burada. İkinci cümle şurada.</p>');
+    const before = doc.body.textContent;
+    assert.strictEqual(T.highlightInDocument(doc, 'İkinci cümle'), true);
+    const spans = doc.querySelectorAll('.' + T.HIGHLIGHT_CLASS);
+    assert.strictEqual(spans.length, 1);
+    assert.strictEqual(spans[0].textContent, 'İkinci cümle');
+    assert.strictEqual(doc.body.textContent, before);
+});
+
+domTest('tts-sync DOM: düğüm sınırını aşan chunk yedek yolla sarılır, metin korunur', () => {
+    const { doc } = setupDom('<p>İkinci <b>cümle</b> burada ve devamı.</p>');
+    const before = doc.body.textContent;
+    assert.strictEqual(T.highlightInDocument(doc, 'İkinci cümle'), true);
+    const joined = [...doc.querySelectorAll('.' + T.HIGHLIGHT_CLASS)].map(s => s.textContent).join('');
+    assert.strictEqual(joined, 'İkinci cümle');
+    assert.strictEqual(doc.body.textContent, before);
+});
+
+domTest('tts-sync DOM: bulunamayan chunk false döner, uzun chunk kısa öneğe düşer', () => {
+    const { doc } = setupDom('<p>epsilon zeta eta theta iota kappa lambda mu bitti.</p>');
+    assert.strictEqual(T.highlightInDocument(doc, 'olmayan bir parça'), false);
+    assert.strictEqual(doc.querySelectorAll('.' + T.HIGHLIGHT_CLASS).length, 0);
+    assert.strictEqual(T.highlightInDocument(doc, 'epsilon zeta eta theta iota kappa lambda mu bitti ve sayfada yok'), true);
+    const spans = doc.querySelectorAll('.' + T.HIGHLIGHT_CLASS);
+    assert.strictEqual(spans.length, 1);
+    assert.strictEqual(spans[0].textContent, 'epsilon zeta eta theta iota kappa lambda mu');
+});
+
+domTest('tts-sync DOM: ikinci vurgulama ilkini temizler; clearHighlights metni korur', () => {
+    const { doc } = setupDom('<p>Alfa beta gamma delta.</p>');
+    const before = doc.body.textContent;
+    assert.strictEqual(T.highlightInDocument(doc, 'Alfa beta'), true);
+    assert.strictEqual(T.highlightInDocument(doc, 'gamma delta'), true);
+    let spans = doc.querySelectorAll('.' + T.HIGHLIGHT_CLASS);
+    assert.strictEqual(spans.length, 1, 'önceki vurgu temizlenmeli');
+    assert.strictEqual(spans[0].textContent, 'gamma delta');
+    assert.strictEqual(T.clearHighlights(doc), 1);
+    assert.strictEqual(doc.querySelectorAll('.' + T.HIGHLIGHT_CLASS).length, 0);
+    assert.strictEqual(doc.body.textContent, before);
+    assert.strictEqual(T.clearHighlights(doc), 0);
+    assert.strictEqual(T.highlightInDocument(null, 'x'), false);
 });

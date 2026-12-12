@@ -107,8 +107,11 @@
             const c = chars[i].ch;
             const isSpace = /\s/.test(c);
             if (isSpace && prevSpace) continue; // ardışık boşlukları tek ' ' yap
-            norm += isSpace ? ' ' : c.toLowerCase();
-            map.push(i);
+            const lowered = isSpace ? ' ' : c.toLowerCase();
+            norm += lowered;
+            // 'İ' gibi karakterler küçük harfte iki birime genişler: norm indeksi
+            // kaymasın diye her birim aynı kaynak karaktere eşlenir.
+            for (let k = 0; k < lowered.length; k++) map.push(i);
             prevSpace = isSpace;
         }
         return { chars, norm, map };

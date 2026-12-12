@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.68 (2026-12-12)
+
+### TTS senkron vurgusunda İ kayması düzeltildi
+
+- EPUB sesli okuma vurgusu, `İ` içeren metinlerde bir karakter
+  kayarak sonraki boşluğu da içine alıyordu (küçük harf dönüşümü
+  iki birime genişliyor). Normalize indeks eşlemesi düzeltildi;
+  DOM yolu artık jsdom birim testleriyle kapsanıyor.
+
 ## 4.0.67 (2026-12-12)
 
 ### OPDS feed yükleme yarışı koruması

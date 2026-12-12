@@ -189,6 +189,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Anahtarlı i18n (EPUB arama boş durumu) | Tamamlandı — `search.noResults` anahtarı tr/en eklendi, EPUB boş durumu anahtardan besleniyor; sabit metin tabanı değişmedi (yedek korunuyor) |
 | Async yarışlar (ardışık EPUB/PDF yükleme) | Tamamlandı — EpubViewer ve uygulama EPUB belirteçleri eski yükleme geri çağrılarını yoksayıyor; PDF yüklemesinde belge sonrası belirteç denetimi eklendi; ardışık EPUB duman adımıyla doğrulandı |
 | OPDS feed yükleme yarışı | Tamamlandı — `feedLoadToken` geç gelen eski feed yanıtını yoksayıyor, katalog listesine dönüş bekleyen yanıtı geçersiz kılıyor; ertelenmiş yanıtla birim testiyle doğrulandı |
+| TTS senkron vurgu kapsamı + İ kayması | Tamamlandı — `tts-sync` DOM yolu jsdom testleriyle kapsanıyor; `İ` genişlemesinin indeks eşlemesini kaydırdığı bulundu ve düzeltildi |
 
 ## Özet sıralama
 
