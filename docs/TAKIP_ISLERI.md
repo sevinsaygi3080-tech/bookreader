@@ -205,6 +205,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | OPDS adres doğrulama kenar durumları | Tamamlandı — bozuk IPv4 parçası reddi ve çözülemeyen IPv4-mapped adres engeli testleriyle kapsanıyor |
 | Yedek şifreleme/base64 kenar durumları | Tamamlandı — yanlış zarf biçimi reddi ve btoa-suz ortamda Buffer yedeği testleriyle kapsanıyor |
 | Vurgu geri yükleme kenar durumları | Tamamlandı — aynı aralığa çözülen ikinci grubun span birleşmesi ve katman dışı sınır -1 davranışı testleriyle kapsanıyor |
+| OCR iptal işareti sıfırlama kapsamı | Tamamlandı — `resetBook` sonrası kitabın yeniden iş kabul etmesi testiyle kapsanıyor |
 
 ## Özet sıralama
 

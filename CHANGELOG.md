@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.0.84 (2026-12-12)
+
+### OCR iptal işareti sıfırlama testi
+
+- `resetBook` ile iptal işaretinin kalktığı ve kitabın yeniden
+  açılışta iş kabul ettiği birim testiyle kapsanıyor (davranış aynı).
+
 ## 4.0.83 (2026-12-12)
 
 ### Vurgu geri yükleme kenar durumları testleri

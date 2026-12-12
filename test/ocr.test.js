@@ -90,6 +90,19 @@ describe('OcrManager kuyruğu', () => {
     assert.ok(!f.state.pages.includes('a3'), 'iptal edilen sayfa yine de tanındı');
   });
 
+  test('resetBook iptal işaretini kaldırır: kitap yeniden açılınca iş kabul edilir', async () => {
+    const f = fakeRecognizer({ delay: 10 });
+    const m = new ocr.OcrManager({ createRecognizer: f.factory });
+    await m.init();
+    m.cancelBook('A');
+    const skipped = await m.enqueue({ bookId: 'A', page: 1, image: 'a1', width: 10, height: 10 });
+    assert.equal(skipped, null, 'iptal işaretliyken iş çalışmamalı');
+    m.resetBook('A');
+    const ok = await m.enqueue({ bookId: 'A', page: 1, image: 'a1', width: 10, height: 10 });
+    assert.ok(ok && ok.words.length === 1, 'reset sonrası iş kabul edilmeli');
+    await m.dispose();
+  });
+
   test('motor hatası kuyruğu durdurmaz, hatayı iş için döndürür', async () => {
     const f = fakeRecognizer({ fail: true });
     const m = new ocr.OcrManager({ createRecognizer: f.factory });
