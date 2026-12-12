@@ -539,10 +539,15 @@ window.EpubViewer = class EpubViewer {
                 doc.head.appendChild(style);
             }
             const hl = new view.Highlight();
-            for (let i = 0; i < 50; i++) {
-                const ranges = SearchHighlight.findHighlightRanges(doc.body, this.#searchQuery, i, { document: doc, NodeFilter });
-                if (!ranges.length) break;
-                ranges.forEach(r => hl.add(r));
+            if (SearchHighlight.findAllHighlightRanges) {
+                SearchHighlight.findAllHighlightRanges(doc.body, this.#searchQuery, { document: doc, NodeFilter })
+                    .forEach(r => hl.add(r));
+            } else {
+                for (let i = 0; i < 50; i++) {
+                    const ranges = SearchHighlight.findHighlightRanges(doc.body, this.#searchQuery, i, { document: doc, NodeFilter });
+                    if (!ranges.length) break;
+                    ranges.forEach(r => hl.add(r));
+                }
             }
             if (hl.size) view.CSS.highlights.set("bookreader-search", hl);
             return;
@@ -554,8 +559,12 @@ window.EpubViewer = class EpubViewer {
             style.textContent = ".search-highlight{background-color:#ffeb3b;color:#000;border-radius:2px}";
             doc.head.appendChild(style);
         }
-        for (let i = 0; i < 50; i++) {
-            if (!SearchHighlight.highlightOccurrence(doc.body, this.#searchQuery, i, { document: doc, NodeFilter })) break;
+        if (SearchHighlight.highlightAllOccurrences) {
+            SearchHighlight.highlightAllOccurrences(doc.body, this.#searchQuery, { document: doc, NodeFilter });
+        } else {
+            for (let i = 0; i < 50; i++) {
+                if (!SearchHighlight.highlightOccurrence(doc.body, this.#searchQuery, i, { document: doc, NodeFilter })) break;
+            }
         }
     }
 

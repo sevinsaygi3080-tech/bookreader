@@ -4,7 +4,7 @@ const assert = require('assert');
 const test = require('node:test');
 const { JSDOM, skipIfUnavailable } = require('./jsdom-env.js');
 skipIfUnavailable(); // #10: jsdom yoksa dosya SKIP ile hatasız biter (CI Node 22'de gerçek test)
-const { highlightOccurrence, findHighlightRanges } = require('../src/renderer/search-highlight.js');
+const { highlightOccurrence, findHighlightRanges, highlightAllOccurrences, findAllHighlightRanges } = require('../src/renderer/search-highlight.js');
 const { scrollToSearchResult } = require('../src/shared/search-scroll.js');
 
 function makeHighlightFn(dom) {
@@ -18,6 +18,22 @@ function makeHighlightFn(dom) {
 function makeRangesFn(dom) {
     return (layer, text, occurrence) =>
         findHighlightRanges(layer, text, occurrence, {
+            document: dom.window.document,
+            NodeFilter: dom.window.NodeFilter,
+        });
+}
+
+function makeAllFn(dom) {
+    return (layer, text) =>
+        highlightAllOccurrences(layer, text, {
+            document: dom.window.document,
+            NodeFilter: dom.window.NodeFilter,
+        });
+}
+
+function makeAllRangesFn(dom) {
+    return (layer, text) =>
+        findAllHighlightRanges(layer, text, {
             document: dom.window.document,
             NodeFilter: dom.window.NodeFilter,
         });
@@ -99,6 +115,42 @@ test('findHighlightRanges span sınırını aşan tekrarı parçalar hâlinde d�
     const ranges = findRanges(layer, 'test', 0);
     assert.strictEqual(ranges.map(r => r.toString()).join(''), 'test');
     assert.ok(ranges.length >= 1 && ranges.length <= 2, 'tekrar düğüm sınırlarında parçalanmalı');
+});
+
+test('highlightAllOccurrences 50 üst sınırını aşan tüm tekrarları tek geçişte sarar', () => {
+    const { dom, layer } = setup(`<span>${'test '.repeat(60)}</span>`);
+    const before = layer.textContent;
+    const highlightAll = makeAllFn(dom);
+
+    assert.strictEqual(highlightAll(layer, 'test'), 60);
+    assert.strictEqual(layer.querySelectorAll('.search-highlight').length, 60);
+    assert.strictEqual(layer.textContent, before, 'metin bozulmamalı');
+    // İkinci çağrı zaten vurgulu tekrarları atlar.
+    assert.strictEqual(highlightAll(layer, 'test'), 0);
+    assert.strictEqual(layer.querySelectorAll('.search-highlight').length, 60);
+});
+
+test('findAllHighlightRanges DOM değiştmeden tüm tekrarları döner (sınır yok)', () => {
+    const { dom, layer } = setup(`<span>${'test '.repeat(60)}</span>`);
+    const findAll = makeAllRangesFn(dom);
+    const before = layer.textContent;
+
+    const ranges = findAll(layer, 'test');
+    assert.strictEqual(ranges.length, 60);
+    assert.strictEqual(ranges.map(r => r.toString()).join(''), 'test'.repeat(60));
+    assert.strictEqual(layer.querySelectorAll('.search-highlight').length, 0);
+    assert.strictEqual(layer.textContent, before);
+});
+
+test('tümü: önceden vurgulu tekrar atlanır, span sınırını aşan tekrar parçalanır', () => {
+    const { dom, layer, doc } = setup('<span><span class="search-highlight">test</span> te</span><span>st ve test</span>');
+    const findAll = makeAllRangesFn(dom);
+    const ranges = findAll(layer, 'test');
+    assert.strictEqual(ranges.map(r => r.toString()).join(''), 'testtest');
+
+    const highlightAll = makeAllFn(dom);
+    assert.strictEqual(highlightAll(layer, 'test'), 2);
+    assert.strictEqual(doc.querySelectorAll('.search-highlight').length, 4, 'önceden var olan + parçalar + son tekrar');
 });
 
 test('Türkçe büyük/küçük harf farkı olan tekrarlar vurgulanır', () => {

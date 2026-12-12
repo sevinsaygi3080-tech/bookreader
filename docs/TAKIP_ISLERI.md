@@ -181,6 +181,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Sözlük penceresi adres izin listesi | Tamamlandı — yalnızca https + `sozluk.gov.tr`/`wiktionary.org` kökleri (alt alanlar dahil), kimlik bilgisi/sahte kök reddi; kural `SharedDictionary.isAllowedDictionaryUrl` tek kaynağında, gezinme ve açılışta uygulanıyor |
 | Release hazırlama otomasyonu | Tamamlandı — `npm run bump -- <x.y.z>` tek adımda sürümü ve AppImage adlarını güncelliyor; hata durumunda yazma yok, geçici kök birim testleriyle doğrulandı |
 | Odak-modu eylem menüsü | Tamamlandı — çıkış yanında yer imi (durumu senkron) + kitaplığa dönüş düğmeleri, özgün düğmelere vekâlet; gerçek fare/tuş duman adımıyla doğrulandı |
+| EPUB tam occurrence vurguları | Tamamlandı — `findAllHighlightRanges`/`highlightAllOccurrences` tek geçişte üst sınırsız tüm tekrarları topluyor; önceden vurgulu aralıklar atlanıyor, 50 sınırı kaldırıldı |
 
 ## Özet sıralama
 

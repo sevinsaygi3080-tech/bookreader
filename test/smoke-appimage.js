@@ -2139,7 +2139,11 @@ async function waitForTarget() {
       await new Promise(r => setTimeout(r, 500));
       const afterFirst = await pagesOf();
       // 2) Baska sayfaya git, yerles, ekle: onceki korunmali, yeni tam o sayfada olmali
-      viewer.goToPage(p1 === 1 ? 3 : 1);
+      // Hedef sayfaya varmayı durum tabanlı bekle: smooth-scroll yük altında
+      // settle örneklemesinden uzun sürebilir (yerel koşuda görüldü).
+      const targetPage = p1 === 1 ? 3 : 1;
+      viewer.goToPage(targetPage);
+      await window.__wf(() => viewer.getCurrentPage() === targetPage, 15000).catch(() => {});
       const p2 = await settle();
       btn?.click();
       await new Promise(r => setTimeout(r, 500));

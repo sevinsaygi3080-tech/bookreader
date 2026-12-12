@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.61 (2026-12-12)
+
+### EPUB aramasında tüm tekrarlar vurgulanıyor
+
+- Bölüm görünümündeki arama vurguları artık 50 tekrarla sınırlı
+  değil; tek geçişte tüm tekrarlar CSS vurgusu (ya da yedek yolunda
+  span) olarak kuruluyor. Önceden vurgulu aralıklar atlanıyor,
+  metin ve CFI aralıkları bozulmuyor.
+
 ## 4.0.60 (2026-12-12)
 
 ### Odak modunda eylem düğmeleri
