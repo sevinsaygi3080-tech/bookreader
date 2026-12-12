@@ -1549,6 +1549,27 @@
                 miss.textContent = 'Sayfada yeri bulunamadı';
                 item.appendChild(miss);
             }
+            // Tek tık: alıntı metnini (vurgu + sayfa + not) panoya kopyalar.
+            const copy = document.createElement('button');
+            copy.type = 'button';
+            copy.className = 'note-copy';
+            copy.textContent = 'Kopyala';
+            copy.title = 'Vurguyu, notu ve sayfayı kopyala';
+            copy.setAttribute('aria-label', `Alıntıyı kopyala: ${h.text}`);
+            copy.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const fail = () => this.#setNotesStatus('Alıntı kopyalanamadı');
+                // Kaydı tıklama anında oku: panel çizildikten sonra not yazılmış olabilir.
+                const current = SharedNotes.findByGroup(this.#highlights, h.groupId) || h;
+                try {
+                    const done = navigator.clipboard?.writeText(SharedNotes.quoteText(current));
+                    if (done?.then) done.then(() => this.#setNotesStatus('Alıntı panoya kopyalandı'), fail);
+                    else this.#setNotesStatus('Alıntı panoya kopyalandı');
+                } catch (err) {
+                    fail();
+                }
+            });
+            item.appendChild(copy);
             const remove = document.createElement('button');
             remove.type = 'button';
             remove.className = 'note-delete';

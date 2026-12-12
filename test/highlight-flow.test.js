@@ -50,7 +50,7 @@ function build() {
     doc.getElementById = () => null;
     doc.activeElement = null;
 
-    const log = { saves: 0, opened: [], tabs: [] };
+    const log = { saves: 0, opened: [], tabs: [], clip: [] };
     const source = [
         ...METHODS.map(methodSource),
         `return { ${METHODS.map((name) => name.replace(/^#?(\w+)$/, '$1')).join(', ')} };`,
@@ -72,7 +72,7 @@ function build() {
         { innerWidth: 1000, innerHeight: 800 },
         (name) => log.tabs.push(name),
         { build: () => 'epubviewer://vurgu' },
-        { clipboard: { writeText: () => Promise.resolve() } },
+        { clipboard: { writeText: (text) => { log.clip.push(text); return Promise.resolve(); } } },
         SharedNotes,
         SharedHighlightColors,
         { getItem: () => null, setItem() {}, removeItem() {} },
@@ -177,6 +177,29 @@ test('restore -> tıkla -> menü -> sil -> geri al akışı bozulmadan döner', 
     assert.strictEqual(undoButton(), null, '"Geri al" bağlantısı kalkmadı');
     assert.strictEqual(status.textContent, 'Vurgu geri alındı.');
     assert.strictEqual(log.saves, 2, 'geri alma kaydedilmedi');
+});
+
+test('paneldeki Kopyala düğmesi vurgu, sayfa ve notu tek metinde kopyalar', async () => {
+    const { viewer, log, list, status, click } = build();
+    viewer._renderNotesPanel();
+    const rows = list.childNodes.filter((node) => String(node.className).includes('note-item'));
+    assert.strictEqual(rows.length, 2, 'iki not satırı yok');
+
+    click(rows[0].querySelector('.note-copy'));
+    await Promise.resolve();
+    assert.deepStrictEqual(log.clip, ['elma\ns. 1\nNot: nE'], 'alıntı metni yanlış');
+    assert.strictEqual(status.textContent, 'Alıntı panoya kopyalandı');
+    // Kopyalama satır tıklamasını tetiklemez: not düzenleyicisi açılmaz.
+    assert.deepStrictEqual(log.opened, [], 'kopyalama not düzenleyicisini açtı');
+
+    // Panel çizildikten sonra yazılan not da kopyalanır (eski hâl değil).
+    viewer._highlights = SharedNotes.setNote(viewer._highlights, 'gB', 'sonradan yazıldı');
+    click(rows[0].querySelector('.note-copy'));
+    await Promise.resolve();
+    assert.strictEqual(log.clip[1], 'elma\ns. 1\nNot: sonradan yazıldı', 'sonradan yazılan not kopyalanmadı');
+
+    // Notu olmayan vurguda "Not:" satırı yazılmaz.
+    assert.strictEqual(SharedNotes.quoteText({ page: 2, text: 'kiraz' }), 'kiraz\ns. 2');
 });
 
 test('panelde nota tıklama vurguya gider: göz atma yolu focusHighlight çağırır', () => {

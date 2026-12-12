@@ -35,6 +35,16 @@
         return (highlights || []).map(h => (h.groupId === groupId ? { ...h, note } : h));
     }
 
+    // Tek tık kopyalama: vurgu metni, sayfa ve not tek metinde. Not yoksa satırı yazılmaz.
+    function quoteText(highlight) {
+        const h = highlight || {};
+        const lines = [String(h.text || '').trim()];
+        if (Number.isInteger(h.page) && h.page > 0) lines.push(`s. ${h.page}`);
+        const note = String(h.note || '').trim();
+        if (note) lines.push(`Not: ${note}`);
+        return lines.filter(Boolean).join('\n');
+    }
+
     function findByGroup(highlights, groupId) {
         return (highlights || []).find(h => h.groupId === groupId) || null;
     }
@@ -44,5 +54,5 @@
         return (highlights || []).filter(h => h.groupId !== groupId);
     }
 
-    return { documentOrder, withNumbers, setNote, findByGroup, removeGroup };
+    return { documentOrder, withNumbers, setNote, findByGroup, removeGroup, quoteText };
 });

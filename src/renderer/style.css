@@ -998,6 +998,26 @@
     background: rgba(128, 128, 128, .2);
 }
 
+/* Alıntı kopyalama: tek tık vurgu + not + sayfa */
+.app .sidebar .notes-list .note-copy {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 8px;
+    font-size: 11px;
+    border: 1px solid rgba(128, 128, 128, .35);
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    opacity: .75;
+}
+
+.app .sidebar .notes-list .note-copy:hover,
+.app .sidebar .notes-list .note-copy:focus-visible {
+    opacity: 1;
+    background: rgba(128, 128, 128, .15);
+}
+
 /* Sayfadaki notlu vurguya tıklanınca açılan küçük menü */
 .highlight-menu {
     position: fixed;
