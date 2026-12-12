@@ -1703,6 +1703,13 @@ window.BookReaderApp = class BookReaderApp {
     #bindFocusMode() {
         document.getElementById('focus-toggle-btn')?.addEventListener('click', () => this.#toggleFocusMode());
         document.getElementById('focus-exit-btn')?.addEventListener('click', () => this.#toggleFocusMode(false));
+        // Odak eylemleri gizli üst bar düğmelerine vekâlet eder (tek işleyici kalır).
+        document.getElementById('focus-bookmark-btn')?.addEventListener('click', () => {
+            document.getElementById('bookmark-toggle-btn')?.click();
+        });
+        document.getElementById('focus-library-btn')?.addEventListener('click', () => {
+            document.getElementById('back-to-library')?.click();
+        });
         document.addEventListener('keydown', (e) => {
             if (e.defaultPrevented) return; // bağlam menüsü Esc'i öncelikli işler
             if (e.key === 'Escape' && this.#focusMode) {
@@ -2250,6 +2257,14 @@ window.BookReaderApp = class BookReaderApp {
         if (icon) icon.textContent = bookmarked ? 'bookmark' : 'bookmark_border';
         btn.classList.toggle('active', bookmarked);
         btn.setAttribute('aria-pressed', String(bookmarked));
+        // Odak modu yer imi düğmesi aynı durumu yansıtır.
+        const focusBtn = document.getElementById('focus-bookmark-btn');
+        if (focusBtn) {
+            const focusIcon = focusBtn.querySelector('.icon, i');
+            if (focusIcon) focusIcon.textContent = bookmarked ? 'bookmark' : 'bookmark_border';
+            focusBtn.classList.toggle('active', bookmarked);
+            focusBtn.setAttribute('aria-pressed', String(bookmarked));
+        }
     }
 
     // Yer imleri listesini TOC sekmesindeki bölüme çizer

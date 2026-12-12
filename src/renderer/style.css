@@ -2021,14 +2021,11 @@ body.focus-mode #reader-tabs { display: none !important; }
     border-radius: 50%;
 }
 .reader-tab-close:hover { background: rgba(128, 128, 128, .25); }
-#focus-exit-btn {
-    display: none;
-    position: fixed;
-    top: 10px;
-    right: 12px;
-    z-index: 1200;
+#focus-exit-btn,
+#focus-actions button {
     width: 36px;
     height: 36px;
+    display: flex;
     align-items: center;
     justify-content: center;
     border: 0;
@@ -2037,7 +2034,28 @@ body.focus-mode #reader-tabs { display: none !important; }
     color: #fff;
     cursor: pointer;
 }
+#focus-exit-btn {
+    display: none;
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    z-index: 1200;
+}
 body.focus-mode #focus-exit-btn { display: flex; }
+#focus-actions {
+    display: none;
+    position: fixed;
+    top: 10px;
+    right: 56px;
+    z-index: 1200;
+    gap: 8px;
+    /* .book > div kuralının tam genişlik/yükseklik vermesini engelle */
+    width: auto;
+    height: auto;
+    flex: none;
+}
+body.focus-mode #focus-actions { display: flex; }
+#focus-bookmark-btn.active { background: var(--color-active); color: var(--color-fg); }
 .library-global-hint { display: block; margin: 4px 0; opacity: .7; font-size: 12px; }
 .library-grid.trash-mode .book-select { display: none; }
 .library-grid.trash-mode .book-card { opacity: .75; }

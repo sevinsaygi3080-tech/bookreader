@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.0.60 (2026-12-12)
+
+### Odak modunda eylem düğmeleri
+
+- Odak modunda çıkış düğmesinin yanında yer imi ekleme/kaldırma ve
+  kitaplığa dönme düğmeleri görünüyor. Yer imi durumu iki düğmede de
+  senkron tutuluyor; eylemler üst bardaki özgün düğmelere vekâlet
+  ediyor, tek işleyici kalıyor. Gerçek fare/tuş olaylarıyla duman
+  adımında doğrulandı.
+
 ## 4.0.59 (2026-12-12)
 
 ### Sürüm yükseltme otomasyonu

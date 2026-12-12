@@ -3072,6 +3072,26 @@ async function waitForTarget() {
       `odak modu akışı hatalı: ${focusState}`);
     console.log('ok  odak modu: giriş + kenar menüsü gizleme + Esc ile çıkış');
 
+    // Odak eylemleri: yer imi vekâleti gerçek tıklamayla ekler/kaldırır (net sıfır); kitaplığa dönüş görünür.
+    // Odak moduna üst bar düğmesi yerine 'f' kısayoluyla girilir (kenar menüsü düğmeyi kapatıyor olabilir).
+    await real.key('f', 'KeyF', 70);
+    await real.waitFor("() => document.body.classList.contains('focus-mode')", { timeoutMs: 5000, label: 'odak modu (eylemler)' });
+    const focusActionsVisible = await evaluate(`(() => {
+      const g = document.querySelector('#focus-actions');
+      const b = document.querySelector('#focus-library-btn');
+      const r = b?.getBoundingClientRect();
+      return JSON.stringify({ group: !!g && getComputedStyle(g).display !== 'none', library: !!r && r.width > 0 && r.height > 0 });
+    })()`, false);
+    const fa = JSON.parse(focusActionsVisible);
+    assert(fa.group && fa.library, `odak eylemleri görünmüyor: ${focusActionsVisible}`);
+    await real.click('#focus-bookmark-btn');
+    await real.waitFor("() => document.getElementById('bookmark-toggle-btn')?.getAttribute('aria-pressed') === 'true' && document.getElementById('focus-bookmark-btn')?.getAttribute('aria-pressed') === 'true'", { timeoutMs: 5000, label: 'odak yer imi açık' });
+    await real.click('#focus-bookmark-btn');
+    await real.waitFor("() => document.getElementById('bookmark-toggle-btn')?.getAttribute('aria-pressed') === 'false'", { timeoutMs: 5000, label: 'odak yer imi kapalı' });
+    await real.key('Escape', 'Escape', 27);
+    await real.waitFor("() => !document.body.classList.contains('focus-mode')", { timeoutMs: 5000, label: 'odak modundan çıkış (eylemler)' });
+    console.log('ok  odak modu eylemleri: yer imi vekâleti + kitaplığa dönüş görünür');
+
     // Vurgu silme politikası: tek yol + "Geri al". Etiketli PDF'de oluşan vurgu silinir,
     // durum satırındaki Geri al bağlantısıyla geri yazılır; sayfa ve kayıt aynı hâle döner.
     // İki ayrı vurgu gerekir: tek vurguda "grup sayısı" ölçümü silmeyi de geri almayı da ayırt etmez.
