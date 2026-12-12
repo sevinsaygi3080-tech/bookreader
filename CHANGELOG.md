@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.85 (2026-12-12)
+
+### Toplu OCR hata yolları testleri
+
+- Önbellek sorgusu hatası, görüntü alma hatası, kuyruk iptalinde
+  toplu işin cancelled bitmesi ve `onPageDone` hata yutması birim
+  testleriyle kapsanıyor (davranış aynı).
+
 ## 4.0.84 (2026-12-12)
 
 ### OCR iptal işareti sıfırlama testi

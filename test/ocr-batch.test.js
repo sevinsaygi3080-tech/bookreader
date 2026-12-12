@@ -35,6 +35,11 @@ describe('toplu OCR: aralık seçimi', () => {
         assert.deepEqual(batch.normalizeRange('all', 0), [], 'sayfa yoksa boş liste');
     });
 
+    test('normalizeRange: remaining ve tanımsız aralık tüm sayfaları döner', () => {
+        assert.deepEqual(batch.normalizeRange('remaining', 3), [1, 2, 3]);
+        assert.deepEqual(batch.normalizeRange(undefined, 2), [1, 2]);
+    });
+
     test('normalizeRange: taranmış sayfalar ve boş bilgi', () => {
         assert.deepEqual(batch.normalizeRange('missing-text', 5, new Set([2, 4])), [2, 4]);
         assert.deepEqual(batch.normalizeRange('missing-text', 3, new Set()), [1, 2, 3],
@@ -125,6 +130,77 @@ describe('toplu OCR: akış', () => {
         assert.strictEqual(out.done, 2);
         assert.strictEqual(out.failed, 2, 'motor hatası failed sayılır');
         assert.strictEqual(out.processed, 0);
+        assert.strictEqual(out.cancelled, false);
+    });
+
+    test('önbellek sorgusu hata verirse sayfa yine de işlenir', async () => {
+        const rec = fakeRecognizer();
+        const manager = new ocr.OcrManager({ createRecognizer: rec.factory });
+        manager.getCached = async () => { throw new Error('önbellek bozuk'); };
+        const out = await batch.runBatchOcr({
+            manager,
+            bookId: 'kitap@tur',
+            pages: [1],
+            getPageImage: async () => ({ image: 'y', width: 10, height: 10 }),
+        });
+        assert.strictEqual(out.processed, 1);
+        assert.strictEqual(out.failed, 0);
+        assert.strictEqual(rec.state.calls, 1);
+    });
+
+    test('görüntü alma hata verirse sayfa failed sayılır, akış sürer', async () => {
+        const rec = fakeRecognizer();
+        const manager = new ocr.OcrManager({ createRecognizer: rec.factory });
+        const out = await batch.runBatchOcr({
+            manager,
+            bookId: 'kitap@tur',
+            pages: [1, 2, 3],
+            getPageImage: async (page) => {
+                if (page === 2) throw new Error('çizim yok');
+                return { image: 'y', width: 10, height: 10 };
+            },
+        });
+        assert.strictEqual(out.failed, 1);
+        assert.strictEqual(out.processed, 2);
+        assert.strictEqual(out.done, 3);
+        assert.strictEqual(out.cancelled, false);
+    });
+
+    test('kuyruk iptal nedeniyle null dönerse toplu iş cancelled biter', async () => {
+        const rec = fakeRecognizer();
+        const manager = new ocr.OcrManager({ createRecognizer: rec.factory });
+        manager.cancelBook('kitap@tur');
+        const progress = [];
+        const out = await batch.runBatchOcr({
+            manager,
+            bookId: 'kitap@tur',
+            pages: [1, 2],
+            getPageImage: async () => ({ image: 'y', width: 10, height: 10 }),
+            onProgress: (info) => progress.push(`${info.status}:${info.page}`),
+        });
+        assert.strictEqual(out.cancelled, true);
+        assert.strictEqual(out.processed, 0);
+        assert.strictEqual(out.done, 1);
+        assert.strictEqual(progress.at(-1), 'cancelled:1');
+        assert.strictEqual(rec.state.calls, 0, 'iptal edilen kitap motordasız dönmeli');
+    });
+
+    test('onPageDone hatası toplu işi durdurmaz', async () => {
+        const rec = fakeRecognizer();
+        const manager = new ocr.OcrManager({ createRecognizer: rec.factory });
+        const applied = [];
+        const out = await batch.runBatchOcr({
+            manager,
+            bookId: 'kitap@tur',
+            pages: [1, 2],
+            getPageImage: async () => ({ image: 'y', width: 10, height: 10 }),
+            onPageDone: async (page) => {
+                applied.push(page);
+                if (page === 1) throw new Error('uygulama hatası');
+            },
+        });
+        assert.deepEqual(applied, [1, 2]);
+        assert.strictEqual(out.processed, 2);
         assert.strictEqual(out.cancelled, false);
     });
 });
