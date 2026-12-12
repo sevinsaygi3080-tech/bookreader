@@ -217,6 +217,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Pencere durumu gecikme/hata yolları | Tamamlandı — debounce kayıt, yazma hatası yutma ve günlük budama hatası ana süreç testinde kapsanıyor |
 | Uygulama menüsü ana süreç kapsamı | Tamamlandı — menü eylemleri ve kitap açma diyaloğu/IPC varyantları sahte Electron testiyle kapsanıyor |
 | app:// protokol koruması kapsamı | Tamamlandı — kodlanmış kök aşımı 403'ü, kök içi fetch ve window-all-closed çıkışı ana süreç testinde kapsanıyor |
+| Küçük IPC ana süreç kapsamı | Tamamlandı — OPDS ikili/yönlendirme, ISBN hata, pano, tam ekran ve yazdırma IPC'leri ana süreç testinde kapsanıyor |
 
 ## Özet sıralama
 

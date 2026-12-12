@@ -65,6 +65,7 @@ const appCalls = [];
 let menuTemplate = null;
 let appMenu = null;
 const dialogCalls = [];
+const clipboardCalls = [];
 const updaterListeners = {};
 const fakeUpdater = {
     autoUpdater: {
@@ -114,7 +115,8 @@ class BrowserWindow {
             send: (ch) => { sentChannels.push(ch); }, once: (n, fn) => { wcOnceHandlers[n] = fn; },
             setWindowOpenHandler: (fn) => { this._windowOpenHandler = fn; },
             toggleDevTools: () => { this._devtoolsCount = (this._devtoolsCount || 0) + 1; },
-            print: () => {}, isLoading: () => wcLoading,
+            printToPDF: async () => Buffer.from('%PDF-sahte'),
+            print: (opts) => { this._printOpts = opts; }, isLoading: () => wcLoading,
         };
     }
     isDestroyed() { return false; }
@@ -151,7 +153,7 @@ const electron = {
     },
     ipcMain,
     shell: { openExternal: () => {} },
-    clipboard: { writeText: () => {} },
+    clipboard: { writeText: (t) => { clipboardCalls.push(t); } },
     protocol: {
         registerSchemesAsPrivileged: (schemes) => registeredSchemes.push(...schemes),
         handle: (scheme, fn) => { protocolHandlers[scheme] = fn; },
@@ -917,6 +919,114 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         assert.strictEqual(appCalls.filter(c => c === 'quit').length, quitBefore + 1, 'Linuxda tüm pencereler kapanınca çıkılmalı');
     }
     console.log('ok  app:// protokolü: kök dışı 403, kök içi fetch; window-all-closed çıkışı');
+
+    // 18) Küçük IPC'ler: sürüm, OPDS ikili yol, ISBN hataları, pano, tam ekran, yazdırma
+    {
+        assert.strictEqual(await call('get-app-version'), '4.0.0');
+
+        const origFetch = electron.net.fetch;
+        try {
+            electron.net.fetch = async (url) => ({
+                ok: true, status: 200, url,
+                headers: { get: () => 'application/epub+zip' },
+                arrayBuffer: async () => new Uint8Array([1, 2, 3, 4]).buffer,
+                text: async () => 'metin',
+            });
+            const bin = await call('opds-fetch', { url: 'https://catalog.example.com/k.epub', responseType: 'arraybuffer' });
+            assert.strictEqual(bin.success, true);
+            assert.strictEqual(bin.bytes, 4);
+            assert.strictEqual(bin.data, Buffer.from([1, 2, 3, 4]).toString('base64'));
+            const tooBig = await call('opds-fetch', { url: 'https://catalog.example.com/k.epub', responseType: 'arraybuffer', maxBytes: 2 });
+            assert.strictEqual(tooBig.success, false);
+            assert.ok(tooBig.error.includes('Yanıt çok büyük'), `boyut hatası yok: ${tooBig.error}`);
+
+            electron.net.fetch = async () => ({
+                ok: true, status: 200, url: 'http://169.254.169.254/latest',
+                headers: { get: () => 'text/plain' },
+                arrayBuffer: async () => new ArrayBuffer(0), text: async () => '',
+            });
+            const redirected = await call('opds-fetch', { url: 'https://catalog.example.com/opds.xml' });
+            assert.strictEqual(redirected.success, false);
+            assert.ok(redirected.error.includes('Yönlendirme engellenen'), `yönlendirme hatası yok: ${redirected.error}`);
+
+            electron.net.fetch = async () => {
+                const e = new Error('aborted'); e.name = 'AbortError'; throw e;
+            };
+            const timedOut = await call('opds-fetch', { url: 'https://catalog.example.com/opds.xml' });
+            assert.strictEqual(timedOut.success, false);
+            assert.strictEqual(timedOut.error, 'Zaman aşımı (30 sn)');
+
+            const isbnFail = await call('fetch-isbn-metadata', { isbn: '9789750712345' });
+            assert.strictEqual(isbnFail.success, false);
+            assert.strictEqual(isbnFail.error, 'Zaman aşımı (15 sn)');
+            electron.net.fetch = async () => { throw new Error('ağ hatası'); };
+            const isbnNetFail = await call('fetch-isbn-metadata', { isbn: '9789750712345' });
+            assert.strictEqual(isbnNetFail.success, false);
+            assert.strictEqual(isbnNetFail.notFound, false);
+            assert.ok(isbnNetFail.error.includes('ağ hatası'));
+        } finally {
+            electron.net.fetch = origFetch;
+        }
+
+        // Pano: kayıt ve hata dönüşümü.
+        clipboardCalls.length = 0;
+        assert.strictEqual((await call('copy-text', 'merhaba pano')).success, true);
+        assert.deepStrictEqual(clipboardCalls, ['merhaba pano']);
+        const origWriteText = electron.clipboard.writeText;
+        electron.clipboard.writeText = () => { throw new Error('pano dolu'); };
+        try {
+            const copyFail = await call('copy-text', 'x');
+            assert.strictEqual(copyFail.success, false);
+            assert.ok(copyFail.error.includes('pano dolu'));
+        } finally {
+            electron.clipboard.writeText = origWriteText;
+        }
+
+        // Dış bağlantı IPC'si: http/https açılır, ötekisi açılmaz ama başarılı sayılır.
+        const externalOpened = [];
+        electron.shell.openExternal = async (url) => { externalOpened.push(url); };
+        assert.strictEqual((await call('open-external-safe', 'https://example.com/x')).success, true);
+        assert.strictEqual((await call('open-external-safe', 'file:///etc/passwd')).success, true);
+        assert.deepStrictEqual(externalOpened, ['https://example.com/x']);
+
+        // Tam ekran geçişi odaklanan pencere yoksa ana pencereye düşer.
+        assert.strictEqual(await call('toggle-fullscreen'), true);
+        assert.strictEqual(await call('toggle-fullscreen'), false);
+
+        // printToPDF: savePath doğrudan yazar; diyalog yolu iptal/seçim.
+        const pdfOut = path.join(sandboxDir, 'gorunum.pdf');
+        const printed = await call('print-page-to-pdf', { savePath: pdfOut });
+        assert.strictEqual(printed.success, true);
+        assert.ok(fs.readFileSync(pdfOut, 'utf8').includes('%PDF-sahte'));
+        dialogResponse = { canceled: true, filePaths: [] };
+        const printCancelled = await call('print-page-to-pdf', {});
+        assert.deepStrictEqual([printCancelled.success, printCancelled.canceled], [false, true]);
+        const pdfOut2 = path.join(sandboxDir, 'gorunum2.pdf');
+        dialogResponse = { canceled: false, filePath: pdfOut2 };
+        const printDialog = await call('print-page-to-pdf', {});
+        assert.strictEqual(printDialog.success, true);
+        assert.ok(fs.existsSync(pdfOut2));
+
+        // print-pdf: sayfa aralığı süzgeci ve hata dönüşümü.
+        const curWin = BrowserWindow.instances.at(-1);
+        const printedRanges = await call('print-pdf', { pageRanges: [{ from: 2, to: 3 }, { from: 0, to: 9 }, { from: 5, to: 4 }, null, { from: 1.5, to: 2 }] });
+        assert.strictEqual(printedRanges.success, true);
+        assert.deepStrictEqual(curWin._printOpts.pageRanges, [{ from: 2, to: 3 }]);
+        await call('print-pdf', {});
+        assert.strictEqual(curWin._printOpts.pageRanges, undefined, 'aralık yokken pageRanges eklenmemeli');
+        curWin.webContents.print = () => { throw new Error('yazıcı yok'); };
+        const printFail = await call('print-pdf', {});
+        assert.strictEqual(printFail.success, false);
+        assert.ok(printFail.error.includes('yazıcı yok'));
+        delete curWin.webContents.print;
+
+        // Pencere yokken yazdırma IPC'leri hata döner; activate ile geri kurulur.
+        curWin._handlers.closed[0]();
+        assert.strictEqual((await call('print-pdf', {})).success, false);
+        assert.strictEqual((await call('print-page-to-pdf', { savePath: pdfOut })).success, false);
+        appEvents.get('activate')();
+    }
+    console.log('ok  küçük IPC\'ler: sürüm, OPDS ikili/yönlendirme/zaman aşımı, ISBN hatası, pano, dış bağlantı, tam ekran, yazdırma');
 
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');

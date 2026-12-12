@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.96 (2026-12-12)
+
+### Küçük IPC handler testleri
+
+- Sürüm sorgusu, OPDS ikili indirme ve yönlendirme/zaman aşımı
+  hataları, ISBN ağ hataları, pano, dış bağlantı, tam ekran
+  geçişi ve yazdırma IPC'leri (aralık süzgeci dahil) ana süreç
+  testinde kapsanıyor (davranış aynı).
+
 ## 4.0.95 (2026-12-12)
 
 ### app:// protokol koruması testleri
