@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.70 (2026-12-12)
+
+### Release imzalama adımında runtime indirme düzeltmesi
+
+- appimagetool'un kendi runtime indirmesi GitHub 302 yönlendirmesinde
+  takılıp v4.0.69 release'ini düşürdü. İmzalama adımı runtime'ı artık
+  `curl -L` ile önceden indirip `--runtime-file` ile veriyor; yerel
+  yeniden paketlemeyle sözdizimi doğrulandı.
+
 ## 4.0.69 (2026-12-12)
 
 ### OCR sözlük düzeltmesi test kapsamı

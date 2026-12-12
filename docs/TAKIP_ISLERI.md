@@ -191,6 +191,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | OPDS feed yükleme yarışı | Tamamlandı — `feedLoadToken` geç gelen eski feed yanıtını yoksayıyor, katalog listesine dönüş bekleyen yanıtı geçersiz kılıyor; ertelenmiş yanıtla birim testiyle doğrulandı |
 | TTS senkron vurgu kapsamı + İ kayması | Tamamlandı — `tts-sync` DOM yolu jsdom testleriyle kapsanıyor; `İ` genişlemesinin indeks eşlemesini kaydırdığı bulundu ve düzeltildi |
 | OCR sözlük düzeltmesi kapsamı | Tamamlandı — karışık harf yedeği ve kullanıcı sözlüğü yükleme/ekleme/kalıcılık yolları birim testleriyle kapsanıyor |
+| Release imzalama runtime indirmesi | Tamamlandı — appimagetool runtime'ı `curl -L` + `--runtime-file` ile alınıyor (302 takılması giderildi, v4.0.69 release hatası) |
 
 ## Özet sıralama
 

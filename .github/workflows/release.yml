@@ -49,10 +49,12 @@ jobs:
           FPR=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
           curl -fsSL -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x /tmp/appimagetool
+          # appimagetool'un kendi runtime indirmesi 302'de takılabiliyor: curl -L ile al.
+          curl -fsSL -o /tmp/runtime-x86_64 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
           APP="dist-release/ePubViewer-${APP_VERSION}.AppImage"
           "$APP" --appimage-extract >/dev/null
           chmod -R a+rX squashfs-root
-          /tmp/appimagetool --sign --sign-key "$FPR" squashfs-root "$APP"
+          /tmp/appimagetool --sign --sign-key "$FPR" --runtime-file /tmp/runtime-x86_64 squashfs-root "$APP"
           rm -rf squashfs-root
           echo "AppImage imzalandı: $FPR"
       - name: Install xvfb
