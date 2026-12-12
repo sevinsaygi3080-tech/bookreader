@@ -3525,6 +3525,52 @@ async function waitForTarget() {
       `toplu OCR iptali çalışmadı: ${JSON.stringify(cancelOutcome)}`);
     console.log('ok  toplu OCR: koşu sırasında iptal çalışıyor');
 
+    // Büyük kitaplık ölçeği: 600 kayıtlı kitapta DOM penceresi sınırlı kalmalı,
+    // sona kaydırınca pencere başe sarılmalı (sanallaştırma kanıtı).
+    const scaleState = await evaluate(`(async () => {
+      const lib = window.bookReaderApp.getLibrary();
+      await window.bookReaderApp.showLibrary();
+      const t0 = Date.now();
+      for (let i = 0; i < 600; i++) {
+        await lib.restoreBookMeta({
+          id: 'scale-' + i,
+          title: 'Ölçek Kitap ' + String(i).padStart(3, '0'),
+          author: 'Ölçek Yazar',
+          format: 'pdf',
+          addedAt: 1700000000000 + i,
+        });
+      }
+      await lib.renderLibrary();
+      const grid = document.querySelector('.library-grid');
+      const cards1 = grid?.querySelectorAll('.book-card').length || 0;
+      const state1 = lib.lastVirtualState || null;
+      // Kaydırma kabı #library-view; sona götür ve scroll olayını da tetikle.
+      const scroller = document.querySelector('#library-view');
+      const scrollInfo = scroller ? { sh: scroller.scrollHeight, ch: scroller.clientHeight } : null;
+      if (scroller) {
+        scroller.scrollTop = scroller.scrollHeight;
+        scroller.dispatchEvent(new Event('scroll', { bubbles: true }));
+      }
+      await window.__wf(() => (lib.lastVirtualState?.start || 0) > 0, 20000).catch(() => {});
+      await new Promise(r => setTimeout(r, 600));
+      const cards2 = grid?.querySelectorAll('.book-card').length || 0;
+      const state2 = lib.lastVirtualState || null;
+      const tailText = [...(grid?.querySelectorAll('.book-card') || [])].map(c => c.textContent || '').join(' ');
+      return JSON.stringify({
+        ms: Date.now() - t0, cards1, state1, cards2, state2, scrollInfo,
+        scrollTopNow: scroller?.scrollTop || 0,
+        calc: lib.lastVirtualCalc || null,
+        hasLast: tailText.includes('Ölçek Kitap 599'),
+        hasFirst: tailText.includes('Ölçek Kitap 000'),
+      });
+    })()`, true);
+    const scale = JSON.parse(scaleState);
+    assert(scale.state1 && scale.state1.total >= 600, `ölçek toplamı tutmadı: ${scaleState}`);
+    assert(scale.cards1 > 0 && scale.cards1 < 120, `ilk pencerede DOM kartı sınırlı değil (${scale.cards1}): ${scaleState}`);
+    assert(scale.state2 && scale.state2.start > 0, `sona kaydırmada pencere ilerlemedi: ${scaleState}`);
+    assert(scale.cards2 > 0 && scale.cards2 < 120 && scale.state2.end === scale.state2.total, `son pencere yanlış: ${scaleState}`);
+    console.log(`ok  büyük kitaplık ölçeği: ${scale.state1.total} kitapta pencere ${scale.cards1} kartla sınırlı, sonda baş=${scale.state2.start} (${scale.ms} ms)`);
+
 
     console.log('\nAPPIMAGE DUMAN TESTİ GEÇTİ');
     ws.close();

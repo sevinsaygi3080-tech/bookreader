@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.64 (2026-12-12)
+
+### Büyük kitaplık ölçek duman adımı
+
+- Duman testine 600 kitaplık ölçek adımı eklendi: sanallaştırılmış
+  ızgarada DOM kartı sayısının sınırlı kaldığı ve sona kaydırmada
+  pencerenin ilerlediği gerçek akışla doğrulanıyor.
+
 ## 4.0.63 (2026-12-12)
 
 ### Karma boyutlu PDF'te sığdır aktif sayfayı ölçüyor
