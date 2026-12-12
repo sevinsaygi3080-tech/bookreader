@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.75 (2026-12-12)
+
+### Yedek geri yükleme test kapsamı
+
+- Dosyalı sağlıklı geri yüklemede sayaçlar, anlık görüntü
+  okunamadığında yazmasız hata ve rollback bölümlerinin hata
+  etiketleri birim testleriyle kapsanıyor (davranış aynı).
+
 ## 4.0.74 (2026-12-12)
 
 ### Sürüm yükseltme CLI testleri

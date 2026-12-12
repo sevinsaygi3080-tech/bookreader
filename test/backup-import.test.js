@@ -114,6 +114,10 @@ test('TOML yazımı başarısızsa rollback yapılır', async () => {
             if (fail && book.id === 'b2') return { success: false, error: 'bozuk TOML' };
             return { success: true };
         },
+        deleteBookMetadata: async (id) => {
+            api.calls.push(['toml-delete', id]);
+            return { success: false, error: 'silinemedi' };
+        },
     });
     const lib = makeLib();
     const storage = makeStorage();
@@ -126,6 +130,8 @@ test('TOML yazımı başarısızsa rollback yapılır', async () => {
         'meta rollback çağrılmadı'
     );
     assert.strictEqual(storage.map.size, 0, 'vurgu yazımı rollback öncesi yapılmamalı');
+    assert.ok(result.rollbackErrors.includes('TOML:b1') && result.rollbackErrors.includes('TOML:b2'),
+        `rollback silme hataları etiketlenmedi: ${JSON.stringify(result.rollbackErrors)}`);
 });
 
 test('dosya yazımı başarısızsa dosya rollback çalışır', async () => {
@@ -153,4 +159,75 @@ test('dosya yazımı başarısızsa dosya rollback çalışır', async () => {
         lib.calls.some(([name]) => name === 'file-delete' || name === 'file-write'),
         'dosya rollback yapılmadı'
     );
+});
+
+test('dosyalı sağlıklı geri yükleme: filesRestored ve missingFiles sayımı', async () => {
+    const lib = makeLib({
+        restoreBookMeta: async (meta) => {
+            lib.calls.push(['meta-write', meta.id]);
+            return { id: meta.id, needsFile: meta.id !== 'b1' };
+        },
+        getBook: async (id) => (id === 'b1' ? { data: new ArrayBuffer(4) } : undefined),
+    });
+    const result = await restoreBackup({
+        plan: makePlan(),
+        api: makeApi(),
+        lib,
+        storage: makeStorage(),
+        fileBuffers: { b1: new ArrayBuffer(4) },
+    });
+    assert.strictEqual(result.success, true);
+    assert.strictEqual(result.filesRestored, 1);
+    assert.strictEqual(result.missingFiles, 0);
+    assert.ok(lib.calls.some(([name, id]) => name === 'file-write' && id === 'b1'));
+});
+
+test('mevcut kayıtlar okunamazsa hiçbir şey yazılmadan hata verilir', async () => {
+    const api = makeApi({
+        loadAllBookMetadata: async () => ({ success: false, error: 'disk okunamadı' }),
+    });
+    const lib = makeLib();
+    await assert.rejects(
+        () => restoreBackup({ plan: makePlan(), api, lib, storage: makeStorage() }),
+        /Mevcut kayıtlar okunamadı: disk okunamadı/
+    );
+    assert.ok(!lib.calls.some(([name]) => name === 'meta-write'), 'yazma yapılmamalı');
+});
+
+test('rollback sırasında her bölüm hatası etiket olarak toplanır', async () => {
+    let tomlCalls = 0;
+    const api = makeApi({
+        loadAllBookMetadata: async () => ({ success: true, books: [{ id: 'b1', title: 'Eski A' }] }),
+        saveBookMetadata: async (book) => {
+            api.calls.push(['toml', book.id]);
+            tomlCalls++;
+            if (tomlCalls > 1) throw new Error('TOML yazılamadı');
+            return { success: true };
+        },
+        deleteBookMetadata: async (id) => {
+            api.calls.push(['toml-delete', id]);
+            return { success: false, error: 'silinemedi' };
+        },
+    });
+    const lib = makeLib({
+        restoreBookMetaSnapshot: async () => { throw new Error('meta geri yüklenemedi'); },
+        getAllOcrText: async () => { throw new Error('OCR okunamadı'); },
+        attachBookFile: async () => { throw new Error('disk dolu'); },
+        getBook: async () => ({ data: new ArrayBuffer(4) }),
+    });
+    const storage = makeStorage();
+    storage.remove = () => { throw new Error('kayıt silinemedi'); };
+    const result = await restoreBackup({
+        plan: makePlan(),
+        api,
+        lib,
+        storage,
+        fileBuffers: { b1: new ArrayBuffer(4) },
+    });
+    assert.strictEqual(result.success, false);
+    for (const label of ['TOML', 'kitaplık', 'vurgular', 'OCR', 'dosyalar']) {
+        assert.ok(result.rollbackErrors.includes(label), `rollback etiketi yok: ${label} (${JSON.stringify(result.rollbackErrors)})`);
+    }
+    // b1'in özgün TOML kaydı rollback'te geri yazılmaya çalışılmalı
+    assert.ok(api.calls.filter(([name]) => name === 'toml').length >= 2);
 });
