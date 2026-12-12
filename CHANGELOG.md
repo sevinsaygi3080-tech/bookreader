@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.72 (2026-12-12)
+
+### library.toml kurtarma test kapsamı
+
+- Bozuk yedeğin ana dosyayı ezmediği, kopyalama hatasında uyarıyla
+  vazgeçildiği ve bozuk ana kopyası yazılamasa bile kurtarmanın
+  sürdüğü yolları kapsayan birim testleri eklendi (davranış aynı).
+
 ## 4.0.71 (2026-12-12)
 
 ### OTA feed CLI test kapsamı

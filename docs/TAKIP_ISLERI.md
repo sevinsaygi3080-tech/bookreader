@@ -193,6 +193,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | OCR sözlük düzeltmesi kapsamı | Tamamlandı — karışık harf yedeği ve kullanıcı sözlüğü yükleme/ekleme/kalıcılık yolları birim testleriyle kapsanıyor |
 | Release imzalama runtime indirmesi | Tamamlandı — appimagetool runtime'ı `curl -L` + `--runtime-file` ile alınıyor (302 takılması giderildi, v4.0.69 release hatası) |
 | OTA feed CLI kapsamı | Tamamlandı — `make-ota-feed.js` release yolundaki gibi süreç olarak sınanıyor (başarı çıktısı + hata çıkışı) |
+| library.toml kurtarma kapsamı | Tamamlandı — bozuk yedek, kopyalama hatası ve bozuk-ana kopyası yolları `test/recovery.test.js` ile kapsanıyor |
 
 ## Özet sıralama
 
