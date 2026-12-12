@@ -203,6 +203,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Vurgu deposu hata yolları kapsamı | Tamamlandı — okuma hatası, karantina listeleme hatası, salvage dengesizlikleri ve kısmi purge sayımı testleriyle kapsanıyor |
 | Vurgu çöpü hata yolları kapsamı | Tamamlandı — yazma/okuma/silme hataları ve eski depo biçimi testleriyle kapsanıyor |
 | OPDS adres doğrulama kenar durumları | Tamamlandı — bozuk IPv4 parçası reddi ve çözülemeyen IPv4-mapped adres engeli testleriyle kapsanıyor |
+| Yedek şifreleme/base64 kenar durumları | Tamamlandı — yanlış zarf biçimi reddi ve btoa-suz ortamda Buffer yedeği testleriyle kapsanıyor |
 
 ## Özet sıralama
 

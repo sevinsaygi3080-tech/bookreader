@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.0.82 (2026-12-12)
+
+### Yedek şifreleme ve base64 kenar durumları testleri
+
+- Yanlış biçimdeki şifreli zarfın reddi ve `btoa` bulunmayan
+  ortamda Buffer yedeği birim testleriyle kapsanıyor (davranış aynı).
+
 ## 4.0.81 (2026-12-12)
 
 ### OPDS adres doğrulama kenar durumları testleri

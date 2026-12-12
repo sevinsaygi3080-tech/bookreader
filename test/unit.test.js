@@ -127,6 +127,18 @@ test('base64ToArrayBuffer handles empty string', () => {
     assert.equal(buf.byteLength, 0);
 });
 
+test('arrayBufferToBase64 btoa yokken Buffer yedeğini kullanır', () => {
+    const prevDesc = Object.getOwnPropertyDescriptor(globalThis, 'btoa');
+    Object.defineProperty(globalThis, 'btoa', { value: undefined, configurable: true, writable: true });
+    try {
+        const bytes = new Uint8Array([104, 105, 33]);
+        assert.equal(arrayBufferToBase64(bytes.buffer), Buffer.from(bytes).toString('base64'));
+    } finally {
+        if (prevDesc) Object.defineProperty(globalThis, 'btoa', prevDesc);
+        else delete globalThis.btoa;
+    }
+});
+
 test('arrayBufferToBase64 round-trips large buffers', () => {
     const bytes = new Uint8Array(70000).map((_, i) => i % 251);
     const encoded = arrayBufferToBase64(bytes.buffer);

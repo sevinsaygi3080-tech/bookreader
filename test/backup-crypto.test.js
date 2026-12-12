@@ -20,6 +20,14 @@ test('yanlış parola ve değiştirilmiş veri reddedilir', async () => {
     await assert.rejects(() => decryptEnvelope(tampered, 'dogru'));
 });
 
+test('yanlış biçimdeki zarf şifreli yedek değil diye reddedilir', async () => {
+    await assert.rejects(
+        () => decryptEnvelope({ format: 'bookreader-backup', data: '' }, 'parola'),
+        /şifreli bir yedek değil/
+    );
+    await assert.rejects(() => decryptEnvelope(null, 'parola'), /şifreli bir yedek değil/);
+});
+
 test('boş parola ile şifreleme ve parolasız açma reddedilir', async () => {
     await assert.rejects(() => encryptObject({}, '   '));
     const envelope = await encryptObject({}, 'parola');
