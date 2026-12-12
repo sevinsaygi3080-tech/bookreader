@@ -154,4 +154,15 @@ assert.equal(JSON.parse(okStorage.map.get('pdf-highlights-b6'))[0].page, 2);
     assert.ok(!s.map.has('pdf-highlights-b40'));
 }
 
+// Boş dize ve undefined ham veri "kayıt yok" sayılır (bozuk değil).
+{
+    const empty = makeStorage({ 'pdf-highlights-b50': '' });
+    assert.deepStrictEqual(load(empty, 'b50'), { highlights: [], corrupt: false, quarantined: false, quarantineKey: '', error: '' });
+    const undef = makeStorage();
+    undef.getItem = () => undefined;
+    const res = load(undef, 'b51');
+    assert.equal(res.corrupt, false);
+    assert.equal(res.highlights.length, 0);
+}
+
 console.log('ok  vurgu deposu: bozuk kayıt karantinası, kota hatası, kurtarma, kitap silme temizliği');

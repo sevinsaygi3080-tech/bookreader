@@ -25,6 +25,8 @@ assert.strictEqual(pickVoice(voices, 'tr-TR').name, 'Turkish');
 assert.strictEqual(pickVoice(voices, 'de-DE').name, 'Turkish');
 assert.strictEqual(pickVoice([voices[0]], 'tr-TR').name, 'English');
 assert.strictEqual(pickVoice([], 'tr-TR'), null);
+// Dil eşleşmesi ve varsayılan yoksa listedeki ilk ses seçilir
+assert.strictEqual(pickVoice([{ name: 'Deutsch', lang: 'de-DE', default: false }], 'tr-TR').name, 'Deutsch');
 
 assert.strictEqual(normalizeRate('1.5'), 1.5);
 assert.strictEqual(normalizeRate('2'), 1);

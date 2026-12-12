@@ -43,5 +43,7 @@ assert.strictEqual(formatBytes(1536, 'en'), '1.5 KB');
 assert.match(formatBytes(1536, 'tr'), /^1,5 KB$/);
 assert.strictEqual(formatBytes(1024 * 1024, 'en'), '1 MB');
 assert.strictEqual(formatBytes(2.5 * 1024 * 1024 * 1024, 'en'), '2.5 GB');
+// Geçersiz dil etiketinde Intl hatası yedeğe (toFixed) düşer
+assert.strictEqual(formatBytes(2048, 'geçersiz_dil!'), '2.0 KB');
 
 console.log('ok  depolama özeti: toplamlar, biçim kırılımı, en büyükler, bayt biçimi');

@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.88 (2026-12-12)
+
+### Küçük modül kenar durumları testleri
+
+- Ses seçiminde ilk sese düşüş, geçersiz dil etiketinde bayt
+  biçimi yedeği, arama debug günlükleri, boş vurgu kaydı ve
+  rollback'te önceki vurgu değerlerinin geri yazılması birim
+  testleriyle kapsanıyor (davranış aynı).
+
 ## 4.0.87 (2026-12-12)
 
 ### Arama endeksi yönetici ve IDB testleri

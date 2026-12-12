@@ -231,3 +231,26 @@ test('rollback sırasında her bölüm hatası etiket olarak toplanır', async (
     // b1'in özgün TOML kaydı rollback'te geri yazılmaya çalışılmalı
     assert.ok(api.calls.filter(([name]) => name === 'toml').length >= 2);
 });
+
+test('rollback önceki vurgu değerlerini geri yazar (set yolu)', async () => {
+    const storage = makeStorage();
+    storage.set('pdf-highlights-b1', 'eski-pdf');
+    storage.set('epub-highlights-b1', 'eski-epub');
+    const lib = makeLib({
+        attachBookFile: async (id) => {
+            lib.calls.push(['file-write', id]);
+            throw new Error('disk dolu');
+        },
+    });
+    const result = await restoreBackup({
+        plan: makePlan(),
+        api: makeApi(),
+        lib,
+        storage,
+        fileBuffers: { b1: new ArrayBuffer(4) },
+    });
+    assert.strictEqual(result.success, false);
+    assert.strictEqual(storage.map.get('pdf-highlights-b1'), 'eski-pdf', 'PDF vurgu anlık görüntüsü geri yazılmalı');
+    assert.strictEqual(storage.map.get('epub-highlights-b1'), 'eski-epub', 'EPUB vurgu anlık görüntüsü geri yazılmalı');
+    assert.ok(!storage.map.has('pdf-highlights-b2'), 'önceden olmayan kayıt geri alma ile kalkmalı');
+});

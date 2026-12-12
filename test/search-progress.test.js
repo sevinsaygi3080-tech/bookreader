@@ -86,6 +86,18 @@ function makeCtx(pages = 8) {
         console.log('ok  doğrulama: sayfa ve eşleşme indeksi doğru');
     }
 
+    // 6) Debug seçeneği başlangıç ve özet günlüğü üretir
+    {
+        const { ctx } = makeCtx(2);
+        const logs = [];
+        ctx.logger = { log: (m) => logs.push(m) };
+        const res = await searchPages(ctx, 'merhaba', { debug: true });
+        assert.ok(logs.some(m => m.includes('Searching for')), `debug başlangıç logu yok: ${logs}`);
+        assert.ok(logs.some(m => /Found \d+ matches in \d+ pages/.test(m)), `debug özet logu yok: ${logs}`);
+        assert.ok(res.length > 0);
+        console.log('ok  debug: başlangıç ve özet günlükleri');
+    }
+
     console.log('\nARAMA İLERLEME TESTİ GEÇTİ');
 })().catch((e) => {
     console.error('BAŞARISIZ:', e.stack || e.message);

@@ -209,6 +209,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Toplu OCR hata yolları kapsamı | Tamamlandı — önbellek/görüntü hataları, kuyruk iptalinde cancelled bitiş ve onPageDone hata yutması testleriyle kapsanıyor |
 | Şifreli PDF reddi kapsamı | Tamamlandı — sahte /Encrypt trailer'lı fixture ile vurgulu dışa aktarım reddi testiyle kapsanıyor |
 | Arama endeksi yönetici/IDB kapsamı | Tamamlandı — yazma hatası yutma, sayfa sınırı, boş metin önbelleği ve fake-indexeddb deposu testleriyle kapsanıyor |
+| Küçük modül kenar durumları kapsamı | Tamamlandı — ses seçimi yedeği, Intl dil yedeği, arama debug günlükleri, boş vurgu kaydı ve rollback vurgu geri yazımı testleriyle kapsanıyor |
 
 ## Özet sıralama
 
