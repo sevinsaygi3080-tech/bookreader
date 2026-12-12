@@ -215,6 +215,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Atomik TOML yazımı hata yolları | Tamamlandı — yedek/rename/kopya hata yolları ve bozuk arama ayarı varsayılanı ana süreç testinde kapsanıyor |
 | Pencere durumu ana süreç kapsamı | Tamamlandı — durum kaydetme/yeniden kurma, bozuk dosyada varsayılan ve dış bağlantı koruması sahte Electron testiyle kapsanıyor |
 | Pencere durumu gecikme/hata yolları | Tamamlandı — debounce kayıt, yazma hatası yutma ve günlük budama hatası ana süreç testinde kapsanıyor |
+| Uygulama menüsü ana süreç kapsamı | Tamamlandı — menü eylemleri ve kitap açma diyaloğu/IPC varyantları sahte Electron testiyle kapsanıyor |
 
 ## Özet sıralama
 

@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.94 (2026-12-12)
+
+### Uygulama menüsü ana süreç testleri
+
+- Tam ekran, geliştirici araçları, yeniden boyutlandırma,
+  hakkında ve çıkış menü eylemleri ile kitap açma diyaloğunun
+  IPC varyantı (seçim/vazgeçme/pencere yokken red) ana süreç
+  testinde kapsanıyor (davranış aynı).
+
 ## 4.0.93 (2026-12-12)
 
 ### Pencere durumu gecikme ve hata yolları testleri

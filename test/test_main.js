@@ -60,6 +60,10 @@ function fakeOlResponse(url) {
 }
 
 const updaterCalls = [];
+const appCalls = [];
+let menuTemplate = null;
+let appMenu = null;
+const dialogCalls = [];
 const updaterListeners = {};
 const fakeUpdater = {
     autoUpdater: {
@@ -82,7 +86,7 @@ const app = {
     setPath: () => {},
     setAsDefaultProtocolClient: () => {},
     requestSingleInstanceLock: () => true,
-    quit: () => {},
+    quit: () => { appCalls.push('quit'); },
     exit: (code) => { exitCode = code; },
     focus: () => {},
     // Hazır olma anını test kontrol eder; handler'lar yükleme anında kaydedilir.
@@ -108,6 +112,7 @@ class BrowserWindow {
             on: (n, fn) => { (wcOnHandlers[n] ||= []).push(fn); },
             send: (ch) => { sentChannels.push(ch); }, once: (n, fn) => { wcOnceHandlers[n] = fn; },
             setWindowOpenHandler: (fn) => { this._windowOpenHandler = fn; },
+            toggleDevTools: () => { this._devtoolsCount = (this._devtoolsCount || 0) + 1; },
             print: () => {}, isLoading: () => wcLoading,
         };
     }
@@ -125,18 +130,23 @@ class BrowserWindow {
     isMinimized() { return false; }
     restore() {}
     focus() { this.focused = true; }
-    setFullScreen() {}
-    isFullScreen() { return false; }
+    setFullScreen(v) { this._fullScreen = !!v; }
+    isFullScreen() { return !!this._fullScreen; }
+    setSize(w, h) { this._bounds = { ...(this._bounds || { x: 0, y: 0 }), width: w, height: h }; }
 }
 BrowserWindow.instances = [];
 let dialogResponse = { canceled: true, filePaths: [] };
 const electron = {
     app,
     BrowserWindow,
-    Menu: { buildFromTemplate: (t) => t, setApplicationMenu: () => {} },
+    Menu: {
+        buildFromTemplate: (t) => { menuTemplate = t; return t; },
+        setApplicationMenu: (m) => { appMenu = m; },
+    },
     dialog: {
         showOpenDialog: async () => dialogResponse,
         showSaveDialog: async () => dialogResponse,
+        showMessageBox: async (win, opts) => { dialogCalls.push(['message', opts]); return { response: 0 }; },
     },
     ipcMain,
     shell: { openExternal: () => {} },
@@ -820,6 +830,68 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         assert.ok(fs.readdirSync(pruneDir).some(f => f.startsWith('search-')), 'günlük dosyası yazılmalı');
     }
     console.log('ok  pencere durumu debounce + yazma hatası yutma; günlük budama hatası yutma');
+
+    // 16) Uygulama menüsü eylemleri + kitap açma diyaloğu IPC'si
+    {
+        assert.ok(menuTemplate, 'menü şablonu kurulmadı');
+        assert.ok(appMenu, 'uygulama menüsü ayarlanmadı');
+        const findItem = (label, items = menuTemplate) => {
+            for (const item of items || []) {
+                if (item.label === label) return item;
+                const hit = item.submenu && findItem(label, item.submenu);
+                if (hit) return hit;
+            }
+            return null;
+        };
+        const mainWin = BrowserWindow.instances.at(-1);
+
+        findItem('Tam Ekran').click();
+        assert.ok(mainWin.isFullScreen(), 'tam ekran açılmalı');
+        findItem('Tam Ekran').click();
+        assert.ok(!mainWin.isFullScreen(), 'tam ekran kapanmalı');
+
+        findItem('Geliştirici Araçları').click();
+        findItem('Geliştirici Araçları').click();
+        assert.strictEqual(mainWin._devtoolsCount, 2, 'geliştirici araçları iki kez açılmalı');
+
+        findItem('800x600').click();
+        assert.deepStrictEqual([mainWin.getBounds().width, mainWin.getBounds().height], [800, 600]);
+        findItem('1200x800').click();
+        assert.deepStrictEqual([mainWin.getBounds().width, mainWin.getBounds().height], [1200, 800]);
+
+        findItem('Hakkında').click();
+        const about = dialogCalls.find(([name]) => name === 'message');
+        assert.ok(about && about[1].message.includes('v4.0.0'), 'hakkında sürümü göstermeli');
+
+        findItem('Çıkış').click();
+        assert.ok(appCalls.includes('quit'), 'çıkış app.quit çağırmalı');
+
+        // Kitap Aç... (openBookDialog): seçim renderer'a gönderilir, vazgeçme göndermez.
+        const sendsBefore = sentChannels.length;
+        dialogResponse = { canceled: false, filePaths: ['/tmp/ornek.pdf'] };
+        findItem('Kitap Aç...').click();
+        await new Promise(r => setImmediate(r));
+        assert.ok(sentChannels.slice(sendsBefore).includes('open-book'), 'seçilen kitap renderer\'a gönderilmeli');
+        const openBookSends = sentChannels.filter(c => c === 'open-book').length;
+        dialogResponse = { canceled: true, filePaths: [] };
+        findItem('Kitap Aç...').click();
+        await new Promise(r => setImmediate(r));
+        assert.strictEqual(sentChannels.filter(c => c === 'open-book').length, openBookSends, 'vazgeçince gönderim olmamalı');
+
+        // open-book-dialog IPC: seçim dizi döner, vazgeçme null döner.
+        dialogResponse = { canceled: false, filePaths: ['/tmp/a.pdf', '/tmp/b.pdf'] };
+        assert.deepStrictEqual(await call('open-book-dialog'), ['/tmp/a.pdf', '/tmp/b.pdf']);
+        dialogResponse = { canceled: true, filePaths: [] };
+        assert.strictEqual(await call('open-book-dialog'), null);
+
+        // Ana pencere yokken IPC reddedilir; activate ile pencere geri kurulur.
+        mainWin._handlers.closed[0]();
+        await assert.rejects(() => call('open-book-dialog'), /No main window/);
+        appEvents.get('activate')();
+        dialogResponse = { canceled: true, filePaths: [] };
+        assert.strictEqual(await call('open-book-dialog'), null, 'yeniden kurulan pencereyle IPC çalışmalı');
+    }
+    console.log('ok  uygulama menüsü: tam ekran, araçlar, boyut, hakkında, çıkış; kitap açma diyaloğu');
 
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');
