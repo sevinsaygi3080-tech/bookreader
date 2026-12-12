@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.73 (2026-12-12)
+
+### Arama kaydırma kenar durumları testleri
+
+- Bağlam/katman/eşleşme yokluğunda sessiz dönüş ve taşan
+  occurrence değerinin son eşleşmeye kenetlenmesi birim
+  testleriyle kapsanıyor (davranış aynı).
+
 ## 4.0.72 (2026-12-12)
 
 ### library.toml kurtarma test kapsamı

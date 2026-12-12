@@ -208,6 +208,52 @@ test('sonuç gezinmesi istenen tekrarın vurgusuna kaydırır', () => {
     assert.ok(!highlights[1].classList.contains('is-active'), 'kısa vurgu sınıfı kaldırılmadı');
 });
 
+test('bağlam yoksa, katman yoksa veya eşleşme yoksa kaydırma sessizce döner', () => {
+    assert.doesNotThrow(() => scrollToSearchResult(null, 1, 'test'));
+    assert.doesNotThrow(() => scrollToSearchResult(undefined, 1, 'test'));
+
+    const scheduled = [];
+    const schedule = (fn) => scheduled.push(fn);
+    // Sayfa var ama metin katmanı yok
+    const noLayer = { querySelector: () => ({ querySelector: () => null }) };
+    scrollToSearchResult({ container: noLayer, schedule }, 1, 'test', 0);
+    scheduled.shift()();
+    // Katman var ama vurgu yok
+    const emptyLayer = {
+        querySelector: () => ({
+            querySelector: () => ({ querySelectorAll: () => [] }),
+        }),
+    };
+    scrollToSearchResult({ container: emptyLayer, schedule }, 1, 'test', 0);
+    scheduled.shift()();
+    assert.strictEqual(scheduled.length, 0, 'hedefsiz durumda temizleme zamanlanmamalı');
+});
+
+test('occurrence taşarsa son eşleşmeye kenetlenir, metin süzgeci uygulanır', () => {
+    const dom = new JSDOM(
+        '<!doctype html><body><div class="pdf-page-container" data-page="2"><div class="textLayer">' +
+        '<span class="search-highlight">other</span>' +
+        '<span class="search-highlight">test</span> ara ' +
+        '<span class="search-highlight">test</span>' +
+        '</div></div></body>'
+    );
+    const doc = dom.window.document;
+    const scrolled = [];
+    dom.window.Element.prototype.scrollIntoView = function () { scrolled.push(this); };
+    const scheduled = [];
+    scrollToSearchResult(
+        { container: doc, schedule: (fn, ms) => scheduled.push({ fn, ms }), className: 'is-active' },
+        2, 'test', 5
+    );
+    scheduled[0].fn();
+    const highlights = [...doc.querySelectorAll('.search-highlight')].filter(h => h.textContent === 'test');
+    assert.strictEqual(scrolled.length, 1);
+    assert.strictEqual(scrolled[0], highlights[1], 'taşan occurrence son eşleşmeye kenetlenmeli');
+    assert.ok(scrolled[0].classList.contains('is-active'));
+    scheduled[1].fn();
+    assert.ok(!scrolled[0].classList.contains('is-active'), 'sınıf temizlenmeli');
+});
+
 test('sayfa bulunamazsa kaydırma yapılmaz', () => {
     const dom = new JSDOM('<!doctype html><body></body>');
     const scheduled = [];
