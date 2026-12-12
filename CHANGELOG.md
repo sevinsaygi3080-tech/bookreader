@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.0.81 (2026-12-12)
+
+### OPDS adres doğrulama kenar durumları testleri
+
+- Rakam olmayan IPv4 parçası reddi ve çözülemeyen IPv4-mapped
+  adresin engellenmesi birim testleriyle kapsanıyor (davranış aynı).
+
 ## 4.0.80 (2026-12-12)
 
 ### Vurgu çöpü hata yolları testleri

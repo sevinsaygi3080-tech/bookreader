@@ -202,6 +202,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | EPUB vurgu hata yolları kapsamı | Tamamlandı — okuma hatası, yazılamayan karantina ve listeleyemeyen depoda purge davranışları testleriyle kapsanıyor |
 | Vurgu deposu hata yolları kapsamı | Tamamlandı — okuma hatası, karantina listeleme hatası, salvage dengesizlikleri ve kısmi purge sayımı testleriyle kapsanıyor |
 | Vurgu çöpü hata yolları kapsamı | Tamamlandı — yazma/okuma/silme hataları ve eski depo biçimi testleriyle kapsanıyor |
+| OPDS adres doğrulama kenar durumları | Tamamlandı — bozuk IPv4 parçası reddi ve çözülemeyen IPv4-mapped adres engeli testleriyle kapsanıyor |
 
 ## Özet sıralama
 

@@ -149,6 +149,8 @@ test('opds: normalizeIPv4 tuhaf yazımları yakalar', () => {
     assert.strictEqual(O.normalizeIPv4('10.0.0.5'), '10.0.0.5');
     assert.strictEqual(O.normalizeIPv4('example.com'), null);
     assert.strictEqual(O.normalizeIPv4('1.2.3.4.5'), null);
+    assert.strictEqual(O.normalizeIPv4('1a'), null, 'rakam olmayan parça reddedilmeli');
+    assert.strictEqual(O.normalizeIPv4('127.1a'), null);
 });
 
 test('opds: isBlockedHost — SSRF adresleri engellenir', () => {
@@ -157,6 +159,9 @@ test('opds: isBlockedHost — SSRF adresleri engellenir', () => {
         '100.64.0.1', '224.0.0.1', '[::1]', '::1', 'fe80::1', 'fd00::1', '::ffff:127.0.0.1', '::ffff:10.0.0.1']) {
         assert.ok(O.isBlockedHost(h), `engellenmeli: ${h}`);
     }
+    // Çözülemeyen IPv4-mapped adres de kapalıdır; genel eşleniği açıktır
+    assert.ok(O.isBlockedHost('::ffff:1.2.3.4.5'), 'çözülemeyen mapped adres engellenmeli');
+    assert.ok(!O.isBlockedHost('::ffff:8.8.8.8'), 'genel mapped adres engellenmemeli');
     // 172.32.x engellenmez (özel aralık dışı)
     assert.ok(!O.isBlockedHost('172.32.0.1'));
     assert.ok(!O.isBlockedHost('8.8.8.8'));
