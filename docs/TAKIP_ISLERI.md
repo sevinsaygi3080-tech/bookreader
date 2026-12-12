@@ -207,6 +207,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Vurgu geri yükleme kenar durumları | Tamamlandı — aynı aralığa çözülen ikinci grubun span birleşmesi ve katman dışı sınır -1 davranışı testleriyle kapsanıyor |
 | OCR iptal işareti sıfırlama kapsamı | Tamamlandı — `resetBook` sonrası kitabın yeniden iş kabul etmesi testiyle kapsanıyor |
 | Toplu OCR hata yolları kapsamı | Tamamlandı — önbellek/görüntü hataları, kuyruk iptalinde cancelled bitiş ve onPageDone hata yutması testleriyle kapsanıyor |
+| Şifreli PDF reddi kapsamı | Tamamlandı — sahte /Encrypt trailer'lı fixture ile vurgulu dışa aktarım reddi testiyle kapsanıyor |
 
 ## Özet sıralama
 

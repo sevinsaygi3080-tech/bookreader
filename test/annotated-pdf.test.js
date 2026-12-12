@@ -65,6 +65,35 @@ test('Vurgu dikdörtgenleri ve özet sayfası PDF’e eklenir', async () => {
     assert.match(decodedContent(loaded, 2), /5B6B616E69745D/);
 });
 
+// Şifreli gibi davranan en küçük PDF: son trailer'a sahte /Encrypt sözlüğü eklenir
+// (pdf-lib yazma tarafı şifreleme desteklemediğinden elle kurulur).
+async function makeEncryptedPdfBytes() {
+    const source = await PDFDocument.create();
+    const font = await source.embedFont(StandardFonts.Helvetica);
+    const page = source.addPage([300, 400]);
+    page.drawText('gizli metin', { x: 40, y: 300, size: 14, font });
+    const text = Buffer.from(await source.save()).toString('latin1');
+    const rootRef = (text.match(/\/Root\s+(\d+)\s+\d+\s+R/) || [])[1];
+    const xrefPos = (text.match(/startxref\s+(\d+)/) || [])[1];
+    const encObj = '99 0 obj\n<< /Filter /Standard /V 1 /R 2 /Length 40 /P -44 '
+        + '/O <0000000000000000000000000000000000000000000000000000000000000000> '
+        + '/U <0000000000000000000000000000000000000000000000000000000000000000> >>\nendobj\n';
+    const tail = encObj
+        + `xref\n99 1\n0000000000 00000 n \n`
+        + `trailer\n<< /Size 100 /Root ${rootRef} 0 R /Prev ${xrefPos} /Encrypt 99 0 R `
+        + `/ID [<abababababababababababababababab><abababababababababababababababab>] >>\n`
+        + `startxref\n${text.length + encObj.length}\n%%EOF\n`;
+    return Buffer.from(text + tail, 'latin1');
+}
+
+test('Şifreli PDF vurgulanarak dışa aktarma reddedilir', async () => {
+    const encrypted = await makeEncryptedPdfBytes();
+    await assert.rejects(
+        () => createAnnotatedPdf(encrypted, { title: 'Şifreli', annotations: [{ page: 1, rects: [{ x: 1, y: 1, width: 5, height: 5 }] }] }),
+        /Şifreli PDF vurgulanarak dışa aktarılamaz/
+    );
+});
+
 test('Şifreli olmayan ama geçersiz PDF reddedilir', async () => {
     await assert.rejects(() => createAnnotatedPdf(Buffer.from('PDF değil')), /PDF/);
 });

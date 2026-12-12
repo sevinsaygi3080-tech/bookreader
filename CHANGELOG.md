@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.0.86 (2026-12-12)
+
+### Şifreli PDF reddi testi
+
+- Şifreli gibi davranan sahte trailer'lı PDF ile vurgulu dışa
+  aktarmanın reddi birim testiyle kapsanıyor (davranış aynı).
+
 ## 4.0.85 (2026-12-12)
 
 ### Toplu OCR hata yolları testleri
