@@ -144,3 +144,25 @@ domTest('tts-sync DOM: ikinci vurgulama ilkini temizler; clearHighlights metni k
     assert.strictEqual(T.clearHighlights(doc), 0);
     assert.strictEqual(T.highlightInDocument(null, 'x'), false);
 });
+
+domTest('tts-sync DOM: ensureStyle eleman oluşturma hatasında false döner', () => {
+    const badDoc = {
+        getElementById: () => null,
+        createElement: () => { throw new Error('bozuk belge'); },
+        head: { appendChild() {} },
+    };
+    assert.strictEqual(T.ensureStyle(badDoc), false);
+});
+
+domTest('tts-sync DOM: sarma ve çıkarma yolları da başarısızsa false döner', () => {
+    const { doc } = setupDom('<p>Merhaba dünya burada.</p>');
+    const realCreateRange = doc.createRange.bind(doc);
+    doc.createRange = () => {
+        const r = realCreateRange();
+        r.surroundContents = () => { throw new Error('sarılamadı'); };
+        r.extractContents = () => { throw new Error('çıkarılamadı'); };
+        return r;
+    };
+    assert.strictEqual(T.highlightInDocument(doc, 'Merhaba'), false);
+    assert.strictEqual(doc.querySelectorAll('.' + T.HIGHLIGHT_CLASS).length, 0);
+});

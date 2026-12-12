@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.89 (2026-12-12)
+
+### Son kenar durumları testleri
+
+- Modelden uzun OCR iğnesinin null dönmesi, stil enjeksiyonu
+  hatası ve çift başarısız sarma yolu birim testleriyle
+  kapsanıyor (davranış aynı).
+
 ## 4.0.88 (2026-12-12)
 
 ### Küçük modül kenar durumları testleri

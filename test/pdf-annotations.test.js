@@ -75,6 +75,7 @@ const secondLine = findOcrRects('ikinci', ocrModel, ocrUsed);
 assert.strictEqual(secondLine.length, 1);
 assert.ok(Math.abs(secondLine[0].y - 300) < 0.01);
 assert.strictEqual(findOcrRects('yok', ocrModel, new Set()), null);
+assert.strictEqual(findOcrRects('çokuzunbirmetinburada', ocrModel, new Set()), null, 'modelden uzun iğne null dönmeli');
 assert.strictEqual(buildOcrModel(null).lower, '');
 
 // Görüntü pikseli -> PDF noktası: y ekseni çevrilir (sol alt origin).
