@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.79 (2026-12-12)
+
+### Vurgu deposu hata yolları testleri
+
+- Okuma hatasında karantinasız bozuk sayma, listelenemeyen
+  karantina deposu, dengesiz salvage girdisi ve kısmi purge
+  sayımı birim testleriyle kapsanıyor (davranış aynı).
+
 ## 4.0.78 (2026-12-12)
 
 ### EPUB vurgu hata yolları testleri

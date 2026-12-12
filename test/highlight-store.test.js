@@ -114,4 +114,44 @@ assert.equal(JSON.parse(okStorage.map.get('pdf-highlights-b6'))[0].page, 2);
     assert.deepStrictEqual(salvage('[{"groupId":"g1","rects":{"x":1}}]').length, 1, 'iç içe nesne atıldı');
 }
 
+// Okuma hatası: bozuk sayılır, karantina denenmez.
+{
+    const s = makeStorage({ 'pdf-highlights-b30': '[]' });
+    s.getItem = () => { throw new Error('disk hatası'); };
+    const res = load(s, 'b30');
+    assert.equal(res.corrupt, true);
+    assert.equal(res.quarantined, false);
+    assert.ok(res.error.includes('Vurgular okunamadı'), `hata metni yok: ${res.error}`);
+}
+
+// Karantina listeleme depoya erişemezse boş döner.
+{
+    const broken = { get length() { throw new Error('no'); }, key() { throw new Error('no'); } };
+    assert.deepStrictEqual(listQuarantine(broken, 'b31'), []);
+}
+
+// salvage: dengsiz kapanış sıfırlanır, dize içindeki süslü parantezler nesneyi bölmez.
+{
+    assert.deepStrictEqual(salvage('}}garbage{"groupId":"g9"}').map(h => h.groupId), ['g9']);
+    assert.deepStrictEqual(salvage('[{"groupId":"g1","text":"a{b}c"}]').map(h => h.text), ['a{b}c']);
+    assert.deepStrictEqual(salvage(42), [], 'dize olmayan girdi sonuç verdi');
+}
+
+// purgeBook: bir anahtar silinemezse sayım yalnız başarılılardan oluşur.
+{
+    const s = makeStorage({
+        'pdf-highlights-b40': '[]',
+        'pdf-highlights-seq-b40': '1',
+        'pdf-highlights-broken-b40-7': '{bozuk}',
+    });
+    const originalRemove = s.removeItem;
+    s.removeItem = (k) => {
+        if (k.includes('seq-')) throw new Error('silinemedi');
+        return originalRemove(k);
+    };
+    assert.equal(purgeBook(s, 'b40'), 2, 'yalnız başarıyla silinenler sayılmalı');
+    assert.ok(s.map.has('pdf-highlights-seq-b40'));
+    assert.ok(!s.map.has('pdf-highlights-b40'));
+}
+
 console.log('ok  vurgu deposu: bozuk kayıt karantinası, kota hatası, kurtarma, kitap silme temizliği');

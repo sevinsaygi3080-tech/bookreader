@@ -200,6 +200,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | LRU önbellek kapsamı | Tamamlandı — üzerine yazma muhasebesi/tazeleme, silme ve oversize kayıt atma testleriyle kapsanıyor |
 | Vurgulu PDF özet sarmalama kapsamı | Tamamlandı — sayfa genişliğinden uzun tek kelimenin karakter bazlı bölünmesi birim testiyle kapsanıyor |
 | EPUB vurgu hata yolları kapsamı | Tamamlandı — okuma hatası, yazılamayan karantina ve listeleyemeyen depoda purge davranışları testleriyle kapsanıyor |
+| Vurgu deposu hata yolları kapsamı | Tamamlandı — okuma hatası, karantina listeleme hatası, salvage dengesizlikleri ve kısmi purge sayımı testleriyle kapsanıyor |
 
 ## Özet sıralama
 
