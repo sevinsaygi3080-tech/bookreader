@@ -64,3 +64,27 @@ test('makeOtaFeed: gerçek dosyadan feed yazar ve sha512 doğrular', () => {
         fs.rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('make-ota-feed CLI: süreç olarak başarılı üretim ve hata çıkışı (release yolu)', () => {
+    const { spawnSync } = require('child_process');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ota-feed-cli-'));
+    try {
+        const appImage = path.join(dir, 'ePubViewer-9.9.10.AppImage');
+        fs.writeFileSync(appImage, Buffer.from('sahte appimage icerigi'));
+        const outDir = path.join(dir, 'dist-release');
+        const script = path.join(__dirname, 'make-ota-feed.js');
+
+        const ok = spawnSync(process.execPath, [script, appImage, '9.9.10', outDir], { encoding: 'utf8' });
+        assert.strictEqual(ok.status, 0, `CLI başarısız: ${ok.stdout} ${ok.stderr}`);
+        assert.ok(ok.stdout.includes('OTA feed:'), 'CLI onay çıktısı yok');
+        const yml = fs.readFileSync(path.join(outDir, 'latest-linux.yml'), 'utf8');
+        assert.ok(yml.startsWith('version: 9.9.10\n'), 'CLI sürümü yml\'ye yazılmadı');
+        assert.ok(fs.existsSync(path.join(outDir, 'SHA512SUMS')), 'CLI SHA512SUMS üretmedi');
+
+        const bad = spawnSync(process.execPath, [script, path.join(dir, 'yok.AppImage'), '1.0.0'], { encoding: 'utf8' });
+        assert.strictEqual(bad.status, 1, 'olmayan dosyada CLI 1 ile çıkmalı');
+        assert.ok(bad.stderr.includes('OTA feed üretilemedi'), `hata mesajı yok: ${bad.stderr}`);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});

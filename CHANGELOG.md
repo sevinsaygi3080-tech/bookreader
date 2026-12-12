@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.71 (2026-12-12)
+
+### OTA feed CLI test kapsamı
+
+- `make-ota-feed.js` artık release akışındaki gibi süreç olarak
+  sınanıyor: başarılı üretim çıktısı ve olmayan dosyada hata
+  çıkışı doğrulanıyor (uygulama davranışı değişmedi).
+
 ## 4.0.70 (2026-12-12)
 
 ### Release imzalama adımında runtime indirme düzeltmesi
