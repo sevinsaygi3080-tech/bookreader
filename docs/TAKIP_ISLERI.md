@@ -179,6 +179,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | rAF bekçisi zamanlayıcı kaydı temizliği | Tamamlandı — kare tamamlanınca yedek zamanlayıcı iptal ediliyor ve zamanlayıcı eşlemesinden düşüyor; iptal/eşzamanlı ateşleme yolları `test/raf-watchdog.test.js` ile doğrulandı |
 | OPDS modalı odak tuzağı | Tamamlandı — `Tab`/`Shift+Tab` görünür öğeler arasında sarıyor, gizli bölüm listeye girmiyor, kapanış odağı açana dönüyor; birim + gerçek tuş duman adımıyla doğrulandı |
 | Sözlük penceresi adres izin listesi | Tamamlandı — yalnızca https + `sozluk.gov.tr`/`wiktionary.org` kökleri (alt alanlar dahil), kimlik bilgisi/sahte kök reddi; kural `SharedDictionary.isAllowedDictionaryUrl` tek kaynağında, gezinme ve açılışta uygulanıyor |
+| Release hazırlama otomasyonu | Tamamlandı — `npm run bump -- <x.y.z>` tek adımda sürümü ve AppImage adlarını güncelliyor; hata durumunda yazma yok, geçici kök birim testleriyle doğrulandı |
 
 ## Özet sıralama
 
