@@ -25,6 +25,7 @@ fs.writeFileSync(path.join(legacyDir, 'library.toml'),
     '[[books]]\nid = "legacy-1"\ntitle = "Eski Kitap"\nformat = "pdf"\nlast_cfi = "/legacy/cfi"\n');
 
 const handlers = new Map();
+const protocolHandlers = {};
 const appEvents = new Map();
 const registeredSchemes = [];
 const permissionHandlers = [];
@@ -153,7 +154,7 @@ const electron = {
     clipboard: { writeText: () => {} },
     protocol: {
         registerSchemesAsPrivileged: (schemes) => registeredSchemes.push(...schemes),
-        handle: () => {},
+        handle: (scheme, fn) => { protocolHandlers[scheme] = fn; },
     },
     net: { fetch: (url) => fakeOlResponse(url) },
     screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }) },
@@ -200,7 +201,7 @@ const ctx = {
     console: { log: () => {}, warn: () => {}, error: () => {} },
     Buffer,
     URL,
-    Response: class {},
+    Response: class { constructor(body, init) { this.body = body; this.status = init?.status; } },
     // opds-fetch handler'ı bunları kullanır
     setTimeout, clearTimeout, AbortController,
 };
@@ -892,6 +893,30 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         assert.strictEqual(await call('open-book-dialog'), null, 'yeniden kurulan pencereyle IPC çalışmalı');
     }
     console.log('ok  uygulama menüsü: tam ekran, araçlar, boyut, hakkında, çıkış; kitap açma diyaloğu');
+
+    // 17) app:// protokol işleyicisi: kök dışı (kodlanmış) yol 403; pencere kapanışı çıkışı
+    {
+        const appHandler = protocolHandlers.app;
+        assert.ok(appHandler, 'app:// işleyicisi kaydedilmedi');
+        const fetched = [];
+        electron.net.fetch = async (url) => { fetched.push(String(url)); return { fetchedUrl: String(url) }; };
+
+        const inside = await appHandler({ url: 'app://bundle/src/renderer/index.html' });
+        assert.ok(inside && inside.fetchedUrl.includes('src/renderer/index.html'), 'kök içi yol fetch edilmeli');
+
+        // Kodlanmış .. segmentleri decode sonrası kök dışına çıkar ve 403 alır.
+        for (const u of ['app://bundle/%2e%2e%2fsecret.txt', 'app://bundle/%2e%2e%2f%2e%2e%2fsecret.txt']) {
+            const res = await appHandler({ url: u });
+            assert.strictEqual(res.status, 403, `kök dışı yol 403 olmalı: ${u}`);
+            assert.strictEqual(res.body, 'Forbidden');
+        }
+        assert.strictEqual(fetched.length, 1, '403 yolları fetch edilmemeli');
+
+        const quitBefore = appCalls.filter(c => c === 'quit').length;
+        appEvents.get('window-all-closed')();
+        assert.strictEqual(appCalls.filter(c => c === 'quit').length, quitBefore + 1, 'Linuxda tüm pencereler kapanınca çıkılmalı');
+    }
+    console.log('ok  app:// protokolü: kök dışı 403, kök içi fetch; window-all-closed çıkışı');
 
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');

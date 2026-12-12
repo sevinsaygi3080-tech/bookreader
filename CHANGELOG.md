@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.0.95 (2026-12-12)
+
+### app:// protokol koruması testleri
+
+- Kodlanmış `..` segmentleriyle kök dışına çıkışın 403 aldığı
+  ve kök içi yolun fetch edildiği ana süreç testinde kapsanıyor;
+  `window-all-closed` çıkışı da doğrulandı (davranış aynı).
+
 ## 4.0.94 (2026-12-12)
 
 ### Uygulama menüsü ana süreç testleri
