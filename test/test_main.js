@@ -675,6 +675,55 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(BrowserWindow.instances.length, dictBefore + 2, 'kapanış sonrası yeni pencere kurulmalı');
     console.log('ok  sözlük penceresi: izin listesi, tek örnek, popup/gezinme reddi, kapanışta sıfırlama');
 
+    // 13) Atomik TOML yazımı hata yolları + bozuk arama günlüğü ayarları
+    {
+        // Bozuk ayar dosyası: varsayılan (açık) döner, hata yutulur.
+        const settingsFile = path.join(dataDir, 'search-log-settings.json');
+        fs.writeFileSync(settingsFile, '{bozuk json');
+        const defaulted = await call('get-search-log-settings');
+        assert.strictEqual(defaulted.enabled, true, 'bozuk ayar varsayılana dönmeli');
+        fs.rmSync(settingsFile, { force: true });
+
+        const origCopy = fs.copyFileSync;
+        const origRename = fs.renameSync;
+        try {
+            // Yedek kopyası alınamazsa yazma yine de sürer.
+            fs.copyFileSync = (src, dest) => {
+                if (String(dest).endsWith('.bak')) throw new Error('yedek kilitli');
+                return origCopy(src, dest);
+            };
+            const bakFail = await call('save-book-metadata', { id: 'b1', title: 'Yedek Hatası' });
+            assert.strictEqual(bakFail.success, true, 'yedek hatası yazmayı durdurmamalı');
+            fs.copyFileSync = origCopy;
+
+            // Rename başarısızsa kopyalama yoluna düşülür, geçici dosya kalmaz.
+            fs.renameSync = (src, dest) => {
+                if (String(src).includes('.tmp-')) throw new Error('hedef açık');
+                return origRename(src, dest);
+            };
+            const renameFail = await call('save-book-metadata', { id: 'b1', title: 'Kopya Yolu' });
+            assert.strictEqual(renameFail.success, true, 'rename hatası kopyayla aşılmalı');
+            assert.ok(!fs.readdirSync(dataDir).some(f => f.includes('.tmp-')), 'geçici dosya kalmamalı');
+            const afterCopy = await call('load-book-metadata', 'b1');
+            assert.strictEqual(afterCopy.book.title, 'Kopya Yolu');
+
+            // Rename + kopya ikisi de başarısızsa hata döner, geçici dosya temizlenir.
+            fs.copyFileSync = (src, dest) => {
+                if (String(dest) === metadataFile) throw new Error('hedef yazılamadı');
+                return origCopy(src, dest);
+            };
+            const bothFail = await call('save-book-metadata', { id: 'b1', title: 'Olmaz' });
+            assert.strictEqual(bothFail.success, false, 'iki yol da başarısızsa hata dönmeli');
+            assert.ok(!fs.readdirSync(dataDir).some(f => f.includes('.tmp-')), 'geçici dosya temizlenmeli');
+        } finally {
+            fs.copyFileSync = origCopy;
+            fs.renameSync = origRename;
+        }
+        const restored = await call('load-book-metadata', 'b1');
+        assert.strictEqual(restored.book.title, 'Kopya Yolu', 'başarısız yazım önceki kaydı bozmamalı');
+    }
+    console.log('ok  atomik yazım: yedek/rename/kopya hata yolları ve bozuk arama ayarları');
+
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

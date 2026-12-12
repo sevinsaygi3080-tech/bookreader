@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.91 (2026-12-12)
+
+### Atomik TOML yazımı hata yolu testleri
+
+- Yedek alınamaması, rename hatasında kopya yoluna düşülmesi,
+  iki yolun da başarısızlığında önceki kaydın korunması ve bozuk
+  arama günlüğü ayarlarında varsayılana dönüş ana süreç testinde
+  kapsanıyor (davranış aynı).
+
 ## 4.0.90 (2026-12-12)
 
 ### Sözlük penceresi ana süreç testleri

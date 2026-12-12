@@ -212,6 +212,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Küçük modül kenar durumları kapsamı | Tamamlandı — ses seçimi yedeği, Intl dil yedeği, arama debug günlükleri, boş vurgu kaydı ve rollback vurgu geri yazımı testleriyle kapsanıyor |
 | Son kenar durumları kapsamı | Tamamlandı — OCR iğnesi modelden uzunsa null, stil/sarma hata yolları testleriyle kapsanıyor |
 | Sözlük penceresi ana süreç kapsamı | Tamamlandı — izin listesi reddi, tek örnek yaşamı, popup/gezinme reddi sahte Electron testiyle kapsanıyor |
+| Atomik TOML yazımı hata yolları | Tamamlandı — yedek/rename/kopya hata yolları ve bozuk arama ayarı varsayılanı ana süreç testinde kapsanıyor |
 
 ## Özet sıralama
 
