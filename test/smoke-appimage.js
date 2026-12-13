@@ -265,6 +265,11 @@ async function waitForTarget() {
     assert(JSON.parse(globals).Tesseract === 'object', 'Tesseract yüklenmedi');
     console.log('ok  renderer global nesneleri');
 
+    // Satır içi olay işleyicisi yok: kenar menüsü dahil eylemler JS dinleyicileriyle bağlı.
+    const inlineHandlers = await evaluate("document.querySelectorAll('[onclick]').length", false);
+    assert(inlineHandlers === 0, `çalışan DOM'da satır içi onclick özniteliği var: ${inlineHandlers}`);
+    console.log('ok  çalışan DOM’da satır içi onclick işleyicisi yok');
+
     // Yüksek DPR: canvas arka planda 2x çözünürlükte render edilmeli.
     await send('Emulation.setDeviceMetricsOverride', {
       width: 1200, height: 800, deviceScaleFactor: 2, mobile: false,

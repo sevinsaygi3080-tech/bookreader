@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.45 (2026-12-13)
+
+### Kırılgan kaynak-metin ratchet'i sıfırlandı
+
+- Kenar menüsü için son satır içi `onclick` kaynak iddiası,
+  çalışan DOM'da hiçbir `onclick` özniteliği bulunmadığını
+  doğrulayan duman denetimine taşındı. Ratchet tavanı 1'den 0'a
+  düşürüldü; yeni kırılgan iddia eklenmesi testi kırmızıya düşürür.
+
 ## 4.1.44 (2026-12-13)
 
 ### Kapak data URL davranış testi

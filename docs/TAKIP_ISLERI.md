@@ -64,7 +64,7 @@ Test: test_main + notify.
 
 script.js ~50 satıra indi (yalnızca ReadableStream polyfill'i + işaretçi yorumları); başlatma kodu `bootstrap.js`'tedir. Kalan iş: BookReaderApp içi metot gruplarının isteğe bağlı alt-modüllere bölünmesi (davranışsal değer düşük, fırsat maliyeti yüksek — yalnızca yeni özellik eklenirken değerlendirilir).
 
-**Durum:** Sürüyor — kırılgan iddia ratchet'i 159 → 95'e indi; toast katmanı `renderer/toast.js`'e, bağlam menüsü `renderer/context-menu.js`'e, ilerleme çizimi `renderer/progress-ui.js`'e, kenar menüsü kromu `renderer/sidebar-chrome.js`'e, güvenlik yardımcıları `renderer/security-helpers.js`'e, loglayıcı/tanılama `renderer/logger.js`'e, hata sınırı `renderer/error-boundary.js`'e, not yardımcıları `renderer/notes-helpers.js`'e, depolama sarmalayıcısı `renderer/storage.js`'e taşındı (trLower sarmalayıcısı kaldırıldı, çağrılar doğrudan SharedText.trLower'a gidiyor), EpubViewer sınıfı `renderer/epub-viewer.js`'e, PdfViewer sınıfı `renderer/pdf-viewer.js`'e, BookReaderApp sınıfı `renderer/app.js`'e, sözlük popup'ı `renderer/dictionary-popup.js`'e, genel API cephesi `renderer/public-api.js`'e taşındı (script.js başlatma + pano kısayolu kaldı); şema-v2 yazımı,
+**Durum:** Sürüyor — kırılgan iddia ratchet'i 159 → 0'a indi; toast katmanı `renderer/toast.js`'e, bağlam menüsü `renderer/context-menu.js`'e, ilerleme çizimi `renderer/progress-ui.js`'e, kenar menüsü kromu `renderer/sidebar-chrome.js`'e, güvenlik yardımcıları `renderer/security-helpers.js`'e, loglayıcı/tanılama `renderer/logger.js`'e, hata sınırı `renderer/error-boundary.js`'e, not yardımcıları `renderer/notes-helpers.js`'e, depolama sarmalayıcısı `renderer/storage.js`'e taşındı (trLower sarmalayıcısı kaldırıldı, çağrılar doğrudan SharedText.trLower'a gidiyor), EpubViewer sınıfı `renderer/epub-viewer.js`'e, PdfViewer sınıfı `renderer/pdf-viewer.js`'e, BookReaderApp sınıfı `renderer/app.js`'e, sözlük popup'ı `renderer/dictionary-popup.js`'e, genel API cephesi `renderer/public-api.js`'e taşındı (script.js başlatma + pano kısayolu kaldı); şema-v2 yazımı,
 crash-recovery ve kuyruk flush davranış testlerine taşındı (`test_highlights`,
 `test/crash-recovery.test.js`, `test_main`). Saf mantık taşımaları: TTS durumu
 (`shared/tts-state.js`), arama durumu (`shared/search-state.js`), kitap açma hedef
@@ -266,6 +266,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Ratchet 6 → 5 (güncelleme arayüzü) | Tamamlandı — yerel feed AppImage testinde gerçek denetim düğmesi, sürüm/Yükle durumu ve otomatik denetim kalıcılığı kapsanıyor; tavan düşürüldü |
 | Ratchet 5 → 3 (tek kısayol işleyicisi) | Tamamlandı — gerçek +/− ve r/Shift+R tuşlarının tam bir adım uyguladığı duman davranışıyla kapsanıyor; çift işleyici iki katı sonuçla yakalanır; tavan düşürüldü |
 | Ratchet 3 → 1 (kapak data URL) | Tamamlandı — gerçek Blob’un MIME/base64 data URL olarak yerleşimi ve `blob:` kullanılmaması kitaplık testinde; yalnızca kasıtlı inline-`onclick` yasağı kaldı |
+| Ratchet 1 → 0 (inline `onclick`) | Tamamlandı — çalışan DOM'da `[onclick]` bulunmadığı duman testinde; kenar menüsü davranışı bootstrap testinde; kırılgan kaynak-metin iddiası kalmadı |
 
 ## Özet sıralama
 
