@@ -90,7 +90,7 @@ const app = {
     requestSingleInstanceLock: () => true,
     quit: () => { appCalls.push('quit'); },
     exit: (code) => { exitCode = code; },
-    focus: () => {},
+    focus: () => { appCalls.push('focus'); },
     // Hazır olma anını test kontrol eder; handler'lar yükleme anında kaydedilir.
     whenReady: () => new Promise(r => { resolveReady = r; }),
     on: (name, fn) => appEvents.set(name, fn),
@@ -1283,6 +1283,84 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         assert.ok(fs.existsSync(metadataFile), 'dizin yeniden kurulamad');
     }
     console.log('ok  vurgulu PDF hata yolu, güncelleme hataları, bozuk TOML koruması, dizin yeniden kurma');
+
+    // 22) Darwin odak dalı, 1024x768 menüsü, diyalog hata dönüşleri, metadata silme/okuma uçları
+    {
+        const findItem2 = (label, items = menuTemplate) => {
+            for (const item of items || []) {
+                if (item.label === label) return item;
+                const hit = item.submenu && findItem2(label, item.submenu);
+                if (hit) return hit;
+            }
+            return null;
+        };
+        findItem2('1024x768').click();
+        const sizedWin = BrowserWindow.instances.at(-1);
+        assert.deepStrictEqual([sizedWin.getBounds().width, sizedWin.getBounds().height], [1024, 768]);
+
+        // ready-to-show: darwin dalı app.focus çağırır.
+        ctx.process.platform = 'darwin';
+        try {
+            appEvents.get('activate')();
+            const darwinWin = BrowserWindow.instances.at(-1);
+            const focusBefore = appCalls.filter(c => c === 'focus').length;
+            darwinWin._handlers['ready-to-show'][0]();
+            assert.strictEqual(appCalls.filter(c => c === 'focus').length, focusBefore + 1, 'darwin dalı odaklamalı');
+            assert.ok(darwinWin.shown);
+        } finally {
+            ctx.process.platform = 'linux';
+        }
+
+        // Diyalog hataları: her kaydetme IPC'si { success: false, error } döner.
+        const origShowSave3 = electron.dialog.showSaveDialog;
+        const origShowOpen3 = electron.dialog.showOpenDialog;
+        try {
+            electron.dialog.showSaveDialog = async () => { throw new Error('kayıt diyaloğu çöktü'); };
+            electron.dialog.showOpenDialog = async () => { throw new Error('açma diyaloğu çöktü'); };
+            assert.ok((await call('print-page-to-pdf', {})).error.includes('kayıt diyaloğu çöktü'));
+            assert.ok((await call('backup-open')).error.includes('açma diyaloğu çöktü'));
+            assert.ok((await call('export-search-results', { content: 'x', defaultName: 'a.md' })).error.includes('kayıt diyaloğu çöktü'));
+            assert.ok((await call('export-highlights', { content: 'x', defaultName: 'v.md' })).error.includes('kayıt diyaloğu çöktü'));
+            assert.ok((await call('export-diagnostics', { content: '{}' })).error.includes('kayıt diyaloğu çöktü'));
+        } finally {
+            electron.dialog.showSaveDialog = origShowSave3;
+            electron.dialog.showOpenDialog = origShowOpen3;
+        }
+
+        // report-diagnostics: dış tarayıcı hatası success:false döner.
+        const origOpenExternal3 = electron.shell.openExternal;
+        env.BOOKREADER_ISSUE_URL = 'https://issues.example.com/new?title={title}&body={body}';
+        electron.shell.openExternal = async () => { throw new Error('tarayıcı yok'); };
+        try {
+            const reportFail = await call('report-diagnostics', { title: 'Hata', filePath: '/tmp/x.json' });
+            assert.strictEqual(reportFail.success, false);
+            assert.ok(reportFail.error.includes('tarayıcı yok'));
+        } finally {
+            electron.shell.openExternal = origOpenExternal3;
+            delete env.BOOKREADER_ISSUE_URL;
+        }
+
+        // delete-book-metadata: mevcut kayıt silinir; bozuk dosyada silme reddedilir.
+        const del = await call('delete-book-metadata', 'yeniden');
+        assert.strictEqual(del.success, true);
+        const afterDelete = await call('load-book-metadata', 'yeniden');
+        assert.strictEqual(afterDelete.book, null);
+        fs.writeFileSync(metadataFile, 'bozuk = satir\n');
+        const delCorrupt = await call('delete-book-metadata', 'b1');
+        assert.strictEqual(delCorrupt.success, false);
+        assert.ok(delCorrupt.error.includes('bozuk'), `silme koruma hatası yok: ${delCorrupt.error}`);
+        const loadAllCorrupt = await call('load-all-book-metadata');
+        assert.strictEqual(loadAllCorrupt.success, false);
+        fs.writeFileSync(metadataFile, backupContent);
+
+        // Dosya yokken load uçları boş sonuç döner.
+        fs.rmSync(metadataFile, { force: true });
+        const missingOne = await call('load-book-metadata', 'b1');
+        assert.deepStrictEqual([missingOne.success, missingOne.book], [true, null]);
+        const missingAll = await call('load-all-book-metadata');
+        assert.ok(missingAll.success === true && Array.isArray(missingAll.books) && missingAll.books.length === 0, 'eksik dosyada toplu okuma boş dönmeli');
+    }
+    console.log('ok  darwin odak dalı, 1024x768 menüsü, diyalog hata dönüşleri, metadata silme/okuma uçları');
 
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');

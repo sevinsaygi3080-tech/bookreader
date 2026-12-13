@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.0 (2026-12-13)
+
+### Son ana süreç kenar durumları testleri
+
+- Darwin odak dalı, 1024x768 menü öğesi, diyalog hata
+  dönüşleri, metadata silme koruması ve eksik dosyada boş
+  okuma uçları ana süreç testinde kapsanıyor (davranış aynı).
+
 ## 4.0.99 (2026-12-13)
 
 ### Vurgulu PDF ve güncelleme hata yolları testleri
