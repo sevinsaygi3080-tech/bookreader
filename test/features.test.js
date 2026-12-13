@@ -955,8 +955,7 @@ test('PDF sidebar arama: format atandıktan sonra bağlanıyor', () => {
 });
 
 test('kapak blob URL yerine data URL (app:// blob sorunu)', () => {
-    assert.ok(LIBRARY.includes('data:${blob.type'));
-    assert.ok(!LIBRARY.includes('URL.createObjectURL(book.coverBlob)'));
+    // Davranış kanıtı: gerçek Blob -> MIME/base64 data URL yerleşimi test_library'de.
     // Kartlar parça parça üretilir (binlerce kitapta tek dev HTML dizisi yok) ve kapaklar
     // yalnızca görünür kartlar için data URL'a çevrilir (IntersectionObserver).
     assert.ok(LIBRARY.includes('await this.#createBookCard(book)'));
@@ -1479,7 +1478,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32 -> 10 -> 9 -> 8 -> 7 -> 6 -> 5 -> 3: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32 -> 10 -> 9 -> 8 -> 7 -> 6 -> 5 -> 3 -> 1: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: kapak data URL biçimi ve blob URL yasağı gerçek Blob yerleşim testine taşındı.
     // Bu tur: çift zoom/döndürme işleyicisi yasakları tek-adım duman davranışına taşındı.
     // Bu tur: güncelleme düğmeleri bağlama iddiası yerel feed AppImage davranışına taşındı.
     // Bu tur: arama günlüğü ayarları bağlama iddiası duman davranışına taşındı.
@@ -1538,7 +1538,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 3;
+    const MAX = 1;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

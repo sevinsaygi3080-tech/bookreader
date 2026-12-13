@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.44 (2026-12-13)
+
+### Kapak data URL davranış testi
+
+- Gerçek Blob içeriğinin MIME/base64 data URL olarak görsel
+  kutusuna yerleştiği, yer tutucunun kalktığı ve `blob:` URL
+  kullanılmadığı kitaplık testiyle doğrulanıyor. Ratchet tavanı
+  3'ten 1'e düşürüldü (davranış aynı).
+
 ## 4.1.43 (2026-12-13)
 
 ### Tek kısayol işleyicisi duman kapsamı

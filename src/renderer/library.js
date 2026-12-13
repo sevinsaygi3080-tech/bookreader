@@ -2672,6 +2672,9 @@ class BookLibrary {
     // Tanılama: kart HTML'i üretiminin maliyetini ölçmek için (kitaplık ölçümü testi).
     async createBookCardForTest(book) { return this.#createBookCard(book); }
 
+    // Davranış testi: gerçek Blob'un app:// altında çözümlenebilen data URL'e dönüşümü.
+    async loadCoverForTest(box, book) { return this.#loadCoverInto(box, book); }
+
     async #createBookCard(book) {
         // Kapak base64'ü burada, önbellekli ve parçalı olarak hazırlanır; kart HTML'i
         // data URL taşımaz (binlerce kartta dev HTML dizisi ve donma olmasın).

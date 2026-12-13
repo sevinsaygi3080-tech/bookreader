@@ -265,6 +265,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Ratchet 7 → 6 (arama günlüğü ayarları) | Tamamlandı — kutu senkronu, gerçek tıklamayla ayar değişimi ve onaylı temizleme duman davranışıyla kapsanıyor; tavan düşürüldü |
 | Ratchet 6 → 5 (güncelleme arayüzü) | Tamamlandı — yerel feed AppImage testinde gerçek denetim düğmesi, sürüm/Yükle durumu ve otomatik denetim kalıcılığı kapsanıyor; tavan düşürüldü |
 | Ratchet 5 → 3 (tek kısayol işleyicisi) | Tamamlandı — gerçek +/− ve r/Shift+R tuşlarının tam bir adım uyguladığı duman davranışıyla kapsanıyor; çift işleyici iki katı sonuçla yakalanır; tavan düşürüldü |
+| Ratchet 3 → 1 (kapak data URL) | Tamamlandı — gerçek Blob’un MIME/base64 data URL olarak yerleşimi ve `blob:` kullanılmaması kitaplık testinde; yalnızca kasıtlı inline-`onclick` yasağı kaldı |
 
 ## Özet sıralama
 

@@ -45,7 +45,7 @@ function rawStores() {
 
   const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'library.js'), 'utf8');
   const ctx = {
-    indexedDB, IDBKeyRange, structuredClone, console, Uint8Array, ArrayBuffer, Promise, Date, Math, JSON, Object, Array, String, Error, Symbol, Blob, atob, URL,
+    indexedDB, IDBKeyRange, structuredClone, console, Uint8Array, ArrayBuffer, Promise, Date, Math, JSON, Object, Array, String, Error, Symbol, Blob, atob, btoa, URL,
     SharedBookIsbn: require('../src/shared/book-isbn.js'),
     SharedBookTags: require('../src/shared/book-tags.js'),
     SharedReadingProgress: require('../src/shared/reading-progress.js'),
@@ -313,7 +313,31 @@ function rawStores() {
     assert.ok(cardHtml.includes('data-lazy-cover'), 'kart tembel kapak yer tutucusu taşımalı');
     assert.ok(!cardHtml.includes('data:image'), 'kapak kart HTML\'ine data URL olarak gömülmemeli');
     assert.ok(!cardHtml.includes('blob:'), 'kapak blob: URL kullanmamalı');
-    console.log('ok  ISBN kaydı + kapak bağlama (setBookCover)');
+
+    // app:// altında blob: URL yerine gerçek data URL üretilir ve görsel kutuya girer.
+    const inserted = [];
+    let placeholderRemoved = false;
+    const coverBox = {
+      firstChild: { placeholder: true },
+      querySelector: (selector) => selector === '.book-cover-loading'
+        ? { remove: () => { placeholderRemoved = true; } } : null,
+      insertBefore: (img, firstChild) => inserted.push({ img, firstChild }),
+    };
+    ctx.document.createElement = (tag) => ({ tagName: tag.toUpperCase() });
+    const coverBytes = new Uint8Array([0, 1, 2, 253, 254, 255]);
+    const coverBlob = new Blob([coverBytes], { type: 'image/png' });
+    await lib.loadCoverForTest(coverBox, { ...coverBook, coverBlob });
+    assert.strictEqual(inserted.length, 1, 'kapak görseli kutuya eklenmedi');
+    assert.strictEqual(inserted[0].img.tagName, 'IMG');
+    assert.strictEqual(inserted[0].img.src,
+      `data:image/png;base64,${Buffer.from(coverBytes).toString('base64')}`,
+      'kapak Blob içeriği MIME/base64 data URL olarak yazılmalı');
+    assert.ok(!inserted[0].img.src.startsWith('blob:'), 'kapak blob: URL kullanmamalı');
+    assert.strictEqual(inserted[0].img.alt, coverBook.title);
+    assert.strictEqual(inserted[0].img.loading, 'lazy');
+    assert.strictEqual(inserted[0].firstChild, coverBox.firstChild);
+    assert.ok(placeholderRemoved, 'kapak yüklenince yer tutucu kaldırılmalı');
+    console.log('ok  ISBN kaydı + kapak bağlama (setBookCover + Blob data URL yerleşimi)');
   }
 
   // 18) TOML yazma hatası görünür olur; açılış uzlaştırması ayrışmayı eşitler
