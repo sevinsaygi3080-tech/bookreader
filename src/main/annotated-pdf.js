@@ -40,14 +40,12 @@ function transliterate(value) {
             out += TRANSLITERATION[ch];
         } else if (ch === '\n' || ch === '\r' || ch === '\t') {
             out += ' ';
-        } else if (ch.normalize) {
+        } else {
             const plain = ch
                 .normalize('NFD')
                 .replace(/[\u0300-\u036f]/g, '')
                 .replace(/[^\x20-\x7e]/g, '');
             out += plain || '?';
-        } else {
-            out += ch;
         }
     }
     return out

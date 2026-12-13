@@ -95,6 +95,15 @@ test('opds: entryKind / acquisitionLink / feedLink / formatFromLink', () => {
     assert.strictEqual(O.entryKind({ links: [{ rel: 'related', href: 'https://x.com', type: 'text/html' }] }), 'other');
 });
 
+test('opds: parseXml değersiz özniteliği boş dize sayar; bozuk tabanda resolveUrl ham değeri döner', () => {
+    const el = O.parseXml('<a x="1" y><b>metin</b></a>');
+    assert.strictEqual(el.attrs.x, '1');
+    assert.strictEqual(el.attrs.y, '');
+    assert.strictEqual(el.children[0].text, 'metin');
+    assert.strictEqual(O.resolveUrl('bozuk basis', '/goreceli'), '/goreceli');
+    assert.strictEqual(O.resolveUrl('https://ornek.com/a/b/', 'c.epub'), 'https://ornek.com/a/b/c.epub');
+});
+
 test('opds: fileNameFromUrl', () => {
     assert.strictEqual(O.fileNameFromUrl('https://x.com/books/my-book.epub?dl=1'), 'my-book.epub');
     assert.strictEqual(O.fileNameFromUrl('https://x.com/books/doc.pdf'), 'doc.pdf');

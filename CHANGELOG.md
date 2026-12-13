@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.4 (2026-12-13)
+
+### Ölü dal temizliği ve OPDS ayrıştırıcı testleri
+
+- `transliterate` içindeki ulaşılamaz dal kaldırıldı.
+- Değersiz XML özniteliği ve bozuk taban URL'sinde ham değer
+  dönüşü birim testleriyle kapsanıyor.
+
 ## 4.1.3 (2026-12-13)
 
 ### Metadata silme hata yolu testi
