@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.5 (2026-12-13)
+
+### Araç çubuğu arama iptali testi ve ratchet düşüşü
+
+- PDF araç çubuğunun `cancelSearch` akışı (sinyal iletimi,
+  iptal sayacı, vurgu temizliği) davranışsal testle kapsanıyor;
+  kaynak-metin ratchet tavanı 94'ten 90'a düşürüldü.
+
 ## 4.1.4 (2026-12-13)
 
 ### Ölü dal temizliği ve OPDS ayrıştırıcı testleri
