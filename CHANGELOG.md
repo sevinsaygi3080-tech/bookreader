@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.22 (2026-12-13)
+
+### Ratchet düşüşü: bilgi sekmesi iç detayları
+
+- PDF/EPUB bilgi satırlarının iç detay iddiaları kaldırıldı;
+  davranış duman bilgi adımları ve birim testleriyle kapsanıyor.
+  Ratchet tavanı 51'den 49'a düşürüldü.
+
 ## 4.1.21 (2026-12-13)
 
 ### Ratchet düşüşü: metin seçimi koruma iddiaları
