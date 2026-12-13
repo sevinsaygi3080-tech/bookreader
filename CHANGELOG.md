@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.16 (2026-12-13)
+
+### Arama klavye gezinmesi testi ve ratchet düşüşü
+
+- Araç çubuğunda ArrowDown ile next düğmesi tıklaması ve
+  ilerleme sayacının sayfa metni davranışsal testle kapsanıyor;
+  ratchet tavanı 62'den 60'a düşürüldü.
+
 ## 4.1.15 (2026-12-13)
 
 ### Derin bağlantı bootstrap testi ve ratchet düşüşü

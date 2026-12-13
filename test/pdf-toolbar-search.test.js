@@ -13,6 +13,8 @@ function setupToolbar(searchImpl) {
             <input class="search-box" />
             <div class="search-nav" hidden>
                 <span class="search-counter"></span>
+                <button data-search-nav="prev"></button>
+                <button data-search-nav="next"></button>
                 <button data-search-nav="cancel"></button>
             </div>
             <div class="search-results"></div>
@@ -107,6 +109,34 @@ test('pdf-toolbar arama gezinmesi: next/prev sayaç ve kaydırma, clearSearch te
     assert.equal(counter.textContent, '0/0');
     assert.equal(dom.window.document.querySelector('.sidebar .search-results').childNodes.length, 0);
     assert.ok(calls.cleared > clearedBefore, 'clearSearch vurguları temizlemeli');
+});
+
+test('pdf-toolbar klavye: ArrowDown next düğmesini tıklar, ilerleme sayacı sayfa metni yazar', { skip: !available && 'jsdom yok' }, async () => {
+    let domRef = null;
+    let midCounter = null;
+    const { dom, toolbar } = setupToolbar(async (query, opts) => {
+        opts.onProgress({ done: 2, total: 8 });
+        midCounter = domRef.window.document.querySelector('.sidebar .search-counter').textContent;
+        return [{
+            page: 1,
+            pageText: 'merhaba x merhaba',
+            totalMatches: 2,
+            matches: [
+                { text: 'merhaba', index: 0 },
+                { text: 'merhaba', index: 10 },
+            ],
+        }];
+    });
+    domRef = dom;
+    toolbar.show();
+    await toolbar.searchInPdf('merhaba');
+    assert.equal(midCounter, '2/8 sayfa', 'ilerleme sayacı ara değer yazmalı');
+
+    let nextClicks = 0;
+    const nextBtn = dom.window.document.querySelector('[data-search-nav="next"]');
+    nextBtn.addEventListener('click', () => { nextClicks++; });
+    dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    assert.equal(nextClicks, 1, 'ArrowDown next düğmesini tıklatmalı');
 });
 
 test('pdf-toolbar: Esc tuşu arama sonuçlarını ve vurguları temizler', { skip: !available && 'jsdom yok' }, async () => {
