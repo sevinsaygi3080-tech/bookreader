@@ -523,7 +523,7 @@ test('Arama günlüğü: sayısal doğrulama, kırpma, saklama sınırı ve gizl
     assert.ok(PRELOAD.includes('clearSearchLogs:'));
     assert.ok(HTML.includes('id="search-log-enabled"'));
     assert.ok(HTML.includes('id="clear-search-logs"'));
-    assert.ok(APP.includes('#bindSearchLogSettings()'));
+    // Davranış kanıtı: kutu senkronu + gerçek tıklama + onaylı temizleme duman testinde.
 });
 
 test('HR-02: arama günlüğü Türkçe duyarlı küçültme kullanıyor', () => {
@@ -1481,7 +1481,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32 -> 10 -> 9 -> 8 -> 7: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32 -> 10 -> 9 -> 8 -> 7 -> 6: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: arama günlüğü ayarları bağlama iddiası duman davranışına taşındı.
     // Bu tur: Ctrl+F odak iddiası duman davranışına taşındı.
     // Sonraki tur: ölü #blobToDataUrl kaldırıldı; kapak yer tutucu davranışı test_library'de.
     // Bu tur: tekil iç detayların çoğu davranış testlerine taşındı; kalan 10 kasıtlı koruyucu (çift işleyici yasağı, onclick yasağı, kapak biçimi, bağlama kabloları).
@@ -1537,7 +1538,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 7;
+    const MAX = 6;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

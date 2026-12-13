@@ -1879,6 +1879,61 @@ async function waitForTarget() {
     assert(/\/ 10 sa \(%\d+\)$/.test(goal.monthText), `aylık hedef satırı çizilmedi: ${goalState}`);
     console.log(`ok  günlük okuma hedefi: 20 dk çipi + istatistik satırı (${goal.goalText}), haftalık (${goal.weekText}), aylık (${goal.monthText})`);
 
+    // Arama günlüğü ayarları: kutu durumu ana süreç ayarıyla senkron; gerçek tıklama
+    // ayarı değiştirir ve onaylı temizleme günlüğü siler (kutu sonra geri alınır).
+    const searchLogSeed = await evaluate(`(async () => {
+      document.querySelector('.tab-list .item[data-tab="settings"]')?.click();
+      await new Promise(r => setTimeout(r, 400));
+      const box = document.getElementById('search-log-enabled');
+      let enabled = (await window.electronAPI.getSearchLogSettings())?.enabled !== false;
+      if (!enabled) {
+        await window.electronAPI.setSearchLogSettings(true);
+        if (box) box.checked = true;
+        enabled = true;
+      }
+      const seeded = await window.electronAPI.logSearchResults({
+        query: 'merhaba',
+        pdfFile: 'smoke-arama.pdf',
+        timestamp: new Date().toISOString(),
+        totalResults: 1,
+        results: [{ page: 1, text: 'merhaba' }],
+      });
+      return JSON.stringify({ checked: !!box?.checked, enabled,
+        seededSuccess: !!seeded?.success, filePath: seeded?.filePath || '' });
+    })()`, true);
+    const seedLog = JSON.parse(searchLogSeed);
+    assert(seedLog.seededSuccess && seedLog.filePath && fs.existsSync(seedLog.filePath),
+      `arama günlüğü tohumu yazılmadı: ${searchLogSeed}`);
+    assert(seedLog.checked === seedLog.enabled,
+      `arama günlüğü kutusu ayarla senkron değil: ${searchLogSeed}`);
+    await evaluate(`document.getElementById('search-log-enabled')?.scrollIntoView({ block: 'center' }); 'ok'`, false);
+    await real.click('#search-log-enabled');
+    const toggledLog = await evaluate(`(async () => {
+      const expected = ${JSON.stringify(!seedLog.enabled)};
+      const ok = await window.__wf(async () => (await window.electronAPI.getSearchLogSettings())?.enabled === expected, 10000);
+      return JSON.stringify({ ok: !!ok });
+    })()`, true);
+    assert(JSON.parse(toggledLog).ok, `arama günlüğü kutusu ayarı değiştirmedi: ${toggledLog}`);
+    await evaluate(`window.__searchLogOrigConfirm = window.confirm; window.confirm = () => true; 'ok'`, false);
+    await evaluate(`document.getElementById('clear-search-logs')?.scrollIntoView({ block: 'center' }); 'ok'`, false);
+    await real.click('#clear-search-logs');
+    let logCleared = false;
+    for (let i = 0; i < 40 && !logCleared; i++) {
+      logCleared = !fs.existsSync(seedLog.filePath);
+      if (!logCleared) await sleep(250);
+    }
+    await evaluate(`window.confirm = window.__searchLogOrigConfirm; delete window.__searchLogOrigConfirm; 'ok'`, false);
+    assert(logCleared, `temizleme arama günlüğünü silmedi: ${seedLog.filePath}`);
+    await evaluate(`document.getElementById('search-log-enabled')?.scrollIntoView({ block: 'center' }); 'ok'`, false);
+    await real.click('#search-log-enabled');
+    const restoredLog = await evaluate(`(async () => {
+      const expected = ${JSON.stringify(seedLog.enabled)};
+      const ok = await window.__wf(async () => (await window.electronAPI.getSearchLogSettings())?.enabled === expected, 10000);
+      return JSON.stringify({ ok: !!ok });
+    })()`, true);
+    assert(JSON.parse(restoredLog).ok, `arama günlüğü kutusu başlangıç durumuna dönmedi: ${restoredLog}`);
+    console.log(`ok  arama günlüğü ayarları: kutu senkronu + gerçek tıklamayla değişim + onaylı temizleme (dosya silindi)`);
+
     // Hedef aşımı bildirimi: bugünün süresini eşiğe getir, tick ile aşımı bekle.
     const goalToastState = await evaluate(`(async () => {
       const S = window.SharedReadingStats;

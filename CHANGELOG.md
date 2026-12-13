@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.41 (2026-12-13)
+
+### Arama günlüğü ayarları duman kapsamı
+
+- Ayarlar kutusunun ana süreç ayarıyla senkronu, gerçek
+  tıklamayla değişimi ve onaylı temizlemenin günlüğü silmesi
+  paketlenmiş uygulama duman adımıyla kapsanıyor. Ratchet tavanı
+  7'den 6'ya düşürüldü (davranış aynı).
+
 ## 4.1.40 (2026-12-13)
 
 ### Araç çubuğu son dal testleri
