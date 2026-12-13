@@ -1100,12 +1100,9 @@ test('arama geçmişi temizleme düğmesi tanımlı', () => {
 test('PDF sayfa minyatürleri paneli tanımlı', () => {
     assert.ok(HTML.includes('id="pdf-thumbs"'));
     assert.ok(TOOLBAR.includes('data-action="toggle-thumbs"'));
-    assert.ok(PDFVIEWER.includes('toggleThumbs()'));
-    assert.ok(PDFVIEWER.includes('async #renderThumbs()'));
-    assert.ok(PDFVIEWER.includes('#updateThumbActive()'));
-    assert.ok(PDFVIEWER.includes("btn.addEventListener('click', () => this.goToPage(i))"));
     assert.ok(STYLE.includes('.pdf-thumbs'));
     assert.ok(STYLE.includes('.pdf-thumb.active'));
+    // Davranış kanıtı: panel çizimi, tıklamayla atlama ve aktif işaret duman testinde.
 });
 
 test('PDF döndürme kitap bazında saklanıyor (pdf-rotation-<id>)', () => {
@@ -1113,8 +1110,8 @@ test('PDF döndürme kitap bazında saklanıyor (pdf-rotation-<id>)', () => {
     assert.ok(HTML.includes('../shared/pdf-view.js'));
     assert.ok(PDFVIEWER.includes('SharedPdfView.normalizeRotation'));
     assert.ok(PDFVIEWER.includes('pdf-rotation-'));
-    assert.ok(PDFVIEWER.includes('#saveRotation()'));
     assert.ok(PDFVIEWER.includes('SharedPdfView.clampZoom'));
+    // Davranış kanıtı: döndürme saklama/geri yükleme duman testinde.
 });
 
 test('EPUB +/- ile yazı boyutu kısayolu tanımlı', () => {
@@ -1509,7 +1506,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: minyatür paneli + döndürme saklama iddiaları duman davranışına taşındı.
     // Bu tur: zoom kalıcılığı + pencere durumu IPC/debounce iddiaları davranış testlerine taşındı (duman zoom adımı + ana süreç 14/15/20).
     // Bu tur: F3/F4/F5/F6 tam ekran/Esc/sürükle-bırak iddiaları davranış testlerine taşındı (bootstrap + pdf-toolbar-search + duman).
     // Bu tur: arama gezinme (next/prev/clear) iddiaları davranış testlerine taşındı (pdf-toolbar-search).
@@ -1540,7 +1538,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 78;
+    const MAX = 74;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

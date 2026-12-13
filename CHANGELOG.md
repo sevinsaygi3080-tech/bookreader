@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.10 (2026-12-13)
+
+### Ratchet düşüşü: minyatür ve döndürme iddiaları
+
+- PDF minyatür paneli ile kitap bazlı döndürme saklama kaynak
+  iddiaları kaldırıldı; davranış zaten duman testinde kapsanıyor.
+  Ratchet tavanı 78'den 74'e düşürüldü.
+
 ## 4.1.9 (2026-12-13)
 
 ### Ratchet düşüşü: zoom ve pencere durumu iddiaları
