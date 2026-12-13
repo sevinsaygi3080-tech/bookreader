@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.1 (2026-12-13)
+
+### Ölü kod temizliği ve açılış dalları testleri
+
+- Kullanılmayan `flushDeepLinksOnReady` kaldırıldı.
+- İzin denetim işleyicisi ile ikinci bağlamda tek örnek
+  kilidi yokluğu, `defaultApp` protokol kaydı, bozuk eski
+  veri taşıma hedefi ve argv dosya işleme ana süreç testinde
+  kapsanıyor.
+
 ## 4.1.0 (2026-12-13)
 
 ### Son ana süreç kenar durumları testleri

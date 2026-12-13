@@ -222,6 +222,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Diyaloglu kaydetme IPC kapsamı | Tamamlandı — yedek/dışa aktarma diyalog yolları, filtre adları ve arama günlüğü hata dönüşleri ana süreç testinde kapsanıyor |
 | Vurgulu PDF/güncelleme hata yolları | Tamamlandı — veri/diyalog hataları, güncelleme denetim hataları, bozuk TOML koruması ve dizin yeniden kurma ana süreç testinde kapsanıyor |
 | Son ana süreç kenar durumları | Tamamlandı — darwin odak dalı, diyalog hata dönüşleri ve metadata okuma/silme uçları ana süreç testinde kapsanıyor |
+| Açılış dalları + ölü kod | Tamamlandı — kullanılmayan `flushDeepLinksOnReady` kaldırıldı; izin denetimi ve ikinci bağlam açılış dalları (kilit yok/defaultApp/argv) ana süreç testinde kapsanıyor |
 
 ## Özet sıralama
 

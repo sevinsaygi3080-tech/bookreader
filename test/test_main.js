@@ -1362,6 +1362,92 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     }
     console.log('ok  darwin odak dalı, 1024x768 menüsü, diyalog hata dönüşleri, metadata silme/okuma uçları');
 
+    // 23) İzin denetim işleyicisi + ikinci bağlamda açılış dalları (tek örnek kilidi yok,
+    //     defaultApp protokol kaydı, bozuk eski veri taşıma hedefi, argv dosya işleme)
+    {
+        assert.strictEqual(permissionHandlers[1]({}, 'camera'), false, 'denetim: kamera reddedilmeli');
+        assert.strictEqual(permissionHandlers[1]({}, 'clipboard-read'), true, 'denetim: pano okuma izinli');
+        assert.strictEqual(permissionHandlers[1]({}, 'clipboard-write'), true, 'denetim: pano yazma izinli');
+
+        const sandbox2 = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-main-test2-'));
+        try {
+            const appRoot2 = path.join(sandbox2, 'app');
+            const mainDir2 = path.join(appRoot2, 'src', 'main');
+            const userData2 = path.join(sandbox2, 'userData');
+            fs.mkdirSync(path.join(appRoot2, 'data', 'user'), { recursive: true });
+            fs.writeFileSync(
+                path.join(appRoot2, 'data', 'user', 'library.toml'),
+                '[[books]]\nid = "legacy-2"\ntitle = "Eski"\nformat = "pdf"\n'
+            );
+            fs.mkdirSync(userData2, { recursive: true });
+            // Hedef dizin bir dosya: taşıma mkdir'de takılır, hata yutulur (61-62).
+            fs.writeFileSync(path.join(userData2, 'user'), 'dosya');
+            const cliPdf = path.join(sandbox2, 'acilir.pdf');
+            fs.writeFileSync(cliPdf, '%PDF-fake');
+
+            const quitCalls2 = [];
+            const protocolClientCalls = [];
+            const app2 = {
+                getAppPath: () => appRoot2,
+                getPath: (name) => (name === 'userData' ? userData2 : sandbox2),
+                getVersion: () => '4.1.0',
+                getLocale: () => 'tr',
+                setPath: () => {},
+                setAsDefaultProtocolClient: (...args) => { protocolClientCalls.push(args); },
+                requestSingleInstanceLock: () => false,
+                quit: () => { quitCalls2.push('quit'); },
+                exit: () => {},
+                focus: () => {},
+                whenReady: () => new Promise(() => {}),
+                on: () => {},
+            };
+            const electron2 = {
+                app: app2,
+                BrowserWindow,
+                Menu: { buildFromTemplate: (t) => t, setApplicationMenu: () => {} },
+                dialog: { showOpenDialog: async () => dialogResponse, showSaveDialog: async () => dialogResponse, showMessageBox: async () => ({ response: 0 }) },
+                ipcMain: { handle: () => {}, on: () => {} },
+                shell: { openExternal: async () => {} },
+                clipboard: { writeText: () => {} },
+                protocol: { registerSchemesAsPrivileged: () => {}, handle: () => {} },
+                net: { fetch: async () => { throw new Error('ağ yok'); } },
+                screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }) },
+                session: { defaultSession: {} },
+            };
+            const ctx2 = {
+                require: ctx.require,
+                __dirname: mainDir2,
+                process: {
+                    env,
+                    platform: 'linux',
+                    defaultApp: true,
+                    argv: ['electron', cliPdf, 'epubviewer://open/b1?page=2', '/tmp/yok.txt'],
+                    execPath: '/usr/bin/electron',
+                    pid: process.pid,
+                },
+                console: { log: () => {}, warn: () => {}, error: () => {} },
+                Buffer,
+                URL,
+                Response: ctx.Response,
+                setTimeout, clearTimeout, AbortController,
+            };
+            // electron2'yi require üzerinden ver: ctx.require electron için electron2 döndürmeli.
+            const baseRequire = ctx2.require;
+            ctx2.require = (name) => (name === 'electron' ? electron2 : baseRequire(name));
+            vm.createContext(ctx2);
+            vm.runInContext(code, ctx2, { filename: SRC });
+
+            assert.ok(quitCalls2.length >= 1, 'tek örnek kilidi yoksa app.quit çağrılmalı');
+            assert.strictEqual(protocolClientCalls.length, 1, 'defaultApp dalı protokolü bir kez kaydetmeli');
+            assert.strictEqual(protocolClientCalls[0][0], 'epubviewer');
+            assert.strictEqual(protocolClientCalls[0][1], '/usr/bin/electron');
+            assert.strictEqual(protocolClientCalls[0][2][0], cliPdf, 'defaultApp dalı argv[1] ile kaydetmeli');
+        } finally {
+            fs.rmSync(sandbox2, { recursive: true, force: true });
+        }
+    }
+    console.log('ok  izin denetimi; ikinci bağlam açılış dalları (kilit yok, defaultApp, bozuk taşıma hedefi, argv)');
+
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

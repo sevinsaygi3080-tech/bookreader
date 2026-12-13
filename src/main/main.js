@@ -797,13 +797,6 @@ function flushPendingDeepLinks() {
     }
 }
 
-// Pencere hazır olunca kuyruktaki derin bağlantıları gönder
-function flushDeepLinksOnReady() {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-        flushPendingDeepLinks();
-    }
-}
-
 // Y2: tek örnek; ikinci açılışta dosya mevcut pencerede açılır
 if (!app.requestSingleInstanceLock()) {
     app.quit();
