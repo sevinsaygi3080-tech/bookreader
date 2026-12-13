@@ -4,8 +4,9 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { JSDOM, available } = require('./jsdom-env.js');
 const { PDFToolbar } = require('../src/renderer/pdf-toolbar.js');
+globalThis.SharedNavigation = require('../src/shared/navigation.js');
 
-function setupToolbar() {
+function setupToolbar(searchImpl) {
     const dom = new JSDOM(`<!doctype html><body>
         <div id="pdf-toolbar"></div>
         <aside class="sidebar">
@@ -20,15 +21,16 @@ function setupToolbar() {
     globalThis.document = dom.window.document;
     globalThis.window = dom.window;
 
-    const calls = { signals: [], cleared: 0, wholeWord: undefined };
+    const calls = { signals: [], cleared: 0, wholeWord: undefined, scrolls: [] };
     const fakeViewer = {
         getTotalPages: () => 3,
         getCurrentPage: () => 1,
         goToPage: () => {},
         clearSearchHighlights: () => { calls.cleared++; },
         highlightSearchResults: () => {},
+        scrollToSearchResult: (page, text, occurrence) => { calls.scrolls.push([page, text, occurrence]); },
         recognizeCurrentPage: () => { calls.recognized = (calls.recognized || 0) + 1; },
-        searchText: async (query, opts) => {
+        searchText: searchImpl || (async (query, opts) => {
             calls.signals.push(opts.signal);
             calls.wholeWord = opts.wholeWord;
             return new Promise((resolve, reject) => {
@@ -38,7 +40,7 @@ function setupToolbar() {
                     reject(err);
                 });
             });
-        },
+        }),
     };
     const toolbar = new PDFToolbar('#pdf-toolbar', fakeViewer);
     return { dom, toolbar, calls };
@@ -73,4 +75,36 @@ test('pdf-toolbar ocr-page eylemi recognizeCurrentPage\'i çağırır', { skip: 
     assert.ok(btn, 'ocr-page düğmesi yok');
     btn.click();
     assert.equal(calls.recognized, 1, 'düğme recognizeCurrentPage çağırmalı');
+});
+
+test('pdf-toolbar arama gezinmesi: next/prev sayaç ve kaydırma, clearSearch temizler', { skip: !available && 'jsdom yok' }, async () => {
+    const { dom, toolbar, calls } = setupToolbar(async () => ([
+        {
+            page: 1,
+            pageText: 'merhaba x merhaba',
+            totalMatches: 2,
+            matches: [
+                { text: 'merhaba', index: 0 },
+                { text: 'merhaba', index: 10 },
+            ],
+        },
+    ]));
+    await toolbar.searchInPdf('merhaba');
+    const counter = dom.window.document.querySelector('.sidebar .search-counter');
+    assert.equal(counter.textContent, '1/2');
+    assert.deepEqual(calls.scrolls.at(-1), [1, 'merhaba', 0]);
+
+    toolbar.nextResult();
+    assert.equal(counter.textContent, '2/2');
+    assert.deepEqual(calls.scrolls.at(-1), [1, 'merhaba', 1]);
+
+    toolbar.prevResult();
+    assert.equal(counter.textContent, '1/2');
+    assert.deepEqual(calls.scrolls.at(-1), [1, 'merhaba', 0]);
+
+    const clearedBefore = calls.cleared;
+    toolbar.clearSearch();
+    assert.equal(counter.textContent, '0/0');
+    assert.equal(dom.window.document.querySelector('.sidebar .search-results').childNodes.length, 0);
+    assert.ok(calls.cleared > clearedBefore, 'clearSearch vurguları temizlemeli');
 });

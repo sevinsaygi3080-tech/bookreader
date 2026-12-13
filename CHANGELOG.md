@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.7 (2026-12-13)
+
+### Arama gezinmesi davranış testi ve ratchet düşüşü
+
+- Araç çubuğu arama sonuçlarında next/prev sayaç ve kaydırma
+  ile clearSearch temizliği davranışsal testle kapsanıyor;
+  kaynak-metin ratchet tavanı 88'den 84'e düşürüldü.
+
 ## 4.1.6 (2026-12-13)
 
 ### Araç çubuğu OCR eylemi testi ve ratchet düşüşü

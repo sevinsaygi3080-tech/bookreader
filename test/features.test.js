@@ -804,11 +804,9 @@ test('Arama yalnızca sağ kenar menüsünde', () => {
     assert.ok(HTML.includes('data-search-nav="clear"'));
     assert.ok(HTML.includes('class="search-results"'));
     assert.ok(TOOLBAR.includes("document.querySelector('.sidebar .search-results')"));
-    assert.ok(TOOLBAR.includes('nextResult()'));
-    assert.ok(TOOLBAR.includes('prevResult()'));
-    assert.ok(TOOLBAR.includes('clearSearch()'));
-    assert.ok(APP.includes('this.#pdfToolbar?.prevResult?.()'));
     assert.ok(APP.includes('this.#currentFormat = format;'));
+    // Davranış kanıtı: next/prev/clearSearch + uygulama kısayol akışı
+    // test/pdf-toolbar-search.test.js ve duman PDF arama adımında.
 });
 
 test('PDF araması: tekrarlar ayrı vurgulanır ve gezinme sırayı izler', () => {
@@ -1520,7 +1518,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: arama gezinme (next/prev/clear) iddiaları davranış testlerine taşındı (pdf-toolbar-search).
     // Bu tur: Büyük PDF arama iç detayları (textCache/onProgress/AbortController/cancelSearch)
     // davranış testlerine taşındı (search-progress + pdf-toolbar-search).
     // Önceki tur: OCR iç izleme/toolbar eylem iddiaları pdf-toolbar-search + duman akışına taşındı.
@@ -1548,7 +1547,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 88;
+    const MAX = 84;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
