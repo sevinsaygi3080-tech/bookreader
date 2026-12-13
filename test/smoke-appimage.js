@@ -2115,10 +2115,14 @@ async function waitForTarget() {
       await new Promise(r => setTimeout(r, 1200));
       await window.__wf(() => hl() >= 1, 30000);
       const afterNext = { hl: hl(), counter: document.querySelector('.sidebar .search-counter')?.textContent || '' };
+      // X kısayolu EPUB aramasını da temizlemeli (vurgu + sonuç listesi).
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true }));
+      await new Promise(r => setTimeout(r, 800));
+      const afterX = { hl: hl(), items: document.querySelectorAll('.sidebar .search-results .item').length };
       // Temizlik: sonraki adımlar arama durumundan etkilenmesin
       document.querySelector('[data-search-nav="clear"]')?.click();
       const errEl = document.querySelector('.app .error');
-      return JSON.stringify({ afterSearch, afterClick, afterNext,
+      return JSON.stringify({ afterSearch, afterClick, afterNext, afterX,
         errorHidden: errEl?.classList.contains('hidden') ?? null,
         errorText: (errEl?.querySelector('.error-info')?.textContent || '').slice(0, 120) });
     })()`, true);
@@ -2128,6 +2132,8 @@ async function waitForTarget() {
       `sonuç tıklamasında bölüm vurguları kayboldu: ${epubSearchState}`);
     assert(es.afterNext.hl >= 1 && es.afterNext.counter === '5/9',
       `sonraki sonuçta vurgu sürmedi: ${epubSearchState}`);
+    assert(es.afterX.hl === 0 && es.afterX.items === 0,
+      `X kısayolu EPUB aramasını temizlemedi: ${epubSearchState}`);
     assert(es.errorHidden === true,
       `EPUB arama gezinmesinde hata katmanı açıldı (CFI bozulması olabilir): ${epubSearchState}`);
     console.log('ok  EPUB araması: sonuç tıklama/gezinmede bölüm vurguları yeniden kuruluyor');

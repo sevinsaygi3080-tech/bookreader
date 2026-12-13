@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.17 (2026-12-13)
+
+### Ratchet düşüşü: X kısayolu temizleme iddiaları
+
+- X ile arama temizliği PDF ve EPUB bağlamında duman testinde
+  kapsanıyor; kaynak-metin ratchet tavanı 60'tan 58'e düşürüldü.
+
 ## 4.1.16 (2026-12-13)
 
 ### Arama klavye gezinmesi testi ve ratchet düşüşü
