@@ -1341,10 +1341,41 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         }
 
         // delete-book-metadata: mevcut kayıt silinir; bozuk dosyada silme reddedilir.
+        // Kalan kaydın file_hash/isbn/tags alanları yeniden yazımda korunur.
+        const keptSave = await call('save-book-metadata', {
+            id: 'kalici', title: 'Kalıcı Kitap', format: 'pdf',
+            file_hash: 'abc123hash', isbn: '9789750712345', tags: ['deneme'],
+        });
+        assert.strictEqual(keptSave.success, true);
         const del = await call('delete-book-metadata', 'yeniden');
         assert.strictEqual(del.success, true);
         const afterDelete = await call('load-book-metadata', 'yeniden');
         assert.strictEqual(afterDelete.book, null);
+        const kept = await call('load-book-metadata', 'kalici');
+        assert.strictEqual(kept.book.file_hash, 'abc123hash', 'kalan kaydın file_hash alanı korunmalı');
+        assert.strictEqual(kept.book.isbn, '9789750712345', 'kalan kaydın isbn alanı korunmalı');
+
+        // Atomik yazım tamamen başarısızsa silme hata döner, dosya korunur.
+        const origCopyD = fs.copyFileSync;
+        const origRenameD = fs.renameSync;
+        fs.renameSync = (src, dest) => {
+            if (String(src).includes('.tmp-')) throw new Error('hedef açık');
+            return origRenameD(src, dest);
+        };
+        fs.copyFileSync = (src, dest) => {
+            if (String(dest) === metadataFile) throw new Error('hedef yazılamadı');
+            return origCopyD(src, dest);
+        };
+        try {
+            const delFail = await call('delete-book-metadata', 'kalici');
+            assert.strictEqual(delFail.success, false);
+            assert.ok(delFail.error.includes('hedef yazılamadı'));
+        } finally {
+            fs.copyFileSync = origCopyD;
+            fs.renameSync = origRenameD;
+        }
+        const stillKept = await call('load-book-metadata', 'kalici');
+        assert.strictEqual(stillKept.book.id, 'kalici', 'başarısız silme kayda dokunmamalı');
         fs.writeFileSync(metadataFile, 'bozuk = satir\n');
         const delCorrupt = await call('delete-book-metadata', 'b1');
         assert.strictEqual(delCorrupt.success, false);

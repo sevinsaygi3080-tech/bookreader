@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.3 (2026-12-13)
+
+### Metadata silme hata yolu testi
+
+- Kalan kaydın file_hash/isbn/tags alanlarının korunması ve
+  atomik yazım tamamen başarısızken silmenin hata dönüp dosyayı
+  koruması ana süreç testinde kapsanıyor (davranış aynı).
+
 ## 4.1.2 (2026-12-13)
 
 ### Güncelleme bekleyen durumu testleri
