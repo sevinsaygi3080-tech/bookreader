@@ -1223,6 +1223,67 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     }
     console.log('ok  diyaloglu kaydetmeler + arama günlüğü hata yolları + get-window-state');
 
+    // 21) Vurgulu PDF dışa aktarma hataları, güncelleme IPC hataları, bozuk TOML koruması
+    {
+        const noData = await call('export-annotated-pdf', { fileName: 'x.pdf' });
+        assert.strictEqual(noData.success, false);
+        assert.ok(noData.error.includes('PDF verisi yok'));
+
+        const srcDoc = await PDFDocument.create();
+        srcDoc.addPage([300, 400]);
+        const srcData = Array.from(await srcDoc.save());
+        const origShowSave2 = electron.dialog.showSaveDialog;
+        electron.dialog.showSaveDialog = async () => { throw new Error('diyalog çöktü'); };
+        try {
+            const annFail = await call('export-annotated-pdf', { data: srcData, fileName: 'x.pdf', annotations: [], summary: [] });
+            assert.strictEqual(annFail.success, false);
+            assert.ok(annFail.error.includes('diyalog çöktü'));
+        } finally {
+            electron.dialog.showSaveDialog = origShowSave2;
+        }
+
+        delete env.UPDATE_FEED_URL;
+        const unconfigured = await call('check-for-updates');
+        assert.deepStrictEqual([unconfigured.available, unconfigured.configured], [false, false]);
+
+        const origCheck = fakeUpdater.autoUpdater.checkForUpdates;
+        fakeUpdater.autoUpdater.checkForUpdates = async () => { throw new Error('ağ yok'); };
+        env.UPDATE_FEED_URL = 'https://ornek.com/feed';
+        try {
+            const checkFail = await call('check-for-updates');
+            assert.deepStrictEqual([checkFail.available, checkFail.configured], [false, true]);
+            assert.ok(checkFail.error.includes('ağ yok'));
+        } finally {
+            fakeUpdater.autoUpdater.checkForUpdates = origCheck;
+            delete env.UPDATE_FEED_URL;
+        }
+
+        const origQuitInstall = fakeUpdater.autoUpdater.quitAndInstall;
+        fakeUpdater.autoUpdater.quitAndInstall = () => { throw new Error('kurulamadı'); };
+        try {
+            const installFail = await call('install-update');
+            assert.strictEqual(installFail.success, false);
+            assert.ok(installFail.error.includes('kurulamadı'));
+        } finally {
+            fakeUpdater.autoUpdater.quitAndInstall = origQuitInstall;
+        }
+
+        // Bozuk library.toml üzerine yazma reddedilir; içerik korunur.
+        fs.writeFileSync(metadataFile, 'bozuk = satir\n');
+        const corruptSave = await call('save-book-metadata', { id: 'b1', title: 'Bozuk Üstüne' });
+        assert.strictEqual(corruptSave.success, false);
+        assert.ok(corruptSave.error.includes('mevcut veri korundu'), `koruma hatası yok: ${corruptSave.error}`);
+        assert.strictEqual(fs.readFileSync(metadataFile, 'utf8'), 'bozuk = satir\n');
+        fs.writeFileSync(metadataFile, backupContent);
+
+        // Metadata dizini yoksa yeniden kurulur.
+        fs.rmSync(dataDir, { recursive: true, force: true });
+        const recreated = await call('save-book-metadata', { id: 'yeniden', title: 'Yeni Kitap', format: 'pdf' });
+        assert.strictEqual(recreated.success, true);
+        assert.ok(fs.existsSync(metadataFile), 'dizin yeniden kurulamad');
+    }
+    console.log('ok  vurgulu PDF hata yolu, güncelleme hataları, bozuk TOML koruması, dizin yeniden kurma');
+
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

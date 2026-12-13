@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.99 (2026-12-13)
+
+### Vurgulu PDF ve güncelleme hata yolları testleri
+
+- Veri yokken ve diyalog hatasında vurgulu PDF dışa aktarımının
+  reddi, güncelleme denetimi/kurulum hataları, bozuk TOML
+  üzerine yazma koruması ve eksik metadata dizininin yeniden
+  kurulması ana süreç testinde kapsanıyor (davranış aynı).
+
 ## 4.0.98 (2026-12-13)
 
 ### Diyaloglu kaydetme IPC testleri

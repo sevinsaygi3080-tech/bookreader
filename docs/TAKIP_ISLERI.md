@@ -220,6 +220,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Küçük IPC ana süreç kapsamı | Tamamlandı — OPDS ikili/yönlendirme, ISBN hata, pano, tam ekran ve yazdırma IPC'leri ana süreç testinde kapsanıyor |
 | Kapanış/ikinci örnek ana süreç kapsamı | Tamamlandı — before-quit hata yolu, web-contents koruması ve derin bağlantı/dosya iletimi ana süreç testinde kapsanıyor |
 | Diyaloglu kaydetme IPC kapsamı | Tamamlandı — yedek/dışa aktarma diyalog yolları, filtre adları ve arama günlüğü hata dönüşleri ana süreç testinde kapsanıyor |
+| Vurgulu PDF/güncelleme hata yolları | Tamamlandı — veri/diyalog hataları, güncelleme denetim hataları, bozuk TOML koruması ve dizin yeniden kurma ana süreç testinde kapsanıyor |
 
 ## Özet sıralama
 
