@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 4.1.31 (2026-12-13)
+
+### Ratchet düşüşü: tekil iç detaylar toplu temizliği
+
+- Silme, sekmeler, tam kelime, occurrence, sayfa değişimi,
+  outline, dışa aktarma, katman temizliği, yazdırma isteği,
+  geçmiş/not listesi, seçim sayacı, sığdırma, önbellek
+  anahtarı, pencere başlığı, sürükle-bırak ve tanılama iç
+  detay iddiaları kaldırıldı; davranış ilgili testlerle
+  kapsanıyor. Ratchet tavanı 32'den 10'a düşürüldü
+  (kalanlar kasıtlı koruyucular).
+
 ## 4.1.30 (2026-12-13)
 
 ### Ratchet düşüşü: vurgulu PDF ve yazdırma iddiaları
