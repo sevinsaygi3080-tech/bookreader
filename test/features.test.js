@@ -656,7 +656,7 @@ test('Vurguları PDF’e gömerek dışa aktarma', () => {
     assert.ok(PRELOAD.includes('exportAnnotatedPdf:'));
     assert.ok(HTML.includes('id="export-annotated-pdf-btn"'));
     assert.ok(HTML.includes('notes-status'));
-    assert.ok(PDFVIEWER.includes('exportAnnotatedPdf()'));
+    // Davranış kanıtı: vurgulu PDF dışa aktarma akışı duman testinde.
     assert.ok(PDFVIEWER.includes('SharedPdfAnnotations.findRects'));
     assert.ok(HTML.includes('../shared/pdf-annotations.js'));
     assert.ok(PDFVIEWER.includes('this.#sourceBytes'));
@@ -710,8 +710,8 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(LIBRARY.includes('backup-export-btn'));
     assert.ok(APP.includes('#importBackupFile(file)')); // #exportBackup: test_main 7e + yeni toplama
     // Davranış kanıtı: OCR metin yedekleme/geri yükleme ve meta/dosya yazımı
-    // test/backup-import.test.js + test/test_library.js + duman yedek adımlarında.
-    assert.ok(PDFVIEWER.includes('if (!result?.success)'));
+    // test/backup-import.test.js + test/test_library.js + duman yedek adımlarında;
+    // yazdırma sonuç denetimi duman yazdırma adımında.
     const importModule = read('src/shared/backup-import.js');
     // Geri yükleme orkestrasyonu (meta snapshot, OCR anahtarları, rollback)
     // davranışsal olarak test/backup-import.test.js ve test/test_library.js'te kapsanıyor.
@@ -1483,7 +1483,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: vurgulu PDF dışa aktarma + yazdırma sonuç denetimi iddiaları duman davranışına taşındı.
     // Bu tur: tekil iç detay iddiaları (silme, sidebar sekmeler, TTS sayfa metni, kitap silme, derin bağlantı üretimi, ready) davranış testlerine taşındı.
     // Bu tur: EPUB vurgu kimlik atama iç detayları duman davranışına taşındı.
     // Bu tur: arama günlüğü 150 karakter kırpma iddiası ana süreç davranışına taşındı.
@@ -1534,7 +1535,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 34;
+    const MAX = 32;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

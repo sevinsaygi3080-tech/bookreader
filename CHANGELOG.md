@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.30 (2026-12-13)
+
+### Ratchet düşüşü: vurgulu PDF ve yazdırma iddiaları
+
+- Vurgulu PDF dışa aktarma ile yazdırma sonuç denetimi iç
+  detayları kaldırıldı; davranış duman ve ana süreç testleriyle
+  kapsanıyor. Ratchet tavanı 34'ten 32'ye düşürüldü.
+
 ## 4.1.29 (2026-12-13)
 
 ### Ratchet düşüşü: tekil iç detay iddiaları
