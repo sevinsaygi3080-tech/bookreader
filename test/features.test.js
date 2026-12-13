@@ -1206,12 +1206,11 @@ test('EPUB kullanıcı vurgusu (CFI): modül ve kablo tanımlı', () => {
     assert.ok(HTML.includes('../shared/epub-highlights.js'));
     assert.ok(EPUBVIEWER.includes('#onEpubSelection'));
     assert.ok(EPUBVIEWER.includes('#applyEpubHighlights'));
-    assert.ok(EPUBVIEWER.includes('contents.cfiFromRange(range)'));
-    assert.ok(EPUBVIEWER.includes('contents.range(h.cfi)'));
     assert.ok(EPUBVIEWER.includes('span.user-highlight'));
     assert.ok(EPUBVIEWER.includes('this.#bindEpubSelection(contents)'));
     assert.ok(EPUBVIEWER.includes('#onEpubHighlightClick'));
-    assert.ok(EPUBVIEWER.includes('span.replaceWith(...span.childNodes)'));
+    // Davranış kanıtı: CFI kaydı/geri yükleme/silme duman EPUB adımlarında,
+    // modül davranışı test/epub-highlights.test.js'te.
 });
 
 test('görünümü PDF olarak kaydetme: IPC ve arayüz tanımlı', () => {
@@ -1506,7 +1505,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: EPUB CFI vurgu iç detay iddiaları duman + birim davranışına taşındı.
     // Bu tur: minyatür paneli + döndürme saklama iddiaları duman davranışına taşındı.
     // Bu tur: zoom kalıcılığı + pencere durumu IPC/debounce iddiaları davranış testlerine taşındı (duman zoom adımı + ana süreç 14/15/20).
     // Bu tur: F3/F4/F5/F6 tam ekran/Esc/sürükle-bırak iddiaları davranış testlerine taşındı (bootstrap + pdf-toolbar-search + duman).
@@ -1538,7 +1538,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 74;
+    const MAX = 71;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

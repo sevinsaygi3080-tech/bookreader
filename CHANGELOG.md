@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.11 (2026-12-13)
+
+### Ratchet düşüşü: EPUB CFI vurgu iddiaları
+
+- CFI oluşturma/çözme ve span kaldırma iç detay iddiaları
+  kaldırıldı; davranış duman EPUB adımları ve birim testleriyle
+  kapsanıyor. Ratchet tavanı 74'ten 71'e düşürüldü.
+
 ## 4.1.10 (2026-12-13)
 
 ### Ratchet düşüşü: minyatür ve döndürme iddiaları
