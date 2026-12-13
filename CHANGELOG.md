@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.35 (2026-12-13)
+
+### OPDS ve bootstrap kenar durumları testleri
+
+- Sayısal XML entityleri, tırnaksız öznitelik değeri, Ctrl+C
+  pano kısayolu ve data-external bağlantı akışı birim
+  testleriyle kapsanıyor (davranış aynı).
+
 ## 4.1.34 (2026-12-13)
 
 ### Ölü kapak metodu temizliği ve ratchet düşüşü

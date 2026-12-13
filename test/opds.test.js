@@ -64,6 +64,14 @@ test('opds: parseXml — deklarasyon, namespace, CDATA, entity, self-closing', (
     assert.strictEqual(O.parseXml('metin <feed>'), null);
 });
 
+test('opds: sayısal entityler ve tırnaksız öznitelik değeri', () => {
+    assert.strictEqual(O.decodeEntities('&#72;&#x69; &apos;ok&apos;'), "Hi 'ok'");
+    assert.strictEqual(O.decodeEntities('&bilinmeyen;'), '&bilinmeyen;');
+    const el = O.parseXml('<a href="/kitap.pdf" rel=next><b>x</b></a>');
+    assert.strictEqual(el.attrs.href, '/kitap.pdf');
+    assert.strictEqual(el.attrs.rel, 'next');
+});
+
 test('opds: parseFeed — başlık, linkler, entry alanları, göreli URL çözümleme', () => {
     const feed = O.parseFeed(SAMPLE_FEED, 'https://catalog.example.com/opds/');
     assert.strictEqual(feed.title, 'Test Catalog');

@@ -79,3 +79,48 @@ test('bootstrap: derin bağlantı ready sonrası openBookById hedefiyle açılı
     await new Promise((r) => setImmediate(r));
     assert.deepEqual(opened, [['b1', { page: 2, highlight: 'g1' }]]);
 });
+
+test('bootstrap: Ctrl+C seçili metni pano IPCsine gönderir, seçim yoksa dokunmaz', { skip: !available && 'jsdom yok' }, async () => {
+    const dom = new JSDOM('<!doctype html><body></body>');
+    globalThis.document = dom.window.document;
+    globalThis.window = dom.window;
+    globalThis.location = dom.window.location;
+    const copied = [];
+    dom.window.electronAPI = { isElectron: true, copyText: (t) => { copied.push(t); } };
+    dom.window.getSelection = () => ({ toString: () => '  merhaba dünya  ' });
+
+    delete require.cache[require.resolve('../src/renderer/bootstrap.js')];
+    require('../src/renderer/bootstrap.js');
+
+    const ev = new dom.window.KeyboardEvent('keydown', { key: 'c', ctrlKey: true, bubbles: true, cancelable: true });
+    dom.window.document.dispatchEvent(ev);
+    assert.deepEqual(copied, ['merhaba dünya']);
+    assert.equal(ev.defaultPrevented, true);
+
+    dom.window.getSelection = () => ({ toString: () => '   ' });
+    const ev2 = new dom.window.KeyboardEvent('keydown', { key: 'c', ctrlKey: true, bubbles: true, cancelable: true });
+    dom.window.document.dispatchEvent(ev2);
+    assert.deepEqual(copied, ['merhaba dünya'], 'seçim yokken kopyalama denenmemeli');
+    assert.equal(ev2.defaultPrevented, false);
+
+    const ev3 = new dom.window.KeyboardEvent('keydown', { key: 'c', bubbles: true, cancelable: true });
+    dom.window.document.dispatchEvent(ev3);
+    assert.deepEqual(copied, ['merhaba dünya'], 'Ctrl olmadan kopyalama yok');
+});
+
+test('bootstrap: data-external bağlantısı güvenli açmadan gider', { skip: !available && 'jsdom yok' }, async () => {
+    const dom = new JSDOM('<!doctype html><body><a data-external href="https://ornek.com/x">git</a></body>');
+    globalThis.document = dom.window.document;
+    globalThis.window = dom.window;
+    globalThis.location = dom.window.location;
+    const opened = [];
+    dom.window.electronAPI = { isElectron: true, openExternal: (u) => { opened.push(u); } };
+
+    delete require.cache[require.resolve('../src/renderer/bootstrap.js')];
+    require('../src/renderer/bootstrap.js');
+    dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+    await new Promise((r) => setImmediate(r));
+
+    dom.window.document.querySelector('a[data-external]').click();
+    assert.ok(opened.includes('https://ornek.com/x'), `dış bağlantı açılmalı: ${JSON.stringify(opened)}`);
+});

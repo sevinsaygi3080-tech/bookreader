@@ -253,6 +253,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Ratchet 10 → 9 (gece modu) | Tamamlandı — gece modu aç/kapa duman davranışına taşındı; tavan düşürüldü |
 | Ratchet 9 → 8 (Ctrl+F odak) | Tamamlandı — arama kutusuna odak duman davranışına taşındı; tavan düşürüldü |
 | Ratchet 8 → 7 (ölü kapak metodu) | Tamamlandı — kullanılmayan `#blobToDataUrl` kaldırıldı; kart yer tutucu davranışı kitaplık testinde kapsanıyor; tavan düşürüldü |
+| OPDS/bootstrap kenar kapsamı | Tamamlandı — sayısal entity, tırnaksız öznitelik, Ctrl+C pano ve data-external akışları testleriyle kapsanıyor |
 | Güncelleme bekleyen durumu kapsamı | Tamamlandı — taze bağlamda install-update pending dönüşü ve indirme sonrası kurulum kapısı ana süreç testinde kapsanıyor |
 | Metadata silme hata yolu kapsamı | Tamamlandı — kalan kaydın hash/isbn/etiket korunumu ve atomik yazım çöküşünde silme hatası ana süreç testinde kapsanıyor (`main.js` statement %100) |
 | Ölü dal + OPDS ayrıştırıcı kapsamı | Tamamlandı — `transliterate` ulaşılamaz dalı kaldırıldı; değersiz öznitelik ve bozuk taban URL testleriyle kapsanıyor |
