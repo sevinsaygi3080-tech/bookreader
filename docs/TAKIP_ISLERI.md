@@ -257,6 +257,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Profil betikleri başlatma tekrarı | Tamamlandı — bellek profili/benchmark CDP hedefi bulunamazsa yeni portla bir kez yeniden deniyor (CI flake'ine karşı) |
 | Klavye kısayolu kapsamı | Tamamlandı — toolbar zoom/sığdır/döndür/yazdır kısayolları ve korumaları ile sürüm etiketi testleriyle kapsanıyor |
 | Bootstrap/toolbar kalan dallar kapsamı | Tamamlandı — tam ekran yedeği, başlatma hatası, kurulum/olaylar, yaşam döngüsü, arama hatası ve dışa aktarma/günlük akışları testleriyle kapsanıyor |
+| Toolbar son dal kapsamı | Tamamlandı — TOML günlük hata logları ve cümle sınırı bağlam ayırma testleriyle kapsanıyor |
 | Bootstrap eylemleri + araç çubuğu kapsamı | Tamamlandı — kaydetme durumu, sıfırlama, dil çipleri, onOpenBook, file:// katmanı ve toolbar eylem yönlendirmesi testleriyle kapsanıyor |
 | Güncelleme bekleyen durumu kapsamı | Tamamlandı — taze bağlamda install-update pending dönüşü ve indirme sonrası kurulum kapısı ana süreç testinde kapsanıyor |
 | Metadata silme hata yolu kapsamı | Tamamlandı — kalan kaydın hash/isbn/etiket korunumu ve atomik yazım çöküşünde silme hatası ana süreç testinde kapsanıyor (`main.js` statement %100) |

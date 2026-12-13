@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.40 (2026-12-13)
+
+### Araç çubuğu son dal testleri
+
+- TOML günlüğü başarısızlık/istisna logları ve cümle sınırı
+  bağlam ayırma davranışsal testlerle kapsanıyor (davranış aynı).
+
 ## 4.1.39 (2026-12-13)
 
 ### Bootstrap ve araç çubuğu kalan dalları testleri

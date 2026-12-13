@@ -282,6 +282,48 @@ test('pdf-toolbar dışa aktarma ve TOML günlüğü: md/csv içerik, durum metn
     assert.equal(await toolbar.exportSearchResults('md'), undefined, 'API yoksa sessizce döner');
 });
 
+test('pdf-toolbar TOML günlüğü: başarısız sonuç ve istisna konsola yazılır', { skip: !available && 'jsdom yok' }, async () => {
+    const page = [{ page: 1, pageText: 'merhaba x', totalMatches: 1, matches: [{ text: 'merhaba', index: 0 }] }];
+    const flush = () => new Promise((r) => setImmediate(r));
+
+    const errors = [];
+    const origError = console.error;
+    console.error = (...args) => { errors.push(args.join(' ')); };
+    try {
+        const s1 = setupToolbar(async () => page);
+        s1.dom.window.electronAPI = { logSearchResults: async () => ({ success: false, error: 'yazılamadı' }) };
+        await s1.toolbar.searchInPdf('merhaba');
+        await flush(); await flush();
+        assert.ok(errors.some(m => m.includes('Failed to log search results:') && m.includes('yazılamadı')), `günlük hata logu yok: ${errors}`);
+
+        errors.length = 0;
+        const s2 = setupToolbar(async () => page);
+        s2.dom.window.electronAPI = { logSearchResults: async () => { throw new Error('disk patladı'); } };
+        await s2.toolbar.searchInPdf('merhaba');
+        await flush(); await flush();
+        assert.ok(errors.some(m => m.includes('Error logging search results:') && m.includes('disk patladı')), `istisna logu yok: ${errors}`);
+    } finally {
+        console.error = origError;
+    }
+});
+
+test('pdf-toolbar sonuç paneli: cümle sınırı öncesi/sonrası bağlamı ayırır', { skip: !available && 'jsdom yok' }, async () => {
+    const { dom, toolbar } = setupToolbar(async () => ([
+        {
+            page: 1,
+            pageText: 'Giriş cümlesi burada. merhaba hedef burada. Kapanış.',
+            totalMatches: 1,
+            matches: [{ text: 'merhaba', index: 22 }],
+        },
+    ]));
+    await toolbar.searchInPdf('merhaba');
+    const item = dom.window.document.querySelector('.sidebar .search-results .pdf-toolbar__result-item');
+    assert.ok(item, 'sonuç öğesi yok');
+    assert.ok(item.textContent.includes('merhaba hedef burada'), `eşleşme bağlamı yok: ${item.textContent}`);
+    assert.ok(!item.textContent.includes('Giriş cümlesi'), 'önceki cümle bağlama sızmamalı');
+    assert.ok(!item.textContent.includes('Kapanış'), 'sonraki cümle bağlama sızmamalı');
+});
+
 test('pdf-toolbar eylemleri: düğmeler PdfViewer metotlarına yönlenir', { skip: !available && 'jsdom yok' }, async () => {
     const { dom, calls } = setupToolbar();
     dom.window.bookReaderApp = {
