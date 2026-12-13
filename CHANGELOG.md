@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.38 (2026-12-13)
+
+### Klavye kısayolu ve sürüm etiketi testleri
+
+- Araç çubuğu zoom/sığdır/döndür/yazdır kısayolları ile yazı
+  alanı, Alt ve EPUB modu korumaları davranışsal testlerle
+  kapsanıyor; sürüm etiketi doldurma da doğrulandı
+  (davranış aynı).
+
 ## 4.1.37 (2026-12-13)
 
 ### Profil betiklerinde başlatma tekrarı

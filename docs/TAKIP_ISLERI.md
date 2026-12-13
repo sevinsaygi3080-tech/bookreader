@@ -255,6 +255,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Ratchet 8 → 7 (ölü kapak metodu) | Tamamlandı — kullanılmayan `#blobToDataUrl` kaldırıldı; kart yer tutucu davranışı kitaplık testinde kapsanıyor; tavan düşürüldü |
 | OPDS/bootstrap kenar kapsamı | Tamamlandı — sayısal entity, tırnaksız öznitelik, Ctrl+C pano ve data-external akışları testleriyle kapsanıyor |
 | Profil betikleri başlatma tekrarı | Tamamlandı — bellek profili/benchmark CDP hedefi bulunamazsa yeni portla bir kez yeniden deniyor (CI flake'ine karşı) |
+| Klavye kısayolu kapsamı | Tamamlandı — toolbar zoom/sığdır/döndür/yazdır kısayolları ve korumaları ile sürüm etiketi testleriyle kapsanıyor |
 | Bootstrap eylemleri + araç çubuğu kapsamı | Tamamlandı — kaydetme durumu, sıfırlama, dil çipleri, onOpenBook, file:// katmanı ve toolbar eylem yönlendirmesi testleriyle kapsanıyor |
 | Güncelleme bekleyen durumu kapsamı | Tamamlandı — taze bağlamda install-update pending dönüşü ve indirme sonrası kurulum kapısı ana süreç testinde kapsanıyor |
 | Metadata silme hata yolu kapsamı | Tamamlandı — kalan kaydın hash/isbn/etiket korunumu ve atomik yazım çöküşünde silme hatası ana süreç testinde kapsanıyor (`main.js` statement %100) |

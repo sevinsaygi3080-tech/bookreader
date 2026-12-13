@@ -201,6 +201,16 @@ test('bootstrap: onOpenBook pdf/epub dosyalarını doğru yola iletir', { skip: 
     assert.equal(doBookCalls.length, 1);
 });
 
+test('bootstrap: sürüm etiketi getAppVersion ile doldurulur', { skip: !available && 'jsdom yok' }, async () => {
+    const dom = loadBootstrap('<span id="app-version"></span>', {
+        isElectron: true,
+        getAppVersion: async () => '9.9.9',
+    });
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    assert.equal(dom.window.document.getElementById('app-version').textContent, 'BookReader v9.9.9');
+});
+
 test('bootstrap: file:// protokolünde hata katmanı gösterilir ve dinleyiciler kurulmaz', { skip: !available && 'jsdom yok' }, async () => {
     let toggled = 0;
     const dom = loadBootstrap(

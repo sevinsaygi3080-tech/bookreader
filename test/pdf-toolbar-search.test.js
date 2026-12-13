@@ -185,6 +185,59 @@ test('pdf-toolbar eylemleri: düğmeler PdfViewer metotlarına yönlenir', { ski
     assert.ok(dom.window.document.querySelector('#zoom-level-display'));
 });
 
+test('pdf-toolbar klavye kısayolları: zoom/sığdır/döndür/yazdır + yazı alanı ve EPUB koruması', { skip: !available && 'jsdom yok' }, async () => {
+    const { dom, toolbar, calls } = setupToolbar();
+    toolbar.show();
+    const key = (init, target = dom.window.document) => {
+        const ev = new dom.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+        target.dispatchEvent(ev);
+        return ev;
+    };
+    const lastAction = () => calls.actions.at(-1);
+
+    key({ key: '+' });
+    assert.equal(lastAction(), 'zoomIn');
+    key({ key: '=' });
+    assert.equal(lastAction(), 'zoomIn');
+    key({ key: '-' });
+    assert.equal(lastAction(), 'zoomOut');
+    key({ key: '_' });
+    assert.equal(lastAction(), 'zoomOut');
+    key({ key: '0' });
+    assert.equal(lastAction(), 'resetZoom');
+    key({ key: 'w' });
+    assert.equal(lastAction(), 'fitToWidth');
+    key({ key: 'W' });
+    assert.equal(lastAction(), 'fitToWidth');
+    key({ key: 'f' });
+    assert.equal(lastAction(), 'fitToPage');
+    key({ key: 'r' });
+    assert.equal(lastAction(), 'rotateRight');
+    key({ key: 'R', shiftKey: true });
+    assert.equal(lastAction(), 'rotateLeft');
+
+    const printEv = key({ key: 'p', ctrlKey: true });
+    assert.equal(lastAction(), 'printPdf');
+    assert.equal(printEv.defaultPrevented, true);
+
+    // Yazı alanında kısayol çalışmaz.
+    const countBefore = calls.actions.length;
+    const input = dom.window.document.querySelector('#reader-page-input');
+    key({ key: '+' }, input);
+    assert.equal(calls.actions.length, countBefore, 'input içinde + yakınlaştırmamalı');
+
+    // Alt tuşu koruması.
+    key({ key: '+', altKey: true });
+    assert.equal(calls.actions.length, countBefore, 'Alt ile kısayol çalışmamalı');
+
+    // EPUB modunda +/- yazı boyutuna ayrılmıştır.
+    const appEl = dom.window.document.createElement('div');
+    appEl.className = 'app mode-epub';
+    dom.window.document.body.appendChild(appEl);
+    key({ key: '+' });
+    assert.equal(calls.actions.length, countBefore, 'EPUB modunda zoom kısayolu çalışmamalı');
+});
+
 test('pdf-toolbar: Esc tuşu arama sonuçlarını ve vurguları temizler', { skip: !available && 'jsdom yok' }, async () => {
     const { dom, toolbar, calls } = setupToolbar(async () => ([
         { page: 1, pageText: 'merhaba x merhaba', totalMatches: 1, matches: [{ text: 'merhaba', index: 0 }] },
