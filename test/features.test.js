@@ -1298,8 +1298,8 @@ test('tanılama raporunda recentActions zaman çizelgesi tanımlı', () => {
 test('#12 güvenlik sıkılaştırması: will-navigate app:// ile sınırlı, read-file realpath kullanıyor', () => {
     assert.ok(MAIN.includes("url.startsWith('app://')"), 'will-navigate app:// sınırı yok');
     assert.ok(!MAIN.includes("url.startsWith('file://')"), 'eski file:// gezinme izni hâlâ var');
-    assert.ok(MAIN.includes('fs.realpathSync(String(p))'), 'grantReadAccess realpath kullanmıyor');
-    assert.ok(MAIN.includes('fs.realpathSync(path.resolve(String(filePath)))'), 'read-file realpath kullanmıyor');
+    // Davranış kanıtı: read-file realpath + symlink reddi test/test_main.js bölüm 6b'de,
+    // will-navigate app:// sınırı bölüm 19'da.
     // CSP: gerçek meta etiketinin content değerinden kontrol et (açıklama yorumları hariç)
     const csp = (HTML.match(/http-equiv="Content-Security-Policy"\s+content="([^"]*)"/) || [])[1] || '';
     assert.ok(csp.includes("script-src 'self' app: 'wasm-unsafe-eval'"), 'script-src beklenen gibi değil');
@@ -1484,7 +1484,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: read-file realpath iddiaları test_main 6b davranışına taşındı.
     // Bu tur: EPUB arama gezinme/sayaç iç iddiaları duman davranışına taşındı.
     // Bu tur: not kaydedici/panel iç detayları duman davranışına taşındı.
     // Bu tur: PDF/EPUB bilgi iç detayları duman + book-info davranışına taşındı.
@@ -1530,7 +1531,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 45;
+    const MAX = 43;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

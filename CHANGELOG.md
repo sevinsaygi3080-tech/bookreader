@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.25 (2026-12-13)
+
+### Ratchet düşüşü: güvenlik realpath iddiaları
+
+- `read-file` realpath ve symlink reddi ana süreç testinde
+  kapsanıyor; kaynak iddiaları kaldırıldı. Ratchet tavanı
+  45'ten 43'e düşürüldü.
+
 ## 4.1.24 (2026-12-13)
 
 ### Ratchet düşüşü: EPUB arama gezinme iddiaları
