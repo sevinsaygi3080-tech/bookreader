@@ -1231,7 +1231,7 @@ test('Ctrl/Cmd+O dosya açma kısayolu tanımlı', () => {
 test('Ctrl/Cmd+F arama kısayolu tanımlı', () => {
     assert.ok(APP.includes("e.key.toLowerCase() !== 'f'"));
     assert.ok(APP.includes('.tab-list .item[data-tab="search"]'));
-    assert.ok(APP.includes('box.focus()'));
+    // Davranış kanıtı: Ctrl/Cmd+F ile arama sekmesi + kutuya odak duman testinde.
 });
 
 // Kitap bazlı zoom kalıcılığı davranışsal olarak duman testindeki zoom adımında
@@ -1482,7 +1482,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32 -> 10 -> 9: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32 -> 10 -> 9 -> 8: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: Ctrl+F odak iddiası duman davranışına taşındı.
     // Bu tur: tekil iç detayların çoğu davranış testlerine taşındı; kalan 10 kasıtlı koruyucu (çift işleyici yasağı, onclick yasağı, kapak biçimi, bağlama kabloları).
     // Sonraki tur: gece modu toggle iddiası duman davranışına taşındı (MAX 10 -> 9).
     // Bu tur: vurgulu PDF dışa aktarma + yazdırma sonuç denetimi iddiaları duman davranışına taşındı.
@@ -1536,7 +1537,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 9;
+    const MAX = 8;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

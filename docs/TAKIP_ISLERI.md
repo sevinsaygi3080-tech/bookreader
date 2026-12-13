@@ -251,6 +251,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Ratchet 34 → 32 (vurgulu PDF/yazdırma) | Tamamlandı — dışa aktarma ve yazdırma sonuç denetimi iç detayları duman/ana süreç davranışına taşındı; tavan düşürüldü |
 | Ratchet 32 → 10 (tekil iç detaylar) | Tamamlandı — kalan tekil iç detay iddiaları davranış testlerine taşındı; kalan 10 kasıtlı koruyucu (çift işleyici/onclick yasağı, kapak biçimi, bağlama kabloları) |
 | Ratchet 10 → 9 (gece modu) | Tamamlandı — gece modu aç/kapa duman davranışına taşındı; tavan düşürüldü |
+| Ratchet 9 → 8 (Ctrl+F odak) | Tamamlandı — arama kutusuna odak duman davranışına taşındı; tavan düşürüldü |
 | Güncelleme bekleyen durumu kapsamı | Tamamlandı — taze bağlamda install-update pending dönüşü ve indirme sonrası kurulum kapısı ana süreç testinde kapsanıyor |
 | Metadata silme hata yolu kapsamı | Tamamlandı — kalan kaydın hash/isbn/etiket korunumu ve atomik yazım çöküşünde silme hatası ana süreç testinde kapsanıyor (`main.js` statement %100) |
 | Ölü dal + OPDS ayrıştırıcı kapsamı | Tamamlandı — `transliterate` ulaşılamaz dalı kaldırıldı; değersiz öznitelik ve bozuk taban URL testleriyle kapsanıyor |

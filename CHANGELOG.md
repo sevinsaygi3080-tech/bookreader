@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.33 (2026-12-13)
+
+### Ratchet düşüşü: Ctrl+F odak iddiası
+
+- Arama kutusuna odaklanma kaynağı iddiası kaldırıldı; davranış
+  duman testindeki Ctrl/Cmd+F adımıyla kapsanıyor. Ratchet
+  tavanı 9'dan 8'e düşürüldü.
+
 ## 4.1.32 (2026-12-13)
 
 ### Gece modu duman adımı ve ratchet düşüşü
