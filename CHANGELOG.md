@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.28 (2026-12-13)
+
+### Ratchet düşüşü: EPUB vurgu kimlik iddiaları
+
+- Kitaplık kimliğiyle saklama ve yedek içerme iç detayları
+  kaldırıldı; davranış duman testinde kapsanıyor. Ratchet
+  tavanı 41'den 39'a düşürüldü.
+
 ## 4.1.27 (2026-12-13)
 
 ### Ratchet düşüşü: arama günlüğü kırpma iddiası
