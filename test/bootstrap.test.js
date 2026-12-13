@@ -1,0 +1,34 @@
+// Bootstrap: Ayarlar tam ekran düğmesi electronAPI.toggleFullscreen çağırır;
+// API yoksa document fullscreen yedeğine düşer (jsdom; modül doğrudan yüklenir).
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { JSDOM, available } = require('./jsdom-env.js');
+
+test('bootstrap: tam ekran düğmesi toggleFullscreen çağırır, yoksa belge tam ekranına düşer', { skip: !available && 'jsdom yok' }, async () => {
+    const dom = new JSDOM('<!doctype html><body><button id="btn-fullscreen"></button></body>');
+    globalThis.document = dom.window.document;
+    globalThis.window = dom.window;
+    globalThis.location = dom.window.location;
+
+    const toggled = [];
+    dom.window.electronAPI = {
+        isElectron: true,
+        toggleFullscreen: async () => { toggled.push('ipc'); },
+    };
+    let docFullscreenCalls = 0;
+    dom.window.document.documentElement.requestFullscreen = () => { docFullscreenCalls++; };
+
+    require('../src/renderer/bootstrap.js');
+    dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+    // DOMContentLoaded işleyicisi async; dinleyiciler senkron kurulur (ilk await yok).
+    await new Promise((r) => setImmediate(r));
+
+    const btn = dom.window.document.getElementById('btn-fullscreen');
+    assert.ok(btn, 'tam ekran düğmesi yok');
+    btn.click();
+    assert.ok(toggled.length >= 1 && toggled[0] === 'ipc', 'toggleFullscreen IPC çağrılmalı');
+
+    delete dom.window.electronAPI.toggleFullscreen;
+    btn.click();
+    assert.ok(docFullscreenCalls >= 1, 'IPC yokken belge tam ekranı istenmeli');
+});

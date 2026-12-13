@@ -851,17 +851,13 @@ test('Gezinme ve sesli okuma zoom’un solunda, yüzde sağda', () => {
 // ============================================================
 
 test('F3/F4/F5/F6: tam ekran, Esc, ilerleme, sürükle-bırak', () => {
-    assert.ok(MAIN.includes("ipcMain.handle('toggle-fullscreen'"));
-    assert.ok(BOOTSTRAP.includes('window.electronAPI?.toggleFullscreen'));
-    assert.ok(TOOLBAR.includes("e.key === 'Escape'"));
     assert.ok(LIBRARY.includes('class="book-progress"'));
-    assert.ok(LIBRARY.includes('e.dataTransfer?.files'));
     assert.ok(STYLE.includes('#library-view.drop-active'));
-    // Pencere düzeyi drop, kitaplık görünümünde yinelenmesin
-    assert.ok(APP.includes("e.target?.closest?.('#library-view')"));
+    // Davranış kanıtı: toggle-fullscreen IPC test/test_main.js'te, ayarlar tam ekran
+    // düğmesi test/bootstrap.test.js'te, Esc ile temizleme test/pdf-toolbar-search.test.js'te,
+    // sürükle-bırak ve tek kayıt oluşturma duman testinde.
     // Kılavuz: Ctrl/Cmd + H = tam ekran (global), araç çubuğunda H artık vurgu değil
     assert.ok(APP.includes("e.key.toLowerCase() !== 'h'"));
-    assert.ok(BOOTSTRAP.includes('window.electronAPI?.toggleFullscreen'));
     assert.ok(!TOOLBAR.includes("key === 'h'"), 'araç çubuğu H ile çakışmamalı');
 });
 
@@ -1518,7 +1514,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: F3/F4/F5/F6 tam ekran/Esc/sürükle-bırak iddiaları davranış testlerine taşındı (bootstrap + pdf-toolbar-search + duman).
     // Bu tur: arama gezinme (next/prev/clear) iddiaları davranış testlerine taşındı (pdf-toolbar-search).
     // Bu tur: Büyük PDF arama iç detayları (textCache/onProgress/AbortController/cancelSearch)
     // davranış testlerine taşındı (search-progress + pdf-toolbar-search).
@@ -1547,7 +1544,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 84;
+    const MAX = 81;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

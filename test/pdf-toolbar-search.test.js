@@ -108,3 +108,19 @@ test('pdf-toolbar arama gezinmesi: next/prev sayaç ve kaydırma, clearSearch te
     assert.equal(dom.window.document.querySelector('.sidebar .search-results').childNodes.length, 0);
     assert.ok(calls.cleared > clearedBefore, 'clearSearch vurguları temizlemeli');
 });
+
+test('pdf-toolbar: Esc tuşu arama sonuçlarını ve vurguları temizler', { skip: !available && 'jsdom yok' }, async () => {
+    const { dom, toolbar, calls } = setupToolbar(async () => ([
+        { page: 1, pageText: 'merhaba x merhaba', totalMatches: 1, matches: [{ text: 'merhaba', index: 0 }] },
+    ]));
+    toolbar.show();
+    await toolbar.searchInPdf('merhaba');
+    const counter = dom.window.document.querySelector('.sidebar .search-counter');
+    assert.equal(counter.textContent, '1/1');
+
+    const clearedBefore = calls.cleared;
+    dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    assert.equal(counter.textContent, '0/0', 'Esc sonrası sayaç sıfırlanmalı');
+    assert.equal(dom.window.document.querySelector('.sidebar .search-results').childNodes.length, 0);
+    assert.ok(calls.cleared > clearedBefore, 'Esc vurguları temizlemeli');
+});

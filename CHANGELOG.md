@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.8 (2026-12-13)
+
+### Tam ekran ve Esc davranış testleri, ratchet düşüşü
+
+- Ayarlar tam ekran düğmesi (IPC ve belge yedeği) ile Esc ile
+  arama temizliği davranışsal testlerle kapsanıyor;
+  kaynak-metin ratchet tavanı 84'ten 81'e düşürüldü.
+
 ## 4.1.7 (2026-12-13)
 
 ### Arama gezinmesi davranış testi ve ratchet düşüşü
