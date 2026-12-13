@@ -929,9 +929,8 @@ test('sidebar arama: PDF modunda EPUB handler tetiklenmiyor', () => {
 test('kenar menüsü düğmesi: inline onclick yok, JS listener var', () => {
     assert.ok(!HTML.includes('onclick="ePubViewer.doSidebar()"'));
     assert.ok(HTML.includes('id="sidebar-toggle-btn"'));
-    assert.ok(BOOTSTRAP.includes("getElementById('sidebar-toggle-btn')?.addEventListener('click'"));
-    assert.ok(BOOTSTRAP.includes('window.ePubViewer.doSidebar();'));
     assert.ok(STYLE.includes('.app.mode-pdf .sidebar-button'));
+    // Davranış kanıtı: düğme -> doSidebar akışı test/bootstrap.test.js'te.
 });
 
 test('PDF outline: içindekiler destekleniyor', () => {
@@ -992,13 +991,11 @@ test('kapak blob URL yerine data URL (app:// blob sorunu)', () => {
 });
 
 test('fare ile sayfa sürükleme (pan / el işareti)', () => {
-    assert.ok(PDFVIEWER.includes('#setupPan()'));
     assert.ok(PDFVIEWER.includes("e.button !== 1"));
-    assert.ok(PDFVIEWER.includes("this.#panMode || onEmpty"));
-    assert.ok(PDFVIEWER.includes('togglePanMode()'));
     assert.ok(TOOLBAR.includes('data-action="pan-mode"'));
     assert.ok(STYLE.includes('.pdf-container.pdf-pan-mode { cursor: grab;'));
     assert.ok(STYLE.includes('cursor: grabbing'));
+    // Davranış kanıtı: pan aç/kapa + sürükleme duman testindeki pan adımında.
 });
 
 test('AnnotationLayer + cMap/standardFont + güvenli harici link', () => {
@@ -1503,7 +1500,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: kenar menüsü düğmesi + pan modu iddiaları bootstrap/pan davranış testlerine taşındı.
     // Bu tur: yazdırma iç çağrı iddiaları ana süreç + duman davranışına taşındı.
     // Bu tur: OCR uygulama API iddiaları (recognizeCurrentPage/startOcr) duman davranışına taşındı.
     // Bu tur: EPUB CFI vurgu iç detay iddiaları duman + birim davranışına taşındı.
@@ -1538,7 +1536,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 67;
+    const MAX = 64;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

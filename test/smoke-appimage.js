@@ -989,6 +989,33 @@ async function waitForTarget() {
       `sayfaya sığdırma çalışmadı: ${zoomState}`);
     console.log('ok  zoom: yeniden render, vurgu kalıcılığı, kitap bazlı hafıza ve sayfaya sığdırma');
 
+    // Pan modu: düğmeyle açılır, gerçek sürükleme kaydırır, tekrar tıklanınca kapanır.
+    await evaluate(`(async () => {
+      const v = window.bookReaderApp.getPdfViewer();
+      const c = document.getElementById('pdf-container');
+      for (let i = 0; i < 6; i++) {
+        if (c && c.scrollWidth > c.clientWidth + 50) break;
+        v.zoomIn();
+        await window.__wf(() => !v._rerendering && !v._zoomPending, 30000);
+      }
+      return 'ok';
+    })()`, true);
+    // Açık kenar menüsü araç çubuğu düğmesini kapatır; gerçek tıklama öncesi kapat.
+    await evaluate("document.getElementById('sidebar-toggle-btn')?.click(); 'ok'", false);
+    await new Promise(r => setTimeout(r, 400));
+    await real.click('[data-action="pan-mode"]');
+    const panOn = await evaluate("document.getElementById('pdf-container')?.classList.contains('pdf-pan-mode')", false);
+    assert(panOn, 'pan modu açılmadı');
+    const beforePan = JSON.parse(await evaluate(`(() => { const c = document.getElementById('pdf-container'); return JSON.stringify({ left: c.scrollLeft, top: c.scrollTop }); })()`, false));
+    await real.drag('#pdf-container', 0.7, 0.25);
+    const afterPan = JSON.parse(await evaluate(`(() => { const c = document.getElementById('pdf-container'); return JSON.stringify({ left: c.scrollLeft, top: c.scrollTop }); })()`, false));
+    assert(Math.abs(afterPan.left - beforePan.left) > 5 || Math.abs(afterPan.top - beforePan.top) > 5,
+      `pan sürüklemesi kaydırmadı: ${JSON.stringify(beforePan)} -> ${JSON.stringify(afterPan)}`);
+    await real.click('[data-action="pan-mode"]');
+    const panOff = await evaluate("!document.getElementById('pdf-container')?.classList.contains('pdf-pan-mode')", false);
+    assert(panOff, 'pan modu kapanmadı');
+    console.log('ok  pan modu: düğmeyle aç/kapa + sürükleyerek kaydırma');
+
     // Döndürme (rotation) kitap bazında saklanmalı ve yeniden yüklemede geri gelmeli (90°).
     const rotState = await evaluate(`(async () => {
       const viewer = window.bookReaderApp.getPdfViewer();

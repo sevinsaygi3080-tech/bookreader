@@ -32,3 +32,23 @@ test('bootstrap: tam ekran düğmesi toggleFullscreen çağırır, yoksa belge t
     btn.click();
     assert.ok(docFullscreenCalls >= 1, 'IPC yokken belge tam ekranı istenmeli');
 });
+
+test('bootstrap: kenar menüsü düğmesi ePubViewer.doSidebar çağırır', { skip: !available && 'jsdom yok' }, async () => {
+    const dom = new JSDOM('<!doctype html><body><button id="sidebar-toggle-btn"></button></body>');
+    globalThis.document = dom.window.document;
+    globalThis.window = dom.window;
+    globalThis.location = dom.window.location;
+    let sidebarCalls = 0;
+    dom.window.ePubViewer = { doSidebar: () => { sidebarCalls++; } };
+    dom.window.electronAPI = { isElectron: true };
+
+    delete require.cache[require.resolve('../src/renderer/bootstrap.js')];
+    require('../src/renderer/bootstrap.js');
+    dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+    await new Promise((r) => setImmediate(r));
+
+    const btn = dom.window.document.getElementById('sidebar-toggle-btn');
+    assert.ok(btn, 'kenar menüsü düğmesi yok');
+    btn.click();
+    assert.ok(sidebarCalls >= 1, 'düğme doSidebar çağırmalı');
+});

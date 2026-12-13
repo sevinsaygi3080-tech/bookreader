@@ -232,6 +232,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Ratchet 74 → 71 (EPUB CFI vurgu) | Tamamlandı — CFI iç detay iddiaları duman + birim davranışına taşındı; tavan düşürüldü |
 | Ratchet 71 → 69 (OCR uygulama API) | Tamamlandı — `startOcr()` duman adımına taşındı; kırılgan tavan düşürüldü |
 | Ratchet 69 → 67 (yazdırma) | Tamamlandı — print iç çağrı iddiaları ana süreç + duman davranışına taşındı; tavan düşürüldü |
+| Ratchet 67 → 64 (kenar menüsü/pan) | Tamamlandı — sidebar düğmesi bootstrap, pan modu duman davranışına taşındı; tavan düşürüldü |
 | Güncelleme bekleyen durumu kapsamı | Tamamlandı — taze bağlamda install-update pending dönüşü ve indirme sonrası kurulum kapısı ana süreç testinde kapsanıyor |
 | Metadata silme hata yolu kapsamı | Tamamlandı — kalan kaydın hash/isbn/etiket korunumu ve atomik yazım çöküşünde silme hatası ana süreç testinde kapsanıyor (`main.js` statement %100) |
 | Ölü dal + OPDS ayrıştırıcı kapsamı | Tamamlandı — `transliterate` ulaşılamaz dalı kaldırıldı; değersiz öznitelik ve bozuk taban URL testleriyle kapsanıyor |

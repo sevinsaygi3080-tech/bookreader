@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.14 (2026-12-13)
+
+### Pan modu ve kenar menüsü davranış testleri, ratchet düşüşü
+
+- Kenar menüsü düğmesinin `doSidebar` akışı bootstrap testiyle,
+  pan modunun aç/kapa ve sürükleme davranışı duman adımıyla
+  kapsanıyor; ratchet tavanı 67'den 64'e düşürüldü.
+
 ## 4.1.13 (2026-12-13)
 
 ### Ratchet düşüşü: yazdırma iç çağrı iddiaları
