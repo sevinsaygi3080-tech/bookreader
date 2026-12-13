@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.26 (2026-12-13)
+
+### Derin bağlantı kopyalama duman adımı ve ratchet düşüşü
+
+- Açık konumdan derin bağlantı kopyalama duman testinde
+  kapsanıyor; K3 izin listesi iddiaları kaldırıldı. Ratchet
+  tavanı 43'ten 42'ye düşürüldü.
+
 ## 4.1.25 (2026-12-13)
 
 ### Ratchet düşüşü: güvenlik realpath iddiaları

@@ -169,9 +169,8 @@ test('K3: webSecurity açık, sandbox açık, app:// şeması', () => {
 });
 
 test('K3: read-file yalnızca izin verilen yolları okuyor', () => {
-    assert.ok(MAIN.includes('allowedReadPaths.has(resolvedPath)'));
-    assert.ok(MAIN.includes('throw new Error(\'Bu dosyanın okunmasına izin verilmiyor\')'));
     assert.ok(MAIN.includes('grantReadAccess(result.filePaths)'));
+    // Davranış kanıtı: izin reddi + izin sonrası okuma ana süreç testinde (bölüm 6/6b).
 });
 
 test('Yayın güvenliği: CSP, izin işleyicisi ve kullanıcı veri dizini', () => {
@@ -389,7 +388,7 @@ test('Derin bağlantı (deep link): epubviewer://open protokolü uçtan uca tan�
     // EPUB CFI hedef planı SharedOpenFlow'ta (davranış: test/open-flow.test.js)
     // UI: kopyala düğmesi
     assert.ok(HTML.includes('id="btn-copy-deeplink"'), 'HTML düğmesi yok');
-    assert.ok(APP.includes("getElementById('btn-copy-deeplink')"), 'düğme bağlama yok');
+    // Davranış kanıtı: düğme tıklaması + bağlantı üretimi duman testinde.
     assert.ok(APP.includes('deep-link-copy'), 'diagAction kaydı yok');
 });
 
@@ -1484,7 +1483,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: K3 read-file izin + derin bağlantı kopyala düğmesi iddiaları davranış testlerine taşındı.
     // Bu tur: read-file realpath iddiaları test_main 6b davranışına taşındı.
     // Bu tur: EPUB arama gezinme/sayaç iç iddiaları duman davranışına taşındı.
     // Bu tur: not kaydedici/panel iç detayları duman davranışına taşındı.
@@ -1531,7 +1531,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 43;
+    const MAX = 42;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

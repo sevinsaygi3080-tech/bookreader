@@ -2052,6 +2052,17 @@ async function waitForTarget() {
       `EPUB konumu geri yüklenmedi: ${epubRestore}`);
     console.log('ok  EPUB konum geri yükleme: CFI kaydedildi ve görüntülendi');
 
+    // Derin bağlantı kopyala düğmesi: açık konumdan epubviewer:// bağlantısı üretir.
+    const deepCopyState = await evaluate(`(() => {
+      const btn = document.getElementById('btn-copy-deeplink');
+      if (!btn) return JSON.stringify({ error: 'düğme yok' });
+      btn.click();
+      return JSON.stringify({ text: btn.textContent || '' });
+    })()`, false);
+    const deepCopy = JSON.parse(deepCopyState);
+    assert(!deepCopy.error && deepCopy.text.includes('Kopyalandı'), `derin bağlantı kopyalanamadı: ${deepCopyState}`);
+    console.log('ok  derin bağlantı: kopyala düğmesi bağlantı üretiyor');
+
 
     // Pencere durumu: kayıtlı boyut geçerli sayılar dönmeli.
     const winState = await evaluate(`(async () => {
