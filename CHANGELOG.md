@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.23 (2026-12-13)
+
+### Ratchet düşüşü: not editörü iç detayları
+
+- Not kaydedici ve panel çizimi iç detay iddiaları kaldırıldı;
+  davranış duman testindeki not adımlarıyla kapsanıyor.
+  Ratchet tavanı 49'dan 47'ye düşürüldü.
+
 ## 4.1.22 (2026-12-13)
 
 ### Ratchet düşüşü: bilgi sekmesi iç detayları

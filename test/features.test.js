@@ -672,9 +672,9 @@ test('Vurgu notları: rozet, düzenleyici ve sidebar listesi', () => {
     assert.ok(HTML.includes('../shared/notes.js'));
     assert.ok(RESTORE.includes('highlight-note-badge'));
     assert.ok(PDFVIEWER.includes('#openNoteEditor(groupId, isNew = false)'));
-    assert.ok(PDFVIEWER.includes('#saveNoteFromInput()'));
-    assert.ok(PDFVIEWER.includes('#renderNotesPanel()'));
     assert.ok(STYLE.includes('.highlight-note-badge'));
+    // Davranış kanıtı: not düzenleme/kaydetme ve panel listesi duman testindeki
+    // not adımlarında kapsanıyor.
 });
 
 test('Güncelleme kanalı: env override veya paketlenmiş app-update.yml (GitHub)', () => {
@@ -1485,7 +1485,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: not kaydedici/panel iç detayları duman davranışına taşındı.
     // Bu tur: PDF/EPUB bilgi iç detayları duman + book-info davranışına taşındı.
     // Bu tur: metin seçimi koruma iç detayları duman davranışına taşındı.
     // Bu tur: ortak arama temizleme metodu iddiaları duman X adımlarına taşındı.
@@ -1529,7 +1530,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 49;
+    const MAX = 47;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
