@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.24 (2026-12-13)
+
+### Ratchet düşüşü: EPUB arama gezinme iddiaları
+
+- EPUB arama gezinme/temizleme iç detay iddiaları kaldırıldı;
+  davranış duman testindeki EPUB arama adımıyla kapsanıyor.
+  Ratchet tavanı 47'den 45'e düşürüldü.
+
 ## 4.1.23 (2026-12-13)
 
 ### Ratchet düşüşü: not editörü iç detayları

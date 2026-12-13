@@ -761,11 +761,10 @@ test('Kitap silme iki depoda tutarlı ve hata bildirimi açık', () => {
 
 test('EPUB araması PDF ile aynı vurgu/sayaç/gezinme davranışında', () => {
     assert.ok(PUBLICAPI.includes('navigateSearchResult(direction)'));
-    assert.ok(PUBLICAPI.includes('clearSearchHighlights()'));
     assert.ok(EPUBVIEWER.includes('this.#searchQuery = query;'));
-    assert.ok(APP.includes('window.ePubViewer?.doSearchNav?.(-1)'));
     assert.ok(HTML.includes('../shared/navigation.js'));
     assert.ok(STYLE.includes('.epub-search-highlight'));
+    // Davranış kanıtı: EPUB arama gezinme/sayaç ve X temizliği duman testinde.
 });
 
 test('Büyük PDF araması: ilerleme, iptal ve metin önbelleği', () => {
@@ -1485,7 +1484,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: EPUB arama gezinme/sayaç iç iddiaları duman davranışına taşındı.
     // Bu tur: not kaydedici/panel iç detayları duman davranışına taşındı.
     // Bu tur: PDF/EPUB bilgi iç detayları duman + book-info davranışına taşındı.
     // Bu tur: metin seçimi koruma iç detayları duman davranışına taşındı.
@@ -1530,7 +1530,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 47;
+    const MAX = 45;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
