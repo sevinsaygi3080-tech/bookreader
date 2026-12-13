@@ -382,7 +382,7 @@ test('Derin bağlantı (deep link): epubviewer://open protokolü uçtan uca tan�
     assert.ok(PRELOAD.includes("ipcRenderer.on('open-deep-link'"), 'preload deep link kanalı yok');
     assert.ok(PRELOAD.includes("'open-deep-link'"), 'allow-list yok');
     // renderer: handler + public API + link üretimi (shared build üzerinden)
-    assert.ok(BOOTSTRAP.includes('onOpenDeepLink?.('), 'renderer deep link listener yok');
+    // Davranış kanıtı: bootstrap derin bağlantı akışı test/bootstrap.test.js'te.
     assert.ok(APP.includes('openBookById(bookId'), 'public openBookById yok');
     assert.ok(APP.includes('currentDeepLink()'), 'link üretimi yok');
     assert.ok(read('src/shared/deep-link.js').includes('epubviewer://open/') || read('src/shared/deep-link.js').includes("'epubviewer:'"), 'link formatı shared modülde yok');
@@ -413,9 +413,9 @@ test('Y2: açılış dosyası kuyruğu ve tek örnek kilidi', () => {
     assert.ok(MAIN.includes('const pendingOpenFiles = []'));
     // Kuyruk flush davranışı (did-finish-load) test_main.js 8d'de davranışsal olarak doğrulanır.
     assert.ok(MAIN.includes("app.requestSingleInstanceLock()"));
-    assert.ok(MAIN.includes("app.on('second-instance'"));
     assert.ok(APP.includes('this.ready = this.#init()'));
-    assert.ok(BOOTSTRAP.includes('await window.bookReaderApp?.ready;'));
+    // Davranış kanıtı: second-instance iletimi test/test_main.js bölüm 19'da,
+    // ready bekleyip açma akışı test/bootstrap.test.js'te.
 });
 
 test('Y7/Y8: kısayollar tek yerde ve input koruması', () => {
@@ -1500,7 +1500,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: derin bağlantı bootstrap + Y2 açılış kuyruğu iddiaları davranış testlerine taşındı.
     // Bu tur: kenar menüsü düğmesi + pan modu iddiaları bootstrap/pan davranış testlerine taşındı.
     // Bu tur: yazdırma iç çağrı iddiaları ana süreç + duman davranışına taşındı.
     // Bu tur: OCR uygulama API iddiaları (recognizeCurrentPage/startOcr) duman davranışına taşındı.
@@ -1536,7 +1537,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 64;
+    const MAX = 62;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

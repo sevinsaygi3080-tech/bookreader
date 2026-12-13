@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.15 (2026-12-13)
+
+### Derin bağlantı bootstrap testi ve ratchet düşüşü
+
+- Bootstrap derin bağlantı akışının `ready` sonrası
+  `openBookById`'yi hedefle çağırdığı davranışsal testle
+  kapsanıyor; ratchet tavanı 64'ten 62'ye düşürüldü.
+
 ## 4.1.14 (2026-12-13)
 
 ### Pan modu ve kenar menüsü davranış testleri, ratchet düşüşü

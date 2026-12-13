@@ -52,3 +52,30 @@ test('bootstrap: kenar menüsü düğmesi ePubViewer.doSidebar çağırır', { s
     btn.click();
     assert.ok(sidebarCalls >= 1, 'düğme doSidebar çağırmalı');
 });
+
+test('bootstrap: derin bağlantı ready sonrası openBookById hedefiyle açılır', { skip: !available && 'jsdom yok' }, async () => {
+    const dom = new JSDOM('<!doctype html><body></body>');
+    globalThis.document = dom.window.document;
+    globalThis.window = dom.window;
+    globalThis.location = dom.window.location;
+    let deepCb = null;
+    const opened = [];
+    dom.window.electronAPI = {
+        isElectron: true,
+        onOpenDeepLink: (cb) => { deepCb = cb; },
+    };
+    dom.window.bookReaderApp = {
+        ready: Promise.resolve(),
+        openBookById: async (id, target) => { opened.push([id, target]); return true; },
+    };
+
+    delete require.cache[require.resolve('../src/renderer/bootstrap.js')];
+    require('../src/renderer/bootstrap.js');
+    dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+    await new Promise((r) => setImmediate(r));
+    assert.equal(typeof deepCb, 'function', 'onOpenDeepLink kaydedilmeli');
+
+    await deepCb({ bookId: 'b1', page: 2, highlight: 'g1' });
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(opened, [['b1', { page: 2, highlight: 'g1' }]]);
+});
