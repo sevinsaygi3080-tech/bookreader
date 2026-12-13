@@ -48,6 +48,7 @@ function rawStores() {
     indexedDB, IDBKeyRange, structuredClone, console, Uint8Array, ArrayBuffer, Promise, Date, Math, JSON, Object, Array, String, Error, Symbol, Blob, atob, URL,
     SharedBookIsbn: require('../src/shared/book-isbn.js'),
     SharedBookTags: require('../src/shared/book-tags.js'),
+    SharedReadingProgress: require('../src/shared/reading-progress.js'),
     window: { electronAPI: undefined },
     document: { querySelector: () => null, getElementById: () => null, addEventListener() {} },
     alert() {},
@@ -306,6 +307,12 @@ function rawStores() {
     const withCover = await lib.getBook(isbnId);
     assert.strictEqual(withCover?.coverBlob?.size, 4, 'kapak bağlanamadı');
     assert.ok((await lib.getAllBooks()).find(b => String(b.id) === String(isbnId))?.hasCover, 'kapaklı kitap hasCover işaretli olmalı');
+    // Kart HTML'i kapağı data URL olarak gömmez; tembel yükleme yer tutucusu taşır.
+    const coverBook = (await lib.getAllBooks()).find(b => String(b.id) === String(isbnId));
+    const cardHtml = await lib.createBookCardForTest({ ...coverBook, coverBlob: withCover.coverBlob });
+    assert.ok(cardHtml.includes('data-lazy-cover'), 'kart tembel kapak yer tutucusu taşımalı');
+    assert.ok(!cardHtml.includes('data:image'), 'kapak kart HTML\'ine data URL olarak gömülmemeli');
+    assert.ok(!cardHtml.includes('blob:'), 'kapak blob: URL kullanmamalı');
     console.log('ok  ISBN kaydı + kapak bağlama (setBookCover)');
   }
 

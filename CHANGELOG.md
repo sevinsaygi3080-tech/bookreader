@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.34 (2026-12-13)
+
+### Ölü kapak metodu temizliği ve ratchet düşüşü
+
+- Kullanılmayan `#blobToDataUrl` kaldırıldı; kart üretiminin
+  kapağı HTML'e gömmeyip tembel yer tutucu taşıdığı kitaplık
+  testiyle kapsanıyor. Ratchet tavanı 8'den 7'ye düşürüldü.
+
 ## 4.1.33 (2026-12-13)
 
 ### Ratchet düşüşü: Ctrl+F odak iddiası

@@ -2643,23 +2643,9 @@ class BookLibrary {
         box.insertBefore(img, box.firstChild);
     }
 
-    // Blob'u data URL'a çevir (app:// şemasında blob: çözümlenemiyor)
-    async #blobToDataUrl(blob) {
-        if (!blob) return '';
-        try {
-            const buffer = await blob.arrayBuffer();
-            const bytes = new Uint8Array(buffer);
-            let binary = '';
-            for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-            return `data:${blob.type || 'image/jpeg'};base64,${btoa(binary)}`;
-        } catch (e) {
-            return '';
-        }
-    }
-
-    // Kapak verisini base64'e çevirir (data URL öneki olmadan). Blob'u data URL'a çevirmek
-    // kitap başına ~25 ms sürüyor; kitaplıkta aynı kapak birden çok kitapta geçebildiği
-    // için sonuçlar önbelleklenir ve base64 üretimi parça parça yapılır (tek dev döngü
+    // Kapak verisini base64'e çevirir (data URL öneki olmadan). Bu iş kitap başına
+    // ~25 ms sürüyor; kitaplıkta aynı kapak birden çok kitapta geçebildiği için
+    // sonuçlar önbelleklenir ve base64 üretimi parça parça yapılır (tek dev döngü
     // ana iş parçacığını kilitlemesin).
     async #coverBase64(blob) {
         if (!blob) return '';

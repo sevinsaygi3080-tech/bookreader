@@ -957,7 +957,6 @@ test('PDF sidebar arama: format atandıktan sonra bağlanıyor', () => {
 });
 
 test('kapak blob URL yerine data URL (app:// blob sorunu)', () => {
-    assert.ok(LIBRARY.includes('#blobToDataUrl(blob)'));
     assert.ok(LIBRARY.includes('data:${blob.type'));
     assert.ok(!LIBRARY.includes('URL.createObjectURL(book.coverBlob)'));
     // Kartlar parça parça üretilir (binlerce kitapta tek dev HTML dizisi yok) ve kapaklar
@@ -970,7 +969,7 @@ test('kapak blob URL yerine data URL (app:// blob sorunu)', () => {
     // yoksa binlerce kartta ~25 ms/kitap ve dev HTML dizisi kitaplığı kilitliyordu.
     assert.ok(LIBRARY.includes('#coverBase64(blob)'));
     assert.ok(LIBRARY.includes('this.#coverCache'));
-    assert.ok(!LIBRARY.includes('data-lazy-cover="${coverUrl'), 'kapak hâlâ HTML içinde');
+    // Davranış kanıtı: kart HTML'inde kapak gömülmemesi test/test_library.js'te.
     // Liste okuması kapak blob'larını taşımaz; kapak yalnızca görünür kart için
     // istek üzerine okunur (büyük kütüphanede her blob klonlanmasın).
     assert.ok(LIBRARY.includes('this.#getBookCoverBlob(book.id)'), 'kapak istek üzerine okunmalı');
@@ -1482,8 +1481,9 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32 -> 10 -> 9 -> 8: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32 -> 10 -> 9 -> 8 -> 7: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
     // Bu tur: Ctrl+F odak iddiası duman davranışına taşındı.
+    // Sonraki tur: ölü #blobToDataUrl kaldırıldı; kapak yer tutucu davranışı test_library'de.
     // Bu tur: tekil iç detayların çoğu davranış testlerine taşındı; kalan 10 kasıtlı koruyucu (çift işleyici yasağı, onclick yasağı, kapak biçimi, bağlama kabloları).
     // Sonraki tur: gece modu toggle iddiası duman davranışına taşındı (MAX 10 -> 9).
     // Bu tur: vurgulu PDF dışa aktarma + yazdırma sonuç denetimi iddiaları duman davranışına taşındı.
@@ -1537,7 +1537,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 8;
+    const MAX = 7;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
