@@ -80,6 +80,142 @@ test('bootstrap: derin bağlantı ready sonrası openBookById hedefiyle açılı
     assert.deepEqual(opened, [['b1', { page: 2, highlight: 'g1' }]]);
 });
 
+function loadBootstrap(html, electronAPI, jsdomOpts = {}) {
+    const dom = new JSDOM(`<!doctype html><body>${html}</body>`, { url: 'http://127.0.0.1/', ...jsdomOpts });
+    globalThis.document = dom.window.document;
+    globalThis.window = dom.window;
+    globalThis.location = dom.window.location;
+    try { globalThis.localStorage = dom.window.localStorage; } catch { globalThis.localStorage = undefined; }
+    dom.window.electronAPI = electronAPI;
+    delete require.cache[require.resolve('../src/renderer/bootstrap.js')];
+    require('../src/renderer/bootstrap.js');
+    dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+    return dom;
+}
+
+test('bootstrap: görünümü PDF kaydetme düğmesi durum metinlerini yazar', { skip: !available && 'jsdom yok' }, async () => {
+    const html = '<button id="btn-save-view-pdf"></button><span id="save-view-status"></span>';
+    const tick = () => new Promise((r) => setImmediate(r));
+
+    // API yok: kullanılamıyor
+    let dom = loadBootstrap(html, { isElectron: true });
+    dom.window.document.getElementById('btn-save-view-pdf').click();
+    await tick();
+    assert.equal(dom.window.document.getElementById('save-view-status').textContent, 'Kullanılamıyor');
+
+    // Başarı
+    dom = loadBootstrap(html, { isElectron: true, printPageToPdf: async () => ({ success: true, bytes: 2048 }) });
+    dom.window.document.getElementById('btn-save-view-pdf').click();
+    await tick();
+    assert.ok(dom.window.document.getElementById('save-view-status').textContent.includes('Kaydedildi (2 KB)'));
+
+    // İptal
+    dom = loadBootstrap(html, { isElectron: true, printPageToPdf: async () => ({ success: false, canceled: true }) });
+    dom.window.document.getElementById('btn-save-view-pdf').click();
+    await tick();
+    assert.equal(dom.window.document.getElementById('save-view-status').textContent, 'İptal edildi');
+
+    // Hata fırlatma
+    dom = loadBootstrap(html, { isElectron: true, printPageToPdf: async () => { throw new Error('yazıcı yok'); } });
+    dom.window.document.getElementById('btn-save-view-pdf').click();
+    await tick();
+    assert.ok(dom.window.document.getElementById('save-view-status').textContent.includes('Hata: yazıcı yok'));
+});
+
+test('bootstrap: sıfırlama düğmesi okuma ayarlarını siler', { skip: !available && 'jsdom yok' }, async () => {
+    const dom = new JSDOM('<!doctype html><body><button id="btn-reset"></button><div class="chips" data-chips="reading-theme"></div><div class="chips" data-chips="font-size"></div></body>', { url: 'http://127.0.0.1/' });
+    globalThis.document = dom.window.document;
+    globalThis.window = dom.window;
+    globalThis.location = dom.window.location;
+    globalThis.localStorage = dom.window.localStorage;
+    globalThis.confirm = () => true;
+    dom.window.localStorage.setItem('reading-theme', 'dark');
+    dom.window.localStorage.setItem('font-size', '18');
+    dom.window.localStorage.setItem('baska-anahtar', 'kalir');
+    dom.window.electronAPI = { isElectron: true };
+
+    delete require.cache[require.resolve('../src/renderer/bootstrap.js')];
+    require('../src/renderer/bootstrap.js');
+    dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+    await new Promise((r) => setImmediate(r));
+
+    dom.window.document.getElementById('btn-reset').click();
+    assert.equal(dom.window.localStorage.getItem('reading-theme'), null);
+    assert.equal(dom.window.localStorage.getItem('font-size'), null);
+    assert.equal(dom.window.localStorage.getItem('baska-anahtar'), 'kalir');
+});
+
+test('bootstrap: dil çipleri aktif sınıfı ve dil değişimini uygular', { skip: !available && 'jsdom yok' }, async () => {
+    const applied = [];
+    const setCalls = [];
+    const dom = loadBootstrap(
+        '<button class="lang-chip" data-value="tr"></button><button class="lang-chip" data-value="en"></button>',
+        { isElectron: true }
+    );
+    dom.window.I18n = {
+        current: () => 'tr',
+        set: (v) => { setCalls.push(v); return v; },
+        applyDom: (doc, lang) => { applied.push(lang || 'current'); },
+    };
+    // I18n, DCL işleyicisi çalıştığında hazır olmalı: yeniden yükle.
+    delete require.cache[require.resolve('../src/renderer/bootstrap.js')];
+    require('../src/renderer/bootstrap.js');
+    dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+    await new Promise((r) => setImmediate(r));
+
+    const [trChip, enChip] = dom.window.document.querySelectorAll('.lang-chip');
+    assert.ok(trChip.classList.contains('active'), 'tr çipi başlangıçta aktif olmalı');
+    assert.ok(!enChip.classList.contains('active'));
+    enChip.click();
+    assert.deepEqual(setCalls, ['en']);
+    assert.ok(enChip.classList.contains('active') && !trChip.classList.contains('active'), 'aktif çip değişmeli');
+    assert.ok(applied.includes('en'), 'dil değişimi DOMa uygulanmalı');
+});
+
+test('bootstrap: onOpenBook pdf/epub dosyalarını doğru yola iletir', { skip: !available && 'jsdom yok' }, async () => {
+    const loaded = [];
+    const doBookCalls = [];
+    let openCb = null;
+    const dom = loadBootstrap('', {
+        isElectron: true,
+        onOpenBook: (cb) => { openCb = cb; },
+        readFile: async () => new ArrayBuffer(4),
+    });
+    dom.window.bookReaderApp = {
+        ready: Promise.resolve(),
+        loadBookFromBuffer: async (buf, name, format) => { loaded.push([name, format]); },
+    };
+    globalThis.EpubViewer = { instance: { doBook: async (buf, opts) => { doBookCalls.push(opts); } } };
+
+    await openCb('/tmp/x.pdf');
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(loaded, [['x.pdf', 'pdf']]);
+    await openCb('/tmp/y.epub');
+    await new Promise((r) => setImmediate(r));
+    assert.equal(doBookCalls.length, 1);
+    assert.equal(doBookCalls[0].name, 'y.epub');
+    assert.equal(doBookCalls[0].encoding, 'binary');
+    await openCb('/tmp/z.txt');
+    assert.equal(loaded.length, 1, 'txt dosyası açılmamalı');
+    assert.equal(doBookCalls.length, 1);
+});
+
+test('bootstrap: file:// protokolünde hata katmanı gösterilir ve dinleyiciler kurulmaz', { skip: !available && 'jsdom yok' }, async () => {
+    let toggled = 0;
+    const dom = loadBootstrap(
+        '<div class="app"><div class="error hidden"><span class="error-title"></span><span class="error-description"></span></div></div><button id="btn-fullscreen"></button>',
+        { toggleFullscreen: async () => { toggled++; } },
+        { url: 'file:///tmp/x.html' }
+    );
+    await new Promise((r) => setImmediate(r));
+    const err = dom.window.document.querySelector('.app .error');
+    assert.ok(!err.classList.contains('hidden'), 'hata katmanı görünmeli');
+    assert.ok(dom.window.document.querySelector('.error-title').textContent.includes('file://'));
+    dom.window.document.getElementById('btn-fullscreen').click();
+    assert.equal(toggled, 0, 'erken dönüş sonrası dinleyici kurulmamalı');
+});
+
 test('bootstrap: Ctrl+C seçili metni pano IPCsine gönderir, seçim yoksa dokunmaz', { skip: !available && 'jsdom yok' }, async () => {
     const dom = new JSDOM('<!doctype html><body></body>');
     globalThis.document = dom.window.document;

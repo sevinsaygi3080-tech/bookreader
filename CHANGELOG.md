@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.36 (2026-12-13)
+
+### Bootstrap ve araç çubuğu eylem testleri
+
+- Görünümü PDF kaydetme durum metinleri, ayar sıfırlama, dil
+  çipleri, onOpenBook iletimi ve file:// hata katmanı bootstrap
+  testleriyle; araç çubuğu eylem düğmelerinin PdfViewer'a
+  yönlendirmesi davranışsal testle kapsanıyor (davranış aynı).
+
 ## 4.1.35 (2026-12-13)
 
 ### OPDS ve bootstrap kenar durumları testleri

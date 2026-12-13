@@ -23,11 +23,27 @@ function setupToolbar(searchImpl) {
     globalThis.document = dom.window.document;
     globalThis.window = dom.window;
 
-    const calls = { signals: [], cleared: 0, wholeWord: undefined, scrolls: [] };
+    const calls = { signals: [], cleared: 0, wholeWord: undefined, scrolls: [], actions: [] };
+    const record = (name) => () => { calls.actions.push(name); };
     const fakeViewer = {
         getTotalPages: () => 3,
         getCurrentPage: () => 1,
+        getScale: () => 1.5,
         goToPage: () => {},
+        zoomIn: record('zoomIn'),
+        zoomOut: record('zoomOut'),
+        fitToWidth: record('fitToWidth'),
+        fitToPage: record('fitToPage'),
+        resetZoom: record('resetZoom'),
+        toggleThumbs: record('toggleThumbs'),
+        highlightSelection: record('highlightSelection'),
+        deleteHighlights: record('deleteHighlights'),
+        exportHighlights: () => { calls.actions.push('exportHighlights'); return '# md'; },
+        toggleNightMode: record('toggleNightMode'),
+        togglePanMode: record('togglePanMode'),
+        printPdf: record('printPdf'),
+        rotateLeft: record('rotateLeft'),
+        rotateRight: record('rotateRight'),
         clearSearchHighlights: () => { calls.cleared++; },
         highlightSearchResults: () => {},
         scrollToSearchResult: (page, text, occurrence) => { calls.scrolls.push([page, text, occurrence]); },
@@ -137,6 +153,36 @@ test('pdf-toolbar klavye: ArrowDown next düğmesini tıklar, ilerleme sayacı s
     nextBtn.addEventListener('click', () => { nextClicks++; });
     dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     assert.equal(nextClicks, 1, 'ArrowDown next düğmesini tıklatmalı');
+});
+
+test('pdf-toolbar eylemleri: düğmeler PdfViewer metotlarına yönlenir', { skip: !available && 'jsdom yok' }, async () => {
+    const { dom, calls } = setupToolbar();
+    dom.window.bookReaderApp = {
+        startOcrBatch: (range) => { calls.actions.push(`startOcrBatch:${range}`); },
+        cancelOcr: () => { calls.actions.push('cancelOcr'); },
+    };
+    let alerts = 0;
+    globalThis.alert = () => { alerts++; };
+
+    const click = (action) => dom.window.document.querySelector(`[data-action="${action}"]`)?.click();
+    for (const a of ['zoom-in', 'zoom-out', 'fit-width', 'fit-page', 'reset-zoom', 'toggle-thumbs',
+        'highlight', 'delete-highlights', 'night-mode', 'pan-mode', 'print', 'rotate-left', 'rotate-right',
+        'ocr-page', 'ocr-book', 'ocr-cancel']) {
+        click(a);
+    }
+    assert.deepEqual(calls.actions.filter(a => a !== 'exportHighlights'), [
+        'zoomIn', 'zoomOut', 'fitToWidth', 'fitToPage', 'resetZoom', 'toggleThumbs',
+        'highlightSelection', 'deleteHighlights', 'toggleNightMode', 'togglePanMode',
+        'printPdf', 'rotateLeft', 'rotateRight', 'startOcrBatch:missing-text', 'cancelOcr',
+    ]);
+    assert.equal(calls.recognized, 1, 'ocr-page recognizeCurrentPage çağırmalı');
+    // exportHighlights ayrıca tıklanırsa alert verir
+    calls.actions.length = 0;
+    click('export-highlights');
+    assert.deepEqual(calls.actions, ['exportHighlights']);
+    assert.equal(alerts, 1, 'dışa aktarma başarı bildirimi alert vermeli');
+    // zoom görüntü güncellemesi de çalışmalı (süreç çökmeden)
+    assert.ok(dom.window.document.querySelector('#zoom-level-display'));
 });
 
 test('pdf-toolbar: Esc tuşu arama sonuçlarını ve vurguları temizler', { skip: !available && 'jsdom yok' }, async () => {
