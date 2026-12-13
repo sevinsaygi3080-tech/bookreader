@@ -5,6 +5,7 @@ const test = require('node:test');
 const { JSDOM, available } = require('./jsdom-env.js');
 const { PDFToolbar } = require('../src/renderer/pdf-toolbar.js');
 globalThis.SharedNavigation = require('../src/shared/navigation.js');
+globalThis.SharedSearchExport = require('../src/shared/search-export.js');
 
 function setupToolbar(searchImpl) {
     const dom = new JSDOM(`<!doctype html><body>
@@ -23,13 +24,13 @@ function setupToolbar(searchImpl) {
     globalThis.document = dom.window.document;
     globalThis.window = dom.window;
 
-    const calls = { signals: [], cleared: 0, wholeWord: undefined, scrolls: [], actions: [] };
+    const calls = { signals: [], cleared: 0, wholeWord: undefined, scrolls: [], actions: [], pages: [] };
     const record = (name) => () => { calls.actions.push(name); };
     const fakeViewer = {
         getTotalPages: () => 3,
         getCurrentPage: () => 1,
         getScale: () => 1.5,
-        goToPage: () => {},
+        goToPage: (p) => { calls.pages.push(p); },
         zoomIn: record('zoomIn'),
         zoomOut: record('zoomOut'),
         fitToWidth: record('fitToWidth'),
@@ -120,6 +121,13 @@ test('pdf-toolbar arama gezinmesi: next/prev sayaç ve kaydırma, clearSearch te
     assert.equal(counter.textContent, '1/2');
     assert.deepEqual(calls.scrolls.at(-1), [1, 'merhaba', 0]);
 
+    // Sonuç öğesine tıklama: aktif işaret + aynı sonuca kaydırma.
+    const firstItem = dom.window.document.querySelector('.sidebar .search-results .pdf-toolbar__result-item');
+    firstItem.click();
+    assert.equal(counter.textContent, '1/2');
+    assert.ok(firstItem.classList.contains('active'), 'tıklanan sonuç aktif işaretlenmeli');
+    assert.deepEqual(calls.scrolls.at(-1), [1, 'merhaba', 0]);
+
     const clearedBefore = calls.cleared;
     toolbar.clearSearch();
     assert.equal(counter.textContent, '0/0');
@@ -153,6 +161,125 @@ test('pdf-toolbar klavye: ArrowDown next düğmesini tıklar, ilerleme sayacı s
     nextBtn.addEventListener('click', () => { nextClicks++; });
     dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     assert.equal(nextClicks, 1, 'ArrowDown next düğmesini tıklatmalı');
+});
+
+test('pdf-toolbar kurulum: kapsayıcı yoksa hata, OCR dili ve sayfa alanı olayları', { skip: !available && 'jsdom yok' }, async () => {
+    const { dom, calls } = setupToolbar();
+    globalThis.CustomEvent = dom.window.CustomEvent;
+    assert.throws(() => new PDFToolbar('#yok-boyle', {}), /Toolbar container not found/);
+
+    const langEvents = [];
+    dom.window.addEventListener('ocr-language-change', (e) => { langEvents.push(e.detail?.lang); });
+    const select = dom.window.document.querySelector('#ocr-language-select');
+    select.value = 'eng';
+    select.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    assert.deepEqual(langEvents, ['eng']);
+
+    const pageInput = dom.window.document.querySelector('#reader-page-input');
+    pageInput.value = '2';
+    pageInput.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    assert.deepEqual(calls.pages, [2]);
+    pageInput.value = '3';
+    pageInput.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    assert.deepEqual(calls.pages, [2, 3]);
+});
+
+test('pdf-toolbar: boş sonuçlarla gezinme sessiz döner; show/hide/destroy yaşam döngüsü', { skip: !available && 'jsdom yok' }, async () => {
+    const { dom, toolbar, calls } = setupToolbar();
+    toolbar.nextResult();
+    toolbar.prevResult();
+    assert.equal(dom.window.document.querySelector('.sidebar .search-counter').textContent, '');
+
+    const container = dom.window.document.querySelector('#pdf-toolbar');
+    toolbar.show();
+    assert.equal(toolbar.isVisible, true);
+    assert.equal(container.hidden, false);
+    assert.ok(container.classList.contains('pdf-toolbar--visible'));
+    toolbar.hide();
+    assert.equal(toolbar.isVisible, false);
+    assert.equal(container.hidden, true);
+    assert.ok(!container.classList.contains('pdf-toolbar--visible'));
+
+    toolbar.destroy();
+    assert.equal(container.innerHTML, '');
+    toolbar.show();
+    const before = calls.actions.length;
+    dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: '+', bubbles: true }));
+    assert.equal(calls.actions.length, before, 'destroy sonrası kısayol dinleyicisi kalkmalı');
+});
+
+test('pdf-toolbar: görüntüleyici yoksa ve bilinmeyen eylemde uyarır, çökmez', { skip: !available && 'jsdom yok' }, async () => {
+    const { dom } = setupToolbar();
+    const warns = [];
+    const origWarn = console.warn;
+    console.warn = (...args) => { warns.push(args.join(' ')); };
+    try {
+        // Bilinmeyen eylem: mevcut düğmenin data-action'ı değiştirilip tıklanır.
+        const zoomBtn = dom.window.document.querySelector('[data-action="zoom-out"]');
+        zoomBtn.dataset.action = 'yok-eylem';
+        zoomBtn.click();
+        // Görüntüleyici yoksa eylem uyarıyla döner, çökmez.
+        const orphan = new PDFToolbar('#pdf-toolbar', null);
+        dom.window.document.querySelector('[data-action="zoom-in"]')?.click();
+        assert.ok(warns.some(m => m.includes('Unknown action: yok-eylem')), `bilinmeyen eylem uyarısı yok: ${warns}`);
+        assert.ok(warns.some(m => m.includes('PDF viewer not available')), `uyarı yok: ${warns}`);
+        assert.ok(orphan);
+    } finally {
+        console.warn = origWarn;
+    }
+});
+
+test('pdf-toolbar arama hatası: AbortError dışı hata panele yazılır', { skip: !available && 'jsdom yok' }, async () => {
+    const { dom, toolbar } = setupToolbar(async () => { throw new Error('motor patladı'); });
+    await toolbar.searchInPdf('merhaba');
+    const results = dom.window.document.querySelector('.sidebar .search-results');
+    assert.ok(results.textContent.includes('Arama hatası: motor patladı'), `hata paneli yok: ${results.textContent}`);
+    assert.equal(dom.window.document.querySelector('.sidebar .search-counter').textContent, '0/0');
+});
+
+test('pdf-toolbar dışa aktarma ve TOML günlüğü: md/csv içerik, durum metni, günlük kaydı', { skip: !available && 'jsdom yok' }, async () => {
+    const { dom, toolbar } = setupToolbar(async () => ([
+        { page: 1, pageText: 'merhaba x', totalMatches: 1, matches: [{ text: 'merhaba', index: 0 }] },
+    ]));
+    toolbar.setPdfFileName('kitap.pdf');
+
+    const exports = [];
+    const logs = [];
+    dom.window.electronAPI = {
+        exportSearchResults: async (content, name) => { exports.push([content, name]); return { success: true }; },
+        logSearchResults: async (data) => { logs.push(data); return { success: true, filePath: '/tmp/gunluk.toml' }; },
+    };
+    const origLog = console.log;
+    const loggedLines = [];
+    console.log = (...args) => { loggedLines.push(args.join(' ')); };
+    try {
+        await toolbar.searchInPdf('merhaba');
+        await new Promise((r) => setImmediate(r));
+        await new Promise((r) => setImmediate(r));
+    } finally {
+        console.log = origLog;
+    }
+    assert.equal(logs.length, 1, 'arama günlüğe yazılmalı');
+    assert.equal(logs[0].query, 'merhaba');
+    assert.equal(logs[0].pdfFile, 'kitap.pdf');
+    assert.ok(loggedLines.some(m => m.includes('Search results logged to:')), 'günlük başarı logu yok');
+
+    await toolbar.exportSearchResults('md');
+    assert.equal(exports.length, 1);
+    assert.ok(exports[0][1].endsWith('.md'));
+    assert.ok(exports[0][0].includes('merhaba'));
+    assert.equal(dom.window.document.querySelector('.sidebar .search-counter').textContent, 'Dışa aktarıldı');
+
+    await toolbar.exportSearchResults('csv');
+    assert.ok(exports.at(-1)[1].endsWith('.csv'));
+    assert.ok(exports.at(-1)[0].includes(','));
+
+    dom.window.electronAPI.exportSearchResults = async () => ({ success: false });
+    await toolbar.exportSearchResults('md');
+    assert.equal(dom.window.document.querySelector('.sidebar .search-counter').textContent, 'Dışa aktarma hatası');
+
+    delete dom.window.electronAPI.exportSearchResults;
+    assert.equal(await toolbar.exportSearchResults('md'), undefined, 'API yoksa sessizce döner');
 });
 
 test('pdf-toolbar eylemleri: düğmeler PdfViewer metotlarına yönlenir', { skip: !available && 'jsdom yok' }, async () => {

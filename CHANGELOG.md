@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.39 (2026-12-13)
+
+### Bootstrap ve araç çubuğu kalan dalları testleri
+
+- Belge tam ekranı yedeği ve başlatma hatası katmanı bootstrap
+  testleriyle; araç çubuğu kurulum hatası, OCR dili/sayfa alanı
+  olayları, yaşam döngüsü, arama hatası, dışa aktarma ve TOML
+  günlüğü akışı davranışsal testlerle kapsanıyor (davranış aynı).
+
 ## 4.1.38 (2026-12-13)
 
 ### Klavye kısayolu ve sürüm etiketi testleri

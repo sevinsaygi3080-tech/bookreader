@@ -211,6 +211,31 @@ test('bootstrap: sürüm etiketi getAppVersion ile doldurulur', { skip: !availab
     assert.equal(dom.window.document.getElementById('app-version').textContent, 'BookReader v9.9.9');
 });
 
+test('bootstrap: toggleFullscreen yoksa belge tam ekranı yedeğine düşer', { skip: !available && 'jsdom yok' }, async () => {
+    const dom = loadBootstrap('<button id="btn-fullscreen"></button>', { isElectron: true });
+    let exited = 0;
+    let entered = 0;
+    Object.defineProperty(dom.window.document, 'fullscreenElement', { value: {}, configurable: true });
+    dom.window.document.exitFullscreen = () => { exited++; };
+    dom.window.document.documentElement.requestFullscreen = () => { entered++; };
+
+    dom.window.document.getElementById('btn-fullscreen').click();
+    assert.equal(exited, 1, 'tam ekran açıksa çıkış istenmeli');
+    assert.equal(entered, 0);
+});
+
+test('bootstrap: uygulama başlatma hatası hata katmanına yazılır', { skip: !available && 'jsdom yok' }, async () => {
+    const dom = loadBootstrap(
+        '<div class="app"><div class="error hidden"><span class="error-title"></span><span class="error-info"></span></div></div>',
+        { isElectron: true }
+    );
+    await new Promise((r) => setImmediate(r));
+    const errEl = dom.window.document.querySelector('.app .error');
+    assert.ok(!errEl.classList.contains('hidden'), 'hata katmanı görünmeli');
+    assert.equal(dom.window.document.querySelector('.error-title').textContent, 'Başlatma hatası');
+    assert.ok(dom.window.document.querySelector('.error-info').textContent.includes('BookReaderApp'), 'hata bilgisi yazılmalı');
+});
+
 test('bootstrap: file:// protokolünde hata katmanı gösterilir ve dinleyiciler kurulmaz', { skip: !available && 'jsdom yok' }, async () => {
     let toggled = 0;
     const dom = loadBootstrap(
