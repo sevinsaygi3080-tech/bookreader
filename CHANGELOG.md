@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.37 (2026-12-13)
+
+### Profil betiklerinde başlatma tekrarı
+
+- Bellek profili ve benchmark betikleri CDP hedefi bulunamazsa
+  yeni portla bir kez daha deniyor (v4.1.36 CI'daki 60 sn'lik
+  tek deneme aşımı flake'ine karşı).
+
 ## 4.1.36 (2026-12-13)
 
 ### Bootstrap ve araç çubuğu eylem testleri

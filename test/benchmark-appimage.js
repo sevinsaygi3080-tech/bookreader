@@ -8,7 +8,6 @@ const { PDFDocument, StandardFonts } = require('pdf-lib');
 
 const APP = path.resolve(process.argv[2] || `dist/ePubViewer-${require('../package.json').version}.AppImage`);
 const OUTPUT = path.resolve(process.argv[3] || 'dist/benchmark.json');
-const PORT = 9500 + Math.floor(Math.random() * 300);
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-bench-'));
 const PAGES = 220;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -30,26 +29,42 @@ async function makePdf() {
   // ELECTRON_RUN_AS_NODE miras alınırsa Electron, Node gibi koşar ve CDP hiç açılmaz.
   const childEnv = { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config') };
   delete childEnv.ELECTRON_RUN_AS_NODE;
-  const child = spawn('xvfb-run', ['-a', APP, `--remote-debugging-port=${PORT}`], {
-    env: childEnv,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    detached: true,
-  });
+  let child = null;
   let output = '';
-  child.stdout.on('data', (d) => { output += d.toString(); });
-  child.stderr.on('data', (d) => { output += d.toString(); });
-
-  try {
-    let target;
+  async function launchOnce(port) {
+    const c = spawn('xvfb-run', ['-a', APP, `--remote-debugging-port=${port}`], {
+      env: childEnv,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      detached: true,
+    });
+    let out = '';
+    const onData = (d) => { out += d.toString(); };
+    c.stdout.on('data', onData);
+    c.stderr.on('data', onData);
     for (let i = 0; i < 120; i++) {
       try {
-        const list = await fetch(`http://127.0.0.1:${PORT}/json`).then((r) => r.json());
-        target = list.find((t) => t.type === 'page' && t.url.includes('index.html'));
-        if (target) break;
+        const list = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json());
+        const target = list.find((t) => t.type === 'page' && t.url.includes('index.html'));
+        if (target) { child = c; output = out; return target; }
       } catch (e) {}
       await sleep(500);
     }
-    if (!target) throw new Error('CDP hedefi bulunamadı');
+    try { process.kill(-c.pid, 'SIGKILL'); } catch (e) {}
+    throw new Error(`CDP hedefi bulunamadı (port ${port})`);
+  }
+
+  try {
+    let target;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        target = await launchOnce(9500 + Math.floor(Math.random() * 300));
+        break;
+      } catch (e) {
+        if (attempt === 1) throw e;
+        console.log('başlatma denemesi başarısız, yeniden deneniyor:', e.message);
+        await sleep(1000);
+      }
+    }
 
     const ws = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
