@@ -1387,6 +1387,7 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
 
             const quitCalls2 = [];
             const protocolClientCalls = [];
+            const handlers2 = new Map();
             const app2 = {
                 getAppPath: () => appRoot2,
                 getPath: (name) => (name === 'userData' ? userData2 : sandbox2),
@@ -1406,7 +1407,7 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
                 BrowserWindow,
                 Menu: { buildFromTemplate: (t) => t, setApplicationMenu: () => {} },
                 dialog: { showOpenDialog: async () => dialogResponse, showSaveDialog: async () => dialogResponse, showMessageBox: async () => ({ response: 0 }) },
-                ipcMain: { handle: () => {}, on: () => {} },
+                ipcMain: { handle: (ch, fn) => { handlers2.set(ch, fn); }, on: () => {} },
                 shell: { openExternal: async () => {} },
                 clipboard: { writeText: () => {} },
                 protocol: { registerSchemesAsPrivileged: () => {}, handle: () => {} },
@@ -1442,6 +1443,18 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
             assert.strictEqual(protocolClientCalls[0][0], 'epubviewer');
             assert.strictEqual(protocolClientCalls[0][1], '/usr/bin/electron');
             assert.strictEqual(protocolClientCalls[0][2][0], cliPdf, 'defaultApp dalı argv[1] ile kaydetmeli');
+
+            // Taze bağlamda güncelleme henüz indirilmedi: download denenir, pending döner;
+            // update-downloaded olayı sonrası quitAndInstall kapısı açılır.
+            const install2 = handlers2.get('install-update');
+            assert.ok(install2, 'install-update handler kayıtlı değil');
+            const pending = await install2({});
+            assert.deepStrictEqual([pending.success, pending.pending, pending.error], [false, true, 'Güncelleme henüz indirilmedi']);
+            updaterListeners['update-downloaded']({ version: '9.9.9' });
+            const quitBefore2 = updaterCalls.filter(c => c.quit).length;
+            const installed2 = await install2({});
+            assert.strictEqual(installed2.success, true);
+            assert.strictEqual(updaterCalls.filter(c => c.quit).length, quitBefore2 + 1, 'indirilmiş güncelleme kurulmalı');
         } finally {
             fs.rmSync(sandbox2, { recursive: true, force: true });
         }

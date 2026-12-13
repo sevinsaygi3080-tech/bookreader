@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.2 (2026-12-13)
+
+### Güncelleme bekleyen durumu testleri
+
+- Taze bağlamda `install-update` indirme denemesi ve pending
+  dönüşü ile `update-downloaded` sonrası kurulum kapısı ana
+  süreç testinde kapsanıyor (davranış aynı).
+
 ## 4.1.1 (2026-12-13)
 
 ### Ölü kod temizliği ve açılış dalları testleri

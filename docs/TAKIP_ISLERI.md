@@ -223,6 +223,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Vurgulu PDF/güncelleme hata yolları | Tamamlandı — veri/diyalog hataları, güncelleme denetim hataları, bozuk TOML koruması ve dizin yeniden kurma ana süreç testinde kapsanıyor |
 | Son ana süreç kenar durumları | Tamamlandı — darwin odak dalı, diyalog hata dönüşleri ve metadata okuma/silme uçları ana süreç testinde kapsanıyor |
 | Açılış dalları + ölü kod | Tamamlandı — kullanılmayan `flushDeepLinksOnReady` kaldırıldı; izin denetimi ve ikinci bağlam açılış dalları (kilit yok/defaultApp/argv) ana süreç testinde kapsanıyor |
+| Güncelleme bekleyen durumu kapsamı | Tamamlandı — taze bağlamda install-update pending dönüşü ve indirme sonrası kurulum kapısı ana süreç testinde kapsanıyor |
 
 ## Özet sıralama
 
