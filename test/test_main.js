@@ -1176,6 +1176,18 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         assert.ok(mismatchToml.includes('[[search.validation]]'), 'doğrulama bölümü yazılmalı');
         assert.ok(mismatchToml.includes('No valid results'), 'geçerli sonuç yok notu yazılmalı');
 
+        // Uzun sonuç metni günlüğe 150 karakterle kırpılarak yazılır.
+        const longLog = await call('log-search-results', {
+            query: 'merhaba', timestamp: new Date().toISOString(), totalResults: 1,
+            pdfFile: 'uzun.pdf', results: [{ text: `merhaba ${'x'.repeat(200)}`, page: 1 }],
+        });
+        assert.strictEqual(longLog.success, true);
+        const longDir = path.join(dataDir, 'search', 'uzun.pdf');
+        const longToml = fs.readFileSync(path.join(longDir, fs.readdirSync(longDir)[0]), 'utf8');
+        const longTextLine = longToml.split('\n').find(l => l.startsWith('text = "'));
+        assert.ok(longTextLine, 'günlükte text satırı yok');
+        assert.strictEqual(longTextLine.length, 'text = ""'.length + 150, 'günlük metni 150 karakterle sınırlı olmalı');
+
         // Diyaloglu kaydetmeler: iptal ve seçim yolları + filtre adları.
         const origShowSave = electron.dialog.showSaveDialog;
         const saveOpts = [];

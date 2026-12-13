@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.27 (2026-12-13)
+
+### Ratchet düşüşü: arama günlüğü kırpma iddiası
+
+- Günlük metninin 150 karakterle kırpılması ana süreç
+  davranış testinde kapsanıyor; ratchet tavanı 42'den 41'e
+  düşürüldü.
+
 ## 4.1.26 (2026-12-13)
 
 ### Derin bağlantı kopyalama duman adımı ve ratchet düşüşü
