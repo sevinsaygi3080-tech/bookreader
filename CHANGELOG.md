@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.13 (2026-12-13)
+
+### Ratchet düşüşü: yazdırma iç çağrı iddiaları
+
+- Ana süreç `print` çağrısı ve renderer `printPdf` köprü
+  iddiaları kaldırıldı; akış ana süreç ve duman testleriyle
+  kapsanıyor. Ratchet tavanı 69'dan 67'ye düşürüldü.
+
 ## 4.1.12 (2026-12-13)
 
 ### Ratchet düşüşü: OCR uygulama API iddiaları

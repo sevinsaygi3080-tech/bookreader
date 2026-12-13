@@ -861,9 +861,9 @@ test('F3/F4/F5/F6: tam ekran, Esc, ilerleme, sürükle-bırak', () => {
 
 test('F7/Y3: yazdırma ana süreçte', () => {
     assert.ok(MAIN.includes("ipcMain.handle('print-pdf'"));
-    assert.ok(MAIN.includes('mainWindow.webContents.print('));
     assert.ok(PRELOAD.includes('printPdf:'));
-    assert.ok(PDFVIEWER.includes('window.electronAPI?.printPdf'));
+    // Davranış kanıtı: ana süreç print/printToPDF akışı test/test_main.js'te,
+    // Ctrl+P aralık akışı duman testindeki yazdırma adımında.
 });
 
 test('Dosya hash’i TOML ve yedekte korunur', () => {
@@ -1503,7 +1503,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: yazdırma iç çağrı iddiaları ana süreç + duman davranışına taşındı.
     // Bu tur: OCR uygulama API iddiaları (recognizeCurrentPage/startOcr) duman davranışına taşındı.
     // Bu tur: EPUB CFI vurgu iç detay iddiaları duman + birim davranışına taşındı.
     // Bu tur: minyatür paneli + döndürme saklama iddiaları duman davranışına taşındı.
@@ -1537,7 +1538,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 69;
+    const MAX = 67;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
