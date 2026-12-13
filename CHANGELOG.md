@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.6 (2026-12-13)
+
+### Araç çubuğu OCR eylemi testi ve ratchet düşüşü
+
+- `ocr-page` düğmesinin `recognizeCurrentPage`'i çağırdığı
+  davranışsal testle kapsanıyor; kaynak-metin ratchet tavanı
+  90'dan 88'e düşürüldü.
+
 ## 4.1.5 (2026-12-13)
 
 ### Araç çubuğu arama iptali testi ve ratchet düşüşü

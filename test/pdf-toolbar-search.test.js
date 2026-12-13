@@ -27,6 +27,7 @@ function setupToolbar() {
         goToPage: () => {},
         clearSearchHighlights: () => { calls.cleared++; },
         highlightSearchResults: () => {},
+        recognizeCurrentPage: () => { calls.recognized = (calls.recognized || 0) + 1; },
         searchText: async (query, opts) => {
             calls.signals.push(opts.signal);
             calls.wholeWord = opts.wholeWord;
@@ -64,4 +65,12 @@ test('pdf-toolbar arama: cancelSearch sinyali tetikler, sayaç iptal edilir, vur
     assert.ok(results.textContent.includes('için sonuç bulunamadı'), `boş sonuç paneli yok: ${results.textContent}`);
     const cancelBtn = dom.window.document.querySelector('[data-search-nav="cancel"]');
     assert.equal(cancelBtn.hidden, true, 'iptal düğmesi finally ile gizlenmeli');
+});
+
+test('pdf-toolbar ocr-page eylemi recognizeCurrentPage\'i çağırır', { skip: !available && 'jsdom yok' }, async () => {
+    const { dom, calls } = setupToolbar();
+    const btn = dom.window.document.querySelector('[data-action="ocr-page"]');
+    assert.ok(btn, 'ocr-page düğmesi yok');
+    btn.click();
+    assert.equal(calls.recognized, 1, 'düğme recognizeCurrentPage çağırmalı');
 });

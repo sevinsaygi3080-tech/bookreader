@@ -291,10 +291,10 @@ test('OCR entegrasyonu: v3 önbellek, PdfViewer bağlantısı ve CSP', () => {
     assert.ok(PDFVIEWER.includes('renderOcrOverlay('));
     assert.ok(APP.includes('recognizeCurrentPage()'));
     assert.ok(PDFVIEWER.includes('#autoOcrForPage('));
-    assert.ok(PDFVIEWER.includes('this.#ocrScannedPages.add(pageNum)'));
     assert.ok(APP.includes('startOcr()'));
     assert.ok(TOOLBAR.includes('data-action="ocr-page"'));
-    assert.ok(TOOLBAR.includes('recognizeCurrentPage?.()'));
+    // Davranış kanıtı: ocr-page eylemi test/pdf-toolbar-search.test.js'te,
+    // otomatik OCR akışı duman testindeki taranmış sayfa adımlarında.
     assert.ok(HTML.includes('libs/ocr/tesseract.min.js'));
     assert.ok(HTML.includes('ocr/ocr-manager.js'));
     assert.ok(HTML.includes('ocr/ocr-overlay.js'));
@@ -1520,9 +1520,10 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
     // Bu tur: Büyük PDF arama iç detayları (textCache/onProgress/AbortController/cancelSearch)
     // davranış testlerine taşındı (search-progress + pdf-toolbar-search).
+    // Önceki tur: OCR iç izleme/toolbar eylem iddiaları pdf-toolbar-search + duman akışına taşındı.
     // Bu tur: otomatik yedek (sıra 2) — davranış kanıtı test_backup (vade/budama) ve
     // test_main 7e2 (yazma/budama) davranış testlerinde; backup-save/backup-open kablo
     // iddiaları kaldırıldı.
@@ -1547,7 +1548,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 90;
+    const MAX = 88;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
