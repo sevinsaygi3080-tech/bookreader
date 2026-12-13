@@ -264,6 +264,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Ölü dal + OPDS ayrıştırıcı kapsamı | Tamamlandı — `transliterate` ulaşılamaz dalı kaldırıldı; değersiz öznitelik ve bozuk taban URL testleriyle kapsanıyor |
 | Ratchet 7 → 6 (arama günlüğü ayarları) | Tamamlandı — kutu senkronu, gerçek tıklamayla ayar değişimi ve onaylı temizleme duman davranışıyla kapsanıyor; tavan düşürüldü |
 | Ratchet 6 → 5 (güncelleme arayüzü) | Tamamlandı — yerel feed AppImage testinde gerçek denetim düğmesi, sürüm/Yükle durumu ve otomatik denetim kalıcılığı kapsanıyor; tavan düşürüldü |
+| Ratchet 5 → 3 (tek kısayol işleyicisi) | Tamamlandı — gerçek +/− ve r/Shift+R tuşlarının tam bir adım uyguladığı duman davranışıyla kapsanıyor; çift işleyici iki katı sonuçla yakalanır; tavan düşürüldü |
 
 ## Özet sıralama
 

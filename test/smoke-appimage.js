@@ -989,6 +989,53 @@ async function waitForTarget() {
       `sayfaya sığdırma çalışmadı: ${zoomState}`);
     console.log('ok  zoom: yeniden render, vurgu kalıcılığı, kitap bazlı hafıza ve sayfaya sığdırma');
 
+    // Kısayollar tek işleyicidedir: gerçek +/- tuşu tam bir zoom adımı, r/Shift+R
+    // ise tam bir döndürme adımı uygular (çift dinleyici iki katına çıkamaz).
+    const shortcutBefore = await evaluate(`(async () => {
+      const v = window.bookReaderApp.getPdfViewer();
+      document.activeElement?.blur();
+      v.resetZoom();
+      await window.__wf(() => !v._rerendering && !v._zoomPending, 30000);
+      return JSON.stringify({ zoom: v.getScale(), rotation: v.getRotation() });
+    })()`, true);
+    const shortcutInitial = JSON.parse(shortcutBefore);
+    await real.key('+', 'Equal', 187);
+    const zoomUp = await evaluate(`(async () => {
+      const v = window.bookReaderApp.getPdfViewer();
+      const expected = ${JSON.stringify(shortcutInitial.zoom * 1.2)};
+      const ok = await window.__wf(() => !v._rerendering && !v._zoomPending
+        && Math.abs(v.getScale() - expected) < 0.0001, 30000);
+      return JSON.stringify({ ok: !!ok, scale: v.getScale(), expected });
+    })()`, true);
+    assert(JSON.parse(zoomUp).ok, `+ kısayolu tam bir zoom adımı uygulamadı: ${zoomUp}`);
+    await real.key('-', 'Minus', 189);
+    const zoomDown = await evaluate(`(async () => {
+      const v = window.bookReaderApp.getPdfViewer();
+      const expected = ${JSON.stringify(shortcutInitial.zoom)};
+      const ok = await window.__wf(() => !v._rerendering && !v._zoomPending
+        && Math.abs(v.getScale() - expected) < 0.0001, 30000);
+      return JSON.stringify({ ok: !!ok, scale: v.getScale(), expected });
+    })()`, true);
+    assert(JSON.parse(zoomDown).ok, `- kısayolu zoom başlangıcına dönmedi: ${zoomDown}`);
+
+    await real.key('r', 'KeyR', 82);
+    const rotated = await evaluate(`(async () => {
+      const v = window.bookReaderApp.getPdfViewer();
+      const expected = ${JSON.stringify((shortcutInitial.rotation + 90) % 360)};
+      const ok = await window.__wf(() => !v._rerendering && v.getRotation() === expected, 30000);
+      return JSON.stringify({ ok: !!ok, rotation: v.getRotation(), expected });
+    })()`, true);
+    assert(JSON.parse(rotated).ok, `r kısayolu tam bir döndürme adımı uygulamadı: ${rotated}`);
+    await real.key('R', 'KeyR', 82, { shiftKey: true });
+    const unrotated = await evaluate(`(async () => {
+      const v = window.bookReaderApp.getPdfViewer();
+      const expected = ${JSON.stringify(shortcutInitial.rotation)};
+      const ok = await window.__wf(() => !v._rerendering && v.getRotation() === expected, 30000);
+      return JSON.stringify({ ok: !!ok, rotation: v.getRotation(), expected });
+    })()`, true);
+    assert(JSON.parse(unrotated).ok, `Shift+R kısayolu döndürme başlangıcına dönmedi: ${unrotated}`);
+    console.log('ok  PDF kısayolları tek işleyicide: +/− tam bir zoom, r/Shift+R tam bir döndürme adımı');
+
     // Pan modu: düğmeyle açılır, gerçek sürükleme kaydırır, tekrar tıklanınca kapanır.
     await evaluate(`(async () => {
       const v = window.bookReaderApp.getPdfViewer();

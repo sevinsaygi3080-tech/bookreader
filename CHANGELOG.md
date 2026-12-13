@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.43 (2026-12-13)
+
+### Tek kısayol işleyicisi duman kapsamı
+
+- Gerçek +/− tuşlarının tam bir zoom adımı, r/Shift+R
+  tuşlarının tam bir döndürme adımı uyguladığı paketlenmiş
+  uygulamada doğrulanıyor; çift işleyici iki katı sonuçla
+  yakalanır. Ratchet tavanı 5'ten 3'e düşürüldü (davranış aynı).
+
 ## 4.1.42 (2026-12-13)
 
 ### Güncelleme arayüzü AppImage kapsamı
