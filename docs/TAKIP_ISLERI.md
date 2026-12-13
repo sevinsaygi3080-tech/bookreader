@@ -247,6 +247,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Ratchet 43 → 42 (K3/derin bağlantı kopya) | Tamamlandı — izin listesi ve kopyalama düğmesi davranış testlerine taşındı; tavan düşürüldü |
 | Ratchet 42 → 41 (arama günlüğü kırpma) | Tamamlandı — 150 karakter kırpma ana süreç davranış testine taşındı; tavan düşürüldü |
 | Ratchet 41 → 39 (EPUB vurgu kimliği) | Tamamlandı — kimlikli saklama iç detayları duman davranışına taşındı; tavan düşürüldü |
+| Ratchet 39 → 34 (tekil iç detaylar) | Tamamlandı — silme/sekmeler/TTS metni/kitap silme/derin bağlantı/ready iddiaları davranış testlerine taşındı; tavan düşürüldü |
 | Güncelleme bekleyen durumu kapsamı | Tamamlandı — taze bağlamda install-update pending dönüşü ve indirme sonrası kurulum kapısı ana süreç testinde kapsanıyor |
 | Metadata silme hata yolu kapsamı | Tamamlandı — kalan kaydın hash/isbn/etiket korunumu ve atomik yazım çöküşünde silme hatası ana süreç testinde kapsanıyor (`main.js` statement %100) |
 | Ölü dal + OPDS ayrıştırıcı kapsamı | Tamamlandı — `transliterate` ulaşılamaz dalı kaldırıldı; değersiz öznitelik ve bozuk taban URL testleriyle kapsanıyor |

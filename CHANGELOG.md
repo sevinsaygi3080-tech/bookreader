@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.29 (2026-12-13)
+
+### Ratchet düşüşü: tekil iç detay iddiaları
+
+- Silme, sidebar sekmeleri, TTS sayfa metni, kitap silme,
+  derin bağlantı üretimi ve ready iç detay iddiaları kaldırıldı;
+  davranış ilgili davranış testleriyle kapsanıyor. Ratchet
+  tavanı 39'dan 34'e düşürüldü.
+
 ## 4.1.28 (2026-12-13)
 
 ### Ratchet düşüşü: EPUB vurgu kimlik iddiaları

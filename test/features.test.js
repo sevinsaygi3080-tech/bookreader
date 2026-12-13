@@ -383,7 +383,7 @@ test('Derin bağlantı (deep link): epubviewer://open protokolü uçtan uca tan�
     // renderer: handler + public API + link üretimi (shared build üzerinden)
     // Davranış kanıtı: bootstrap derin bağlantı akışı test/bootstrap.test.js'te.
     assert.ok(APP.includes('openBookById(bookId'), 'public openBookById yok');
-    assert.ok(APP.includes('currentDeepLink()'), 'link üretimi yok');
+    // Link üretimi duman testindeki derin bağlantı kopyalama adımında kapsanıyor.
     assert.ok(read('src/shared/deep-link.js').includes('epubviewer://open/') || read('src/shared/deep-link.js').includes("'epubviewer:'"), 'link formatı shared modülde yok');
     // EPUB CFI hedef planı SharedOpenFlow'ta (davranış: test/open-flow.test.js)
     // UI: kopyala düğmesi
@@ -412,7 +412,7 @@ test('Y2: açılış dosyası kuyruğu ve tek örnek kilidi', () => {
     assert.ok(MAIN.includes('const pendingOpenFiles = []'));
     // Kuyruk flush davranışı (did-finish-load) test_main.js 8d'de davranışsal olarak doğrulanır.
     assert.ok(MAIN.includes("app.requestSingleInstanceLock()"));
-    assert.ok(APP.includes('this.ready = this.#init()'));
+    // ready sözü duman açılış akışında (ready.then) kapsanıyor.
     // Davranış kanıtı: second-instance iletimi test/test_main.js bölüm 19'da,
     // ready bekleyip açma akışı test/bootstrap.test.js'te.
 });
@@ -444,7 +444,7 @@ test('vurgu silme: cümle tek grup olarak siliniyor', () => {
     assert.ok(PDFVIEWER.includes('const groupId = `h-${Date.now()}'));
     assert.ok(PDFVIEWER.includes('highlight.dataset.group = groupId'));
     // şema v2 aralığı (selectionCompactRange) davranışı test/test_highlights.js 14'te.
-    assert.ok(PDFVIEWER.includes('#deleteHighlightGroup(groupIdOrIds)'));
+    // Silme davranışı test/highlight-delete-policy.test.js'te.
     // Silme sonrası sayfaların kayıttan yeniden uygulanması test/highlight-delete-policy.test.js'te.
     assert.ok(PDFVIEWER.includes('removeGroup'), 'silme ortak not fonksiyonuyla yapılmalı');
     assert.ok(RESTORE.includes('highlight.dataset.group = groupId'));
@@ -500,7 +500,7 @@ test('Sidebar: içindekiler, arama, bilgi ve ayarlar ayrı sekmeler', () => {
     assert.ok(HTML.includes('class="tab search hidden"'));
     assert.ok(HTML.includes('class="tab info hidden"'));
     assert.ok(HTML.includes('class="tab settings hidden"'));
-    assert.ok(read('src/renderer/sidebar-chrome.js').includes('function bindSidebarTabs()'));
+    // Sekme geçişleri duman testindeki sidebar adımlarında kapsanıyor.
     assert.ok(read('src/renderer/sidebar-chrome.js').includes('function activateSidebarTab(tabName)'));
     assert.ok(read('src/renderer/sidebar-chrome.js').includes('activateSidebarTab(el.dataset.tab)'));
     assert.ok(APP.includes('book.totalPages = metadata.totalPages;'));
@@ -589,7 +589,7 @@ test('Sesli okuma (TTS) kontrolleri', () => {
     assert.ok(PDFVIEWER.includes('highlightSpokenText(text)'));
     assert.ok(APP.includes('SharedTts.speechChunks'));
     assert.ok(APP.includes('SharedTts.pickVoice'));
-    assert.ok(PDFVIEWER.includes('getCurrentPageText()'));
+    // Sayfa metni okuma + TTS vurgusu duman testindeki sesli okuma adımlarında.
     // OCR önbellek okuması (getCached) test/ocr.test.js'te davranışsal olarak kapsanıyor.
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'tts.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'tts.test.js')));
@@ -750,7 +750,7 @@ test('Yedek dışa aktarma bozuk/boş kitaplığı reddeder', () => {
 
 test('Kitap silme iki depoda tutarlı ve hata bildirimi açık', () => {
     assert.ok(LIBRARY.includes('TOML kaydı silinemedi'));
-    assert.ok(LIBRARY.includes('await this.deleteBook(id)'));
+    // Silme akışı test/test_library.js + duman toplu silme adımında kapsanıyor.
     // hata mesajı i18n anahtarı üzerinden (kalıcı silme: lib.purge.error; taşıma: lib.trash.error)
     assert.ok(LIBRARY.includes("this.#t('lib.purge.error'"), 'silme hatası i18n anahtarı üzerinden değil');
     assert.ok(LIBRARY.includes("this.#t('lib.trash.error'"));
@@ -1483,7 +1483,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: tekil iç detay iddiaları (silme, sidebar sekmeler, TTS sayfa metni, kitap silme, derin bağlantı üretimi, ready) davranış testlerine taşındı.
     // Bu tur: EPUB vurgu kimlik atama iç detayları duman davranışına taşındı.
     // Bu tur: arama günlüğü 150 karakter kırpma iddiası ana süreç davranışına taşındı.
     // Bu tur: K3 read-file izin + derin bağlantı kopyala düğmesi iddiaları davranış testlerine taşındı.
@@ -1533,7 +1534,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 39;
+    const MAX = 34;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
