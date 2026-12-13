@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.20 (2026-12-13)
+
+### Ratchet düşüşü: ortak arama temizleme iddiaları
+
+- `BookReaderApp.clearSearchHighlights` delegasyon iddiaları
+  kaldırıldı; X temizliği PDF ve EPUB bağlamında duman
+  testinde kapsanıyor. Ratchet tavanı 55'ten 53'e düşürüldü.
+
 ## 4.1.19 (2026-12-13)
 
 ### Ratchet düşüşü: TOC aktif işareti iddiaları
