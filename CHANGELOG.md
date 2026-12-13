@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.21 (2026-12-13)
+
+### Ratchet düşüşü: metin seçimi koruma iddiaları
+
+- Saklı seçim aralığı iç detay iddiaları kaldırıldı; seçim
+  kaybolduktan sonra renk çipi ile vurgulama duman testinde
+  kapsanıyor. Ratchet tavanı 53'ten 51'e düşürüldü.
+
 ## 4.1.20 (2026-12-13)
 
 ### Ratchet düşüşü: ortak arama temizleme iddiaları
