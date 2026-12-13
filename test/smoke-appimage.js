@@ -1413,6 +1413,15 @@ async function waitForTarget() {
       `TTS taranmış sayfa metnini okumadı: ${scannedTtsState}`);
     console.log('ok  sesli okuma: taranmış sayfada OCR metni kullanıldı');
 
+    // Uygulama API'si startOcr() mevcut sayfanın OCR sonucunu döndürür (önbellekten de olabilir).
+    const startOcrState = await evaluate(`(async () => {
+      const result = await window.bookReaderApp.startOcr();
+      return JSON.stringify({ ok: result === true });
+    })()`, true);
+    const startOcr = JSON.parse(startOcrState);
+    assert(startOcr.ok, `startOcr() sayfayı tanıyamadı: ${startOcrState}`);
+    console.log('ok  startOcr(): uygulama API\'si sayfa OCR işlemini tamamlıyor');
+
 
     // voiceschanged: başta ses yokken, sesler yüklenince okuma yeniden denenir.
     const delayedVoiceState = await evaluate(`(async () => {

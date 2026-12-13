@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.12 (2026-12-13)
+
+### Ratchet düşüşü: OCR uygulama API iddiaları
+
+- `startOcr()` uygulama API'si duman testinde davranışsal olarak
+  kapsanıyor; kaynak-metin ratchet tavanı 71'den 69'a düşürüldü.
+
 ## 4.1.11 (2026-12-13)
 
 ### Ratchet düşüşü: EPUB CFI vurgu iddiaları
