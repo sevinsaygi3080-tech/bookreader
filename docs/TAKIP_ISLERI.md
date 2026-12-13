@@ -218,6 +218,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Uygulama menüsü ana süreç kapsamı | Tamamlandı — menü eylemleri ve kitap açma diyaloğu/IPC varyantları sahte Electron testiyle kapsanıyor |
 | app:// protokol koruması kapsamı | Tamamlandı — kodlanmış kök aşımı 403'ü, kök içi fetch ve window-all-closed çıkışı ana süreç testinde kapsanıyor |
 | Küçük IPC ana süreç kapsamı | Tamamlandı — OPDS ikili/yönlendirme, ISBN hata, pano, tam ekran ve yazdırma IPC'leri ana süreç testinde kapsanıyor |
+| Kapanış/ikinci örnek ana süreç kapsamı | Tamamlandı — before-quit hata yolu, web-contents koruması ve derin bağlantı/dosya iletimi ana süreç testinde kapsanıyor |
 
 ## Özet sıralama
 

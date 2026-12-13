@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.97 (2026-12-13)
+
+### Kapanış ve ikinci örnek ana süreç testleri
+
+- `before-quit` flush hatasında çıkış, `web-contents-created`
+  gezinme/pencere koruması, ikinci örnek odaklama ve derin
+  bağlantı/dosya iletimi ile macOS `open-url`/`open-file`
+  akışları ana süreç testinde kapsanıyor (davranış aynı).
+
 ## 4.0.96 (2026-12-12)
 
 ### Küçük IPC handler testleri

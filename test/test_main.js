@@ -130,8 +130,8 @@ class BrowserWindow {
     getBounds() { return this._bounds || { x: 0, y: 0, width: 1200, height: 800 }; }
     isMaximized() { return !!this._max; }
     isDestroyed() { return false; }
-    isMinimized() { return false; }
-    restore() {}
+    isMinimized() { return !!this._min; }
+    restore() { this._min = false; this.restored = true; }
     focus() { this.focused = true; }
     setFullScreen(v) { this._fullScreen = !!v; }
     isFullScreen() { return !!this._fullScreen; }
@@ -1027,6 +1027,87 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         appEvents.get('activate')();
     }
     console.log('ok  küçük IPC\'ler: sürüm, OPDS ikili/yönlendirme/zaman aşımı, ISBN hatası, pano, dış bağlantı, tam ekran, yazdırma');
+
+    // 19) before-quit hata yolu, web-contents koruması, ikinci örnek / derin bağlantı / dosya açma
+    {
+        const curWin = BrowserWindow.instances.at(-1);
+        // before-quit: send patlarsa yine de çıkılır.
+        const origSend = curWin.webContents.send;
+        curWin.webContents.send = () => { throw new Error('ipc koptu'); };
+        const quitEvent = { prevented: false, preventDefault() { this.prevented = true; } };
+        appEvents.get('before-quit')(quitEvent);
+        curWin.webContents.send = origSend;
+        assert.strictEqual(quitEvent.prevented, true);
+        assert.strictEqual(exitCode, 0, 'send hatasında da çıkılmalı');
+
+        // web-contents-created korumaları.
+        const contents = {
+            _openHandler: null,
+            _navHandler: null,
+            setWindowOpenHandler(fn) { this._openHandler = fn; },
+            on(name, fn) { if (name === 'will-navigate') this._navHandler = fn; },
+        };
+        appEvents.get('web-contents-created')({}, contents);
+        const extOpened = [];
+        electron.shell.openExternal = async (url) => { extOpened.push(url); };
+        assert.strictEqual(contents._openHandler({ url: 'https://ornek.com/x' }).action, 'deny');
+        assert.deepStrictEqual(extOpened, ['https://ornek.com/x']);
+        let navPrevented = false;
+        const navEvent = { preventDefault: () => { navPrevented = true; } };
+        contents._navHandler(navEvent, 'app://bundle/src/renderer/index.html');
+        assert.strictEqual(navPrevented, false, 'app:// gezinmesi serbest olmalı');
+        contents._navHandler(navEvent, 'https://ornek.com/dis');
+        assert.strictEqual(navPrevented, true, 'http gezinme engellenip dışa açılmalı');
+        assert.deepStrictEqual(extOpened, ['https://ornek.com/x', 'https://ornek.com/dis']);
+        contents._navHandler(navEvent, 'file:///etc/passwd');
+        assert.strictEqual(extOpened.length, 2, 'file:// dışa açılmamalı');
+
+        // İkinci örnek: pencere geri yüklenip odaklanır; argv'deki derin bağlantı ve kitap iletilir.
+        curWin._min = true;
+        const sendsBefore = sentChannels.length;
+        appEvents.get('second-instance')({}, ['epubviewer://open/b1?page=2', '/tmp/kitap.pdf', '/tmp/notlar.txt']);
+        assert.ok(curWin.restored && !curWin.isMinimized(), 'küçültülmüş pencere geri yüklenmeli');
+        assert.ok(curWin.focused, 'pencere odaklanmalı');
+        const newSends = sentChannels.slice(sendsBefore);
+        assert.ok(newSends.includes('open-deep-link'), 'derin bağlantı iletilmeli');
+        assert.ok(newSends.includes('open-book'), 'kitap dosyası iletilmeli');
+        assert.strictEqual(newSends.filter(c => c === 'open-book').length, 1, 'txt dosyası iletilmemeli');
+
+        // macOS open-url / open-file olayları.
+        const urlEvent = { prevented: false, preventDefault() { this.prevented = true; } };
+        const sends2 = sentChannels.length;
+        appEvents.get('open-url')(urlEvent, 'epubviewer://open/b1?cfi=/x');
+        assert.ok(urlEvent.prevented);
+        assert.ok(sentChannels.slice(sends2).includes('open-deep-link'));
+        const deepLinksBeforeInvalid = sentChannels.filter(c => c === 'open-deep-link').length;
+        appEvents.get('open-url')({ preventDefault() {} }, 'https://ornek.com/gecersiz');
+        assert.strictEqual(sentChannels.filter(c => c === 'open-deep-link').length, deepLinksBeforeInvalid, 'geçersiz derin bağlantı iletilmemeli');
+        const fileEvent = { prevented: false, preventDefault() { this.prevented = true; } };
+        appEvents.get('open-file')(fileEvent, '/tmp/mac.pdf');
+        assert.ok(fileEvent.prevented);
+        assert.ok(sentChannels.slice(sends2).includes('open-book'), 'macOS dosya açma iletilmeli');
+
+        // Kitap Aç... diyaloğu hata verirse süreç sağ kalır, gönderim olmaz.
+        const origShowOpen = electron.dialog.showOpenDialog;
+        electron.dialog.showOpenDialog = async () => { throw new Error('diyalog patladı'); };
+        const sends3 = sentChannels.length;
+        try {
+            const findItem = (label, items = menuTemplate) => {
+                for (const item of items || []) {
+                    if (item.label === label) return item;
+                    const hit = item.submenu && findItem(label, item.submenu);
+                    if (hit) return hit;
+                }
+                return null;
+            };
+            findItem('Kitap Aç...').click();
+            await new Promise(r => setImmediate(r));
+            assert.strictEqual(sentChannels.length, sends3, 'diyalog hatasında gönderim olmamalı');
+        } finally {
+            electron.dialog.showOpenDialog = origShowOpen;
+        }
+    }
+    console.log('ok  before-quit hata yolu, web-contents koruması, ikinci örnek/derin bağlantı/dosya açma');
 
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');
