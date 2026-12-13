@@ -1016,6 +1016,13 @@ async function waitForTarget() {
     assert(panOff, 'pan modu kapanmadı');
     console.log('ok  pan modu: düğmeyle aç/kapa + sürükleyerek kaydırma');
 
+    // Gece modu: düğmeyle aç/kapa.
+    await real.click('[data-action="night-mode"]');
+    assert(await evaluate("document.getElementById('pdf-container')?.classList.contains('pdf-night-mode')", false), 'gece modu açılmadı');
+    await real.click('[data-action="night-mode"]');
+    assert(await evaluate("!document.getElementById('pdf-container')?.classList.contains('pdf-night-mode')", false), 'gece modu kapanmadı');
+    console.log('ok  gece modu: düğmeyle aç/kapa');
+
     // Döndürme (rotation) kitap bazında saklanmalı ve yeniden yüklemede geri gelmeli (90°).
     const rotState = await evaluate(`(async () => {
       const viewer = window.bookReaderApp.getPdfViewer();

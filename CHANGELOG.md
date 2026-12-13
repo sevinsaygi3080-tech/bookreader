@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.32 (2026-12-13)
+
+### Gece modu duman adımı ve ratchet düşüşü
+
+- Gece modu düğmeyle aç/kapa davranışı duman testinde
+  kapsanıyor; ratchet tavanı 10'dan 9'a düşürüldü.
+
 ## 4.1.31 (2026-12-13)
 
 ### Ratchet düşüşü: tekil iç detaylar toplu temizliği

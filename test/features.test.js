@@ -1008,7 +1008,7 @@ test('AnnotationLayer + cMap/standardFont + güvenli harici link', () => {
 });
 
 test('PDF gece modu', () => {
-    assert.ok(PDFVIEWER.includes('toggleNightMode()'));
+    // Davranış kanıtı: gece modu aç/kapa duman testinde.
     assert.ok(STYLE.includes('pdf-night-mode .pdf-page'));
     assert.ok(TOOLBAR.includes('data-action="night-mode"'));
 });
@@ -1482,8 +1482,9 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32 -> 10: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32 -> 10 -> 9: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
     // Bu tur: tekil iç detayların çoğu davranış testlerine taşındı; kalan 10 kasıtlı koruyucu (çift işleyici yasağı, onclick yasağı, kapak biçimi, bağlama kabloları).
+    // Sonraki tur: gece modu toggle iddiası duman davranışına taşındı (MAX 10 -> 9).
     // Bu tur: vurgulu PDF dışa aktarma + yazdırma sonuç denetimi iddiaları duman davranışına taşındı.
     // Bu tur: tekil iç detay iddiaları (silme, sidebar sekmeler, TTS sayfa metni, kitap silme, derin bağlantı üretimi, ready) davranış testlerine taşındı.
     // Bu tur: EPUB vurgu kimlik atama iç detayları duman davranışına taşındı.
@@ -1535,7 +1536,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 10;
+    const MAX = 9;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));
