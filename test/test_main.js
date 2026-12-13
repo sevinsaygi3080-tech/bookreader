@@ -1109,6 +1109,120 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     }
     console.log('ok  before-quit hata yolu, web-contents koruması, ikinci örnek/derin bağlantı/dosya açma');
 
+    // 20) Diyaloglu kaydetme IPC'leri + arama günlüğü hata yolları + pencere durumu sorgusu
+    {
+        const winState = await call('get-window-state');
+        assert.ok(Number(winState.width) > 0 && Number(winState.height) > 0, 'get-window-state varsayılan dönmeli');
+
+        const origWrite = fs.writeFileSync;
+        const origRm = fs.rmSync;
+        try {
+            // Otomatik yedek yazma hatası.
+            fs.writeFileSync = (p, ...rest) => {
+                if (String(p).includes('/backups/')) throw new Error('disk hatası');
+                return origWrite(p, ...rest);
+            };
+            const autoFail = await call('backup-auto-save', { content: '{}', name: 'bookreader-backup-otomatik-2026-01-01.json' });
+            assert.strictEqual(autoFail.success, false);
+            assert.ok(autoFail.error.includes('disk hatası'));
+            fs.writeFileSync = origWrite;
+
+            // Arama günlüğü ayarı yazma hatası.
+            fs.writeFileSync = (p, ...rest) => {
+                if (String(p).endsWith('search-log-settings.json')) throw new Error('yazılamadı');
+                return origWrite(p, ...rest);
+            };
+            const settingsFail = await call('set-search-log-settings', { enabled: false });
+            assert.strictEqual(settingsFail.success, false);
+            fs.writeFileSync = origWrite;
+            await call('set-search-log-settings', { enabled: true });
+
+            // Günlük temizleme hatası.
+            fs.rmSync = (p, ...rest) => {
+                if (String(p).endsWith('/search')) throw new Error('silinemedi');
+                return origRm(p, ...rest);
+            };
+            const clearFail = await call('clear-search-logs');
+            assert.strictEqual(clearFail.success, false);
+            assert.ok(clearFail.error.includes('silinemedi'));
+            fs.rmSync = origRm;
+
+            // Günlük yazma hatası.
+            fs.writeFileSync = (p, ...rest) => {
+                if (String(p).includes('/search/') && String(p).endsWith('.toml')) throw new Error('kota dolu');
+                return origWrite(p, ...rest);
+            };
+            const logFail = await call('log-search-results', {
+                query: 'merhaba', timestamp: new Date().toISOString(), totalResults: 1,
+                pdfFile: 'yazma-hata.pdf', results: [{ text: 'merhaba metin', page: 1 }],
+            });
+            assert.strictEqual(logFail.success, false);
+            assert.ok(logFail.error.includes('kota dolu'));
+            fs.writeFileSync = origWrite;
+        } finally {
+            fs.writeFileSync = origWrite;
+            fs.rmSync = origRm;
+        }
+
+        // Doğrulama sorunları günlüğe işlenir (eşleşmeyen sonuçlar).
+        const mismatched = await call('log-search-results', {
+            query: 'merhaba', timestamp: new Date().toISOString(), totalResults: 1,
+            pdfFile: 'dogrulama.pdf', results: [{ text: 'baska metin', page: 1 }],
+        });
+        assert.strictEqual(mismatched.success, true);
+        assert.ok(mismatched.validationIssues.length > 0, 'doğrulama sorunları bildirilmeli');
+        const mismatchDir = path.join(dataDir, 'search', 'dogrulama.pdf');
+        const mismatchToml = fs.readFileSync(path.join(mismatchDir, fs.readdirSync(mismatchDir)[0]), 'utf8');
+        assert.ok(mismatchToml.includes('[[search.validation]]'), 'doğrulama bölümü yazılmalı');
+        assert.ok(mismatchToml.includes('No valid results'), 'geçerli sonuç yok notu yazılmalı');
+
+        // Diyaloglu kaydetmeler: iptal ve seçim yolları + filtre adları.
+        const origShowSave = electron.dialog.showSaveDialog;
+        const saveOpts = [];
+        try {
+            electron.dialog.showSaveDialog = async (win, opts) => {
+                saveOpts.push(opts);
+                return dialogResponse;
+            };
+            dialogResponse = { canceled: true, filePaths: [] };
+            assert.deepStrictEqual(
+                [ (await call('backup-save', { content: '{}' })).canceled ],
+                [true]
+            );
+            assert.strictEqual((await call('export-search-results', { content: 'x', defaultName: 'a.md' })).canceled, true);
+            assert.strictEqual((await call('export-highlights', { content: 'x', defaultName: 'v.json' })).canceled, true);
+            assert.strictEqual((await call('export-diagnostics', { content: '{}' })).canceled, true);
+            assert.strictEqual(saveOpts.at(-1).filters[0].name, 'JSON', 'tanılama filtresi JSON olmalı');
+
+            const out1 = path.join(sandboxDir, 'kayit.json');
+            dialogResponse = { canceled: false, filePath: out1 };
+            assert.strictEqual((await call('backup-save', { content: '{"a":1}' })).success, true);
+            assert.strictEqual(fs.readFileSync(out1, 'utf8'), '{"a":1}');
+
+            const out2 = path.join(sandboxDir, 'sonuclar.csv');
+            dialogResponse = { canceled: false, filePath: out2 };
+            const exported = await call('export-search-results', { content: 'a,b', defaultName: 'sonuclar.csv' });
+            assert.strictEqual(exported.success, true);
+            assert.strictEqual(saveOpts.at(-1).filters[0].name, 'CSV', 'csv uzantısı CSV filtresi seçmeli');
+
+            const out3 = path.join(sandboxDir, 'vurgular.json');
+            dialogResponse = { canceled: false, filePath: out3 };
+            assert.strictEqual((await call('export-highlights', { content: '[]', defaultName: 'vurgular.json' })).success, true);
+            assert.strictEqual(saveOpts.at(-1).filters[0].name, 'JSON');
+            dialogResponse = { canceled: false, filePath: out3 };
+            assert.strictEqual((await call('export-highlights', { content: 'x', defaultName: 'vurgular.bilinmeyen' })).success, true);
+            assert.strictEqual(saveOpts.at(-1).filters[0].name, 'Metin', 'bilinmeyen uzantı Metin filtresi seçmeli');
+
+            electron.dialog.showSaveDialog = async () => { throw new Error('diyalog çöktü'); };
+            const saveFail = await call('backup-save', { content: '{}' });
+            assert.strictEqual(saveFail.success, false);
+            assert.ok(saveFail.error.includes('diyalog çöktü'));
+        } finally {
+            electron.dialog.showSaveDialog = origShowSave;
+        }
+    }
+    console.log('ok  diyaloglu kaydetmeler + arama günlüğü hata yolları + get-window-state');
+
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

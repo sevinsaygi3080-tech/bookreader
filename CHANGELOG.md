@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.0.98 (2026-12-13)
+
+### Diyaloglu kaydetme IPC testleri
+
+- Yedek/arama sonuç/vurgu/tanılama dışa aktarma diyaloglarının
+  iptal ve seçim yolları, uzantı filtre adları, arama günlüğü
+  yazma/ayar/temizleme hata dönüşleri ve `get-window-state`
+  ana süreç testinde kapsanıyor (davranış aynı).
+
 ## 4.0.97 (2026-12-13)
 
 ### Kapanış ve ikinci örnek ana süreç testleri
