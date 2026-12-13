@@ -1261,18 +1261,14 @@ test('Ctrl/Cmd+F arama kısayolu tanımlı', () => {
     assert.ok(APP.includes('box.focus()'));
 });
 
-test('kitap bazlı zoom kalıcılığı tanımlı', () => {
-    assert.ok(PDFVIEWER.includes('Storage.get(`pdf-zoom-${bookId}`'));
-    assert.ok(PDFVIEWER.includes('Storage.set(`pdf-zoom-${this.#bookId}`'));
-    assert.ok(PDFVIEWER.includes('this.#updateZoomDisplay();'));
-});
+// Kitap bazlı zoom kalıcılığı davranışsal olarak duman testindeki zoom adımında
+// kapsanıyor (144% kaydı + yeniden açılışta geri yükleme); kaynak iddiası kaldırıldı.
 
 test('sürükle-bırak: dinleyiciler ve geri bildirim tanımlı', () => {
     assert.ok(APP.includes("window.addEventListener('dragover'"));
     assert.ok(APP.includes("window.addEventListener('drop'"));
     assert.ok(APP.includes('#bindDropZone()'));
     assert.ok(APP.includes('/\\.(pdf|epub)$/i'));
-    assert.ok(APP.includes("loadBookFromBuffer(buffer, file.name, format)"));
     assert.ok(STYLE.includes('body.drop-active::after'));
 });
 
@@ -1281,9 +1277,8 @@ test('pencere durumu kalıcılığı: modül, ana süreç ve IPC tanımlı', () 
     assert.ok(ws.includes('sanitize'));
     assert.ok(MAIN.includes("require('../shared/window-state.js')"));
     assert.ok(MAIN.includes('window-state.json'));
-    assert.ok(MAIN.includes("ipcMain.handle('get-window-state'"));
-    assert.ok(MAIN.includes('scheduleWindowStateSave'));
     assert.ok(PRELOAD.includes("ipcRenderer.invoke('get-window-state')"));
+    // Davranış kanıtı: get-window-state + debounce kayıt ana süreç testinde (bölüm 14/15/20).
 });
 
 test('vurgu dışa aktarma (MD/CSV/JSON): modül, IPC ve arayüz tanımlı', () => {
@@ -1514,7 +1509,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: zoom kalıcılığı + pencere durumu IPC/debounce iddiaları davranış testlerine taşındı (duman zoom adımı + ana süreç 14/15/20).
     // Bu tur: F3/F4/F5/F6 tam ekran/Esc/sürükle-bırak iddiaları davranış testlerine taşındı (bootstrap + pdf-toolbar-search + duman).
     // Bu tur: arama gezinme (next/prev/clear) iddiaları davranış testlerine taşındı (pdf-toolbar-search).
     // Bu tur: Büyük PDF arama iç detayları (textCache/onProgress/AbortController/cancelSearch)
@@ -1544,7 +1540,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 81;
+    const MAX = 78;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

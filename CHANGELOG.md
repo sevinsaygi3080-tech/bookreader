@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.9 (2026-12-13)
+
+### Ratchet düşüşü: zoom ve pencere durumu iddiaları
+
+- Kitap bazlı zoom kalıcılığı ile pencere durumu IPC/debounce
+  kaynak iddiaları kaldırıldı; davranış zaten duman zoom adımı
+  ve ana süreç testleriyle kapsanıyor. Ratchet tavanı 81'den
+  78'e düşürüldü.
+
 ## 4.1.8 (2026-12-13)
 
 ### Tam ekran ve Esc davranış testleri, ratchet düşüşü
