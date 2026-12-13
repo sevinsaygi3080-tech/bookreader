@@ -5,11 +5,37 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
-const { spawn } = require('child_process');
+const { spawn, execFileSync } = require('child_process');
+const { createRealInput } = require('./real-input.js');
 
 const APP = path.resolve(process.argv[2] || `dist/ePubViewer-${require('../package.json').version}.AppImage`);
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-update-'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function makeEpubBase64() {
+  const dir = path.join(HOME, 'epub-src');
+  fs.mkdirSync(path.join(dir, 'META-INF'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'OEBPS'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'mimetype'), 'application/epub+zip');
+  fs.writeFileSync(path.join(dir, 'META-INF/container.xml'),
+    '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+    + '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>'
+    + '</rootfiles></container>');
+  fs.writeFileSync(path.join(dir, 'OEBPS/content.opf'),
+    '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">'
+    + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
+    + '<dc:identifier id="bookid">urn:uuid:ota-ui-test</dc:identifier>'
+    + '<dc:title>OTA Ayar Testi</dc:title><dc:language>tr-TR</dc:language>'
+    + '</metadata><manifest><item id="c1" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest>'
+    + '<spine><itemref idref="c1"/></spine></package>');
+  fs.writeFileSync(path.join(dir, 'OEBPS/chapter.xhtml'),
+    '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" xml:lang="tr">'
+    + '<head><title>OTA</title></head><body><p>Guncelleme ayarlari testi.</p></body></html>');
+  const out = path.join(HOME, 'ota-ui.epub');
+  execFileSync('zip', ['-q', '-X', '-0', out, 'mimetype'], { cwd: dir });
+  execFileSync('zip', ['-q', '-X', '-r', out, 'META-INF', 'OEBPS'], { cwd: dir });
+  return fs.readFileSync(out).toString('base64');
+}
 
 (async () => {
   if (!fs.existsSync(APP)) throw new Error(`AppImage bulunamadı: ${APP}`);
@@ -102,6 +128,89 @@ releaseDate: '2026-12-01T00:00:00.000Z'
       throw new Error(`Güncelleme kanalı beklenen sürümü döndürmedi: ${JSON.stringify(result)}`);
     }
     console.log(`ok  OTA kanalı: ${result.version} sürümü feed'den doğrulandı`);
+
+    // Ayarlar bağlantısı: gerçek fare olayıyla denetim düğmesi ana süreç sonucunu
+    // durum metnine ve Yükle eylemine bağlar; otomatik denetim kutusu kalıcıdır.
+    const real = createRealInput({ send, evaluate, sleep });
+    for (let i = 0; i < 60; i++) {
+      if (await evaluate('!!window.bookReaderApp', false)) break;
+      await sleep(250);
+    }
+    const ready = await evaluate(
+      "window.bookReaderApp ? window.bookReaderApp.ready.then(() => 'ok').catch(e => 'hata: ' + e.message) : 'yok'", true);
+    if (ready !== 'ok') throw new Error(`Uygulama başlatılamadı: ${ready}`);
+    await evaluate(`window.__wf = async (check, timeout = 30000, interval = 250) => {
+      const started = Date.now();
+      let last = null;
+      while (Date.now() - started < timeout) {
+        try { last = await check(); } catch (e) { last = null; }
+        if (last) return last;
+        await new Promise(r => setTimeout(r, interval));
+      }
+      return last;
+    }; 'ok'`, false);
+    // Ayarlar EPUB okuyucu kenar menüsünde: gerçek bir EPUB açıp okuyucu kromunu kur.
+    const epubBase64 = makeEpubBase64();
+    await evaluate(`(async () => {
+      const bytes = Uint8Array.from(atob(${JSON.stringify(epubBase64)}), c => c.charCodeAt(0));
+      await window.bookReaderApp.loadBookFromBuffer(bytes.buffer, 'ota-ui.epub', 'epub');
+      return true;
+    })()`, true);
+    await real.waitFor("() => !document.getElementById('sidebar-toggle-btn')?.classList.contains('hidden')", {
+      timeoutMs: 30000, label: 'EPUB okuyucu düğmeleri',
+    });
+    if (await evaluate("document.querySelector('.sidebar-wrapper')?.classList.contains('out')", false)) {
+      await real.click('#sidebar-toggle-btn');
+      await real.waitFor("() => !document.querySelector('.sidebar-wrapper')?.classList.contains('out')", {
+        timeoutMs: 5000, label: 'kenar menüsü açılışı',
+      });
+      await sleep(450); // kenar menüsü geçiş animasyonu bitsin
+    }
+    await evaluate("document.querySelector('.tab-list .item[data-tab=settings]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); 'ok'", false);
+    await real.waitFor(`() => {
+      const el = document.querySelector('.tab-list .item[data-tab=settings]');
+      const r = el?.getBoundingClientRect();
+      if (!r || r.width <= 0 || r.height <= 0) return false;
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !!top && (top === el || el.contains(top));
+    }`, { timeoutMs: 5000, label: 'Ayarlar sekmesi hit-test' });
+    await real.click('.tab-list .item[data-tab="settings"]');
+    await real.waitFor("() => document.querySelector('.tab-list .item[data-tab=settings]')?.classList.contains('active')", {
+      timeoutMs: 5000, label: 'Ayarlar sekmesi',
+    });
+
+    const autoBefore = await evaluate(`JSON.stringify({
+      checked: !!document.getElementById('update-autocheck')?.checked,
+      stored: localStorage.getItem('updateAutoCheck'),
+    })`);
+    const autoInitial = JSON.parse(autoBefore);
+    const expectedStored = autoInitial.checked ? '0' : '1';
+    await evaluate("document.getElementById('update-autocheck')?.scrollIntoView({ block: 'center' }); 'ok'", false);
+    await real.click('#update-autocheck');
+    await real.waitFor(`() => localStorage.getItem('updateAutoCheck') === ${JSON.stringify(expectedStored)}`, {
+      timeoutMs: 5000, label: 'otomatik güncelleme ayarı',
+    });
+    await real.click('#update-autocheck');
+    const restoredStored = autoInitial.stored === null ? '1' : autoInitial.stored;
+    await real.waitFor(`() => localStorage.getItem('updateAutoCheck') === ${JSON.stringify(restoredStored)}`, {
+      timeoutMs: 5000, label: 'otomatik güncelleme ayarı geri alma',
+    });
+    console.log('ok  OTA ayarları: otomatik denetim kutusu gerçek tıklamayla kalıcı olarak değişiyor');
+
+    await evaluate("document.getElementById('check-updates-btn')?.scrollIntoView({ block: 'center' }); 'ok'", false);
+    await real.click('#check-updates-btn');
+    await real.waitFor("() => document.getElementById('update-status')?.textContent.includes('Sürüm 99.0.0 hazır.')", {
+      timeoutMs: 60000, label: 'güncelleme denetim durumu',
+    });
+    const uiState = await evaluate(`JSON.stringify({
+      installVisible: !document.getElementById('install-update-btn')?.hidden,
+      toast: document.getElementById('toasts')?.textContent || '',
+    })`);
+    const updateUi = JSON.parse(uiState);
+    if (!updateUi.installVisible || !updateUi.toast.includes('Yeni sürüm hazır')) {
+      throw new Error(`Güncelleme arayüzü sonucu bağlanmadı: ${uiState}`);
+    }
+    console.log('ok  OTA arayüzü: gerçek denetim düğmesi sürüm durumunu ve Yükle eylemini gösteriyor');
     ws.close();
   } catch (err) {
     console.error('OTA TESTİ BAŞARISIZ:', err.message);

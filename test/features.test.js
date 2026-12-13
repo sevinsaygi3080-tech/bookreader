@@ -683,7 +683,8 @@ test('Güncelleme kanalı: env override veya paketlenmiş app-update.yml (GitHub
     assert.ok(read('test/test_main.js').includes('env override + app-update.yml'), 'OTA davranış testi yok');
     assert.ok(PRELOAD.includes('checkForUpdates:'));
     assert.ok(HTML.includes('check-updates-btn'));
-    assert.ok(APP.includes('#bindUpdateButtons()'));
+    // Davranış kanıtı: gerçek denetim düğmesi ve otomatik denetim kutusu
+    // test/update-channel-appimage.js içindeki yerel feed akışında.
     assert.ok(PKG.build.win && PKG.build.win.target === 'nsis');
     assert.ok(PKG.build.mac && PKG.build.mac.target === 'dmg');
     assert.ok(PKG.dependencies['electron-updater']);
@@ -1481,7 +1482,8 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // İş 8 kademeli: meşru refactor'da kırılan `includes('... implementasyon metni ...')`
     // iddialarının sayısını sabitliyoruz. Yeni bir davranış testi eklemeden bu sayıyı
     // artırmak kırmızıya düşer; azaltıldığında MAX değeri aynı commit'te düşürülür.
-    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32 -> 10 -> 9 -> 8 -> 7 -> 6: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // 159 -> 140 -> 133 -> 104 -> 97 -> 96 -> 95 -> 94 -> 90 -> 88 -> 84 -> 81 -> 78 -> 74 -> 71 -> 69 -> 67 -> 64 -> 62 -> 60 -> 58 -> 57 -> 55 -> 53 -> 51 -> 49 -> 47 -> 45 -> 43 -> 42 -> 41 -> 39 -> 34 -> 32 -> 10 -> 9 -> 8 -> 7 -> 6 -> 5: kablo iddiaları kaldırıldıkça MAX aynı commit'te düşürülür.
+    // Bu tur: güncelleme düğmeleri bağlama iddiası yerel feed AppImage davranışına taşındı.
     // Bu tur: arama günlüğü ayarları bağlama iddiası duman davranışına taşındı.
     // Bu tur: Ctrl+F odak iddiası duman davranışına taşındı.
     // Sonraki tur: ölü #blobToDataUrl kaldırıldı; kapak yer tutucu davranışı test_library'de.
@@ -1538,7 +1540,7 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
     // epub-highlights, text, diagnostics, escapeTomlString.
     // Not: DB v4 etiket filtresi kablosu 1:1 değişti (filterByTag -> normalizeTag);
     // normalizeTag davranışı test/book-tags.test.js'te kapsanıyor.
-    const MAX = 6;
+    const MAX = 5;
     const self = fs.readFileSync(path.join(__dirname, 'features.test.js'), 'utf8');
     const brittle = [...self.matchAll(/\.includes\('([^']*)'\)/g)]
         .filter(m => /=>|\?\.|\$\{|&&|\|\||\(\)|\.[\w]+\(|`/.test(m[1]));

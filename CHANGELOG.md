@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.42 (2026-12-13)
+
+### Güncelleme arayüzü AppImage kapsamı
+
+- Yerel OTA feed testi artık gerçek denetim düğmesinin sürüm
+  durumunu ve Yükle eylemini gösterdiğini, otomatik denetim
+  kutusunun da kalıcı ayarı değiştirdiğini doğruluyor. Ratchet
+  tavanı 6'dan 5'e düşürüldü (davranış aynı).
+
 ## 4.1.41 (2026-12-13)
 
 ### Arama günlüğü ayarları duman kapsamı

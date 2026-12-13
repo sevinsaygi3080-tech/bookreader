@@ -263,6 +263,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Metadata silme hata yolu kapsamı | Tamamlandı — kalan kaydın hash/isbn/etiket korunumu ve atomik yazım çöküşünde silme hatası ana süreç testinde kapsanıyor (`main.js` statement %100) |
 | Ölü dal + OPDS ayrıştırıcı kapsamı | Tamamlandı — `transliterate` ulaşılamaz dalı kaldırıldı; değersiz öznitelik ve bozuk taban URL testleriyle kapsanıyor |
 | Ratchet 7 → 6 (arama günlüğü ayarları) | Tamamlandı — kutu senkronu, gerçek tıklamayla ayar değişimi ve onaylı temizleme duman davranışıyla kapsanıyor; tavan düşürüldü |
+| Ratchet 6 → 5 (güncelleme arayüzü) | Tamamlandı — yerel feed AppImage testinde gerçek denetim düğmesi, sürüm/Yükle durumu ve otomatik denetim kalıcılığı kapsanıyor; tavan düşürüldü |
 
 ## Özet sıralama
 
