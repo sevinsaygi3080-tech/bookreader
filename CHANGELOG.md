@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.19 (2026-12-13)
+
+### Ratchet düşüşü: TOC aktif işareti iddiaları
+
+- İçindekiler aktif girdisi işaretleme ve görünüme kaydırma
+  kaynak iddiaları kaldırıldı; davranış duman testinde
+  kapsanıyor. Ratchet tavanı 57'den 55'e düşürüldü.
+
 ## 4.1.18 (2026-12-13)
 
 ### Ratchet düşüşü: yedek iç metot iddiaları
