@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.18 (2026-12-13)
+
+### Ratchet düşüşü: yedek iç metot iddiaları
+
+- Kitaplık OCR/meta iç metot iddiaları kaldırıldı; davranış
+  yedek geri yükleme ve kitaplık testleriyle kapsanıyor.
+  Ratchet tavanı 58'den 57'ye düşürüldü.
+
 ## 4.1.17 (2026-12-13)
 
 ### Ratchet düşüşü: X kısayolu temizleme iddiaları
