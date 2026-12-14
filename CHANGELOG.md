@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 4.1.61 (2026-12-14)
+
+### OTA gerçek kurulum (A→B) ve kilit yarışı düzeltmesi
+
+- Paketli kurulum artık gerçek yolculuğuyla doğrulanıyor: feed'den
+  gerçek paket indirilir, bütünlüğü denetlenir, eski AppImage
+  silinip yenisi yerine konur, yeni süreç kendiliğinden açılır ve
+  aynı profille yeniden açılışta kitaplık ile ayarlar sağlam çıkar.
+- Güncelleme sonrası açılışta tek-örnek kilidi, eski örnek kapanırken
+  alınamazsa bir süre yeniden deneniyor; yeni sürüm sessizce
+  kapanmıyor ve pencere ancak kilit alındıktan sonra açılıyor.
+
 ## 4.1.60 (2026-12-14)
 
 ### Açılış sessiz denetimi elle denetimi ezemez

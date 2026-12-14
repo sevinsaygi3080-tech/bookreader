@@ -38,8 +38,43 @@ function makeEpubBase64() {
   return fs.readFileSync(out).toString('base64');
 }
 
+function sha512Base64OfFile(file, start = 0, endInclusive = Infinity) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha512');
+    const stream = fs.createReadStream(file, { start, end: endInclusive });
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('error', reject);
+    stream.on('end', () => resolve(hash.digest('base64')));
+  });
+}
+
+function processCmdline(pid) {
+  try {
+    return fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0').filter(Boolean).join(' ');
+  } catch (_) { return ''; }
+}
+
+function processesWithEnv(predicate) {
+  const pids = [];
+  for (const name of fs.readdirSync('/proc')) {
+    if (!/^\d+$/.test(name)) continue;
+    try {
+      const env = fs.readFileSync(`/proc/${name}/environ`, 'utf8').split('\0');
+      if (predicate(env)) pids.push(Number(name));
+    } catch (_) { /* süreç arada çıkmış olabilir */ }
+  }
+  return pids;
+}
+
 (async () => {
   if (!fs.existsSync(APP)) throw new Error(`AppImage bulunamadı: ${APP}`);
+  // Kurulum testi eski dosyayı sileceği için uygulama disposable bir kopyadan açılır;
+  // gerçek dağıtım paketinin üstüne yazılmaz.
+  const oldAppDir = path.join(HOME, 'old-app');
+  fs.mkdirSync(oldAppDir, { recursive: true });
+  const oldAppPath = path.join(oldAppDir, path.basename(APP));
+  fs.copyFileSync(APP, oldAppPath);
+  fs.chmodSync(oldAppPath, 0o755);
   const dummy = Buffer.from('test');
   const sha512 = crypto.createHash('sha512').update(dummy).digest('base64');
   const makeFeed = (version) => `version: ${version}
@@ -57,12 +92,44 @@ releaseDate: '2026-12-01T00:00:00.000Z'
   // farklı baytlar döner; bütünlük denetimi kurulumu reddetmelidir.
   let corruptArtifact = false;
   const corruptBytes = Buffer.from('bozuk-paket-icerigi-baytlari');
+  // Gerçek kurulum fazı: sunulan gerçek paketin doğru bütünlük bilgileri feed'e yazılır.
+  // Sunulan kopyaya padding eklenir: extract-and-run dizin adı içerik hash'i olduğu
+  // için eski/yeni aynı dizini paylaşır ve eski runtime'ın çıkışı yeni extraction'ı
+  // bozabilir. Farklı baytlar farklı dizin demektir (üretim feed'i temiz pakettendir).
+  let serveRealArtifact = false;
+  const servedAppDir = path.join(HOME, 'served-app');
+  fs.mkdirSync(servedAppDir, { recursive: true });
+  const servedAppPath = path.join(servedAppDir, 'ePubViewer-99.0.0.AppImage');
+  fs.copyFileSync(APP, servedAppPath);
+  fs.appendFileSync(servedAppPath, Buffer.alloc(8192));
+  const appSize = fs.statSync(APP).size;
+  const realSize = fs.statSync(servedAppPath).size;
+  const realSha512 = await sha512Base64OfFile(servedAppPath);
+  const tailBuffer = Buffer.alloc(4);
+  const tailFd = fs.openSync(APP, 'r');
+  fs.readSync(tailFd, tailBuffer, 0, 4, appSize - 4);
+  fs.closeSync(tailFd);
+  const realBlockMapSize = tailBuffer.readUInt32BE(0);
+  const realBlockMapSha512 = await sha512Base64OfFile(
+    APP, appSize - realBlockMapSize - 4, appSize - 5);
+  const makeRealFeed = (version) => `version: ${version}
+files:
+  - url: ePubViewer-${version}.AppImage
+    sha512: ${realSha512}
+    size: ${realSize}
+    blockMapSize: ${realBlockMapSize}
+    blockMapSha512: ${realBlockMapSha512}
+releaseDate: '2026-12-01T00:00:00.000Z'
+`;
   const requests = [];
   const server = http.createServer((req, res) => {
     requests.push(String(req.url || ''));
     if (req.url?.includes('latest-linux.yml')) {
       res.writeHead(200, { 'Content-Type': 'text/yaml', 'Cache-Control': 'no-store' });
-      res.end(makeFeed(feedVersion));
+      res.end(serveRealArtifact ? makeRealFeed(feedVersion) : makeFeed(feedVersion));
+    } else if (serveRealArtifact && req.url?.includes('.AppImage')) {
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': realSize });
+      fs.createReadStream(servedAppPath).pipe(res);
     } else if (corruptArtifact && req.url?.includes('.AppImage')) {
       res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': corruptBytes.length });
       res.end(corruptBytes);
@@ -75,15 +142,31 @@ releaseDate: '2026-12-01T00:00:00.000Z'
   const port = server.address().port;
   const cdpPort = 9200 + Math.floor(Math.random() * 300);
 
+  // Testin kendi Xvfb'si: kurulum sonrası detached açılan yeni süreç de aynı
+  // display'i kullanmalı. xvfb-run kullanılsaydı eski süreç kapanınca X sunucusu
+  // da ölür, yeni süreç displaysiz kalıp açılamazdı.
+  let displayNum = 90 + Math.floor(Math.random() * 400);
+  while (fs.existsSync(`/tmp/.X11-unix/X${displayNum}`) || fs.existsSync(`/tmp/.X${displayNum}-lock`)) {
+    displayNum = 90 + Math.floor(Math.random() * 400);
+  }
+  const xvfbChild = spawn('Xvfb', [`:${displayNum}`, '-ac', '-screen', '0', '1280x1024x24', '-nolisten', 'tcp'], {
+    stdio: 'ignore',
+    detached: true,
+  });
+  for (let i = 0; i < 40 && !fs.existsSync(`/tmp/.X11-unix/X${displayNum}`); i++) await sleep(100);
+
   // ELECTRON_RUN_AS_NODE miras alınırsa Electron, Node gibi koşar ve CDP hiç açılmaz.
   const childEnv = {
     ...process.env,
+    DISPLAY: `:${displayNum}`,
     HOME,
     XDG_CONFIG_HOME: path.join(HOME, '.config'),
     UPDATE_FEED_URL: `http://127.0.0.1:${port}`,
   };
   delete childEnv.ELECTRON_RUN_AS_NODE;
-  const child = spawn('xvfb-run', ['-a', APP, `--remote-debugging-port=${cdpPort}`], {
+  delete childEnv.XAUTHORITY;
+  let relaunchChild = null;
+  const child = spawn(oldAppPath, [`--remote-debugging-port=${cdpPort}`], {
     env: childEnv,
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true,
@@ -317,13 +400,150 @@ releaseDate: '2026-12-01T00:00:00.000Z'
       throw new Error('Bozuk paket akışında işlenmemiş ret oluştu');
     }
     console.log('ok  OTA bozuk paket: SHA-512 uyumsuzluğunda kurulum reddediliyor, açık hata veriliyor, uygulama ayakta');
-    ws.close();
+
+    // Gerçek kurulum (A→B): feed sunulan gerçek paketin doğru sha512/boyut/blockMap
+    // bilgisini ilan eder. Kullanıcı Yükle'ye basar; indirilen paket doğrulanıp eski
+    // dosyanın yerine konmalı ve yeni süreç aynı HOME ile kendiliğinden açılmalıdır.
+    corruptArtifact = false;
+    serveRealArtifact = true;
+    await clickWithToastCleanup('#check-updates-btn');
+    await real.waitFor("() => document.getElementById('update-status')?.textContent.includes('Sürüm 99.0.0 hazır.')", {
+      timeoutMs: 60000, label: 'kurulum öncesi hazır durumu',
+    });
+    await dismissToasts();
+    const autoStoredBefore = await evaluate("localStorage.getItem('updateAutoCheck')", false);
+    const autoMarker = autoStoredBefore === '0' ? '1' : '0';
+    await clickWithToastCleanup('#update-autocheck');
+    await real.waitFor(`() => localStorage.getItem('updateAutoCheck') === ${JSON.stringify(autoMarker)}`, {
+      timeoutMs: 10000, label: 'kurulum öncesi ayar işareti',
+    });
+    const preMeta = await evaluate('window.electronAPI.loadAllBookMetadata()', true);
+    if (!preMeta?.success || !Array.isArray(preMeta.books) || preMeta.books.length === 0) {
+      throw new Error(`Kurulum öncesi kitaplık işareti yok: ${JSON.stringify(preMeta).slice(0, 300)}`);
+    }
+    const preBookId = preMeta.books[0].id;
+    const preInstallPids = new Set(processesWithEnv((env) => env.includes(`HOME=${HOME}`)));
+    await dismissToasts();
+    await clickWithToastCleanup('#install-update-btn');
+
+    const replacedPath = path.join(oldAppDir, 'ePubViewer-99.0.0.AppImage');
+    const replaceDeadline = Date.now() + 120000;
+    let sawReplacement = false;
+    while (Date.now() < replaceDeadline) {
+      if (fs.existsSync(replacedPath)) { sawReplacement = true; break; }
+      await sleep(500);
+    }
+    if (!sawReplacement) throw new Error('Kurulum yeni paketi yerine taşımadı (dosya değişimi gözlenmedi)');
+    if (fs.existsSync(oldAppPath)) throw new Error('Kurulum eski AppImage dosyasını kaldırmadı');
+    const replacedSha = await sha512Base64OfFile(replacedPath);
+    if (replacedSha !== realSha512) throw new Error('Kurulan dosyanın baytları sunulan paketle eşleşmiyor');
+    console.log('ok  OTA kurulum: indirilen paket doğrulandı, eski dosya silinip yenisi yerine kondu');
+
+    // Yeni ana süreç: aynı HOME ile çalışan, kurulum öncesi kümede olmayan ve
+    // electron ikilisini çalıştıran pid. (Extract modda APPIMAGE ortamı runtime
+    // tarafından her zaman yeni yola güncellenmeyebilir; HOME + cmdline güvenilir.)
+    const findRespawnPids = () => processesWithEnv((env) => env.includes(`HOME=${HOME}`))
+      .filter((pid) => !preInstallPids.has(pid) && processCmdline(pid).includes('epubviewer-desktop'));
+    let respawnPids = [];
+    const respawnDeadline = Date.now() + 60000;
+    while (Date.now() < respawnDeadline) {
+      respawnPids = findRespawnPids();
+      if (respawnPids.length) break;
+      await sleep(500);
+    }
+    if (!respawnPids.length) {
+      const dump = processesWithEnv((env) => env.includes(`HOME=${HOME}`))
+        .map((pid) => `${pid}:${processCmdline(pid).slice(0, 120)}`).join(' | ');
+      throw new Error(`Kurulum sonrası yeni süreç kendiliğinden açılmadı (HOME süreçleri: ${dump})`);
+    }
+    console.log('ok  OTA kurulum: yeni sürüm süreci kendiliğinden açıldı');
+
+    // Kendiliğinden açılan süreç CDP'sizdir; veri doğrulaması için kapatıp aynı
+    // HOME ile CDP'li yeniden açılış yapılır (kullanıcının yeniden başlatması eşdeğeri).
+    for (const pid of processesWithEnv((env) => env.includes(`HOME=${HOME}`))) {
+      if (!preInstallPids.has(pid)) { try { process.kill(pid, 'SIGKILL'); } catch (_) {} }
+    }
+    await sleep(1000);
+    for (const pid of findRespawnPids()) { try { process.kill(pid, 'SIGKILL'); } catch (_) {} }
+    await sleep(500);
+
+    const relaunchPort = 9200 + Math.floor(Math.random() * 300) + 1000;
+    relaunchChild = spawn(replacedPath, [`--remote-debugging-port=${relaunchPort}`], {
+      env: childEnv,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      detached: true,
+    });
+    let relaunchOutput = '';
+    relaunchChild.stdout.on('data', (d) => { relaunchOutput += d.toString(); });
+    relaunchChild.stderr.on('data', (d) => { relaunchOutput += d.toString(); });
+    let target2 = null;
+    for (let i = 0; i < 120; i++) {
+      try {
+        const list = await fetch(`http://127.0.0.1:${relaunchPort}/json`).then((r) => r.json());
+        target2 = list.find((t) => t.type === 'page' && t.url.includes('index.html'));
+        if (target2) break;
+      } catch (e) {}
+      await sleep(500);
+    }
+    if (!target2) throw new Error(`Kurulum sonrası yeniden açılışta CDP hedefi bulunamadı: ${relaunchOutput.slice(-1000)}`);
+    const WS2 = typeof WebSocket !== 'undefined' ? WebSocket : require('ws');
+    const ws2 = new WS2(target2.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => { ws2.onopen = resolve; ws2.onerror = reject; });
+    let id2 = 0;
+    const pending2 = new Map();
+    ws2.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.id && pending2.has(m.id)) { pending2.get(m.id)(m); pending2.delete(m.id); }
+    };
+    const send2 = (method, params = {}) => new Promise((resolve) => {
+      const i = ++id2;
+      pending2.set(i, resolve);
+      ws2.send(JSON.stringify({ id: i, method, params }));
+    });
+    const evaluate2 = async (expression, awaitPromise = false) => {
+      const r = await send2('Runtime.evaluate', { expression, awaitPromise, returnByValue: true });
+      if (r.result?.exceptionDetails) {
+        throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
+      }
+      return r.result?.result?.value;
+    };
+    for (let i = 0; i < 60; i++) {
+      if (await evaluate2('typeof window.electronAPI', false) === 'object') break;
+      await sleep(250);
+    }
+    let ready2 = 'yok';
+    for (let i = 0; i < 60; i++) {
+      ready2 = await evaluate2(
+        "window.bookReaderApp ? window.bookReaderApp.ready.then(() => 'ok').catch(e => 'hata: ' + e.message) : 'yok'", true);
+      if (ready2 === 'ok') break;
+      await sleep(500);
+    }
+    if (ready2 !== 'ok') throw new Error(`Kurulum sonrası uygulama hazır olmadı: ${ready2}`);
+    const postAuto = await evaluate2("localStorage.getItem('updateAutoCheck')", false);
+    if (postAuto !== autoMarker) {
+      throw new Error(`Kurulum sonrası ayar işareti kayboldu: ${postAuto} !== ${autoMarker}`);
+    }
+    const postMeta = await evaluate2('window.electronAPI.loadAllBookMetadata()', true);
+    if (!postMeta?.success || !(postMeta.books || []).some((b) => b.id === preBookId)) {
+      throw new Error(`Kurulum sonrası kitaplık işareti kayboldu: ${JSON.stringify(postMeta).slice(0, 300)}`);
+    }
+    try { ws2.close(); } catch (_) {}
+    console.log('ok  OTA kurulum: yeniden açılan süreç kitaplık ve ayarla hazır, veri kurulumdan sağ çıktı');
+    try { ws.close(); } catch (_) {}
   } catch (err) {
     console.error('OTA TESTİ BAŞARISIZ:', err.message);
     console.error(output.slice(-2000));
     process.exitCode = 1;
   } finally {
     try { process.kill(-child.pid, 'SIGKILL'); } catch (e) { try { child.kill('SIGKILL'); } catch (_) {} }
+    if (relaunchChild) {
+      try { process.kill(-relaunchChild.pid, 'SIGKILL'); } catch (_) { try { relaunchChild.kill('SIGKILL'); } catch (_) {} }
+    }
+    try { process.kill(-xvfbChild.pid, 'SIGKILL'); } catch (_) { try { xvfbChild.kill('SIGKILL'); } catch (_) {} }
+    // Detached açılan kurulum/yeniden açılış süreçleri de bu HOME ile çalışır.
+    for (const pid of processesWithEnv((env) => env.includes(`HOME=${HOME}`))) {
+      try { process.kill(pid, 'SIGKILL'); } catch (_) {}
+    }
     server.close();
     fs.rmSync(HOME, { recursive: true, force: true });
     process.exit(process.exitCode || 0);

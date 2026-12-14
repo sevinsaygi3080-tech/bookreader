@@ -281,6 +281,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Elle yedek atomik yazım | Tamamlandı — seçilen hedef geçici dosya doğrulanmadan ezilmiyor; disk/yazma hatasında önceki elle yedek korunuyor ve geçici dosya temizleniyor |
 | IndexedDB kota hatası | Tamamlandı — meta+dosya yazımı kota hatasında transaction geri alınıyor, yarım kayıt kalmıyor ve kullanıcıya açık tr/en depolama mesajı veriliyor |
 | OTA bozuk paket (SHA-512) reddi | Tamamlandı — indirilen paket ilan edilen sha512 ile eşleşmezse kurulum reddedilir, yerelleştirilmiş açık hata verilir, uygulama ayakta kalır; kurulum öncesi ana süreçte yeniden doğrulama bozuk önbelleği siler; açılış sessiz denetimi elle denetimin sonucunu ezemez (sıra koruyucusu) |
+| OTA gerçek kurulum (A→B) | Tamamlandı — gerçek paket feed üzerinden indirilir, eski AppImage silinip yenisi konur, yeni süreç kendiliğinden açılır, yeniden açılışta kitaplık/ayar kalıcılığı doğrulanır; güncelleme açılışında tek-örnek kilidi yeniden denenir |
 
 ## Özet sıralama
 

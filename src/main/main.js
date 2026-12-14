@@ -662,7 +662,8 @@ ipcMain.handle('print-pdf', async (_event, options) => {
 });
 
 // App event handlers
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+    if (!(await singleInstanceLockReady)) return;
     // İzin istekleri varsayılan davranışa bırakılmaz; yalnızca pano izinleri kullanılır.
     const defaultSession = session.defaultSession;
     if (defaultSession?.setPermissionRequestHandler) {
@@ -798,10 +799,18 @@ function flushPendingDeepLinks() {
     }
 }
 
-// Y2: tek örnek; ikinci açılışta dosya mevcut pencerede açılır
-if (!app.requestSingleInstanceLock()) {
-    app.quit();
-} else {
+// Y2: tek örnek; ikinci açılışta dosya mevcut pencerede açılır.
+// Güncelleme kurulumunda electron-updater yeni süreci eski örnek kapanmadan
+// önce açar (APPIMAGE_SILENT_INSTALL). Kilit o an alınamazsa yeni sürüm
+// sessizce kapanmasın diye kilit bir süre yeniden denenir; pencere ancak
+// kilit alındıktan sonra açılır.
+let singleInstanceLockHeld = false;
+let resolveSingleInstanceLock;
+const singleInstanceLockReady = new Promise((resolve) => { resolveSingleInstanceLock = resolve; });
+function acquireSingleInstanceLock() {
+    if (singleInstanceLockHeld) return true;
+    if (!app.requestSingleInstanceLock()) return false;
+    singleInstanceLockHeld = true;
     app.on('second-instance', (event, argv) => {
         if (mainWindow) {
             if (mainWindow.isMinimized()) mainWindow.restore();
@@ -812,6 +821,25 @@ if (!app.requestSingleInstanceLock()) {
             else handleOpenFile(arg);
         });
     });
+    resolveSingleInstanceLock(true);
+    return true;
+}
+if (!acquireSingleInstanceLock()) {
+    if (process.env.APPIMAGE_SILENT_INSTALL === 'true') {
+        const lockDeadline = Date.now() + 20000;
+        const lockRetryTimer = setInterval(() => {
+            if (acquireSingleInstanceLock()) {
+                clearInterval(lockRetryTimer);
+            } else if (Date.now() >= lockDeadline) {
+                clearInterval(lockRetryTimer);
+                resolveSingleInstanceLock(false);
+                app.quit();
+            }
+        }, 400);
+    } else {
+        resolveSingleInstanceLock(false);
+        app.quit();
+    }
 }
 
 // macOS: protokol URL'si open-url olayında gelir

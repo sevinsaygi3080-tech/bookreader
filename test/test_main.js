@@ -1672,6 +1672,71 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     }
     console.log('ok  izin denetimi; ikinci bağlam açılış dalları (kilit yok, defaultApp, bozuk taşıma hedefi, argv)');
 
+    // 23b) Güncelleme sonrası açılış: APPIMAGE_SILENT_INSTALL ile gelen örnek kilidi
+    // hemen alamazsa bir süre yeniden dener; sonunda alınca second-instance işlenir.
+    {
+        const sandbox3 = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-main-test3-'));
+        try {
+            const appRoot3 = path.join(sandbox3, 'app');
+            const mainDir3 = path.join(appRoot3, 'src', 'main');
+            const userData3 = path.join(sandbox3, 'userData');
+            fs.mkdirSync(path.join(appRoot3, 'data', 'user'), { recursive: true });
+            fs.mkdirSync(userData3, { recursive: true });
+            const quitCalls3 = [];
+            const appEvents3 = new Map();
+            let lockAttempts = 0;
+            const app3 = {
+                getAppPath: () => appRoot3,
+                getPath: (name) => (name === 'userData' ? userData3 : sandbox3),
+                getVersion: () => '4.1.0',
+                getLocale: () => 'tr',
+                setPath: () => {},
+                setAsDefaultProtocolClient: () => {},
+                requestSingleInstanceLock: () => { lockAttempts++; return lockAttempts >= 3; },
+                quit: () => { quitCalls3.push('quit'); },
+                exit: () => {},
+                focus: () => {},
+                whenReady: () => new Promise(() => {}),
+                on: (name, fn) => appEvents3.set(name, fn),
+            };
+            const electron3 = {
+                app: app3,
+                BrowserWindow,
+                Menu: { buildFromTemplate: (t) => t, setApplicationMenu: () => {} },
+                dialog: { showOpenDialog: async () => dialogResponse, showSaveDialog: async () => dialogResponse, showMessageBox: async () => ({ response: 0 }) },
+                ipcMain: { handle: () => {}, on: () => {} },
+                shell: { openExternal: async () => {} },
+                clipboard: { writeText: () => {} },
+                protocol: { registerSchemesAsPrivileged: () => {}, handle: () => {} },
+                net: { fetch: async () => { throw new Error('ağ yok'); } },
+                screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }) },
+                session: { defaultSession: {} },
+            };
+            const ctx3 = {
+                require: (name) => (name === 'electron' ? electron3 : ctx.require(name)),
+                __dirname: mainDir3,
+                process: { env: { ...env, APPIMAGE_SILENT_INSTALL: 'true' }, platform: 'linux', defaultApp: false, argv: [], execPath: '/usr/bin/electron', pid: process.pid },
+                console: { log: () => {}, warn: () => {}, error: () => {} },
+                Buffer,
+                URL,
+                Response: ctx.Response,
+                setTimeout, clearTimeout, setInterval, clearInterval, AbortController,
+            };
+            vm.createContext(ctx3);
+            vm.runInContext(code, ctx3, { filename: SRC });
+            assert.strictEqual(lockAttempts, 1, 'ilk kilit denemesi yükleme anında yapılmalı');
+            assert.strictEqual(quitCalls3.length, 0, 'sessiz kurulum açılışında hemen quit çağrıldı');
+            assert.ok(!appEvents3.has('second-instance'), 'kilit alınmadan second-instance işlenmemeli');
+            await new Promise((resolve) => setTimeout(resolve, 1300));
+            assert.ok(lockAttempts >= 3, `kilit yeniden denenmedi (deneme: ${lockAttempts})`);
+            assert.ok(appEvents3.has('second-instance'), 'kilit alınınca second-instance işlenmeli');
+            assert.strictEqual(quitCalls3.length, 0, 'kilit sonunda alınmasına rağmen quit çağrıldı');
+            console.log('ok  güncelleme açılışı: tek-örnek kilidi yeniden deneyerek alınıyor');
+        } finally {
+            fs.rmSync(sandbox3, { recursive: true, force: true });
+        }
+    }
+
     fs.rmSync(sandboxDir, { recursive: true, force: true });
     console.log('\nANA SÜREÇ TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });
