@@ -44,9 +44,8 @@ function executablePath() {
 }
 
 function userDataDir() {
-  if (PLATFORM === 'win32') return path.join(HOME, 'AppData', 'Roaming', 'epubviewer-desktop', 'user');
-  if (PLATFORM === 'darwin') return path.join(HOME, 'Library', 'Application Support', 'epubviewer-desktop', 'user');
-  return path.join(HOME, '.config', 'epubviewer-desktop', 'user');
+  // --user-data-dir üç platformda da gerçek app.getPath('userData') kökünü değiştirir.
+  return path.join(HOME, 'profile', 'user');
 }
 
 async function makePdf() {
@@ -118,9 +117,10 @@ async function makeEpub() {
     };
     delete childEnv.ELECTRON_RUN_AS_NODE;
     const command = PLATFORM === 'linux' ? 'xvfb-run' : APP;
+    const userDataArg = `--user-data-dir=${path.join(HOME, 'profile')}`;
     const args = PLATFORM === 'linux'
-      ? ['-a', APP, `--remote-debugging-port=${port}`]
-      : [`--remote-debugging-port=${port}`];
+      ? ['-a', APP, `--remote-debugging-port=${port}`, userDataArg]
+      : [`--remote-debugging-port=${port}`, userDataArg];
     child = spawn(command, args, {
       env: childEnv,
       stdio: ['ignore', 'pipe', 'pipe'],

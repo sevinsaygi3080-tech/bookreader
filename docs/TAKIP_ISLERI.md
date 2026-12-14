@@ -274,6 +274,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | OTA sıfır-kart bekleme yarışı | Tamamlandı — yeni olaylar kart üretirken sonsuz sıfır bildirim beklenmiyor; kısa temizlik + en fazla üç gerçek CDP tıklama denemesi; Node 20 `ws` yedeği |
 | OTA otomatik indirme politikası | Tamamlandı — denetim `autoDownload=false`, indirme Yükle eyleminde; `downloadPromise` reddi yakalanıyor; yerel feed testinde sıfır paket isteği + işlenmemiş ret yok |
 | Windows/macOS gerçek paket dumanı | Tamamlandı — imzasız paketler CI'da açılıp app://, PDF/EPUB render/arama, PDF vurgusu, gerçek yedek ve ikinci açılış kalıcılığı doğrulanıyor; Linux karşı-kanıtı da var |
+| Platform dumanı veri izolasyonu | Tamamlandı — Windows/macOS `HOME`/`APPDATA` yedeğini aşan yol `--user-data-dir` ile geçici profile sabitlendi; yedek konumu ve kalıcılık aynı profilde doğrulanıyor |
 
 ## Özet sıralama
 

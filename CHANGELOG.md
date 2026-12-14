@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.53 (2026-12-14)
+
+### Platform dumanında kullanıcı verisi izolasyonu
+
+- Windows/macOS'un `APPDATA` ve `HOME` ortam değişkenlerine
+  rağmen gerçek kullanıcı dizinini kullandığı CI kanıtlandı.
+  Paket artık her platformda `--user-data-dir=<geçici profil>`
+  ile açılıyor; yedek yolunun bu profil altında olduğu ve ikinci
+  açılış kalıcılığı doğrulanıyor (üretim davranışı değişmedi).
+
 ## 4.1.52 (2026-12-14)
 
 ### Windows/macOS paketlerinde gerçek çalışma dumanı
