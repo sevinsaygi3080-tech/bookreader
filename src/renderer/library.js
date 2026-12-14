@@ -815,6 +815,16 @@ class BookLibrary {
         };
     }
 
+    #storageWriteError(error) {
+        const name = String(error?.name || '');
+        const message = String(error?.message || error || '');
+        if (name === 'QuotaExceededError'
+            || /quota|disk is full|not enough space|no space left|ENOSPC/i.test(`${name} ${message}`)) {
+            return new Error(this.#t('lib.storage.full'));
+        }
+        return error instanceof Error ? error : new Error(message || name || 'IndexedDB write failed');
+    }
+
     #saveBook(book) {
         return new Promise((resolve, reject) => {
             // Ensure buffer is a fresh copy for IndexedDB
@@ -840,19 +850,30 @@ class BookLibrary {
             const transaction = this.#db.transaction([STORE_NAME, FILE_STORE], 'readwrite');
             const store = transaction.objectStore(STORE_NAME);
             const files = transaction.objectStore(FILE_STORE);
-            const request = store.add(meta);
+            let request;
+            try {
+                request = store.add(meta);
+            } catch (error) {
+                reject(this.#storageWriteError(error));
+                return;
+            }
             let newId;
             request.onsuccess = () => {
-                newId = request.result;
-                if (data !== undefined) files.put({ id: newId, data });
+                try {
+                    newId = request.result;
+                    if (data !== undefined) files.put({ id: newId, data });
+                } catch (error) {
+                    reject(this.#storageWriteError(error));
+                    try { transaction.abort(); } catch (_) {}
+                }
             };
             transaction.oncomplete = () => {
                 // Liste hemen geçersizleşsin: TOML yazımı sürerken bile yeni kayıt görünür.
                 this.#metaCacheDirty = true;
                 resolve(newId);
             };
-            transaction.onerror = () => reject(transaction.error);
-            transaction.onabort = () => reject(transaction.error);
+            transaction.onerror = () => reject(this.#storageWriteError(transaction.error));
+            transaction.onabort = () => reject(this.#storageWriteError(transaction.error));
         });
     }
 

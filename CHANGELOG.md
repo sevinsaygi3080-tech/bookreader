@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.58 (2026-12-14)
+
+### IndexedDB kota hatasında transaction geri alma
+
+- Kitap meta verisi ve dosyası aynı transaction'da kalmaya devam
+  ediyor; dosya yazımında kota/disk dolu hatası artık açık
+  depolama mesajına dönüşüyor.
+- Senkron yazma hatası transaction'ı açıkça iptal ediyor; yarım
+  meta kaydı kalmıyor ve mevcut kitap verisi değişmiyor.
+
 ## 4.1.57 (2026-12-14)
 
 ### Elle yedekte atomik yazım

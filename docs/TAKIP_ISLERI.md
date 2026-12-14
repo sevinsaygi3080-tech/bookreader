@@ -279,6 +279,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Otomatik yedek atomik yazım + hata uyarısı | Tamamlandı — JSON/şema + diskten okuma doğrulaması ve atomik rename; disk/yazma hatasında eski yedek korunuyor, geçici dosya temizleniyor, açık tr/en uyarı ve son başarılı zamanın korunumu platform dumanında |
 | Otomatik yedek sağlığı | Tamamlandı — `backup-health` dosyaları JSON/şemayla denetler, şifreli/bozuk dosyayı sağlıklı saymaz; açılış kararı doğrulanmış son yedeğe dayanır ve dosyasız yakın kayıt yeni sağlam yedekle iyileşir |
 | Elle yedek atomik yazım | Tamamlandı — seçilen hedef geçici dosya doğrulanmadan ezilmiyor; disk/yazma hatasında önceki elle yedek korunuyor ve geçici dosya temizleniyor |
+| IndexedDB kota hatası | Tamamlandı — meta+dosya yazımı kota hatasında transaction geri alınıyor, yarım kayıt kalmıyor ve kullanıcıya açık tr/en depolama mesajı veriliyor |
 
 ## Özet sıralama
 

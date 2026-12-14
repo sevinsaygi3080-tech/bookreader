@@ -245,6 +245,36 @@ function rawStores() {
   assert.strictEqual((await lib.getBook('b-file'))?.data, undefined);
   console.log('ok  rollback: kitap dosyası kaydı geri alınabilir');
 
+  // 14b) Kota/disk hatası: dosya yazımı başarısızsa meta transaction ile birlikte geri alınır.
+  {
+    const beforeQuota = await rawStores();
+    const originalPut = IDBObjectStore.prototype.put;
+    const previousI18n = ctx.window.I18n;
+    ctx.window.I18n = { t: (key) => key === 'lib.storage.full' ? 'Depolama doldu: kitap eklenemedi' : key };
+    IDBObjectStore.prototype.put = function (value, ...rest) {
+      if (this.name === 'bookFiles') {
+        const err = new Error('disk dolu');
+        err.name = 'QuotaExceededError';
+        throw err;
+      }
+      return originalPut.call(this, value, ...rest);
+    };
+    try {
+      await assert.rejects(
+        lib.addBook({ title: 'Kota Kitap', format: 'pdf', totalPages: 1, addedAt: 1002, data: new Uint8Array([8, 8]).buffer }),
+        /Depolama doldu: kitap eklenemedi/,
+        'kota hatası açık depolama mesajına dönüşmedi'
+      );
+    } finally {
+      IDBObjectStore.prototype.put = originalPut;
+      ctx.window.I18n = previousI18n;
+    }
+    const afterQuota = await rawStores();
+    assert.ok(!afterQuota.books.some(b => b.title === 'Kota Kitap'), 'kota hatasında yarım meta kayıt kaldı');
+    assert.strictEqual(afterQuota.files.length, beforeQuota.files.length, 'kota hatası kitap verisini değiştirdi');
+    console.log('ok  kota hatası: meta+dosya transaction geri alındı, açık depolama mesajı verildi');
+  }
+
   // 15) Başlık/yazar/etiket düzenleme meta ve veriyi korur; etiket TOML yüküne de girer
   const tomlPayloads = [];
   ctx.window.electronAPI = {
