@@ -1787,10 +1787,15 @@ window.BookReaderApp = class BookReaderApp {
                 Storage.set('updateAutoCheck', autoBox.checked ? '1' : '0');
             });
         }
+        // Denetim yarışı: yalnızca en güncel denetimin sonucu uygulanır. Açılıştaki
+        // sessiz denetim, elle denetimden sonra çözülürse bayat durumu geri yazamaz.
+        let updateCheckSeq = 0;
         const runCheck = async ({ silent = false } = {}) => {
             if (!window.electronAPI?.checkForUpdates) return;
+            const seq = ++updateCheckSeq;
             try {
                 const result = await window.electronAPI.checkForUpdates();
+                if (seq !== updateCheckSeq) return;
                 if (!result.configured) {
                     if (status) status.textContent = result.reason || 'Güncelleme kanalı yapılandırılmadı.';
                     if (install) install.hidden = true;
@@ -1810,6 +1815,7 @@ window.BookReaderApp = class BookReaderApp {
                     if (!silent) window.showToast?.('success', toastText('notify.update.upToDate', null, 'Güncel sürümdesiniz.'));
                 }
             } catch (err) {
+                if (seq !== updateCheckSeq) return;
                 if (status) status.textContent = `Kontrol başarısız: ${err?.message || err}`;
                 if (!silent) window.showToast?.('error', toastText('notify.error', { error: err?.message || err }));
             }
@@ -1834,8 +1840,14 @@ window.BookReaderApp = class BookReaderApp {
             showUpdateError(info || {});
         });
         // Açılışta sessiz denetim (kullanıcı kapatmadıysa): yalnızca sonuç varsa bildirir.
+        // Kullanıcı 3 sn içinde elle denetim yaptıysa sessiz denetim atlanır; bayat
+        // sonuç, elle denetimin/kurulum hatasının gösterdiği durumu ezemez.
         if (autoBox?.checked) {
-            setTimeout(() => { runCheck({ silent: true }).catch(() => {}); }, 3000);
+            const seqAtSchedule = updateCheckSeq;
+            setTimeout(() => {
+                if (updateCheckSeq !== seqAtSchedule) return;
+                runCheck({ silent: true }).catch(() => {});
+            }, 3000);
         }
     }
 

@@ -280,7 +280,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Otomatik yedek sağlığı | Tamamlandı — `backup-health` dosyaları JSON/şemayla denetler, şifreli/bozuk dosyayı sağlıklı saymaz; açılış kararı doğrulanmış son yedeğe dayanır ve dosyasız yakın kayıt yeni sağlam yedekle iyileşir |
 | Elle yedek atomik yazım | Tamamlandı — seçilen hedef geçici dosya doğrulanmadan ezilmiyor; disk/yazma hatasında önceki elle yedek korunuyor ve geçici dosya temizleniyor |
 | IndexedDB kota hatası | Tamamlandı — meta+dosya yazımı kota hatasında transaction geri alınıyor, yarım kayıt kalmıyor ve kullanıcıya açık tr/en depolama mesajı veriliyor |
-| OTA bozuk paket (SHA-512) reddi | Tamamlandı — indirilen paket ilan edilen sha512 ile eşleşmezse kurulum reddedilir, yerelleştirilmiş açık hata verilir, uygulama ayakta kalır; kurulum öncesi ana süreçte yeniden doğrulama bozuk önbelleği siler |
+| OTA bozuk paket (SHA-512) reddi | Tamamlandı — indirilen paket ilan edilen sha512 ile eşleşmezse kurulum reddedilir, yerelleştirilmiş açık hata verilir, uygulama ayakta kalır; kurulum öncesi ana süreçte yeniden doğrulama bozuk önbelleği siler; açılış sessiz denetimi elle denetimin sonucunu ezemez (sıra koruyucusu) |
 
 ## Özet sıralama
 

@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.1.60 (2026-12-14)
+
+### Açılış sessiz denetimi elle denetimi ezemez
+
+- Açılıştaki sessiz güncelleme denetimi, kullanıcı 3 saniye içinde
+  elle denetim yaptıysa atlanıyor; yalnızca en güncel denetimin
+  sonucu duruma uygulanıyor.
+- Böylece geç çözülen bayat bir denetim, kurulum hatasının
+  gösterdiği bütünlük uyarısını "sürüm hazır" durumuyla geri
+  yazamıyor ve Yükle eylemini yeniden göstermiyor.
+
 ## 4.1.59 (2026-12-14)
 
 ### OTA bozuk paket (SHA-512) reddi
