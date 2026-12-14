@@ -275,6 +275,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | OTA otomatik indirme politikası | Tamamlandı — denetim `autoDownload=false`, indirme Yükle eyleminde; `downloadPromise` reddi yakalanıyor; yerel feed testinde sıfır paket isteği + işlenmemiş ret yok |
 | Windows/macOS gerçek paket dumanı | Tamamlandı — imzasız paketler CI'da açılıp app://, PDF/EPUB render/arama, PDF vurgusu, gerçek yedek ve ikinci açılış kalıcılığı doğrulanıyor; Linux karşı-kanıtı da var |
 | Platform dumanı veri izolasyonu | Tamamlandı — Windows/macOS `HOME`/`APPDATA` yedeğini aşan yol `--user-data-dir` ile geçici profile sabitlendi; yedek konumu ve kalıcılık aynı profilde doğrulanıyor |
+| macOS duman yolu realpath | Tamamlandı — `/var` → `/private/var` farkı `realpathSync` ile normalize edildi; Windows uçtan uca duman yeşil, macOS yedek gerçek geçici profilde doğrulandı |
 
 ## Özet sıralama
 

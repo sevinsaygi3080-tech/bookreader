@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.54 (2026-12-14)
+
+### macOS duman yolunda realpath normalizasyonu
+
+- Yedek zaten geçici profildeydi; `/var` ile `/private/var`
+  sembolik bağlantı farkı metinsel yol denetimini bozuyordu.
+  Yedek ve beklenen dizin artık `fs.realpathSync` ile karşılaştırılıyor.
+  Windows platform dumanı v4.1.53'te uçtan uca geçti.
+
 ## 4.1.53 (2026-12-14)
 
 ### Platform dumanında kullanıcı verisi izolasyonu

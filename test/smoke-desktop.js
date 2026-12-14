@@ -281,7 +281,10 @@ async function makeEpub() {
     assert(backupState.result?.success && backupState.result.filePath && backupState.pdfId && backupState.goal === '20',
       `${PLATFORM}: yedek yazılamadı: ${backupRaw}`);
     backupPath = backupState.result.filePath;
-    assert(path.resolve(backupPath).startsWith(path.join(userDataDir(), 'backups') + path.sep),
+    // macOS /var -> /private/var sembolik bağlantısı metinsel karşılaştırmayı bozar.
+    const realBackup = fs.realpathSync(backupPath);
+    const realBackupDir = fs.realpathSync(path.join(userDataDir(), 'backups')) + path.sep;
+    assert(realBackup.startsWith(realBackupDir),
       `${PLATFORM}: yedek izole kullanıcı dizinine yazılmadı: ${backupPath}`);
     assert(fs.existsSync(backupPath), `${PLATFORM}: yedek dosyası diskte yok: ${backupPath}`);
     const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
