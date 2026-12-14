@@ -1743,13 +1743,40 @@ window.BookReaderApp = class BookReaderApp {
 
     #bindUpdateButtons() {
         const status = document.getElementById('update-status');
+        const isChecksumFailure = (info) => !!info?.checksum || info?.code === 'ERR_CHECKSUM_MISMATCH'
+            || /checksum mismatch/i.test(String(info?.error || ''));
+        // IPC dönüşü ile 'error' olayı aynı hatayı iki kez bildirebilir; tek kart göster.
+        let lastUpdateErrorKey = '';
+        let lastUpdateErrorAt = 0;
+        const showUpdateError = (info, { toast = true } = {}) => {
+            const checksum = isChecksumFailure(info);
+            if (status) {
+                status.textContent = checksum
+                    ? toastText('settings.updateStatus.checksumFailed', null, 'Güncelleme alınamadı: paket bütünlük denetiminden geçemedi; kurulum iptal edildi.')
+                    : `Hata: ${info?.error || ''}`;
+            }
+            if (checksum) {
+                const installBtn = document.getElementById('install-update-btn');
+                if (installBtn) installBtn.hidden = true;
+            }
+            if (!toast) return;
+            const key = checksum ? 'ERR_CHECKSUM_MISMATCH' : String(info?.error || '');
+            const now = Date.now();
+            if (key === lastUpdateErrorKey && now - lastUpdateErrorAt < 5000) return;
+            lastUpdateErrorKey = key;
+            lastUpdateErrorAt = now;
+            const message = checksum
+                ? toastText('notify.update.checksumFailed', null, 'Güncelleme paketi bozuk görünüyor; bütünlük denetimi başarısız olduğu için kurulum iptal edildi.')
+                : toastText('notify.error', { error: info?.error || '' });
+            window.showToast?.('error', message, checksum ? { ttlMs: 0 } : undefined);
+        };
         // Kurulum: indirilmediyse main indirir (pending); indirilmişse quitAndInstall.
         const doInstall = async () => {
             const r = await window.electronAPI?.installUpdate?.().catch(() => null);
             if (r?.pending) {
                 window.showToast?.('info', toastText('notify.update.downloading', null, 'Güncelleme indiriliyor…'));
             } else if (r && !r.success) {
-                window.showToast?.('error', toastText('notify.error', { error: r.error || '' }));
+                showUpdateError(r);
             }
         };
         const install = document.getElementById('install-update-btn');
@@ -1768,8 +1795,8 @@ window.BookReaderApp = class BookReaderApp {
                     if (status) status.textContent = result.reason || 'Güncelleme kanalı yapılandırılmadı.';
                     if (install) install.hidden = true;
                 } else if (result.error) {
-                    if (status) status.textContent = `Hata: ${result.error}`;
-                    if (!silent) window.showToast?.('error', toastText('notify.error', { error: result.error }, `Hata: ${result.error}`));
+                    if (install) install.hidden = true; // önceki sonuçtan kalan Yükle eylemi bayat olabilir
+                    showUpdateError(result, { toast: !silent });
                 } else if (result.available) {
                     if (status) status.textContent = `Sürüm ${result.version} hazır.`;
                     if (install) install.hidden = false;
@@ -1804,7 +1831,7 @@ window.BookReaderApp = class BookReaderApp {
             });
         });
         window.electronAPI?.onUpdateError?.((info) => {
-            window.showToast?.('error', toastText('notify.error', { error: info?.error || '' }));
+            showUpdateError(info || {});
         });
         // Açılışta sessiz denetim (kullanıcı kapatmadıysa): yalnızca sonuç varsa bildirir.
         if (autoBox?.checked) {

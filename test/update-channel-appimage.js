@@ -53,12 +53,19 @@ releaseDate: '2026-12-01T00:00:00.000Z'
 `;
   // Önce paketle aynı sürüm: isUpdateAvailable=false olmalı. Sonra yeni sürüme geçilir.
   let feedVersion = PKG_VERSION;
+  // Bozuk paket fazı: feed 'test' baytlarının sha512'sini ilan eder ama sunucu
+  // farklı baytlar döner; bütünlük denetimi kurulumu reddetmelidir.
+  let corruptArtifact = false;
+  const corruptBytes = Buffer.from('bozuk-paket-icerigi-baytlari');
   const requests = [];
   const server = http.createServer((req, res) => {
     requests.push(String(req.url || ''));
     if (req.url?.includes('latest-linux.yml')) {
       res.writeHead(200, { 'Content-Type': 'text/yaml', 'Cache-Control': 'no-store' });
       res.end(makeFeed(feedVersion));
+    } else if (corruptArtifact && req.url?.includes('.AppImage')) {
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': corruptBytes.length });
+      res.end(corruptBytes);
     } else {
       res.writeHead(404);
       res.end();
@@ -275,6 +282,41 @@ releaseDate: '2026-12-01T00:00:00.000Z'
         unhandled: output.includes('UnhandledPromiseRejection') })}`);
     }
     console.log('ok  OTA indirme politikası: denetim paket indirmiyor, işlenmemiş ret yok');
+
+    // Bozuk paket: kullanıcı Yükle'ye basar; SHA-512 uyumsuzluğu kurulumu
+    // reddetmeli, yerelleştirilmiş açık hata görünmeli, uygulama ayakta kalmalı.
+    feedVersion = '99.0.0';
+    corruptArtifact = true;
+    await clickWithToastCleanup('#check-updates-btn');
+    await real.waitFor("() => document.getElementById('update-status')?.textContent.includes('Sürüm 99.0.0 hazır.')", {
+      timeoutMs: 60000, label: 'bozuk paket öncesi hazır durumu',
+    });
+    await dismissToasts();
+    await clickWithToastCleanup('#install-update-btn');
+    await real.waitFor("() => document.getElementById('update-status')?.textContent.includes('bütünlük')", {
+      timeoutMs: 60000, label: 'bütünlük hata durumu',
+    });
+    const corruptUi = await evaluate(`JSON.stringify({
+      installHidden: !!document.getElementById('install-update-btn')?.hidden,
+      toast: document.getElementById('toasts')?.textContent || '',
+      status: document.getElementById('update-status')?.textContent || '',
+    })`);
+    const corruptState = JSON.parse(corruptUi);
+    if (!corruptState.installHidden || !corruptState.toast.includes('bozuk')
+      || !corruptState.toast.includes('bütünlük')) {
+      throw new Error(`Bozuk paket hatası arayüzde açık gösterilmedi: ${corruptUi}`);
+    }
+    if (child.exitCode !== null) throw new Error('Bozuk paket sonrası uygulama süreçten çıktı');
+    const second = await evaluate('window.electronAPI.installUpdate()', true);
+    if (!second || second.success !== false || second.checksum !== true
+      || second.code !== 'ERR_CHECKSUM_MISMATCH') {
+      throw new Error(`İkinci kurulum denemesi bozuk paketi yine reddetmedi: ${JSON.stringify(second)}`);
+    }
+    if (child.exitCode !== null) throw new Error('İkinci bozuk deneme sonrası uygulama süreçten çıktı');
+    if (output.includes('UnhandledPromiseRejection')) {
+      throw new Error('Bozuk paket akışında işlenmemiş ret oluştu');
+    }
+    console.log('ok  OTA bozuk paket: SHA-512 uyumsuzluğunda kurulum reddediliyor, açık hata veriliyor, uygulama ayakta');
     ws.close();
   } catch (err) {
     console.error('OTA TESTİ BAŞARISIZ:', err.message);

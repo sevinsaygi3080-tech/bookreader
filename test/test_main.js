@@ -98,6 +98,7 @@ const app = {
 };
 let resolveReady;
 const sentChannels = [];        // webContents.send ile gönderilen kanallar
+const sentEvents = [];          // {ch, payload} biçiminde aynı gönderimler (payload denetimi)
 const wcOnceHandlers = {};      // webContents.once ile kayıtlanan dinleyiciler
 const wcOnHandlers = {};        // webContents.on ile kayıtlanan dinleyiciler (kanal -> [fn])
 let wcLoading = false;          // sahte isLoading durumu (kuyruk flush kanıtı için)
@@ -113,7 +114,7 @@ class BrowserWindow {
         BrowserWindow.instances.push(this);
         this.webContents = {
             on: (n, fn) => { (wcOnHandlers[n] ||= []).push(fn); },
-            send: (ch) => { sentChannels.push(ch); }, once: (n, fn) => { wcOnceHandlers[n] = fn; },
+            send: (ch, payload) => { sentChannels.push(ch); sentEvents.push({ ch, payload }); }, once: (n, fn) => { wcOnceHandlers[n] = fn; },
             setWindowOpenHandler: (fn) => { this._windowOpenHandler = fn; },
             toggleDevTools: () => { this._devtoolsCount = (this._devtoolsCount || 0) + 1; },
             printToPDF: async () => Buffer.from('%PDF-sahte'),
@@ -186,6 +187,7 @@ const ctx = {
         if (name === 'path') return path;
         if (name === 'fs') return fs;
         if (name === 'os') return os;
+        if (name === 'crypto') return require('crypto');
         // Kalıcı çözüm: main.js'in içe aktardığı her ../shared/*.js modülü gerçek dosyadan
         // çözülür; yeni bir shared modülü eklendiğinde bu test dosyası sessizce atlanmaz.
         if (name.startsWith('../shared/') && name.endsWith('.js')) {
@@ -526,6 +528,59 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     delete ctx.process.resourcesPath;
     console.log('ok  güncelleme: env override + app-update.yml (GitHub) yolları doğrulandı');
 
+    // 7f4) Bozuk paket (SHA-512 uyumsuzluğu): indirme reddi kurulumu engeller; önbelleğe
+    // zehirlenmiş dosya girerse kurulum öncesi yeniden doğrulama yine reddeder.
+    {
+        const nodeCrypto = require('crypto');
+        const quitCount = () => updaterCalls.filter((c) => c.quit).length;
+        const beforeQuits = quitCount();
+        const origDownload = fakeUpdater.autoUpdater.downloadUpdate;
+        fakeUpdater.autoUpdater.downloadUpdate = async () => {
+            const err = new Error('sha512 checksum mismatch, expected AAAA, got BBBB');
+            err.code = 'ERR_CHECKSUM_MISMATCH';
+            throw err;
+        };
+        try {
+            const checksumFail = await call('install-update');
+            assert.strictEqual(checksumFail.success, false, `bozuk paket reddedilmedi: ${JSON.stringify(checksumFail)}`);
+            assert.strictEqual(checksumFail.code, 'ERR_CHECKSUM_MISMATCH', `hata kodu yok: ${JSON.stringify(checksumFail)}`);
+            assert.strictEqual(checksumFail.checksum, true, `bütünlük işareti yok: ${JSON.stringify(checksumFail)}`);
+            assert.strictEqual(quitCount(), beforeQuits, 'bozuk paket quitAndInstall ile kurulmaya çalışıldı');
+        } finally {
+            fakeUpdater.autoUpdater.downloadUpdate = origDownload;
+        }
+
+        assert.strictEqual(typeof updaterListeners.error, 'function', 'update-error dinleyicisi kayıtlı değil');
+
+        const corruptPath = path.join(sandboxDir, 'cache-bozuk.AppImage');
+        fs.writeFileSync(corruptPath, 'bozuk-paket-baytlari');
+        const expectedSha = nodeCrypto.createHash('sha512').update('saglam-paket-baytlari').digest('base64');
+        updaterListeners['update-downloaded']({
+            version: '4.9.9',
+            downloadedFile: corruptPath,
+            files: [{ url: 'ePubViewer-4.9.9.AppImage', sha512: expectedSha, size: 22 }],
+        });
+        const poisoned = await call('install-update');
+        assert.strictEqual(poisoned.success, false, `zehirlenmiş önbellek kuruldu: ${JSON.stringify(poisoned)}`);
+        assert.strictEqual(poisoned.checksum, true, `zehirli önbellek işareti yok: ${JSON.stringify(poisoned)}`);
+        assert.strictEqual(poisoned.code, 'ERR_CHECKSUM_MISMATCH', `zehirli önbellek kodu yok: ${JSON.stringify(poisoned)}`);
+        assert.strictEqual(quitCount(), beforeQuits, 'zehirlenmiş önbellek quitAndInstall ile kurulmaya çalışıldı');
+        assert.strictEqual(fs.existsSync(corruptPath), false, 'bozuk önbellek dosyası silinmedi');
+
+        const goodPath = path.join(sandboxDir, 'cache-saglam.AppImage');
+        fs.writeFileSync(goodPath, 'saglam-paket-baytlari');
+        const goodSha = nodeCrypto.createHash('sha512').update('saglam-paket-baytlari').digest('base64');
+        updaterListeners['update-downloaded']({
+            version: '4.9.9',
+            downloadedFile: goodPath,
+            files: [{ url: 'ePubViewer-4.9.9.AppImage', sha512: goodSha, size: 22 }],
+        });
+        const healthyInstall = await call('install-update');
+        assert.strictEqual(healthyInstall.success, true, JSON.stringify(healthyInstall));
+        assert.strictEqual(quitCount(), beforeQuits + 1, 'sağlam paket quitAndInstall ile kurulmadı');
+        console.log('ok  güncelleme: bozuk SHA-512 paketi reddediliyor (indirme + önbellek), sağlam paket kuruluyor');
+    }
+
     // 7g) Arama sonucu dışa aktarma dosyaya yazılıyor
     const exportPath = path.join(sandboxDir, 'arama.md');
     dialogResponse = { canceled: false, filePath: exportPath };
@@ -599,6 +654,19 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     updaterListeners['update-downloaded']({ version: '4.9.9' });
     assert.ok(sentChannels.includes('update-downloaded'), "renderer'a 'update-downloaded' gönderilmedi");
     console.log("ok  güncelleme: update-downloaded olayı renderer'a iletiliyor");
+
+    // 8c2) Bütünlük hatası olayı kodyla birlikte renderer'a iletilir (pencere varken)
+    {
+        const sentBefore = sentEvents.length;
+        const payloadErr = new Error('sha512 checksum mismatch, expected AAAA, got BBBB');
+        payloadErr.code = 'ERR_CHECKSUM_MISMATCH';
+        updaterListeners.error(payloadErr);
+        const forwarded = sentEvents.slice(sentBefore).filter((e) => e.ch === 'update-error');
+        assert.strictEqual(forwarded.length, 1, 'update-error renderer\'a iletilmedi');
+        assert.strictEqual(forwarded[0].payload.code, 'ERR_CHECKSUM_MISMATCH', `payload kodu yok: ${JSON.stringify(forwarded[0].payload)}`);
+        assert.strictEqual(forwarded[0].payload.checksum, true, `payload bütünlük işareti yok: ${JSON.stringify(forwarded[0].payload)}`);
+        console.log('ok  güncelleme: bütünlük hatası kodu update-error yüküyle taşınıyor');
+    }
 
     // 8d) Bekleyen derin bağlantı + açılış dosyası, yükleme bitince flush edilir
     wcLoading = true;

@@ -159,6 +159,8 @@
     "Güncelleme indiriliyor…",
     "Güncelleme kanalı yapılandırılmadı.",
     "Güncelleme yüklendi.",
+    "Güncelleme alınamadı: paket bütünlük denetiminden geçemedi; kurulum iptal edildi.",
+    "Güncelleme paketi bozuk görünüyor; bütünlük denetimi başarısız olduğu için kurulum iptal edildi.",
     "Günlük hedefe ulaştınız (${goalMin} dk)!",
     "Haftalık hedefe ulaştınız (${goalMin * 7} dk)!",
     "Harika! {days} günlük okuma serisine ulaştınız.",

@@ -14,6 +14,7 @@ const { recoverLibraryToml } = require('./recovery.js');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const nodeCrypto = require('crypto');
 
 // D6: geçersiz/etkisiz dil ayarları kaldırıldı; Electron yerel locale'i kullanır
 
@@ -1199,6 +1200,46 @@ ipcMain.handle('export-annotated-pdf', async (event, { data, fileName, annotatio
 // Geliştirme ortamında app-update.yml yoksa kanal kapalıdır (güvenli varsayılan).
 let updaterListenersBound = false;
 let downloadedUpdateInfo = null; // indirilen güncellemenin bilgisi (kurulabilirlik kapısı)
+
+// Bütünlük hatası ham teknik metin olarak kalmaz: kod + işaret taşınır, renderer yerelleştirir.
+function updateErrorInfo(error) {
+    const message = error?.message || String(error || '');
+    const code = error?.code || null;
+    const checksum = code === 'ERR_CHECKSUM_MISMATCH'
+        || /ERR_CHECKSUM_MISMATCH|sha512 checksum mismatch|checksum mismatch/i.test(message);
+    return { error: message, code, checksum };
+}
+
+// Kurulum öncesi savunma: indirilen dosya, feed'de ilan edilen sha512 ile yeniden eşleşmeli.
+// quitAndInstall AppImage'da eski dosyayı sildiği için bozuk paket asla bu kapıdan geçmemeli.
+async function verifyDownloadedUpdateFile(updateInfo) {
+    const filePath = updateInfo?.downloadedFile;
+    if (!filePath || !fs.existsSync(filePath)) return { checked: false };
+    const files = Array.isArray(updateInfo.files) ? updateInfo.files : [];
+    const baseName = path.basename(filePath);
+    const entry = files.find((f) => f?.sha512 && path.basename(String(f.url || '')) === baseName)
+        || files.find((f) => f?.sha512);
+    if (!entry?.sha512) return { checked: false };
+    const expectedText = String(entry.sha512).trim();
+    const actual = await new Promise((resolve, reject) => {
+        const hash = nodeCrypto.createHash('sha512');
+        const stream = fs.createReadStream(filePath);
+        stream.on('data', (chunk) => hash.update(chunk));
+        stream.on('error', reject);
+        stream.on('end', () => resolve(hash.digest()));
+    });
+    let expected;
+    try {
+        expected = /^[0-9a-fA-F]{128}$/.test(expectedText)
+            ? Buffer.from(expectedText, 'hex')
+            : Buffer.from(expectedText, 'base64');
+    } catch (_) {
+        return { checked: true, ok: false, filePath };
+    }
+    const ok = expected.length === 64 && nodeCrypto.timingSafeEqual(actual, expected);
+    return { checked: true, ok, filePath };
+}
+
 function ensureUpdaterListeners(autoUpdater) {
     if (updaterListenersBound || typeof autoUpdater?.on !== 'function') return;
     updaterListenersBound = true;
@@ -1210,7 +1251,7 @@ function ensureUpdaterListeners(autoUpdater) {
         downloadedUpdateInfo = info || {};
         notifyRenderer('update-downloaded', { version: info?.version || null });
     });
-    autoUpdater.on('error', (err) => notifyRenderer('update-error', { error: err?.message || String(err) }));
+    autoUpdater.on('error', (err) => notifyRenderer('update-error', updateErrorInfo(err)));
 }
 
 ipcMain.handle('check-for-updates', async () => {
@@ -1236,7 +1277,7 @@ ipcMain.handle('check-for-updates', async () => {
             version: result?.updateInfo?.version || null,
         };
     } catch (error) {
-        return { available: false, configured: true, error: error.message };
+        return { available: false, configured: true, ...updateErrorInfo(error) };
     }
 });
 
@@ -1251,10 +1292,20 @@ ipcMain.handle('install-update', async () => {
         if (!downloadedUpdateInfo) {
             return { success: false, pending: true, error: 'Güncelleme henüz indirilmedi' };
         }
+        const verification = await verifyDownloadedUpdateFile(downloadedUpdateInfo);
+        if (verification.checked && !verification.ok) {
+            const badFile = downloadedUpdateInfo.downloadedFile;
+            downloadedUpdateInfo = null;
+            try { fs.unlinkSync(badFile); } catch (_) {}
+            const mismatch = new Error('sha512 checksum mismatch for downloaded update');
+            mismatch.code = 'ERR_CHECKSUM_MISMATCH';
+            return { success: false, ...updateErrorInfo(mismatch) };
+        }
         autoUpdater.quitAndInstall();
         return { success: true };
     } catch (error) {
-        return { success: false, error: error.message };
+        downloadedUpdateInfo = null;
+        return { success: false, ...updateErrorInfo(error) };
     }
 });
 

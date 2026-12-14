@@ -1,5 +1,19 @@
 # Değişiklikler
 
+## 4.1.59 (2026-12-14)
+
+### OTA bozuk paket (SHA-512) reddi
+
+- İndirilen güncelleme paketi feed'de ilan edilen sha512 ile
+  eşleşmezse kurulum reddediliyor; uygulama kapanmıyor, önceki
+  sürüm ve kitaplık aynen kalıyor.
+- Kurulum öncesi indirilen dosya ana süreçte bir kez daha
+  doğrulanıyor; eşleşmeyen önbellek dosyası siliniyor. quitAndInstall,
+  eski AppImage'ı sildiği için bozuk paket bu kapıdan geçemiyor.
+- Bütünlük hatası yerelleştirilmiş açık mesajla hem bildirime hem
+  durum metnine yansıyor; Yükle eylemi gizleniyor ve aynı hata
+  çift bildirim üretmiyor.
+
 ## 4.1.58 (2026-12-14)
 
 ### IndexedDB kota hatasında transaction geri alma
