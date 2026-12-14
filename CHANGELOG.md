@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.1.52 (2026-12-14)
+
+### Windows/macOS paketlerinde gerçek çalışma dumanı
+
+- Yeni platformlar arası CDP testi imzasız `win-unpacked` ve
+  `.app` paketlerini gerçekten açıyor: app:// ve preload, PDF/EPUB
+  render ve arama, PDF vurgusu, gerçek yedek ve ikinci açılışta
+  kitap/vurgu/ayar kalıcılığı doğrulanıyor.
+- Aynı test Linux AppImage'da da geçiyor; Windows/macOS CI işlerine
+  zorunlu adım ve platform raporu artifact'ı eklendi.
+
 ## 4.1.51 (2026-12-14)
 
 ### OTA denetiminde istenmeyen otomatik indirme durduruldu

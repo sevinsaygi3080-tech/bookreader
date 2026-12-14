@@ -273,6 +273,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Gerçek SIGKILL: kitap ekleme | Tamamlandı — paketli AppImage'da IDB commit/TOML IPC arasında süreç öldürülüyor; aynı HOME ile açılışta PDF baytları ve kimlik sağlam/tekil, TOML uzlaştırması tek kayıt; CI + Release kapısı |
 | OTA sıfır-kart bekleme yarışı | Tamamlandı — yeni olaylar kart üretirken sonsuz sıfır bildirim beklenmiyor; kısa temizlik + en fazla üç gerçek CDP tıklama denemesi; Node 20 `ws` yedeği |
 | OTA otomatik indirme politikası | Tamamlandı — denetim `autoDownload=false`, indirme Yükle eyleminde; `downloadPromise` reddi yakalanıyor; yerel feed testinde sıfır paket isteği + işlenmemiş ret yok |
+| Windows/macOS gerçek paket dumanı | Tamamlandı — imzasız paketler CI'da açılıp app://, PDF/EPUB render/arama, PDF vurgusu, gerçek yedek ve ikinci açılış kalıcılığı doğrulanıyor; Linux karşı-kanıtı da var |
 
 ## Özet sıralama
 
