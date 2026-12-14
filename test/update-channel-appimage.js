@@ -94,7 +94,8 @@ releaseDate: '2026-12-01T00:00:00.000Z'
       await sleep(500);
     }
     if (!target) throw new Error('CDP hedefi bulunamadı');
-    const ws = new WebSocket(target.webSocketDebuggerUrl);
+    const WS = typeof WebSocket !== 'undefined' ? WebSocket : require('ws');
+    const ws = new WS(target.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
     let id = 0;
     const pending = new Map();
@@ -148,17 +149,24 @@ releaseDate: '2026-12-01T00:00:00.000Z'
     // durum metnine ve Yükle eylemine bağlar; otomatik denetim kutusu kalıcıdır.
     const real = createRealInput({ send, evaluate, sleep });
     async function dismissToasts() {
-      // Kalıcı OTA/hata kartları dar CI penceresinde sonraki hedefin üstünü kapatabilir.
-      // Yalnız test hazırlığı DOM ile temizlenir; asıl OTA kontrolleri gerçek CDP ile sınanır.
-      for (let i = 0; i < 5; i++) {
-        const count = await evaluate("document.querySelectorAll('.toast-close').length", false);
-        if (!count) return;
+      // Yeni OTA olayları arka arkaya kart üretebilir; sonsuz "sıfır kart" beklemek yarıştır.
+      // Yalnız test hazırlığı DOM ile temizlenir; asıl kontroller gerçek CDP ile sınanır.
+      for (let i = 0; i < 2; i++) {
         await evaluate("document.querySelectorAll('.toast-close').forEach(b => b.click()); 'ok'", false);
-        await real.waitFor("() => document.querySelectorAll('.toast-close').length === 0", {
-          timeoutMs: 5000, label: 'bildirim temizliği',
-        });
+        await sleep(60);
       }
-      throw new Error('OTA bildirimleri kapatılamadı');
+    }
+    async function clickWithToastCleanup(selector) {
+      let lastError = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await dismissToasts();
+        try {
+          return await real.click(selector);
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      throw lastError || new Error(`öğe tıklanamadı: ${selector}`);
     }
     for (let i = 0; i < 60; i++) {
       if (await evaluate('!!window.bookReaderApp', false)) break;
@@ -187,15 +195,15 @@ releaseDate: '2026-12-01T00:00:00.000Z'
     await real.waitFor("() => !document.getElementById('sidebar-toggle-btn')?.classList.contains('hidden')", {
       timeoutMs: 30000, label: 'EPUB okuyucu düğmeleri',
     });
-    await dismissToasts();
     if (await evaluate("document.querySelector('.sidebar-wrapper')?.classList.contains('out')", false)) {
-      await real.click('#sidebar-toggle-btn');
+      await clickWithToastCleanup('#sidebar-toggle-btn');
       await real.waitFor("() => !document.querySelector('.sidebar-wrapper')?.classList.contains('out')", {
         timeoutMs: 5000, label: 'kenar menüsü açılışı',
       });
       await sleep(450); // kenar menüsü geçiş animasyonu bitsin
     }
     await evaluate("document.querySelector('.tab-list .item[data-tab=settings]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); 'ok'", false);
+    await dismissToasts();
     await real.waitFor(`() => {
       const el = document.querySelector('.tab-list .item[data-tab=settings]');
       const r = el?.getBoundingClientRect();
@@ -203,7 +211,7 @@ releaseDate: '2026-12-01T00:00:00.000Z'
       const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       return !!top && (top === el || el.contains(top));
     }`, { timeoutMs: 5000, label: 'Ayarlar sekmesi hit-test' });
-    await real.click('.tab-list .item[data-tab="settings"]');
+    await clickWithToastCleanup('.tab-list .item[data-tab="settings"]');
     await real.waitFor("() => document.querySelector('.tab-list .item[data-tab=settings]')?.classList.contains('active')", {
       timeoutMs: 5000, label: 'Ayarlar sekmesi',
     });
@@ -215,11 +223,11 @@ releaseDate: '2026-12-01T00:00:00.000Z'
     const autoInitial = JSON.parse(autoBefore);
     const expectedStored = autoInitial.checked ? '0' : '1';
     await evaluate("document.getElementById('update-autocheck')?.scrollIntoView({ block: 'center' }); 'ok'", false);
-    await real.click('#update-autocheck');
+    await clickWithToastCleanup('#update-autocheck');
     await real.waitFor(`() => localStorage.getItem('updateAutoCheck') === ${JSON.stringify(expectedStored)}`, {
       timeoutMs: 5000, label: 'otomatik güncelleme ayarı',
     });
-    await real.click('#update-autocheck');
+    await clickWithToastCleanup('#update-autocheck');
     const restoredStored = autoInitial.stored === null ? '1' : autoInitial.stored;
     await real.waitFor(`() => localStorage.getItem('updateAutoCheck') === ${JSON.stringify(restoredStored)}`, {
       timeoutMs: 5000, label: 'otomatik güncelleme ayarı geri alma',
@@ -227,7 +235,7 @@ releaseDate: '2026-12-01T00:00:00.000Z'
     console.log('ok  OTA ayarları: otomatik denetim kutusu gerçek tıklamayla kalıcı olarak değişiyor');
 
     await evaluate("document.getElementById('check-updates-btn')?.scrollIntoView({ block: 'center' }); 'ok'", false);
-    await real.click('#check-updates-btn');
+    await clickWithToastCleanup('#check-updates-btn');
     await real.waitFor("() => document.getElementById('update-status')?.textContent.includes('Sürüm 99.0.0 hazır.')", {
       timeoutMs: 60000, label: 'güncelleme denetim durumu',
     });
@@ -243,8 +251,7 @@ releaseDate: '2026-12-01T00:00:00.000Z'
 
     // Feed yeniden paket sürümüne dönerse eski Yükle eylemi ekranda kalmamalı.
     feedVersion = PKG_VERSION;
-    await dismissToasts();
-    await real.click('#check-updates-btn');
+    await clickWithToastCleanup('#check-updates-btn');
     await real.waitFor("() => document.getElementById('update-status')?.textContent.includes('Güncel sürümdesiniz.')", {
       timeoutMs: 60000, label: 'güncel sürüm durumu',
     });

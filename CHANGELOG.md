@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.50 (2026-12-14)
+
+### OTA bildirim temizliğindeki sıfır-kart yarışı düzeltildi
+
+- Yeni OTA olayları kart üretirken sonsuz "sıfır bildirim"
+  beklemesi kaldırıldı. Kritik kontroller kısa temizlik + en fazla
+  üç gerçek CDP tıklama denemesiyle sınanıyor. Betik Node 20'de de
+  `ws` yedeğini kullanıyor (v4.1.49 Release CI yarışı).
+
 ## 4.1.49 (2026-12-14)
 
 ### Gerçek SIGKILL sonrası kitap verisi dayanıklılığı
