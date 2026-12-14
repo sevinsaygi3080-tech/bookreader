@@ -269,6 +269,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Ratchet 1 → 0 (inline `onclick`) | Tamamlandı — çalışan DOM'da `[onclick]` bulunmadığı duman testinde; kenar menüsü davranışı bootstrap testinde; kırılgan kaynak-metin iddiası kalmadı |
 | Güncel sürümün güncelleme sayılması | Tamamlandı — ana süreç `isUpdateAvailable` kararını kullanıyor; aynı sürüm ve yeni sürüm yerel feed AppImage testinde, `updateInfo` dolu olsa da güncel durum ana süreç birim testinde kapsanıyor |
 | Güncel sonuçta eski Yükle eylemi | Tamamlandı — yeni sürüm sonrası güncel sonuç dönerse Yükle düğmesi gizleniyor; feed geçişli AppImage regresyonu durum/bildirim/gizleme davranışını kapsıyor |
+| OTA testi bildirim çakışması | Tamamlandı — kalıcı kartlar kritik tıklama öncesi test hazırlığında temizleniyor; ayar/denetim kontrolleri gerçek CDP ile sınanıyor (CI overlay flake'i) |
 
 ## Özet sıralama
 

@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.48 (2026-12-14)
+
+### OTA testinde bildirim çakışması giderildi
+
+- Kalıcı güncelleme/hata kartlarının dar CI penceresinde sonraki
+  kontrolün üstünü kapatabildiği yarış giderildi. Bildirimler yalnız
+  test hazırlığında DOM ile temizleniyor; ayar ve denetim kontrolleri
+  gerçek CDP olaylarıyla sınanmaya devam ediyor.
+
 ## 4.1.47 (2026-12-14)
 
 ### Güncel sürümde eski Yükle eylemi temizlendi

@@ -147,6 +147,19 @@ releaseDate: '2026-12-01T00:00:00.000Z'
     // Ayarlar bağlantısı: gerçek fare olayıyla denetim düğmesi ana süreç sonucunu
     // durum metnine ve Yükle eylemine bağlar; otomatik denetim kutusu kalıcıdır.
     const real = createRealInput({ send, evaluate, sleep });
+    async function dismissToasts() {
+      // Kalıcı OTA/hata kartları dar CI penceresinde sonraki hedefin üstünü kapatabilir.
+      // Yalnız test hazırlığı DOM ile temizlenir; asıl OTA kontrolleri gerçek CDP ile sınanır.
+      for (let i = 0; i < 5; i++) {
+        const count = await evaluate("document.querySelectorAll('.toast-close').length", false);
+        if (!count) return;
+        await evaluate("document.querySelectorAll('.toast-close').forEach(b => b.click()); 'ok'", false);
+        await real.waitFor("() => document.querySelectorAll('.toast-close').length === 0", {
+          timeoutMs: 5000, label: 'bildirim temizliği',
+        });
+      }
+      throw new Error('OTA bildirimleri kapatılamadı');
+    }
     for (let i = 0; i < 60; i++) {
       if (await evaluate('!!window.bookReaderApp', false)) break;
       await sleep(250);
@@ -174,6 +187,7 @@ releaseDate: '2026-12-01T00:00:00.000Z'
     await real.waitFor("() => !document.getElementById('sidebar-toggle-btn')?.classList.contains('hidden')", {
       timeoutMs: 30000, label: 'EPUB okuyucu düğmeleri',
     });
+    await dismissToasts();
     if (await evaluate("document.querySelector('.sidebar-wrapper')?.classList.contains('out')", false)) {
       await real.click('#sidebar-toggle-btn');
       await real.waitFor("() => !document.querySelector('.sidebar-wrapper')?.classList.contains('out')", {
@@ -229,6 +243,7 @@ releaseDate: '2026-12-01T00:00:00.000Z'
 
     // Feed yeniden paket sürümüne dönerse eski Yükle eylemi ekranda kalmamalı.
     feedVersion = PKG_VERSION;
+    await dismissToasts();
     await real.click('#check-updates-btn');
     await real.waitFor("() => document.getElementById('update-status')?.textContent.includes('Güncel sürümdesiniz.')", {
       timeoutMs: 60000, label: 'güncel sürüm durumu',
