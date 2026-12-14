@@ -1,6 +1,6 @@
 {
   "name": "epubviewer-desktop",
-  "version": "4.1.62",
+  "version": "4.1.63",
   "description": "Modern EPUB Reader Desktop Application",
   "main": "src/main/main.js",
   "scripts": {
@@ -23,7 +23,8 @@
     "ota:feed": "node test/make-ota-feed.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage} $(node -p \"require('./package.json').version\")",
     "ocr:check-real": "node test/ocr-real-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage}",
     "perf:large-pdf": "node test/perf-large-pdf-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage}",
-    "docs:check": "node test/docs-check.js"
+    "docs:check": "node test/docs-check.js",
+    "verify:release": "node test/verify-release-artifacts.js"
   },
   "homepage": "./",
   "author": "ePubViewer Team",
