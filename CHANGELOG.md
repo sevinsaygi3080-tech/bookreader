@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 4.1.51 (2026-12-14)
+
+### OTA denetiminde istenmeyen otomatik indirme durduruldu
+
+- Güncelleme denetimi artık `autoDownload=false` ile yalnızca bilgi
+  getiriyor; paket indirme kullanıcının Yükle eylemine bağlı.
+  Sağlayıcı yine de `downloadPromise` döndürürse reddi yakalanıyor,
+  ana süreçte işlenmemiş ret kalmıyor.
+- Önceki paket denetim sırasında aynı AppImage'ı altı kez isteyip
+  işlenmemiş ret üretiyordu. Yerel feed AppImage testi artık sıfır
+  paket isteğini ve işlenmemiş ret bulunmadığını zorunlu kılıyor.
+
 ## 4.1.50 (2026-12-14)
 
 ### OTA bildirim temizliğindeki sıfır-kart yarışı düzeltildi

@@ -1134,9 +1134,15 @@ ipcMain.handle('check-for-updates', async () => {
     if (!configured) return { available: false, configured: false, reason: 'Güncelleme kanalı yapılandırılmadı' };
     try {
         const { autoUpdater } = require('electron-updater');
+        // Denetim bilgi toplar; paket yalnızca kullanıcı Yükle dediğinde indirilir.
+        autoUpdater.autoDownload = false;
         if (url) autoUpdater.setFeedURL({ provider: 'generic', url });
         ensureUpdaterListeners(autoUpdater);
         const result = await autoUpdater.checkForUpdates();
+        // Bir sağlayıcı/gelecekteki politika yine de indirme başlatırsa reddi sahipsiz bırakma.
+        result?.downloadPromise?.catch((error) => {
+            console.warn('[Main] Background update download failed:', error?.message || error);
+        });
         return {
             // updateInfo güncel sürümde de doludur; yalnızca updater'ın kararı güvenilirdir.
             available: result?.isUpdateAvailable === true,

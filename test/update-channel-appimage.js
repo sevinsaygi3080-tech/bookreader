@@ -53,7 +53,9 @@ releaseDate: '2026-12-01T00:00:00.000Z'
 `;
   // Önce paketle aynı sürüm: isUpdateAvailable=false olmalı. Sonra yeni sürüme geçilir.
   let feedVersion = PKG_VERSION;
+  const requests = [];
   const server = http.createServer((req, res) => {
+    requests.push(String(req.url || ''));
     if (req.url?.includes('latest-linux.yml')) {
       res.writeHead(200, { 'Content-Type': 'text/yaml', 'Cache-Control': 'no-store' });
       res.end(makeFeed(feedVersion));
@@ -264,6 +266,15 @@ releaseDate: '2026-12-01T00:00:00.000Z'
       throw new Error(`Güncel sürümde eski Yükle eylemi kaldırılmadı: ${currentUi}`);
     }
     console.log('ok  OTA arayüzü: güncel sürümde önceki Yükle eylemi gizleniyor');
+
+    // Denetim yalnızca bilgi getirir; kullanıcı Yükle demeden paket inmemeli ve
+    // arka plan indirmesinin reddi ana süreçte işlenmemiş kalmamalı.
+    const artifactRequests = requests.filter((url) => url.includes('.AppImage'));
+    if (artifactRequests.length || output.includes('UnhandledPromiseRejection')) {
+      throw new Error(`Denetim beklenmedik indirme/reddetme üretti: ${JSON.stringify({ artifactRequests,
+        unhandled: output.includes('UnhandledPromiseRejection') })}`);
+    }
+    console.log('ok  OTA indirme politikası: denetim paket indirmiyor, işlenmemiş ret yok');
     ws.close();
   } catch (err) {
     console.error('OTA TESTİ BAŞARISIZ:', err.message);

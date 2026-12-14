@@ -69,6 +69,7 @@ const clipboardCalls = [];
 const updaterListeners = {};
 const fakeUpdater = {
     autoUpdater: {
+        autoDownload: true,
         setFeedURL: (cfg) => updaterCalls.push({ setFeedURL: cfg }),
         checkForUpdates: async () => ({ isUpdateAvailable: true, updateInfo: { version: '4.9.9' } }),
         quitAndInstall: () => updaterCalls.push({ quit: true }),
@@ -437,6 +438,7 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(override.configured, true, 'env ile kanal açılmadı');
     assert.strictEqual(override.available, true, 'yeni sürüm bildirilmedi');
     assert.strictEqual(override.version, '4.9.9');
+    assert.strictEqual(fakeUpdater.autoUpdater.autoDownload, false, 'denetim otomatik indirme başlatmamalı');
     const feedCfg = updaterCalls.find(c => c.setFeedURL)?.setFeedURL;
     assert.strictEqual(feedCfg?.provider, 'generic');
     assert.strictEqual(feedCfg?.url, 'https://updates.example.com/');
@@ -451,10 +453,22 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         assert.strictEqual(current.configured, true);
         assert.strictEqual(current.available, false, 'güncel sürüm yanlışlıkla güncelleme sayıldı');
         assert.strictEqual(current.version, '4.0.0');
+
+        // Sağlayıcı buna rağmen bir downloadPromise döndürürse reddi işlenmeli;
+        // bu test işleme eklenmezse node --test'i unhandledRejection ile düşürür.
+        fakeUpdater.autoUpdater.checkForUpdates = async () => ({
+            isUpdateAvailable: true,
+            updateInfo: { version: '4.9.9' },
+            downloadPromise: Promise.reject(new Error('yerel indirme reddi')),
+        });
+        const background = await call('check-for-updates');
+        assert.strictEqual(background.available, true);
+        await new Promise((resolve) => setImmediate(resolve));
+        await new Promise((resolve) => setImmediate(resolve));
     } finally {
         fakeUpdater.autoUpdater.checkForUpdates = originalUpdateCheck;
     }
-    console.log('ok  güncelleme: updateInfo olsa bile isUpdateAvailable=false güncel sayılır');
+    console.log('ok  güncelleme: güncel karar + otomatik indirme kapalı + downloadPromise reddi işleniyor');
     delete env.UPDATE_FEED_URL;
 
     // 7f3) Paketlenmiş uygulama: app-update.yml (GitHub provider) otomatik kullanılır
