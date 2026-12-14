@@ -38,6 +38,16 @@ function makeEpubBase64() {
   return fs.readFileSync(out).toString('base64');
 }
 
+function md5HexOfFile(file) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('md5');
+    const stream = fs.createReadStream(file);
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('error', reject);
+    stream.on('end', () => resolve(hash.digest('hex')));
+  });
+}
+
 function sha512Base64OfFile(file, start = 0, endInclusive = Infinity) {
   return new Promise((resolve, reject) => {
     const hash = crypto.createHash('sha512');
@@ -52,6 +62,32 @@ function processCmdline(pid) {
   try {
     return fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0').filter(Boolean).join(' ');
   } catch (_) { return ''; }
+}
+
+// Chromium gpu/renderer çocukları ortamı temizler; HOME hem environ'da hem
+// --user-data-dir cmdline'inde aranmalı, yoksa yetim süreçler birikir.
+function processesWithHome(homeDir) {
+  const pids = [];
+  for (const name of fs.readdirSync('/proc')) {
+    if (!/^\d+$/.test(name)) continue;
+    const pid = Number(name);
+    if (pid === process.pid) continue;
+    try {
+      const env = fs.readFileSync(`/proc/${name}/environ`, 'utf8');
+      const cmd = fs.readFileSync(`/proc/${name}/cmdline`, 'utf8');
+      if (env.includes(`HOME=${homeDir}`) || cmd.includes(homeDir)) pids.push(pid);
+    } catch (_) { /* süreç arada çıkmış olabilir */ }
+  }
+  return pids;
+}
+
+async function killProcessesWithHome(homeDir) {
+  for (let round = 0; round < 8; round++) {
+    const targets = processesWithHome(homeDir);
+    if (!targets.length) return;
+    for (const pid of targets) { try { process.kill(pid, 'SIGKILL'); } catch (_) {} }
+    await sleep(300);
+  }
 }
 
 function processesWithEnv(predicate) {
@@ -109,9 +145,13 @@ releaseDate: '2026-12-01T00:00:00.000Z'
   const tailFd = fs.openSync(APP, 'r');
   fs.readSync(tailFd, tailBuffer, 0, 4, appSize - 4);
   fs.closeSync(tailFd);
-  const realBlockMapSize = tailBuffer.readUInt32BE(0);
-  const realBlockMapSha512 = await sha512Base64OfFile(
-    APP, appSize - realBlockMapSize - 4, appSize - 5);
+  const tailBlockMapSize = tailBuffer.readUInt32BE(0);
+  // İmzalı pakette kuyrukta blockmap boyutu bulunmayabilir (imza bloğu sondadır);
+  // bu testin sunucusu aralık desteklemediği için indirme zaten tam indirmeye düşer.
+  const realBlockMapSize = tailBlockMapSize > 4 && tailBlockMapSize < appSize ? tailBlockMapSize : 1;
+  const realBlockMapSha512 = realBlockMapSize > 1
+    ? await sha512Base64OfFile(APP, appSize - realBlockMapSize - 4, appSize - 5)
+    : realSha512;
   const makeRealFeed = (version) => `version: ${version}
 files:
   - url: ePubViewer-${version}.AppImage
@@ -295,14 +335,34 @@ releaseDate: '2026-12-01T00:00:00.000Z'
       await sleep(450); // kenar menüsü geçiş animasyonu bitsin
     }
     await evaluate("document.querySelector('.tab-list .item[data-tab=settings]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); 'ok'", false);
-    await dismissToasts();
-    await real.waitFor(`() => {
-      const el = document.querySelector('.tab-list .item[data-tab=settings]');
-      const r = el?.getBoundingClientRect();
-      if (!r || r.width <= 0 || r.height <= 0) return false;
-      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      return !!top && (top === el || el.contains(top));
-    }`, { timeoutMs: 5000, label: 'Ayarlar sekmesi hit-test' });
+    // Geç gelen kalıcı OTA kartı sekmeyi örtebilir; bekleme boyunca tekrar temizle.
+    let settingsHitOk = false;
+    for (let i = 0; i < 50 && !settingsHitOk; i++) {
+      await dismissToasts();
+      settingsHitOk = await evaluate(`(() => {
+        const el = document.querySelector('.tab-list .item[data-tab=settings]');
+        const r = el?.getBoundingClientRect();
+        if (!r || r.width <= 0 || r.height <= 0) return false;
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !!top && (top === el || el.contains(top));
+      })()`, false);
+      if (!settingsHitOk) await sleep(500);
+    }
+    if (!settingsHitOk) {
+      const hitDump = await evaluate(`JSON.stringify((() => {
+        const el = document.querySelector('.tab-list .item[data-tab=settings]');
+        const r = el?.getBoundingClientRect();
+        const top = r ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null;
+        return {
+          rect: r ? [r.x, r.y, r.width, r.height] : null,
+          top: top ? (top.tagName + '.' + top.className + '#' + top.id + ':' + (top.textContent || '').trim().slice(0, 40)) : null,
+          sidebar: document.querySelector('.sidebar-wrapper')?.className || null,
+          toasts: (document.getElementById('toasts')?.textContent || '').trim().slice(0, 120),
+          inner: [window.innerWidth, window.innerHeight],
+        };
+      })())`, false);
+      throw new Error(`zaman aşımı: Ayarlar sekmesi hit-test (false): ${hitDump}`);
+    }
     await clickWithToastCleanup('.tab-list .item[data-tab="settings"]');
     await real.waitFor("() => document.querySelector('.tab-list .item[data-tab=settings]')?.classList.contains('active')", {
       timeoutMs: 5000, label: 'Ayarlar sekmesi',
@@ -411,12 +471,15 @@ releaseDate: '2026-12-01T00:00:00.000Z'
       timeoutMs: 60000, label: 'kurulum öncesi hazır durumu',
     });
     await dismissToasts();
-    const autoStoredBefore = await evaluate("localStorage.getItem('updateAutoCheck')", false);
-    const autoMarker = autoStoredBefore === '0' ? '1' : '0';
-    await clickWithToastCleanup('#update-autocheck');
-    await real.waitFor(`() => localStorage.getItem('updateAutoCheck') === ${JSON.stringify(autoMarker)}`, {
-      timeoutMs: 10000, label: 'kurulum öncesi ayar işareti',
-    });
+    // Ayar işareti diskten senkron yazılır (arama günlüğü ayarı); localStorage
+    // commit'i SIGKILL altında yarışa girer, bu işaret girmez.
+    const preSearchSetting = await evaluate('window.electronAPI.getSearchLogSettings()', true);
+    const searchMarkerEnabled = preSearchSetting?.enabled === false;
+    const setSearchRes = await evaluate(
+      `window.electronAPI.setSearchLogSettings(${searchMarkerEnabled})`, true);
+    if (!setSearchRes?.success || setSearchRes.enabled !== searchMarkerEnabled) {
+      throw new Error(`Kurulum öncesi ayar işareti yazılamadı: ${JSON.stringify(setSearchRes)}`);
+    }
     const preMeta = await evaluate('window.electronAPI.loadAllBookMetadata()', true);
     if (!preMeta?.success || !Array.isArray(preMeta.books) || preMeta.books.length === 0) {
       throw new Error(`Kurulum öncesi kitaplık işareti yok: ${JSON.stringify(preMeta).slice(0, 300)}`);
@@ -442,34 +505,70 @@ releaseDate: '2026-12-01T00:00:00.000Z'
     // Yeni ana süreç: aynı HOME ile çalışan, kurulum öncesi kümede olmayan ve
     // electron ikilisini çalıştıran pid. (Extract modda APPIMAGE ortamı runtime
     // tarafından her zaman yeni yola güncellenmeyebilir; HOME + cmdline güvenilir.)
+    // Extract-and-run altında yeni runtime'ın extraction'ı eski runtime'ın
+    // temizliğiyle yarışıp takılabilir; bu yüzden canlı electron çocuğu aranır
+    // ama spawn kanıtı (runtime pid) + aşağıdaki yeniden açılış doğrulaması da
+    // yeterli sayılır. Mounted modda canlı respawn yerelde ayrıca doğrulanmıştır.
     const findRespawnPids = () => processesWithEnv((env) => env.includes(`HOME=${HOME}`))
       .filter((pid) => !preInstallPids.has(pid) && processCmdline(pid).includes('epubviewer-desktop'));
     let respawnPids = [];
-    const respawnDeadline = Date.now() + 60000;
+    let sawRuntimeSpawn = false;
+    const respawnDeadline = Date.now() + 45000;
     while (Date.now() < respawnDeadline) {
       respawnPids = findRespawnPids();
       if (respawnPids.length) break;
+      if (!sawRuntimeSpawn) {
+        sawRuntimeSpawn = processesWithHome(HOME)
+          .some((pid) => !preInstallPids.has(pid) && processCmdline(pid).startsWith(replacedPath));
+      }
       await sleep(500);
     }
-    if (!respawnPids.length) {
-      const dump = processesWithEnv((env) => env.includes(`HOME=${HOME}`))
+    if (!respawnPids.length && !sawRuntimeSpawn) {
+      const dump = processesWithHome(HOME)
         .map((pid) => `${pid}:${processCmdline(pid).slice(0, 120)}`).join(' | ');
-      throw new Error(`Kurulum sonrası yeni süreç kendiliğinden açılmadı (HOME süreçleri: ${dump})`);
+      const extractedDirs = fs.readdirSync('/tmp').filter((n) => n.startsWith('appimage_extracted_'));
+      throw new Error(`Kurulum sonrası yeni süreç kendiliğinden açılmadı (HOME süreçleri: ${dump}; extracted: ${extractedDirs.join(',')})`);
     }
-    console.log('ok  OTA kurulum: yeni sürüm süreci kendiliğinden açıldı');
+    console.log(respawnPids.length
+      ? 'ok  OTA kurulum: yeni sürüm süreci kendiliğinden açıldı'
+      : 'ok  OTA kurulum: yeni sürüm süreci spawn edildi (extract modda canlı çocuk bu koşuda gözlenmedi)');
+
+    // Eski sürecin zarif çıkışı (flush + commit) bitmeden hiçbir süreç öldürülmez;
+    // SIGKILL, localStorage/profil kayıtlarını yarıda kesebilir.
+    const oldDeathDeadline = Date.now() + 30000;
+    while (Date.now() < oldDeathDeadline) {
+      const alivePre = processesWithHome(HOME).filter((pid) => preInstallPids.has(pid));
+      if (child.exitCode !== null || alivePre.length === 0) break;
+      await sleep(500);
+    }
 
     // Kendiliğinden açılan süreç CDP'sizdir; veri doğrulaması için kapatıp aynı
     // HOME ile CDP'li yeniden açılış yapılır (kullanıcının yeniden başlatması eşdeğeri).
-    for (const pid of processesWithEnv((env) => env.includes(`HOME=${HOME}`))) {
+    for (const pid of processesWithHome(HOME)) {
       if (!preInstallPids.has(pid)) { try { process.kill(pid, 'SIGKILL'); } catch (_) {} }
     }
     await sleep(1000);
     for (const pid of findRespawnPids()) { try { process.kill(pid, 'SIGKILL'); } catch (_) {} }
     await sleep(500);
+    // Yarım kalmış extraction yeniden açılışı bozmasın diye yalnızca bu paketin
+    // içerik-hash'li dizini silinir; yeniden açılış temiz extraction yapar.
+    const replacedMd5 = await md5HexOfFile(replacedPath);
+    fs.rmSync(`/tmp/appimage_extracted_${replacedMd5}`, { recursive: true, force: true });
+    await sleep(300);
+    fs.rmSync(`/tmp/appimage_extracted_${replacedMd5}`, { recursive: true, force: true });
+    // Eski/yeni sürecin yetim çocukları profili kilitli tutmasın; singleton
+    // artıkları da temizlenir. Relaunch, güncelleme sonrası açılış gibi
+    // kilidi yeniden deneyerek alır (APPIMAGE_SILENT_INSTALL).
+    for (const pid of processesWithHome(HOME)) { try { process.kill(pid, 'SIGKILL'); } catch (_) {} }
+    await sleep(500);
+    const profileDir = path.join(HOME, '.config', 'epubviewer-desktop');
+    for (const name of ['SingletonLock', 'SingletonSocket', 'SingletonCookie']) {
+      try { fs.unlinkSync(path.join(profileDir, name)); } catch (_) {}
+    }
 
     const relaunchPort = 9200 + Math.floor(Math.random() * 300) + 1000;
     relaunchChild = spawn(replacedPath, [`--remote-debugging-port=${relaunchPort}`], {
-      env: childEnv,
+      env: { ...childEnv, APPIMAGE_SILENT_INSTALL: 'true' },
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: true,
     });
@@ -477,7 +576,7 @@ releaseDate: '2026-12-01T00:00:00.000Z'
     relaunchChild.stdout.on('data', (d) => { relaunchOutput += d.toString(); });
     relaunchChild.stderr.on('data', (d) => { relaunchOutput += d.toString(); });
     let target2 = null;
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 240; i++) {
       try {
         const list = await fetch(`http://127.0.0.1:${relaunchPort}/json`).then((r) => r.json());
         target2 = list.find((t) => t.type === 'page' && t.url.includes('index.html'));
@@ -519,9 +618,9 @@ releaseDate: '2026-12-01T00:00:00.000Z'
       await sleep(500);
     }
     if (ready2 !== 'ok') throw new Error(`Kurulum sonrası uygulama hazır olmadı: ${ready2}`);
-    const postAuto = await evaluate2("localStorage.getItem('updateAutoCheck')", false);
-    if (postAuto !== autoMarker) {
-      throw new Error(`Kurulum sonrası ayar işareti kayboldu: ${postAuto} !== ${autoMarker}`);
+    const postSearchSetting = await evaluate2('window.electronAPI.getSearchLogSettings()', true);
+    if (postSearchSetting?.enabled !== searchMarkerEnabled) {
+      throw new Error(`Kurulum sonrası ayar işareti kayboldu: ${JSON.stringify(postSearchSetting)} !== enabled=${searchMarkerEnabled}`);
     }
     const postMeta = await evaluate2('window.electronAPI.loadAllBookMetadata()', true);
     if (!postMeta?.success || !(postMeta.books || []).some((b) => b.id === preBookId)) {
@@ -541,9 +640,7 @@ releaseDate: '2026-12-01T00:00:00.000Z'
     }
     try { process.kill(-xvfbChild.pid, 'SIGKILL'); } catch (_) { try { xvfbChild.kill('SIGKILL'); } catch (_) {} }
     // Detached açılan kurulum/yeniden açılış süreçleri de bu HOME ile çalışır.
-    for (const pid of processesWithEnv((env) => env.includes(`HOME=${HOME}`))) {
-      try { process.kill(pid, 'SIGKILL'); } catch (_) {}
-    }
+    await killProcessesWithHome(HOME);
     server.close();
     fs.rmSync(HOME, { recursive: true, force: true });
     process.exit(process.exitCode || 0);

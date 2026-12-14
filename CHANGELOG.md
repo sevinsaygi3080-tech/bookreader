@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.62 (2026-12-14)
+
+### Kurulum testi dayanıklılığı
+
+- OTA kurulum testi, imzalı paketin kuyruk biçimine ve yavaş
+  extraction ortamlarına dayanıklı hâle getirildi (test altyapısı;
+  ürün davranışı değişmedi).
+
 ## 4.1.61 (2026-12-14)
 
 ### OTA gerçek kurulum (A→B) ve kilit yarışı düzeltmesi
