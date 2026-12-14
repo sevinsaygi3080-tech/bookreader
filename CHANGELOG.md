@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.47 (2026-12-14)
+
+### Güncel sürümde eski Yükle eylemi temizlendi
+
+- Yeni sürüm bulunduktan sonra yapılan denetim güncel sürüm
+  döndürürse önceki Yükle düğmesi artık gizleniyor. Yerel feed'i
+  99.0.0'dan paket sürümüne döndüren AppImage regresyon adımı
+  durum metnini, bildirimi ve düğmenin gizlenmesini doğruluyor.
+
 ## 4.1.46 (2026-12-14)
 
 ### Güncel sürümün güncelleme sayılması düzeltildi

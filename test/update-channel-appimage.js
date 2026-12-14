@@ -226,6 +226,22 @@ releaseDate: '2026-12-01T00:00:00.000Z'
       throw new Error(`Güncelleme arayüzü sonucu bağlanmadı: ${uiState}`);
     }
     console.log('ok  OTA arayüzü: gerçek denetim düğmesi sürüm durumunu ve Yükle eylemini gösteriyor');
+
+    // Feed yeniden paket sürümüne dönerse eski Yükle eylemi ekranda kalmamalı.
+    feedVersion = PKG_VERSION;
+    await real.click('#check-updates-btn');
+    await real.waitFor("() => document.getElementById('update-status')?.textContent.includes('Güncel sürümdesiniz.')", {
+      timeoutMs: 60000, label: 'güncel sürüm durumu',
+    });
+    const currentUi = await evaluate(`JSON.stringify({
+      installHidden: !!document.getElementById('install-update-btn')?.hidden,
+      toast: document.getElementById('toasts')?.textContent || '',
+    })`);
+    const currentUiState = JSON.parse(currentUi);
+    if (!currentUiState.installHidden || !currentUiState.toast.includes('Güncel sürümdesiniz')) {
+      throw new Error(`Güncel sürümde eski Yükle eylemi kaldırılmadı: ${currentUi}`);
+    }
+    console.log('ok  OTA arayüzü: güncel sürümde önceki Yükle eylemi gizleniyor');
     ws.close();
   } catch (err) {
     console.error('OTA TESTİ BAŞARISIZ:', err.message);

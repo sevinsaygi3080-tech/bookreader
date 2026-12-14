@@ -1779,6 +1779,7 @@ window.BookReaderApp = class BookReaderApp {
                     });
                 } else {
                     if (status) status.textContent = 'Güncel sürümdesiniz.';
+                    if (install) install.hidden = true; // önceki kullanılabilir sonuçtan kalan eylemi temizle
                     if (!silent) window.showToast?.('success', toastText('notify.update.upToDate', null, 'Güncel sürümdesiniz.'));
                 }
             } catch (err) {
