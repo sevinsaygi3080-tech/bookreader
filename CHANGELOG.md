@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.46 (2026-12-14)
+
+### Güncel sürümün güncelleme sayılması düzeltildi
+
+- Ana süreç artık `updateInfo` alanının varlığına değil,
+  `electron-updater` tarafından döndürülen `isUpdateAvailable`
+  kararına bakıyor. Paketle aynı sürümü sunan yerel OTA feed'i
+  güncelleme bulunmadığını, ardından 99.0.0 feed'i yeni sürüm
+  akışını doğruluyor. Birim regresyon testi de eklendi.
+
 ## 4.1.45 (2026-12-13)
 
 ### Kırılgan kaynak-metin ratchet'i sıfırlandı

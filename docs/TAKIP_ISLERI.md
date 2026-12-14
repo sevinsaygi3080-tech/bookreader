@@ -267,6 +267,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Ratchet 5 → 3 (tek kısayol işleyicisi) | Tamamlandı — gerçek +/− ve r/Shift+R tuşlarının tam bir adım uyguladığı duman davranışıyla kapsanıyor; çift işleyici iki katı sonuçla yakalanır; tavan düşürüldü |
 | Ratchet 3 → 1 (kapak data URL) | Tamamlandı — gerçek Blob’un MIME/base64 data URL olarak yerleşimi ve `blob:` kullanılmaması kitaplık testinde; yalnızca kasıtlı inline-`onclick` yasağı kaldı |
 | Ratchet 1 → 0 (inline `onclick`) | Tamamlandı — çalışan DOM'da `[onclick]` bulunmadığı duman testinde; kenar menüsü davranışı bootstrap testinde; kırılgan kaynak-metin iddiası kalmadı |
+| Güncel sürümün güncelleme sayılması | Tamamlandı — ana süreç `isUpdateAvailable` kararını kullanıyor; aynı sürüm ve yeni sürüm yerel feed AppImage testinde, `updateInfo` dolu olsa da güncel durum ana süreç birim testinde kapsanıyor |
 
 ## Özet sıralama
 

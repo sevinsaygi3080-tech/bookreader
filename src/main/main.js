@@ -1138,7 +1138,8 @@ ipcMain.handle('check-for-updates', async () => {
         ensureUpdaterListeners(autoUpdater);
         const result = await autoUpdater.checkForUpdates();
         return {
-            available: !!result?.updateInfo?.version,
+            // updateInfo güncel sürümde de doludur; yalnızca updater'ın kararı güvenilirdir.
+            available: result?.isUpdateAvailable === true,
             configured: true,
             version: result?.updateInfo?.version || null,
         };

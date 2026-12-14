@@ -8,7 +8,8 @@ const crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
 const { createRealInput } = require('./real-input.js');
 
-const APP = path.resolve(process.argv[2] || `dist/ePubViewer-${require('../package.json').version}.AppImage`);
+const PKG_VERSION = require('../package.json').version;
+const APP = path.resolve(process.argv[2] || `dist/ePubViewer-${PKG_VERSION}.AppImage`);
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-update-'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -41,19 +42,21 @@ function makeEpubBase64() {
   if (!fs.existsSync(APP)) throw new Error(`AppImage bulunamadı: ${APP}`);
   const dummy = Buffer.from('test');
   const sha512 = crypto.createHash('sha512').update(dummy).digest('base64');
-  const feed = `version: 99.0.0
+  const makeFeed = (version) => `version: ${version}
 files:
-  - url: ePubViewer-99.0.0.AppImage
+  - url: ePubViewer-${version}.AppImage
     sha512: ${sha512}
     size: ${dummy.length}
     blockMapSize: 1
     blockMapSha512: ${sha512}
 releaseDate: '2026-12-01T00:00:00.000Z'
 `;
+  // Önce paketle aynı sürüm: isUpdateAvailable=false olmalı. Sonra yeni sürüme geçilir.
+  let feedVersion = PKG_VERSION;
   const server = http.createServer((req, res) => {
     if (req.url?.includes('latest-linux.yml')) {
-      res.writeHead(200, { 'Content-Type': 'text/yaml' });
-      res.end(feed);
+      res.writeHead(200, { 'Content-Type': 'text/yaml', 'Cache-Control': 'no-store' });
+      res.end(makeFeed(feedVersion));
     } else {
       res.writeHead(404);
       res.end();
@@ -117,6 +120,18 @@ releaseDate: '2026-12-01T00:00:00.000Z'
       if (api === 'object') break;
       await sleep(250);
     }
+
+    let currentResult = null;
+    for (let i = 0; i < 60; i++) {
+      currentResult = await evaluate('window.electronAPI.checkForUpdates()', true);
+      if (currentResult?.configured && !currentResult.error) break;
+      await sleep(500);
+    }
+    if (!currentResult?.configured || currentResult.available !== false) {
+      throw new Error(`Güncel sürüm yanlışlıkla güncelleme sayıldı: ${JSON.stringify(currentResult)}`);
+    }
+    console.log(`ok  OTA kanalı: paketle aynı sürüm (${PKG_VERSION}) güncelleme sayılmıyor`);
+    feedVersion = '99.0.0';
 
     let result = null;
     for (let i = 0; i < 60; i++) {

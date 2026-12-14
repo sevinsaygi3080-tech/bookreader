@@ -70,7 +70,7 @@ const updaterListeners = {};
 const fakeUpdater = {
     autoUpdater: {
         setFeedURL: (cfg) => updaterCalls.push({ setFeedURL: cfg }),
-        checkForUpdates: async () => ({ updateInfo: { version: '4.9.9' } }),
+        checkForUpdates: async () => ({ isUpdateAvailable: true, updateInfo: { version: '4.9.9' } }),
         quitAndInstall: () => updaterCalls.push({ quit: true }),
         downloadUpdate: async () => { updaterCalls.push({ download: true }); return []; },
         on: (ev, fn) => { updaterListeners[ev] = fn; },
@@ -440,6 +440,21 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     const feedCfg = updaterCalls.find(c => c.setFeedURL)?.setFeedURL;
     assert.strictEqual(feedCfg?.provider, 'generic');
     assert.strictEqual(feedCfg?.url, 'https://updates.example.com/');
+
+    // updateInfo güncel sürümde de döner; isUpdateAvailable=false "yeni sürüm" sayılmaz.
+    const originalUpdateCheck = fakeUpdater.autoUpdater.checkForUpdates;
+    try {
+        fakeUpdater.autoUpdater.checkForUpdates = async () => ({
+            isUpdateAvailable: false, updateInfo: { version: '4.0.0' },
+        });
+        const current = await call('check-for-updates');
+        assert.strictEqual(current.configured, true);
+        assert.strictEqual(current.available, false, 'güncel sürüm yanlışlıkla güncelleme sayıldı');
+        assert.strictEqual(current.version, '4.0.0');
+    } finally {
+        fakeUpdater.autoUpdater.checkForUpdates = originalUpdateCheck;
+    }
+    console.log('ok  güncelleme: updateInfo olsa bile isUpdateAvailable=false güncel sayılır');
     delete env.UPDATE_FEED_URL;
 
     // 7f3) Paketlenmiş uygulama: app-update.yml (GitHub provider) otomatik kullanılır
