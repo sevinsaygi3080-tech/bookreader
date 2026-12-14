@@ -103,7 +103,11 @@ doğrulaması `release.yml` içindeki tam paketle yapılır ve macOS runner tekr
    duman testi (`test/smoke-appimage.js`).
 2. OTA feed üretimi: `node test/make-ota-feed.js dist-release/ePubViewer-<surum>.AppImage <surum> dist-release`
    → `latest-linux.yml` + `SHA512SUMS` (`src/shared/ota-feed.js`, test: `test/ota-feed.test.js`).
-3. GitHub Release: `gh release create` ile AppImage + feed dosyaları yüklenir.
+3. Artefakt doğrulama (yerel): `node test/verify-release-artifacts.js <AppImage> <surum> dist-release`
+   ELF/feed/SHA512SUMS eşleşmesini ve (secret varsa) gömülü GPG imzasını denetler.
+4. GitHub Release: `gh release create` ile AppImage + feed dosyaları yüklenir.
+5. Artefakt doğrulama (uzak): `node test/verify-release-artifacts.js --remote <tag>`
+   yayınlanan varlıkları yeniden indirip aynı denetimleri yapar; sapma release iş akışını düşürür.
 
 `APPIMAGE_SIGNING_KEY` secret'ı **yoksa** release otomatik olarak TASLAK (draft) açılır —
 herkese açık imzasız paket yayınlanmaz. Secret **varsa** AppImage imzalanır ve release
@@ -144,7 +148,7 @@ gpg --batch --yes --pinentry-mode loopback --passphrase '' --armor --export-secr
 ```
 
 **3) Genel anahtar depoda yayımlanır**: `docs/bookreader-release.asc` (bu dosya gizli değildir).
-Parmak izi: `861B 2B43 8D1E 7F0F FB2C C046 79A9 4438 9870 62`.
+Parmak izi: `861B 2B43 8D1E 7F0F FB2C C046 79A9 4438 9878 7062`.
 
 **4) Etkisi**: secret eklenir eklenmez kod değişikliği gerekmeden `v*` tag'leri imzalı AppImage
 + feed ile **herkese açık** release üretir. Secret yoksa eskisi gibi taslak açılır.

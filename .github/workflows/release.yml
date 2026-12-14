@@ -63,6 +63,13 @@ jobs:
         run: node test/smoke-appimage.js "dist-release/ePubViewer-${APP_VERSION}.AppImage"
       - name: OTA feed üret (latest-linux.yml + SHA512SUMS)
         run: node test/make-ota-feed.js "dist-release/ePubViewer-${APP_VERSION}.AppImage" "${APP_VERSION}" dist-release
+      - name: Artefakt bütünlüğünü doğrula (yerel)
+        env:
+          SIGNING_KEY: ${{ secrets.APPIMAGE_SIGNING_KEY }}
+        run: |
+          EXTRA=""
+          if [ -n "$SIGNING_KEY" ]; then EXTRA="--expect-signature"; fi
+          node test/verify-release-artifacts.js "dist-release/ePubViewer-${APP_VERSION}.AppImage" "${APP_VERSION}" dist-release $EXTRA
       - name: OTA kanalı doğrulaması (üretilen feed üzerinden)
         run: node test/update-channel-appimage.js "dist-release/ePubViewer-${APP_VERSION}.AppImage"
       - name: SIGKILL sonrası kitap verisi ve TOML uzlaştırması
@@ -89,6 +96,14 @@ jobs:
           else
             gh release create "$TAG" dist-release/*.AppImage dist-release/latest-linux.yml dist-release/SHA512SUMS "${ARGS[@]}"
           fi
+      - name: Yayınlanan artefaktları doğrula (uzak)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SIGNING_KEY: ${{ secrets.APPIMAGE_SIGNING_KEY }}
+        run: |
+          EXTRA="--expect-signature"
+          if [ -z "$SIGNING_KEY" ]; then EXTRA="--allow-draft"; fi
+          node test/verify-release-artifacts.js --remote "${GITHUB_REF_NAME}" $EXTRA
       - name: Artefaktları sakla
         uses: actions/upload-artifact@v4
         with:

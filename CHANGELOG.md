@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 4.1.63 (2026-12-14)
+
+### Release artefakt doğrulaması
+
+- Yeni `verify:release` kapısı, AppImage ELF/feed/SHA512SUMS
+  eşleşmesini ve gömülü GPG imzasını (`.sha256_sig` bölümü sıfırlı
+  sha256 digest'i üzerinden, depo genel anahtarıyla) doğruluyor;
+  bozuk tek bayt bile imzayı geçersiz kılıyor.
+- Release iş akışı artık yayından önce yerel dosyaları, yayından
+  sonra indirilen varlıkları aynı kapıdan geçiriyor; dokümandaki
+  parmak izi yazımı düzeltildi.
+
 ## 4.1.62 (2026-12-14)
 
 ### Kurulum testi dayanıklılığı
