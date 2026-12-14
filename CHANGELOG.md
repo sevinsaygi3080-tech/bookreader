@@ -1,5 +1,19 @@
 # Değişiklikler
 
+## 4.1.55 (2026-12-14)
+
+### Otomatik yedekte veri koruma ve açık hata
+
+- Otomatik yedek JSON/şema olarak doğrulanıp geçici dosyaya
+  yazılıyor, diskten yeniden okunup doğrulandıktan sonra atomik
+  rename ile hedefe taşınıyor. Geçersiz içerik, disk dolu veya
+  rename hatasında önceki sağlam yedek aynen korunuyor.
+- Gerçek yazma hatasında otomatik yedek artık durum metni ve
+  toast ile açık uyarı veriyor; son başarılı yedek zamanı
+  değişmiyor ve başarısızlık başarılı gibi bildirilmiyor.
+- Platform dumanına üçüncü açılış eklendi: `backups` yolunu dosya
+  yaparak gerçek yazma hatası oluşturuyor.
+
 ## 4.1.54 (2026-12-14)
 
 ### macOS duman yolunda realpath normalizasyonu

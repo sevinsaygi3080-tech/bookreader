@@ -317,11 +317,41 @@ async function makeEpub() {
     steps.push('İkinci açılış: kitap/PDF verisi/vurgu/ayar kalıcı');
     console.log(`ok  ${PLATFORM}: ikinci açılışta kitap, PDF verisi, vurgu ve ayar kalıcı`);
 
+    // Gerçek yazma hatası: backups dizinini dosyayla değiştir. Otomatik yedek başarısız
+    // olmalı; son başarılı zaman korunmalı ve kullanıcı açık hata görmeli.
+    await second.evaluate("Storage.set('backup-auto-last', '123456'); 'ok'", false);
+    await closeGracefully(second);
+    const backupsDir = path.join(userDataDir(), 'backups');
+    fs.rmSync(backupsDir, { recursive: true, force: true });
+    fs.writeFileSync(backupsDir, 'yedek dizini yerine bilinçli dosya', 'utf8');
+    const third = await launch();
+    const backupErrorRaw = await third.evaluate(`(async () => {
+      const started = Date.now();
+      let status = '';
+      let toast = '';
+      while (Date.now() - started < 15000) {
+        status = document.getElementById('backup-status')?.textContent || '';
+        toast = document.getElementById('toasts')?.textContent || '';
+        if (/Otomatik yedek alınamadı|Automatic backup failed/.test(status + toast)) break;
+        await new Promise(r => setTimeout(r, 250));
+      }
+      return JSON.stringify({ status, toast, last: Storage.get('backup-auto-last', '') });
+    })()`, true);
+    const backupError = JSON.parse(backupErrorRaw);
+    assert(backupError.last === '123456', `${PLATFORM}: başarısız yedek zamanı değiştirdi: ${backupErrorRaw}`);
+    assert(/Otomatik yedek alınamadı|Automatic backup failed/.test(backupError.status + backupError.toast),
+      `${PLATFORM}: otomatik yedek hatası kullanıcıya gösterilmedi: ${backupErrorRaw}`);
+    assert(!/Otomatik yedek alındı|Automatic backup saved/.test(backupError.toast),
+      `${PLATFORM}: başarısız yedek başarılı gibi bildirildi: ${backupErrorRaw}`);
+    steps.push('Gerçek yedek yazma hatası: açık uyarı + son başarılı zaman korunur');
+    console.log(`ok  ${PLATFORM}: yedek yazma hatasında açık uyarı, son başarılı zaman korunuyor`);
+
     fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
     fs.writeFileSync(OUTPUT, JSON.stringify({ version: PKG_VERSION, platform: PLATFORM,
-      executable: path.basename(APP), steps, backupCreated: true, persistence: persisted }, null, 2) + '\n');
+      executable: path.basename(APP), steps, backupCreated: true, persistence: persisted,
+      backupError }, null, 2) + '\n');
     console.log(`rapor: ${OUTPUT}`);
-    await closeGracefully(second);
+    await closeGracefully(third);
   } catch (error) {
     console.error(`${PLATFORM.toUpperCase()} PAKET DUMANI BAŞARISIZ:`, error.message);
     console.error(logs.slice(-8000));

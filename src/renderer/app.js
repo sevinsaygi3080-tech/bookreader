@@ -1897,6 +1897,15 @@ window.BookReaderApp = class BookReaderApp {
         if (!window.electronAPI?.backupAutoSave || !SharedBackup) return false;
         const last = Number(Storage.get('backup-auto-last', '')) || 0;
         if (!SharedBackup.isAutoBackupDue(last)) return false;
+        const fail = (reason) => {
+            const error = String(reason || 'bilinmeyen hata');
+            diagAction('backup-auto-error', { error });
+            const msg = toastText('lib.backup.autoFailed', { error });
+            const status = document.getElementById('backup-status');
+            if (status) status.textContent = msg;
+            window.showToast?.('error', msg);
+            return false;
+        };
         try {
             const meta = await window.electronAPI.loadAllBookMetadata();
             if (!meta?.success || !Array.isArray(meta.books) || !meta.books.length) return false;
@@ -1906,14 +1915,13 @@ window.BookReaderApp = class BookReaderApp {
             const result = await window.electronAPI.backupAutoSave(
                 JSON.stringify(backup, null, 2),
                 SharedBackup.autoBackupName());
-            if (!result?.success) return false;
+            if (!result?.success) return fail(result?.error);
             Storage.set('backup-auto-last', String(Date.now()));
             diagAction('backup-auto', { count: meta.books.length });
             window.showToast?.('success', window.I18n?.t?.('lib.backup.autoDone') || 'Otomatik yedek alındı');
             return true;
         } catch (err) {
-            diagAction('backup-auto-error', { error: String(err?.message || err) });
-            return false;
+            return fail(err?.message || err);
         }
     }
 

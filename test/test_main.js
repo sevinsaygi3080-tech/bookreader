@@ -423,6 +423,16 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(badName.success, true);
     assert.ok(path.basename(badName.filePath).startsWith('bookreader-backup-otomatik-'), badName.filePath);
     assert.ok(!fs.existsSync(path.join(autoDir, '..', '..', 'kotu.json')));
+
+    // Geçersiz/bozuk içerik mevcut sağlam otomatik yedeğin üzerine yazılmamalı.
+    const protectedAuto = path.join(autoDir, 'bookreader-backup-otomatik-2026-12-12.json');
+    const protectedContent = fs.readFileSync(protectedAuto, 'utf8');
+    const invalidAuto = await call('backup-auto-save', {
+        content: '{"format":"yanlis"}', name: 'bookreader-backup-otomatik-2026-12-12.json',
+    });
+    assert.strictEqual(invalidAuto.success, false, 'geçersiz yedek başarılı sayıldı');
+    assert.strictEqual(fs.readFileSync(protectedAuto, 'utf8'), protectedContent,
+        'geçersiz içerik önceki sağlam yedeği bozdu');
     console.log('ok  otomatik yedek: diyalogsuz yazma, budama ve güvenli ad');
 
     // 7f) Güncelleme kanalı yapılandırılmadığında güvenli şekilde kapalı
@@ -1145,15 +1155,22 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
 
         const origWrite = fs.writeFileSync;
         const origRm = fs.rmSync;
+        const failBackupPath = path.join(dataDir, 'backups', 'bookreader-backup-otomatik-2026-01-01.json');
+        origWrite(failBackupPath, backupJson, 'utf8');
+        const failBackupBefore = fs.readFileSync(failBackupPath, 'utf8');
         try {
-            // Otomatik yedek yazma hatası.
+            // Geçici dosya yazımı disk dolu: hedefteki önceki yedek aynen kalmalı.
             fs.writeFileSync = (p, ...rest) => {
-                if (String(p).includes('/backups/')) throw new Error('disk hatası');
+                if (String(p).includes('/backups/') && String(p).includes('.tmp-')) throw new Error('disk hatası');
                 return origWrite(p, ...rest);
             };
-            const autoFail = await call('backup-auto-save', { content: '{}', name: 'bookreader-backup-otomatik-2026-01-01.json' });
+            const autoFail = await call('backup-auto-save', { content: backupJson, name: 'bookreader-backup-otomatik-2026-01-01.json' });
             assert.strictEqual(autoFail.success, false);
             assert.ok(autoFail.error.includes('disk hatası'));
+            assert.strictEqual(fs.readFileSync(failBackupPath, 'utf8'), failBackupBefore,
+                'disk hatası önceki sağlam yedeği değiştirdi');
+            assert.ok(!fs.readdirSync(path.dirname(failBackupPath)).some(n => n.includes('.tmp-')),
+                'başarısız yazımda geçici dosya kaldı');
             fs.writeFileSync = origWrite;
 
             // Arama günlüğü ayarı yazma hatası.

@@ -950,6 +950,23 @@ ipcMain.handle('clear-search-logs', async () => {
     }
 });
 
+// Otomatik yedek: içeriği ve diske yazılan baytları doğrula, yalnızca sağlam geçici
+// dosyayı hedefe taşı. Yazma/rename hatasında önceki yedek aynen kalır.
+function writeAutoBackupAtomic(filePath, content) {
+    const parsed = JSON.parse(String(content || ''));
+    SharedBackupAuto.prepareImport(parsed);
+    const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    try {
+        fs.writeFileSync(tmp, String(content || ''), 'utf8');
+        const written = JSON.parse(fs.readFileSync(tmp, 'utf8'));
+        SharedBackupAuto.prepareImport(written);
+        fs.renameSync(tmp, filePath);
+    } catch (error) {
+        try { fs.unlinkSync(tmp); } catch (_) {}
+        throw error;
+    }
+}
+
 // Yedek dosyası seçimi (elle): yazma ana süreçte, okuma allow-list üzerinden renderer'da
 // Otomatik yedek (backup-auto-save): diyalog yok; user/backups altına tarihlidir,
 // en yeni SharedBackupAuto.AUTO_BACKUP_KEEP dosya tutulur. Yazma main'de kalır (CSP).
@@ -962,7 +979,7 @@ ipcMain.handle('backup-auto-save', async (event, { content, name } = {}) => {
             ? name
             : `bookreader-backup-otomatik-${padded}.json`;
         const filePath = path.join(dir, safeName);
-        fs.writeFileSync(filePath, String(content || ''), 'utf8');
+        writeAutoBackupAtomic(filePath, content);
         for (const old of SharedBackupAuto.planAutoBackupPrune(fs.readdirSync(dir))) {
             fs.unlinkSync(path.join(dir, old));
         }
