@@ -1,6 +1,6 @@
 {
   "name": "epubviewer-desktop",
-  "version": "4.1.51",
+  "version": "4.1.52",
   "description": "Modern EPUB Reader Desktop Application",
   "main": "src/main/main.js",
   "scripts": {
@@ -17,6 +17,7 @@
     "startup:profile": "node test/startup-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage} dist/startup.json",
     "update:check": "node test/update-channel-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage}",
     "crash:check": "node test/crash-kill-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage}",
+    "desktop:smoke": "node test/smoke-desktop.js",
     "verify:assets": "node test/verify-assets.js",
     "tts:check": "node test/tts-real-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage}",
     "ota:feed": "node test/make-ota-feed.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage} $(node -p \"require('./package.json').version\")",
