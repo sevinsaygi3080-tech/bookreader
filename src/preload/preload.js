@@ -83,6 +83,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // Yedek alma / geri yükleme
     backupSave: (content, defaultName) => ipcRenderer.invoke('backup-save', { content, defaultName }),
     backupAutoSave: (content, name) => ipcRenderer.invoke('backup-auto-save', { content, name }),
+    backupHealth: () => ipcRenderer.invoke('backup-health'),
     backupOpen: () => ipcRenderer.invoke('backup-open'),
     exportSearchResults: (content, defaultName) => ipcRenderer.invoke('export-search-results', { content, defaultName }),
     exportHighlightsFile: (content, defaultName) => ipcRenderer.invoke('export-highlights', { content, defaultName }),

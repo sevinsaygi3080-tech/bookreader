@@ -433,7 +433,39 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(invalidAuto.success, false, 'geçersiz yedek başarılı sayıldı');
     assert.strictEqual(fs.readFileSync(protectedAuto, 'utf8'), protectedContent,
         'geçersiz içerik önceki sağlam yedeği bozdu');
-    console.log('ok  otomatik yedek: diyalogsuz yazma, budama ve güvenli ad');
+
+    // Sağlık durumu yalnızca düz metin, JSON/şema-geçerli otomatik yedeği sağlıklı sayar;
+    // daha yeni şifreli zarf, düz metin yedeğinin yerine geçmez.
+    fs.writeFileSync(path.join(autoDir, 'bookreader-backup-otomatik-2026-12-13.json'), JSON.stringify({
+        format: 'bookreader-backup', version: 1, exportedAt: '2026-12-13T09:30:00.000Z',
+        books: [{ id: 'health-1' }],
+    }), 'utf8');
+    fs.writeFileSync(path.join(autoDir, 'bookreader-backup-otomatik-2026-12-14.json'), JSON.stringify({
+        format: 'bookreader-backup-encrypted', version: 1, data: 'AAAA',
+    }), 'utf8');
+    const backupHealth = await call('backup-health');
+    assert.strictEqual(backupHealth.success, true);
+    assert.strictEqual(backupHealth.healthy, true, 'geçerli otomatik yedek sağlıklı sayılmadı');
+    assert.strictEqual(path.basename(backupHealth.latest.filePath), 'bookreader-backup-otomatik-2026-12-13.json');
+    assert.strictEqual(backupHealth.latest.bookCount, 1);
+    assert.strictEqual(backupHealth.latest.lastGoodAt, Date.parse('2026-12-13T09:30:00.000Z'));
+    assert.ok(backupHealth.checked >= 4 && backupHealth.invalid === backupHealth.checked - 2,
+        `sağlık sayıları tutarsız: ${JSON.stringify(backupHealth)}`);
+
+    for (const name of fs.readdirSync(autoDir)) {
+        if (!name.endsWith('.json')) continue;
+        try {
+            if (JSON.parse(fs.readFileSync(path.join(autoDir, name), 'utf8')).format === 'bookreader-backup') {
+                fs.unlinkSync(path.join(autoDir, name));
+            }
+        } catch (_) {}
+    }
+    const noHealthyBackup = await call('backup-health');
+    assert.strictEqual(noHealthyBackup.success, true);
+    assert.strictEqual(noHealthyBackup.healthy, false, 'yalnız bozuk/şifreli dosyalar sağlıklı sayıldı');
+    assert.strictEqual(noHealthyBackup.latest, null);
+    assert.ok(noHealthyBackup.checked >= 2 && noHealthyBackup.invalid === noHealthyBackup.checked);
+    console.log('ok  otomatik yedek: diyalogsuz yazma, budama, güvenli ad ve sağlık durumu');
 
     // 7f) Güncelleme kanalı yapılandırılmadığında güvenli şekilde kapalı
     const updateCheck = await call('check-for-updates');

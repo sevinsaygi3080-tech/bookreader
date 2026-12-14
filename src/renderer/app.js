@@ -136,7 +136,7 @@ window.BookReaderApp = class BookReaderApp {
         this.#bindEpubLocation();
         this.#bindDropZone();
         this.#bindCrashRecovery();
-        // Açılışta otomatik yedek: vadesi dolduysa arka planda, karıştırmadan (hata sessiz).
+        // Açılışta otomatik yedek: doğrulanmış yedek yok/eskiyse arka planda; hata uyarıyla bildirilir.
         this.#maybeAutoBackup().catch(() => {});
 
         // Son oturum: okuyucu açık kaldıysa sekmeleri geri yükle ve aktif kitabı aç.
@@ -1890,13 +1890,11 @@ window.BookReaderApp = class BookReaderApp {
         return { rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts };
     }
 
-    // Açılış otomatik yedeği (sıra 2): son yedek 7 günden eskiyse ya da hiç yoksa
-    // şartsız (kitap dosyası/parolasız) yedek main'de user/backups altına yazılır.
-    // Vade Storage'da tutulur; hata açılışı bozmaz, yalnız diag'e düşer.
+    // Açılış otomatik yedeği (sıra 2): karar, yalnızca Storage zamanına değil doğrulanmış
+    // otomatik yedek dosyasına dayanır. Sağlıklı yedek yok/eskiyse şartsız (kitap
+    // dosyası/parolasız) yedek main'de user/backups altına yazılır; hata açılışı bozmaz.
     async #maybeAutoBackup() {
         if (!window.electronAPI?.backupAutoSave || !SharedBackup) return false;
-        const last = Number(Storage.get('backup-auto-last', '')) || 0;
-        if (!SharedBackup.isAutoBackupDue(last)) return false;
         const fail = (reason) => {
             const error = String(reason || 'bilinmeyen hata');
             diagAction('backup-auto-error', { error });
@@ -1906,6 +1904,35 @@ window.BookReaderApp = class BookReaderApp {
             window.showToast?.('error', msg);
             return false;
         };
+        const storedLast = Number(Storage.get('backup-auto-last', '')) || 0;
+        let last = storedLast;
+        let health;
+        try {
+            health = await window.electronAPI.backupHealth?.();
+        } catch (err) {
+            health = { success: false, healthy: false, latest: null, error: String(err?.message || err) };
+        }
+        if (health) {
+            const goodAt = Number(health.latest?.lastGoodAt) || 0;
+            last = goodAt > 0 ? goodAt : 0;
+            if (goodAt > storedLast) Storage.set('backup-auto-last', String(goodAt));
+        }
+        if (!SharedBackup.isAutoBackupDue(last)) {
+            if (health?.healthy && health.latest) {
+                const whenMs = Date.parse(health.latest.exportedAt || '');
+                const when = Number.isFinite(whenMs)
+                    ? new Date(whenMs).toLocaleString()
+                    : String(health.latest.exportedAt || '');
+                const status = document.getElementById('backup-status');
+                if (status) {
+                    status.textContent = toastText('lib.backup.healthy', {
+                        date: when,
+                        count: health.latest.bookCount ?? 0,
+                    });
+                }
+            }
+            return false;
+        }
         try {
             const meta = await window.electronAPI.loadAllBookMetadata();
             if (!meta?.success || !Array.isArray(meta.books) || !meta.books.length) return false;

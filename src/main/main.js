@@ -967,9 +967,63 @@ function writeAutoBackupAtomic(filePath, content) {
     }
 }
 
+function inspectAutoBackupFile(dir, fileName) {
+    const filePath = path.join(dir, fileName);
+    try {
+        const stat = fs.statSync(filePath);
+        if (!stat.isFile()) throw new Error('Auto-backup entry is not a file');
+        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        const prepared = SharedBackupAuto.prepareImport(parsed);
+        const exportedMs = Date.parse(parsed.exportedAt || '');
+        const nameDateMs = Date.parse((fileName.match(/(\d{4}-\d{2}-\d{2})\.json$/) || [])[1] || '');
+        const lastGoodAt = Number.isFinite(exportedMs)
+            ? exportedMs
+            : (Number.isFinite(nameDateMs) ? nameDateMs : Math.trunc(stat.mtimeMs));
+        return {
+            valid: true,
+            filePath,
+            fileName,
+            lastGoodAt,
+            exportedAt: Number.isFinite(exportedMs) ? new Date(exportedMs).toISOString() : null,
+            bookCount: prepared.books.length,
+            size: stat.size,
+        };
+    } catch (error) {
+        return { valid: false, filePath, fileName, error: error.message };
+    }
+}
+
 // Yedek dosyası seçimi (elle): yazma ana süreçte, okuma allow-list üzerinden renderer'da
 // Otomatik yedek (backup-auto-save): diyalog yok; user/backups altına tarihlidir,
 // en yeni SharedBackupAuto.AUTO_BACKUP_KEEP dosya tutulur. Yazma main'de kalır (CSP).
+ipcMain.handle('backup-health', async () => {
+    try {
+        const dir = path.join(getUserDataDir(), 'backups');
+        if (!fs.existsSync(dir)) {
+            return { success: true, healthy: false, checked: 0, invalid: 0, latest: null };
+        }
+        const names = fs.readdirSync(dir)
+            .filter((name) => typeof name === 'string'
+                && name.startsWith(SharedBackupAuto.AUTO_BACKUP_PREFIX)
+                && name.endsWith('.json'))
+            .sort()
+            .reverse();
+        const inspected = names.map((name) => inspectAutoBackupFile(dir, name));
+        const valid = inspected
+            .filter((entry) => entry.valid)
+            .sort((a, b) => (b.lastGoodAt - a.lastGoodAt) || b.fileName.localeCompare(a.fileName));
+        return {
+            success: true,
+            healthy: valid.length > 0,
+            checked: names.length,
+            invalid: names.length - valid.length,
+            latest: valid[0] || null,
+        };
+    } catch (error) {
+        return { success: false, healthy: false, checked: 0, invalid: 0, latest: null, error: error.message };
+    }
+});
+
 ipcMain.handle('backup-auto-save', async (event, { content, name } = {}) => {
     try {
         const dir = path.join(getUserDataDir(), 'backups');

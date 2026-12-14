@@ -317,11 +317,44 @@ async function makeEpub() {
     steps.push('İkinci açılış: kitap/PDF verisi/vurgu/ayar kalıcı');
     console.log(`ok  ${PLATFORM}: ikinci açılışta kitap, PDF verisi, vurgu ve ayar kalıcı`);
 
-    // Gerçek yazma hatası: backups dizinini dosyayla değiştir. Otomatik yedek başarısız
-    // olmalı; son başarılı zaman korunmalı ve kullanıcı açık hata görmeli.
-    await second.evaluate("Storage.set('backup-auto-last', '123456'); 'ok'", false);
+    // Sağlık kurtarma: yalnızca yakın Storage zamanı bırakılıp sağlam dosyalar silinirse
+    // açılış sahte zamanı kabul etmemeli; yeni doğrulanmış yedek üretip zamanı güncellemeli.
+    const recentSentinel = Number(await second.evaluate(`(() => {
+      const value = String(Date.now());
+      Storage.set('backup-auto-last', value);
+      return value;
+    })()`, false));
     await closeGracefully(second);
     const backupsDir = path.join(userDataDir(), 'backups');
+    for (const name of fs.readdirSync(backupsDir)) {
+      if (name.endsWith('.json')) fs.unlinkSync(path.join(backupsDir, name));
+    }
+    const recovery = await launch();
+    const recoveryRaw = await recovery.evaluate(`(async () => {
+      const started = Date.now();
+      let health = null;
+      let last = 0;
+      while (Date.now() - started < 30000) {
+        health = await window.electronAPI.backupHealth();
+        last = Number(Storage.get('backup-auto-last', '')) || 0;
+        if (health?.healthy && last > ${recentSentinel}) break;
+        await new Promise(r => setTimeout(r, 250));
+      }
+      return JSON.stringify({ health, last,
+        status: document.getElementById('backup-status')?.textContent || '',
+        toast: document.getElementById('toasts')?.textContent || '' });
+    })()`, true);
+    const backupRecovery = JSON.parse(recoveryRaw);
+    assert(backupRecovery.health?.healthy && backupRecovery.last > recentSentinel
+      && backupRecovery.health.latest?.bookCount >= 2,
+    `${PLATFORM}: sağlık kurtarma yeni sağlam yedek üretmedi: ${recoveryRaw}`);
+    steps.push('Sağlık kurtarma: yakın sahte zaman dosyasızken yeni sağlam yedek');
+    console.log(`ok  ${PLATFORM}: dosyasız yakın zaman bastırılmadı, yeni sağlam otomatik yedek doğrulandı`);
+    await recovery.evaluate("Storage.set('backup-auto-last', '123456'); 'ok'", false);
+    await closeGracefully(recovery);
+
+    // Gerçek yazma hatası: backups dizinini dosyayla değiştir. Otomatik yedek başarısız
+    // olmalı; son başarılı zaman korunmalı ve kullanıcı açık hata görmeli.
     fs.rmSync(backupsDir, { recursive: true, force: true });
     fs.writeFileSync(backupsDir, 'yedek dizini yerine bilinçli dosya', 'utf8');
     const third = await launch();
@@ -349,7 +382,7 @@ async function makeEpub() {
     fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
     fs.writeFileSync(OUTPUT, JSON.stringify({ version: PKG_VERSION, platform: PLATFORM,
       executable: path.basename(APP), steps, backupCreated: true, persistence: persisted,
-      backupError }, null, 2) + '\n');
+      backupRecovery, backupError }, null, 2) + '\n');
     console.log(`rapor: ${OUTPUT}`);
     await closeGracefully(third);
   } catch (error) {

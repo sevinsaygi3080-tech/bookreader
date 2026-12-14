@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 4.1.56 (2026-12-14)
+
+### Otomatik yedek sağlığı gerçek dosyadan doğrulanıyor
+
+- Yeni `backup-health` durumu otomatik yedek dosyalarını JSON ve
+  yedek şemasıyla denetler; şifreli zarf veya bozuk dosya düz metin
+  yedeği sayılmaz. Açılış kararı artık yalnızca depodaki zamana
+  değil, en yeni doğrulanmış yedeğin tarihine dayanır.
+- Sağlam yedek silinmişse güncel görünen kayıt yeni yedeği
+  bastırmaz ve açılış yeni sağlam yedek üretir. Sağlıklı ve vadesi
+  dolmamış yedeğin tarihi/kitap sayısı durum alanında gösterilir.
+
 ## 4.1.55 (2026-12-14)
 
 ### Otomatik yedekte veri koruma ve açık hata

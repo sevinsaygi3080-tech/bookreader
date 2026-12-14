@@ -19,7 +19,8 @@ Ayrı bir Windows/macOS işi her platformda imzasız NSIS/DMG derlemesi alır ve
 olarak yükler; imzalama gizli anahtarları sağlandığında `CSC_LINK` / `CSC_KEY_PASSWORD` ile
 etkinleştirilir. Aynı iş `npm run desktop:smoke` ile imzasız paketi gerçekten açıp PDF/EPUB
 render ve arama, PDF vurgusu, gerçek yedek ve ikinci açılışta kitap/vurgu/ayar kalıcılığını;
-üçüncü açılışta da gerçek yedek yazma hatasında açık uyarı ve son başarılı zamanın korunumunu
+sağlam yedek dosyaları silinip yakın kayıt bırakıldığında doğrulanmış yeni yedek üretilmesini ve
+sonraki açılışta gerçek yedek yazma hatasında açık uyarı ile son başarılı zamanın korunumunu
 doğrular (`dist/desktop-smoke-<platform>.json`).
 Duman testi `xvfb-run` + CDP ile paketlenmiş uygulamayı açar, `app://` OCR varlıklarını,
 yüksek DPR'de 2x canvas render'ını, zoom sonrası vurgu gruplarını, örnek PDF'in ilk sayfasını,
@@ -76,7 +77,7 @@ Node.js 22+ önerilir. Electron binary'si kurulmazsa `npm install electron@45.5.
   pdf.js ile PDF'in gerçekten taranmış olduğunu (metin katmanı yetersiz) doğrular.
 - **Büyük PDF performans ölçümü (#11)**: `npm run perf:large-pdf` komutu aynı fixture ile
   AppImage'de açılış/ilk render/sayfa atlama sürelerini ve JS heap belleğini ölçer, sonucu
-  `dist/perf-large-pdf.json`'a yazar (AppImage yolu `APPIMAGE` ortam değişkeniyle değişir, varsayılan `dist/ePubViewer-4.1.55.AppImage`). Fixture yoksa zarifçe atlanır (exit 0).
+  `dist/perf-large-pdf.json`'a yazar (AppImage yolu `APPIMAGE` ortam değişkeniyle değişir, varsayılan `dist/ePubViewer-4.1.56.AppImage`). Fixture yoksa zarifçe atlanır (exit 0).
 
 Yeni bir hata düzeltmesi için en az bir test ekleyin. `npm test` geçmeden PR açmayın.
 
