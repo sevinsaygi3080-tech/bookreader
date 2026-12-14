@@ -950,6 +950,21 @@ ipcMain.handle('clear-search-logs', async () => {
     }
 });
 
+// Elle seçilen yedek de hedefi doğrudan ezmez: aynı dizindeki geçici dosya doğrulanır,
+// ancak o zaman rename ile taşınır. Disk dolarsa önceki dosya aynen kalır.
+function writeBackupAtomic(filePath, content) {
+    const text = String(content || '');
+    const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    try {
+        fs.writeFileSync(tmp, text, 'utf8');
+        if (fs.readFileSync(tmp, 'utf8') !== text) throw new Error('Backup write verification failed');
+        fs.renameSync(tmp, filePath);
+    } catch (error) {
+        try { fs.unlinkSync(tmp); } catch (_) {}
+        throw error;
+    }
+}
+
 // Otomatik yedek: içeriği ve diske yazılan baytları doğrula, yalnızca sağlam geçici
 // dosyayı hedefe taşı. Yazma/rename hatasında önceki yedek aynen kalır.
 function writeAutoBackupAtomic(filePath, content) {
@@ -1051,7 +1066,7 @@ ipcMain.handle('backup-save', async (event, { content, defaultName } = {}) => {
             filters: [{ name: 'JSON', extensions: ['json'] }],
         });
         if (canceled || !filePath) return { success: false, canceled: true };
-        fs.writeFileSync(filePath, String(content || ''), 'utf8');
+        writeBackupAtomic(filePath, content);
         return { success: true, filePath };
     } catch (error) {
         return { success: false, error: error.message };

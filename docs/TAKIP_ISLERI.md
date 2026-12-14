@@ -278,6 +278,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | macOS duman yolu realpath | Tamamlandı — `/var` → `/private/var` farkı `realpathSync` ile normalize edildi; Windows uçtan uca duman yeşil, macOS yedek gerçek geçici profilde doğrulandı |
 | Otomatik yedek atomik yazım + hata uyarısı | Tamamlandı — JSON/şema + diskten okuma doğrulaması ve atomik rename; disk/yazma hatasında eski yedek korunuyor, geçici dosya temizleniyor, açık tr/en uyarı ve son başarılı zamanın korunumu platform dumanında |
 | Otomatik yedek sağlığı | Tamamlandı — `backup-health` dosyaları JSON/şemayla denetler, şifreli/bozuk dosyayı sağlıklı saymaz; açılış kararı doğrulanmış son yedeğe dayanır ve dosyasız yakın kayıt yeni sağlam yedekle iyileşir |
+| Elle yedek atomik yazım | Tamamlandı — seçilen hedef geçici dosya doğrulanmadan ezilmiyor; disk/yazma hatasında önceki elle yedek korunuyor ve geçici dosya temizleniyor |
 
 ## Özet sıralama
 

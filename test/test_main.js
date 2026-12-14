@@ -1205,6 +1205,28 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
                 'başarısız yazımda geçici dosya kaldı');
             fs.writeFileSync = origWrite;
 
+            // Elle seçilen hedef de aynı korumaya sahip: geçici yazım dolarsa eski yedek kalır.
+            const manualBackupPath = path.join(dataDir, 'elle-yedek.json');
+            const manualBackupBefore = '{"onceki":true}';
+            origWrite(manualBackupPath, manualBackupBefore, 'utf8');
+            dialogResponse = { canceled: false, filePath: manualBackupPath };
+            fs.writeFileSync = (p, ...rest) => {
+                if (String(p).includes('.tmp-')) throw new Error('disk dolu');
+                return origWrite(p, ...rest);
+            };
+            try {
+                const manualFail = await call('backup-save', { content: backupJson, defaultName: 'elle.json' });
+                assert.strictEqual(manualFail.success, false);
+                assert.ok(manualFail.error.includes('disk dolu'));
+                assert.strictEqual(fs.readFileSync(manualBackupPath, 'utf8'), manualBackupBefore,
+                    'elle yedek disk hatasında önceki dosyayı değiştirdi');
+                assert.ok(!fs.readdirSync(dataDir).some(n => n.includes('.tmp-')),
+                    'elle yedek hatasında geçici dosya kaldı');
+            } finally {
+                fs.writeFileSync = origWrite;
+            }
+            dialogResponse = { canceled: true, filePaths: [] };
+
             // Arama günlüğü ayarı yazma hatası.
             fs.writeFileSync = (p, ...rest) => {
                 if (String(p).endsWith('search-log-settings.json')) throw new Error('yazılamadı');

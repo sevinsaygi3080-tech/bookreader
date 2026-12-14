@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.57 (2026-12-14)
+
+### Elle yedekte atomik yazım
+
+- Kullanıcının seçtiği yedek hedefi artık doğrudan ezilmiyor.
+  İçerik aynı dizindeki geçici dosyaya yazılıp diskten okunarak
+  doğrulanıyor ve ancak o zaman hedefe taşınıyor. Disk dolu veya
+  yazma hatasında önceki elle yedek aynen korunuyor, geçici dosya
+  temizleniyor ve hata kullanıcıya başarılı gibi gösterilmiyor.
+
 ## 4.1.56 (2026-12-14)
 
 ### Otomatik yedek sağlığı gerçek dosyadan doğrulanıyor
