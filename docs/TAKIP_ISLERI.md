@@ -270,6 +270,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Güncel sürümün güncelleme sayılması | Tamamlandı — ana süreç `isUpdateAvailable` kararını kullanıyor; aynı sürüm ve yeni sürüm yerel feed AppImage testinde, `updateInfo` dolu olsa da güncel durum ana süreç birim testinde kapsanıyor |
 | Güncel sonuçta eski Yükle eylemi | Tamamlandı — yeni sürüm sonrası güncel sonuç dönerse Yükle düğmesi gizleniyor; feed geçişli AppImage regresyonu durum/bildirim/gizleme davranışını kapsıyor |
 | OTA testi bildirim çakışması | Tamamlandı — kalıcı kartlar kritik tıklama öncesi test hazırlığında temizleniyor; ayar/denetim kontrolleri gerçek CDP ile sınanıyor (CI overlay flake'i) |
+| Gerçek SIGKILL: kitap ekleme | Tamamlandı — paketli AppImage'da IDB commit/TOML IPC arasında süreç öldürülüyor; aynı HOME ile açılışta PDF baytları ve kimlik sağlam/tekil, TOML uzlaştırması tek kayıt; CI + Release kapısı |
 
 ## Özet sıralama
 

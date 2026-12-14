@@ -10,7 +10,7 @@ npm run coverage # c8 kapsam raporu (src/renderer/script.js birim kapsamı dış
 #                  UI davranışı AppImage duman testinde doğrulanır)
 npm run lint  # ESLint (biçim kapısı yok; ev stili 4 boşluk / 120 sütun elle korunur)
 
-CI sırası: `npm ci → bundle sürüm guard'ı → lint → test + kapsam eşiği → AppImage build → duman testi → benchmark → bellek profili → soğuk başlangıç profili → OTA kanalı doğrulaması`.
+CI sırası: `npm ci → bundle sürüm guard'ı → lint → test + kapsam eşiği → AppImage build → duman testi → benchmark → bellek profili → soğuk başlangıç profili → OTA kanalı doğrulaması → SIGKILL dayanıklılığı`.
 Tüm build komutları `--publish never` kullanır; CI token olmadan yayın denemesi yapılmaz.
 `npm run verify:assets` vendored varlıkları `assets/integrity.sha256` ile doğrular; vendor
 güncellemesinden sonra manifesti yeniden üretin. macOS
@@ -35,7 +35,10 @@ olarak CI artifact'ına yazar (30 sn üzeri uyarı verir, eşiği geçmezse buil
 CDP `Performance`/`HeapProfiler` verisiyle `dist/memory.json` üretir; belirgin büyümede uyarır,
 build'i düşürmez. `npm run startup:profile` izole bir ortamda AppImage'i başlatıp hazır olma ve ilk
 PDF render süresini ölçer, `dist/startup.json` olarak yazar (sistem yükü rapora eklenir;
-30 sn üzeri uyarı verir).
+30 sn üzeri uyarı verir). `npm run crash:check` kitap eklerken CDP breakpoint'iyle
+IndexedDB commit'i ile TOML IPC'si arasında gerçek `SIGKILL` uygular; aynı HOME ile yeniden
+açılışta PDF baytlarının sağlam ve tekil kaldığını, TOML kaydının aynı kimlikle iyileştiğini
+doğrulayıp `dist/crash-recovery.json` yazar.
 npm run dist  # AppImage
 ```
 
@@ -70,7 +73,7 @@ Node.js 22+ önerilir. Electron binary'si kurulmazsa `npm install electron@45.5.
   pdf.js ile PDF'in gerçekten taranmış olduğunu (metin katmanı yetersiz) doğrular.
 - **Büyük PDF performans ölçümü (#11)**: `npm run perf:large-pdf` komutu aynı fixture ile
   AppImage'de açılış/ilk render/sayfa atlama sürelerini ve JS heap belleğini ölçer, sonucu
-  `dist/perf-large-pdf.json`'a yazar (AppImage yolu `APPIMAGE` ortam değişkeniyle değişir, varsayılan `dist/ePubViewer-4.1.48.AppImage`). Fixture yoksa zarifçe atlanır (exit 0).
+  `dist/perf-large-pdf.json`'a yazar (AppImage yolu `APPIMAGE` ortam değişkeniyle değişir, varsayılan `dist/ePubViewer-4.1.49.AppImage`). Fixture yoksa zarifçe atlanır (exit 0).
 
 Yeni bir hata düzeltmesi için en az bir test ekleyin. `npm test` geçmeden PR açmayın.
 

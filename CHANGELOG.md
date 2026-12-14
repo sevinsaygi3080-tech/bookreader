@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 4.1.49 (2026-12-14)
+
+### Gerçek SIGKILL sonrası kitap verisi dayanıklılığı
+
+- Paketli AppImage'da kitap eklerken IndexedDB commit'i ile TOML
+  IPC'si arasına CDP breakpoint'i konup süreç gerçek `SIGKILL` ile
+  öldürülüyor. Aynı HOME ile yeniden açılışta PDF baytlarının ve
+  kitap kimliğinin sağlam/tekil kaldığı, eksik TOML kaydının
+  uzlaştırmayla aynı kimlikte tek kayıt olarak iyileştiği doğrulanıyor.
+- Test CI ve Release'a kalıcı kapı olarak eklendi; üretim davranışı
+  değişmedi.
+
 ## 4.1.48 (2026-12-14)
 
 ### OTA testinde bildirim çakışması giderildi

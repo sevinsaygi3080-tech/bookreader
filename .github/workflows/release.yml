@@ -65,6 +65,8 @@ jobs:
         run: node test/make-ota-feed.js "dist-release/ePubViewer-${APP_VERSION}.AppImage" "${APP_VERSION}" dist-release
       - name: OTA kanalı doğrulaması (üretilen feed üzerinden)
         run: node test/update-channel-appimage.js "dist-release/ePubViewer-${APP_VERSION}.AppImage"
+      - name: SIGKILL sonrası kitap verisi ve TOML uzlaştırması
+        run: node test/crash-kill-appimage.js "dist-release/ePubViewer-${APP_VERSION}.AppImage"
       - name: GitHub Release oluştur (imzasızsa taslak)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
