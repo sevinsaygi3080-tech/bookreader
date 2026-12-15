@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.74 (2026-12-15)
+
+### CI watchdog düzeltmesi
+
+- Kuyruk iptali watchdog'unun koşulu, matrix toplam sonucunun
+  `cancelled` yerine `failure` dönebildiği duruma göre düzeltildi;
+  kesin iptal denetimi adım içinde API ile yapılıyor.
+
 ## 4.1.73 (2026-12-15)
 
 ### OPDS kimlik doğrulama

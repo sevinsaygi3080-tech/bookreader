@@ -117,7 +117,7 @@ jobs:
   rerun-cancelled:
     name: Kuyruk iptalini yeniden başlat
     needs: build-windows-macos
-    if: always() && github.run_attempt == 1 && needs.build-windows-macos.result == 'cancelled'
+    if: always() && github.run_attempt == 1 && needs.build-windows-macos.result != 'success' && needs.build-windows-macos.result != 'skipped'
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -125,4 +125,11 @@ jobs:
       - name: İptal edilen işi yeniden başlat
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh run rerun "${{ github.run_id }}" --failed
+        run: |
+          CANCELLED=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" --jq '[.jobs[] | select(.conclusion == "cancelled")] | length')
+          if [ "$CANCELLED" -gt 0 ]; then
+            echo "iptal edilen iş sayısı: $CANCELLED; yeniden başlatılıyor"
+            gh run rerun "${{ github.run_id }}" --failed
+          else
+            echo "iptal edilen iş yok; yeniden başlatma gerekmiyor"
+          fi
