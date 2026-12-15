@@ -182,6 +182,23 @@ test('dosyalı sağlıklı geri yükleme: filesRestored ve missingFiles sayımı
     assert.ok(lib.calls.some(([name, id]) => name === 'file-write' && id === 'b1'));
 });
 
+test('en eski v1 yedeği eksik opsiyonel alanlarla geri yüklenir', async () => {
+    const plan = SharedBackup.prepareImport({
+        format: SharedBackup.FORMAT,
+        version: SharedBackup.VERSION,
+        books: [{ id: 'legacy-1', title: 'Eski', format: 'pdf', last_page: 3 }],
+        highlights: { 'legacy-1': [{ page: 3, text: 'v' }] },
+    });
+    const storage = makeStorage();
+    const lib = makeLib();
+    const result = await restoreBackup({ plan, api: makeApi(), lib, storage });
+    assert.strictEqual(result.success, true);
+    assert.strictEqual(result.restored, 1);
+    assert.strictEqual(result.missingFiles, 1);
+    assert.ok(storage.map.has('pdf-highlights-legacy-1'), 'eski yedeğin vurgusu yazılmadı');
+    assert.ok(lib.calls.some(([name, id]) => name === 'meta-write' && id === 'legacy-1'));
+});
+
 test('mevcut kayıtlar okunamazsa hiçbir şey yazılmadan hata verilir', async () => {
     const api = makeApi({
         loadAllBookMetadata: async () => ({ success: false, error: 'disk okunamadı' }),

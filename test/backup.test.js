@@ -162,3 +162,74 @@ assert.deepStrictEqual(planAutoBackupPrune(sizedNames, {
 assert.deepStrictEqual(planAutoBackupPrune(names), ['bookreader-backup-otomatik-2026-12-01.json'],
     'eski imza geriye uyumlu kalmalı');
 console.log('ok  otomatik yedek: vade kararı, tarih adı, sayı ve toplam bayt kotası planı');
+
+// Şema migrasyonu: ilk v1 biçimi (epubHighlights/bookmarks/stats/files/tags/isbn yok)
+// ve orta dönem v1 (dosya/etiket/isbn yok) mevcut sürüme yüklenebilmeli.
+const legacyPlan = prepareImport({
+    format: FORMAT, version: VERSION, exportedAt: '2024-01-01T00:00:00.000Z',
+    books: [{
+        id: 'old-1', title: 'Eski Kitap', author: 'Yazar', format: 'epub',
+        total_pages: 10, last_page: 4, last_cfi: 'epubcfi(/6/2)',
+        added_at: '2024-01-01T00:00:00.000Z', last_read_at: '2024-06-01T00:00:00.000Z',
+    }],
+    highlights: { 'old-1': [{ page: 2, text: 'vurgu' }] },
+    ocrTexts: { 'old-1:2': { text: 'ocr' } },
+});
+assert.deepStrictEqual(legacyPlan.epubHighlights, {}, 'eski yedekte epubHighlights varsayılanı boş olmalı');
+assert.deepStrictEqual(legacyPlan.bookmarks, {});
+assert.deepStrictEqual(legacyPlan.readingStats, {});
+assert.deepStrictEqual(legacyPlan.files, {});
+assert.deepStrictEqual(legacyPlan.fileHashes, {});
+assert.deepStrictEqual(legacyPlan.ids, ['old-1']);
+assert.strictEqual(legacyPlan.metas[0].needsFile, true);
+assert.strictEqual(legacyPlan.metas[0].fileHash, '');
+assert.strictEqual(legacyPlan.metas[0].isbn, '');
+assert.deepStrictEqual(legacyPlan.metas[0].tags, []);
+assert.deepStrictEqual(legacyPlan.metas[0].lastPosition, { cfi: 'epubcfi(/6/2)', page: 4 });
+assert.strictEqual(legacyPlan.toml[0].file_hash, '');
+assert.strictEqual(legacyPlan.toml[0].isbn, '');
+assert.strictEqual(legacyPlan.toml[0].tags, '');
+assert.strictEqual(legacyPlan.toml[0].last_cfi, 'epubcfi(/6/2)');
+
+const midPlan = prepareImport({
+    format: FORMAT, version: VERSION,
+    books: [{ id: 'mid-1', format: 'pdf', last_page: 7 }],
+    epubHighlights: { 'mid-1': [{ cfi: 'epubcfi(/6/4)', text: 'e' }] },
+    bookmarks: { 'mid-1': [{ page: 3 }] },
+    readingStats: { 'mid-1': { totalSeconds: 90, sessions: 2 } },
+});
+assert.strictEqual(midPlan.epubHighlights['mid-1'][0].cfi, 'epubcfi(/6/4)');
+assert.strictEqual(midPlan.bookmarks['mid-1'][0].page, 3);
+assert.strictEqual(midPlan.readingStats['mid-1'].totalSeconds, 90);
+assert.deepStrictEqual(midPlan.files, {});
+assert.strictEqual(midPlan.toml[0].file_hash, '');
+
+// Bilinmeyen gelecek alanları yüklemeyi bozmamalı; bilinenler korunmalı.
+const futurePlan = prepareImport({
+    format: FORMAT, version: VERSION, unknownTopField: { x: 1 },
+    books: [{ id: 'f1', title: 'Gelecek', unknownBookField: 123 }],
+});
+assert.deepStrictEqual(futurePlan.ids, ['f1']);
+assert.strictEqual(futurePlan.metas[0].title, 'Gelecek');
+assert.ok(!('unknownBookField' in futurePlan.toml[0]), 'bilinmeyen kitap alanı TOML kaydına sızmamalı');
+
+// Yanlış tipli opsiyonel alanlar çökmeden varsayılana düşer.
+const weird = normalizeBackup({
+    format: FORMAT, version: VERSION, books: [],
+    highlights: 'bozuk', epubHighlights: 42, bookmarks: null, readingStats: 'x', files: 'x', fileHashes: null,
+});
+assert.deepStrictEqual(weird.highlights, {});
+assert.deepStrictEqual(weird.epubHighlights, {});
+assert.deepStrictEqual(weird.bookmarks, {});
+assert.deepStrictEqual(weird.readingStats, {});
+assert.deepStrictEqual(weird.files, {});
+assert.deepStrictEqual(weird.fileHashes, {});
+assert.doesNotThrow(() => prepareImport({
+    format: FORMAT, version: VERSION, books: [{ id: 'w1' }], ocrTexts: [],
+}), 'dizi ocrTexts prepareImportı çökertmemeli');
+
+// Sürüm korumaları: eski/sahte sürümler açık hatayla reddedilir.
+assert.throws(() => prepareImport({ format: FORMAT, version: 0, books: [] }), /sürüm/);
+assert.throws(() => prepareImport({ format: FORMAT, version: '1', books: [] }), /sürüm/);
+assert.throws(() => prepareImport({ format: FORMAT, books: [] }), /sürüm/);
+console.log('ok  yedek şema migrasyonu: eski v1 biçimleri, bilinmeyen alanlar ve sürüm korumaları');

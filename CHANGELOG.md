@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.70 (2026-12-15)
+
+### Yedek şema migrasyonu güvencesi
+
+- En eski v1 yedek biçimlerinin (sonradan eklenen alanlar olmadan)
+  ve orta dönem biçimlerin mevcut sürüme sorunsuz yüklendiği
+  regresyon testleriyle kilitlendi; bilinmeyen alanlar yüklemeyi
+  bozmuyor, sahte sürümler açık hatayla reddediliyor.
+  Yedek biçiminde değişiklik yok.
+
 ## 4.1.69 (2026-12-15)
 
 ### Okuyucu erişilebilirlik denetimi
