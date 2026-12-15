@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.73 (2026-12-15)
+
+### OPDS kimlik doğrulama
+
+- OPDS kataloğu eklerken kullanıcı adı/parola girilebiliyor.
+  Parola yalnızca oturum belleğinde tutulur, diske yazılmaz;
+  kullanıcı adı katalog kaydıyla saklanır.
+- İstekler Basic auth başlığını ana süreçte üretir; URL'e gömülü
+  kimlik bilgisi her zamanki gibi reddedilir.
+
 ## 4.1.72 (2026-12-15)
 
 ### Vurgulu PDF'te gerçek annotasyonlar

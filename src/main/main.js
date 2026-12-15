@@ -494,15 +494,21 @@ ipcMain.handle('get-app-version', () => {
 // OPDS katalog indirme: renderer CSP'sini gevşetmeden main süreçte ağ erişimi.
 // SSRF koruması: yalnızca http/https + özel/ağ içi hostlar engelli (SharedOpds.validateFetchUrl).
 // responseType: 'text' (feed XML, max MAX_FEED_BYTES) | 'arraybuffer' (kitap, base64 döner, max MAX_BOOK_BYTES).
-ipcMain.handle('opds-fetch', async (event, { url, responseType = 'text', maxBytes } = {}) => {
+ipcMain.handle('opds-fetch', async (event, { url, responseType = 'text', maxBytes, username, password } = {}) => {
     const validation = SharedOpds.validateFetchUrl(url);
     if (!validation.ok) return { success: false, error: validation.error };
+    // Basic auth yalnızca ayrı alanlardan başlığa gider; URL'de kimlik bilgisi validation ile reddedilir.
+    const cleanUser = typeof username === 'string' ? username.replace(/[\0-\x1f\x7f]/g, '').slice(0, 256) : '';
+    const cleanPass = typeof password === 'string' ? password.replace(/[\0-\x1f\x7f]/g, '').slice(0, 256) : '';
+    const authHeaders = cleanUser && cleanPass
+        ? { Authorization: `Basic ${Buffer.from(`${cleanUser}:${cleanPass}`).toString('base64')}` }
+        : undefined;
     const binary = responseType === 'arraybuffer';
     const cap = Number(maxBytes) > 0 ? Number(maxBytes) : (binary ? SharedOpds.MAX_BOOK_BYTES : SharedOpds.MAX_FEED_BYTES);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
     try {
-        const res = await net.fetch(validation.url, { signal: controller.signal, redirect: 'follow' });
+        const res = await net.fetch(validation.url, { signal: controller.signal, redirect: 'follow', headers: authHeaders });
         // Yönlendirme sonrası son URL de engelli adrese gidiyor mu kontrolü (redirect atlatması)
         const finalCheck = SharedOpds.validateFetchUrl(res.url || validation.url);
         if (!finalCheck.ok) return { success: false, error: `Yönlendirme engellenen adrese gitti (${finalCheck.error})` };

@@ -236,6 +236,22 @@ test('opds: katalog listesi — parse/add/remove, dedupe ve üst sınır', () =>
     assert.strictEqual(big.length, O.MAX_CATALOGS);
 });
 
+test('opds: katalog kullanıcı adı temizlenir, parola asla saklanmaz', () => {
+    const withUser = O.addCatalog([], 'Korumalı', 'https://korumali.example.com/opds', 'kullanici');
+    assert.ok(withUser.added);
+    assert.strictEqual(withUser.catalog.username, 'kullanici');
+    // Boşluk/iki nokta/kontrol karakterleri temizlenir; boş kalırsa alan düşer.
+    const dirty = O.sanitizeCatalog({ name: 'x', url: 'https://x.example.com/', username: 'a b:c\nd' });
+    assert.strictEqual(dirty.username, 'abcd');
+    assert.ok(!('username' in O.sanitizeCatalog({ name: 'x', url: 'https://x.example.com/', username: '  ' })));
+    // Kayıtlı JSON'da parola alanı bile olsa sanitize düşürür; kullanıcı adı korunur.
+    const raw = JSON.stringify([{ name: 'K', url: 'https://k.example.com/opds', username: 'kadi', password: 'gizli' }]);
+    const parsed = O.parseCatalogs(raw);
+    assert.strictEqual(parsed[0].username, 'kadi');
+    assert.ok(!('password' in parsed[0]), 'parola katalog kaydına girmemeli');
+    assert.ok(!JSON.stringify(parsed).includes('gizli'));
+});
+
 test("opds: kablo — IPC handler, preload, CSP, UI ve i18n tanımlı", () => {
     // main: opds-fetch handler + SSRF doğrulaması + boyut sınırı + timeout
     assert.ok(MAIN.includes("ipcMain.handle('opds-fetch'"), 'opds-fetch IPC yok');

@@ -192,6 +192,44 @@ test('OPDS akışı: katalog ekle -> feed listele -> alt katalog -> geri -> indi
     assert.equal(findWithin(document.body, 'opds-catalog-name').length, 1, 'katalog listesine dönülemedi');
 });
 
+test('OPDS akışı: oturum parolası feed ve indirme isteklerine gider, diske yazılmaz', async () => {
+    const seen = [];
+    const fetchImpl = async (args) => {
+        seen.push(args);
+        if (args.responseType === 'arraybuffer') {
+            return { success: true, buffer: Uint8Array.from([1, 2, 3]).buffer, bytes: 3, finalUrl: args.url };
+        }
+        const text = FEEDS[args.url];
+        if (!text) return { success: false, error: 'feed bulunamadı: ' + args.url };
+        return { success: true, text, finalUrl: args.url };
+    };
+    const { sandbox, document, loaded, store } = createBrowser({ feeds: FEEDS, fetchImpl });
+    sandbox.OpdsBrowser.open();
+    findWithin(document.body, 'opds-url-input')[0].value = 'https://catalog.example.com/opds.xml';
+    findWithin(document.body, 'opds-user-input')[0].value = 'kullanici';
+    findWithin(document.body, 'opds-password-input')[0].value = 'sifre42';
+    findWithin(document.body, 'opds-add-btn')[0].click();
+    await flush();
+    const stored = store.get('opds-catalogs') || '';
+    assert.ok(!stored.includes('sifre42'), 'parola localStorage kataloglarına yazıldı');
+    assert.ok(JSON.parse(stored)[0].username === 'kullanici', 'kullanıcı adı katalogla saklanmadı');
+    assert.strictEqual(findWithin(document.body, 'opds-password-input')[0].value, '', 'parola alanı temizlenmeli');
+
+    findWithin(document.body, 'opds-catalog-name')[0].click();
+    await flush();
+    const feedCall = seen.find((c) => c.url === 'https://catalog.example.com/opds.xml');
+    assert.ok(feedCall?.username === 'kullanici' && feedCall?.password === 'sifre42',
+        `feed isteğine oturum kimliği gitmedi: ${JSON.stringify(feedCall)}`);
+
+    const bookRow = findWithin(document.body, 'opds-entry-book')[0];
+    within(bookRow, 'opds-download-btn')[0].click();
+    await flush();
+    const dlCall = seen.find((c) => c.responseType === 'arraybuffer');
+    assert.ok(dlCall?.username === 'kullanici' && dlCall?.password === 'sifre42',
+        `indirme isteğine oturum kimliği gitmedi: ${JSON.stringify(dlCall)}`);
+    assert.equal(loaded.length, 1, 'kimlikli akışta kitap kitaplığa eklenmedi');
+});
+
 test('OPDS akışı: hatalı/tekrar katalog ve başarısız istek durum satırında görünür', async () => {
     const { sandbox, document, store } = createBrowser({ feeds: FEEDS });
     const t = (k) => sandbox.I18n.t(k);

@@ -625,6 +625,17 @@
     font-size: 13px;
 }
 
+.opds-user-input, .opds-password-input {
+    flex: 0 1 130px;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-size: 13px;
+}
+
 .opds-catalog-row {
     display: flex;
     align-items: center;

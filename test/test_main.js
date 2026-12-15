@@ -895,6 +895,32 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.ok(okFetch.text.includes('<feed'), 'feed metni dönmeli');
     console.log('ok  opds-fetch: SSRF reddi + geçerli istek metin olarak döndü');
 
+    // 10b) OPDS Basic auth: kimlik ayrı alanlarla başlığa gider, URL'de kimlik reddedilir.
+    {
+        let capturedInit = null;
+        electron.net.fetch = async (url, init) => {
+            capturedInit = init;
+            return {
+                ok: true, status: 200, url,
+                headers: { get: () => 'application/atom+xml' },
+                text: async () => '<feed xmlns="http://www.w3.org/2005/Atom"></feed>',
+            };
+        };
+        const authed = await call('opds-fetch', {
+            url: 'https://catalog.example.com/opds.xml', username: 'kullanici', password: 'sifre42',
+        });
+        assert.strictEqual(authed.success, true, JSON.stringify(authed));
+        const expectedAuth = `Basic ${Buffer.from('kullanici:sifre42').toString('base64')}`;
+        assert.strictEqual(capturedInit?.headers?.Authorization, expectedAuth,
+            `Authorization başlığı hatalı: ${JSON.stringify(capturedInit)}`);
+        const plain = await call('opds-fetch', { url: 'https://catalog.example.com/opds.xml' });
+        assert.strictEqual(plain.success, true);
+        assert.ok(!capturedInit?.headers?.Authorization, 'kimliksiz istekte Authorization olmamalı');
+        const embedded = await call('opds-fetch', { url: 'https://user:pass@catalog.example.com/opds.xml' });
+        assert.strictEqual(embedded.success, false, 'URL gömülü kimlik bilgisi kabul edilmemeli');
+        console.log('ok  opds-fetch: Basic auth başlığı ayrı alanlardan gidiyor, URL kimliği reddediliyor');
+    }
+
     // 11) report-diagnostics: varsayılan kapalı (PRIVACY uyumu); env şablonuyla açılır, geçersiz env reddedilir
     assert.ok(handlers.has('report-diagnostics'), 'report-diagnostics handler kayıtlı değil');
     delete env.BOOKREADER_ISSUE_URL;

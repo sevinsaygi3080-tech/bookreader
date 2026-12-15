@@ -331,7 +331,11 @@
         const url = String(entry.url || '').trim();
         const v = validateFetchUrl(url);
         if (!v.ok) return null;
-        return { name: String(entry.name || '').trim().slice(0, 80) || v.hostname, url: v.url };
+        // Kullanıcı adı saklanır; parola asla katalog kaydına girmez (oturum belleğinde kalır).
+        const username = String(entry.username || '').replace(/[\s:\0-\x1f\x7f]/g, '').slice(0, 80);
+        const catalog = { name: String(entry.name || '').trim().slice(0, 80) || v.hostname, url: v.url };
+        if (username) catalog.username = username;
+        return catalog;
     }
 
     function parseCatalogs(json) {
@@ -350,8 +354,8 @@
         return out;
     }
 
-    function addCatalog(list, name, url) {
-        const c = sanitizeCatalog({ name, url });
+    function addCatalog(list, name, url, username) {
+        const c = sanitizeCatalog({ name, url, username });
         if (!c) return { list, added: false, error: 'Geçersiz katalog URL\'si' };
         if (list.some(x => x.url === c.url)) return { list, added: false, error: 'Bu katalog zaten kayıtlı' };
         const next = [...list, c].slice(-MAX_CATALOGS);

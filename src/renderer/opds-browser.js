@@ -13,6 +13,18 @@
     let catalogs = [];
     let returnFocusTo = null; // modalı açan öğe; kapanışta odak ona döner
     let feedLoadToken = 0; // ardışık feed yüklemelerinde eski yanıt yeniyi ezmesin
+    // Oturum parolaları yalnızca bellekte tutulur (origin -> {username,password}); diske yazılmaz.
+    const sessionCredentials = new Map();
+
+    function originKey(url) {
+        try { return new URL(String(url || '')).origin; } catch (_) { return ''; }
+    }
+
+    async function fetchWithAuth(args) {
+        const creds = sessionCredentials.get(originKey(args.url));
+        const payload = creds ? { ...args, username: creds.username, password: creds.password } : args;
+        return window.electronAPI?.opdsFetch(payload);
+    }
 
     function t(key, vars) {
         let s = window.I18n?.t?.(key) || key;
@@ -67,9 +79,22 @@
         input.spellcheck = false;
         input.placeholder = t('opds.addPlaceholder');
         input.setAttribute('aria-label', t('opds.addPlaceholder'));
+        const userInput = el('input', 'opds-user-input');
+        userInput.type = 'text';
+        userInput.autocomplete = 'username';
+        userInput.spellcheck = false;
+        userInput.placeholder = t('opds.usernamePlaceholder');
+        userInput.setAttribute('aria-label', t('opds.usernamePlaceholder'));
+        const passInput = el('input', 'opds-password-input');
+        passInput.type = 'password';
+        passInput.autocomplete = 'current-password';
+        passInput.placeholder = t('opds.passwordPlaceholder');
+        passInput.setAttribute('aria-label', t('opds.passwordPlaceholder'));
         const addBtn = el('button', 'library-add-btn opds-add-btn', t('opds.add'));
         addBtn.type = 'button';
         addRow.appendChild(input);
+        addRow.appendChild(userInput);
+        addRow.appendChild(passInput);
         addRow.appendChild(addBtn);
         const catalogList = el('div', 'opds-catalog-list');
         catalogList.setAttribute('role', 'list');
@@ -101,12 +126,14 @@
         modal.appendChild(panel);
         document.body.appendChild(modal);
 
-        els = { panel, title, closeBtn, catBox, sectionLabel, addRow, input, addBtn, catalogList, feedBox, backBtn, feedTitle, entries, status };
+        els = { panel, title, closeBtn, catBox, sectionLabel, addRow, input, userInput, passInput, addBtn, catalogList, feedBox, backBtn, feedTitle, entries, status };
 
         closeBtn.addEventListener('click', closeModal);
         modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
         addBtn.addEventListener('click', addCatalogFromInput);
         input.addEventListener('keydown', (e) => { if (e.key === 'Enter') addCatalogFromInput(); });
+        userInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addCatalogFromInput(); });
+        passInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addCatalogFromInput(); });
         backBtn.addEventListener('click', goBack);
         return panel;
     }
@@ -114,10 +141,18 @@
     function addCatalogFromInput() {
         const input = els.input;
         const url = input.value.trim();
-        const res = O().addCatalog(catalogs, '', url);
+        const username = (els.userInput?.value || '').trim();
+        const password = els.passInput?.value || '';
+        const origin = originKey(url);
+        if (password && username && origin) {
+            sessionCredentials.set(origin, { username, password });
+        }
+        if (els.passInput) els.passInput.value = '';
+        const res = O().addCatalog(catalogs, '', url, username);
         if (!res.added) { setStatus(t(res.error === 'Bu katalog zaten kayıtlı' ? 'opds.alreadyAdded' : 'opds.invalidUrl')); return; }
         saveCatalogs(res.list);
         input.value = '';
+        if (els.userInput) els.userInput.value = '';
         setStatus('');
         renderCatalogList();
         window.diagAction?.('opds-catalog-add', { url: res.catalog.url });
@@ -186,7 +221,7 @@
         setStatus(t('opds.loading'));
         let res;
         try {
-            res = await window.electronAPI?.opdsFetch({ url, responseType: 'text' });
+            res = await fetchWithAuth({ url, responseType: 'text' });
         } catch (e) {
             if (!isCurrent()) return;
             setStatus(`${t('opds.error')}: ${e?.message || e}`);
@@ -250,7 +285,7 @@
         setStatus(`${t('opds.downloading')} ${entry.title}`);
         let res;
         try {
-            res = await window.electronAPI?.opdsFetch({ url, responseType: 'arraybuffer' });
+            res = await fetchWithAuth({ url, responseType: 'arraybuffer' });
         } catch (e) {
             setStatus(`${t('opds.error')}: ${e?.message || e}`);
             return;
