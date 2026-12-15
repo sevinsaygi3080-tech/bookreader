@@ -147,7 +147,8 @@ async function makePdf() {
     const ready = await evaluate(
       "window.bookReaderApp ? window.bookReaderApp.ready.then(() => 'ok').catch(e => 'hata: ' + e.message) : 'yok'", true);
     assert(ready === 'ok', `Uygulama başlatılamadı: ${ready}`);
-    return { send, evaluate, scripts, setPausedResolver: (resolve) => { pausedResolve = resolve; } };
+    return { send, evaluate, scripts, targetId: target.id,
+      setPausedResolver: (resolve) => { pausedResolve = resolve; } };
   }
 
   let healedBookId = null;
@@ -237,6 +238,53 @@ async function makePdf() {
     console.log('ok  Yeniden açılış: kitap meta verisi ve PDF baytları IndexedDB’de tekil ve sağlam');
     console.log('ok  TOML uzlaştırması: aynı kimlikle tek kayıt iyileşti, çift kayıt yok');
 
+    // 4) Ayar/pencere/okuma hedefi: tamamlanmış disk yazımları gerçek SIGKILL
+    // sonrası geçerli kalmalı; yarım yazım koruması birim testinde ayrıca kanıtlı.
+    const settingsRaw = await second.evaluate(`(async () => {
+      Storage.set('reading-goal', '37');
+      const search = await window.electronAPI.setSearchLogSettings(false);
+      return JSON.stringify({ search, goal: Storage.get('reading-goal', '') });
+    })()`, true);
+    const settingsState = JSON.parse(settingsRaw);
+    assert(settingsState.search?.success && settingsState.goal === '37',
+      `Çökme öncesi ayarlar yazılamadı: ${settingsRaw}`);
+    // Browser CDP alanı renderer oturumunda yok; renderer resizeTo ana sürecin
+    // resize olayını tetikler ve debounce sonrası window-state.json yazılır.
+    await second.evaluate("window.resizeTo(1001, 733); true", false);
+    let windowBeforeKill = null;
+    for (let i = 0; i < 40; i++) {
+      windowBeforeKill = await second.evaluate('window.electronAPI.getWindowState()', true);
+      if (windowBeforeKill?.width === 1001 && windowBeforeKill?.height === 733) break;
+      await sleep(250);
+    }
+    assert(windowBeforeKill?.width === 1001 && windowBeforeKill?.height === 733,
+      `Pencere durumu diske yazılmadı: ${JSON.stringify(windowBeforeKill)}`);
+    await sleep(1200); // localStorage commit'i için kısa süre
+    await stopProcessGroup();
+    const settingsPath = path.join(HOME, '.config', 'epubviewer-desktop', 'user', 'search-log-settings.json');
+    const windowStatePath = path.join(HOME, '.config', 'epubviewer-desktop', 'user', 'window-state.json');
+    const settingsAtKill = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    const windowAtKill = JSON.parse(fs.readFileSync(windowStatePath, 'utf8'));
+    assert(settingsAtKill.enabled === false && windowAtKill.width === 1001 && windowAtKill.height === 733,
+      'SIGKILL anında ayar/pencere JSON dosyaları geçersiz');
+    console.log('ok  SIGKILL: arama ayarı ve pencere durumu diskte geçerli JSON olarak kaldı');
+
+    const third = await launchAndConnect();
+    const settingsRecoveredRaw = await third.evaluate(`(async () => {
+      const search = await window.electronAPI.getSearchLogSettings();
+      const windowState = await window.electronAPI.getWindowState();
+      return JSON.stringify({ search, windowState, goal: Storage.get('reading-goal', '') });
+    })()`, true);
+    const settingsRecovered = JSON.parse(settingsRecoveredRaw);
+    assert(settingsRecovered.search?.enabled === false,
+      `SIGKILL sonrası arama ayarı kayboldu: ${settingsRecoveredRaw}`);
+    assert(settingsRecovered.windowState?.width === 1001 && settingsRecovered.windowState?.height === 733,
+      `SIGKILL sonrası pencere durumu kayboldu: ${settingsRecoveredRaw}`);
+    // reading-goal yalnızca localStorage'da tutulur; SIGKILL için disk garantisi yok.
+    // Test bunu kayıt altına alır ama yanlışlıkla "kalıcı" iddia etmez.
+    console.log(`not  SIGKILL sonrası okuma hedefi localStorage'a bağlı: ${JSON.stringify(settingsRecovered.goal)}`);
+    console.log('ok  SIGKILL sonrası ayarlar: arama tercihi ve pencere boyutu kalıcı');
+
     fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
     fs.writeFileSync(OUTPUT, JSON.stringify({
       version: PKG_VERSION,
@@ -246,6 +294,7 @@ async function makePdf() {
       recoveredCount: recovered.count,
       recoveredDataBytes: recovered.dataBytes,
       healedTomlCount: recovered.tomlCount,
+      settingsRecovered,
     }, null, 2) + '\n');
     console.log(`rapor: ${OUTPUT}`);
     await stopProcessGroup();

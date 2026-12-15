@@ -285,6 +285,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Release artefakt doğrulaması | Tamamlandı — `verify:release` ELF/feed/SHA512SUMS/GPG imzasını yerel ve uzak (yayınlanmış) varlıklarda denetliyor; release iş akışı yayından önce ve sonra bu kapıyı çalıştırıyor |
 | Şifreli otomatik yedek | Tamamlandı — parola yalnız safeStorage'da; otomatik yedek AES-GCM zarfı olarak yazılır, `backup-health` gerçek decrypt + şema ile doğrular, bozuk/yanlış parola sağlıklı sayılmaz; şifreli otomatik yedek saklı parolayla geri yüklenebilir |
 | Otomatik yedek boyut kotası | Tamamlandı — sayı sınırı (3) yanında toplam 32 MB kotası; aşımda en eskiden budanır, yeni yedek korunur, tek başına kotayı aşan yük reddedilir ve önceki sağlam yedek korunur |
+| Ayarlar SIGKILL dayanıklılığı | Tamamlandı — arama ayarı atomik yazılır, yarım yazımda önceki geçerli ayar korunur; gerçek SIGKILL sonrası arama tercihi/pencere boyutu kalıcılığı doğrulanır; localStorage tabanlı okuma hedefi garanti kapsamı dışı (açıkça belgelenir) |
 
 ## Özet sıralama
 

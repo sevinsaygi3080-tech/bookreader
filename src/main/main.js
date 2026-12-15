@@ -121,7 +121,8 @@ function readSearchLogSettings() {
 
 function writeSearchLogSettings(settings) {
     fs.mkdirSync(path.dirname(SEARCH_LOG_SETTINGS), { recursive: true });
-    fs.writeFileSync(SEARCH_LOG_SETTINGS, JSON.stringify({ enabled: settings.enabled !== false }), 'utf8');
+    // Ayar da yedek gibi atomik yazılır: yarım yazımda önceki geçerli JSON korunur.
+    writeBackupAtomic(SEARCH_LOG_SETTINGS, JSON.stringify({ enabled: settings.enabled !== false }));
 }
 
 function pruneSearchLogs(dir) {

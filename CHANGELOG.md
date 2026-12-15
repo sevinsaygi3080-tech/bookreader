@@ -1,5 +1,18 @@
 # Değişiklikler
 
+## 4.1.67 (2026-12-15)
+
+### Ayarlarda SIGKILL dayanıklılığı
+
+- Arama günlüğü ayarı artık geçici dosyaya yazılıp doğrulanarak
+  atomik rename ile kaydediliyor; yarım yazımda önceki geçerli
+  ayar korunuyor.
+- Gerçek SIGKILL testi genişletildi: arama tercihi ve pencere
+  boyutu yeniden açılışta kalıcı doğrulanıyor; çökme anında
+  ayar/pencere JSON dosyalarının geçerliliği de denetleniyor.
+  Okuma hedefi localStorage'a bağlı olduğu için SIGKILL garantisi
+  kapsam dışı; test bunu açıkça kayıt altına alıyor.
+
 ## 4.1.66 (2026-12-15)
 
 ### Otomatik yedek boyut kotası

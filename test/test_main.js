@@ -1403,15 +1403,39 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
             }
             dialogResponse = { canceled: true, filePaths: [] };
 
-            // Arama günlüğü ayarı yazma hatası.
+            // Arama günlüğü ayarı yazma hatası (atomik geçici dosya dahil).
             fs.writeFileSync = (p, ...rest) => {
-                if (String(p).endsWith('search-log-settings.json')) throw new Error('yazılamadı');
+                if (String(p).includes('search-log-settings.json')) throw new Error('yazılamadı');
                 return origWrite(p, ...rest);
             };
             const settingsFail = await call('set-search-log-settings', { enabled: false });
             assert.strictEqual(settingsFail.success, false);
             fs.writeFileSync = origWrite;
             await call('set-search-log-settings', { enabled: true });
+
+            // Yarım yazım (SIGKILL/disk dolu benzetimi): hedef dosya değil geçici
+            // dosya bozulmalı; önceki geçerli ayar okunabilir kalmalı.
+            const settingsPath = path.join(dataDir, 'search-log-settings.json');
+            const settingsBeforePartial = fs.readFileSync(settingsPath, 'utf8');
+            fs.writeFileSync = (p, ...rest) => {
+                if (String(p).includes('search-log-settings.json')) {
+                    origWrite(p, '{"enabled": tr', 'utf8');
+                    throw new Error('yazım yarıda kaldı');
+                }
+                return origWrite(p, ...rest);
+            };
+            try {
+                const partial = await call('set-search-log-settings', { enabled: false });
+                assert.strictEqual(partial.success, false);
+                const afterPartial = fs.readFileSync(settingsPath, 'utf8');
+                assert.deepStrictEqual(JSON.parse(afterPartial), { enabled: true },
+                    'yarım yazım önceki geçerli arama ayarını bozdu');
+                assert.strictEqual(afterPartial, settingsBeforePartial);
+                assert.ok(!fs.readdirSync(dataDir).some((name) => name.includes('search-log-settings.json.tmp-')),
+                    'yarım yazımda geçici ayar dosyası kaldı');
+            } finally {
+                fs.writeFileSync = origWrite;
+            }
 
             // Günlük temizleme hatası.
             fs.rmSync = (p, ...rest) => {
