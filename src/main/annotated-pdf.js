@@ -1,6 +1,7 @@
 // Vurguları PDF'e gömme: kaynak PDF'i pdf-lib ile açar, sayfa koordinatlarındaki
-// dikdörtgenleri seçilen renkte çizer ve sonuna vurgu özeti ekler.
-const { PDFDocument, StandardFonts, rgb, degrees } = require('pdf-lib');
+// dikdörtgenleri seçilen renkte çizer, gerçek Highlight annotasyonu ekler
+// ve sonuna vurgu özeti ekler.
+const { PDFDocument, StandardFonts, PDFName, rgb, degrees } = require('pdf-lib');
 const { findById } = require('../shared/highlight-colors.js');
 
 // Helvetica (WinAnsi) Türkçe karakterleri desteklemediği için özet metni sadeleştirilir.
@@ -113,12 +114,15 @@ async function createAnnotatedPdf(sourceBytes, options = {}) {
 
     const pages = doc.getPages();
     const annotations = Array.isArray(options.annotations) ? options.annotations : [];
-    for (const annotation of annotations) {
+    const summaryEntries = Array.isArray(options.summary) ? options.summary : [];
+    for (let annotationIndex = 0; annotationIndex < annotations.length; annotationIndex++) {
+        const annotation = annotations[annotationIndex];
         const pageIndex = Number(annotation?.page) - 1;
         const page = pages[pageIndex];
         if (!page) continue;
         const pageWidth = page.getWidth();
         const pageHeight = page.getHeight();
+        const clamped = [];
         for (const rawRect of Array.isArray(annotation.rects) ? annotation.rects : []) {
             const rect = clampRect(rawRect, pageWidth, pageHeight);
             if (!rect) continue;
@@ -131,7 +135,38 @@ async function createAnnotatedPdf(sourceBytes, options = {}) {
             };
             drawOptions.rotate = degrees(Number(rect.rotate) || 0);
             page.drawRectangle(drawOptions);
+            clamped.push({ rect, palette });
         }
+        if (!clamped.length) continue;
+        // Dış okuyucularda seçilebilir gerçek Highlight annotasyonu (çizime ek olarak).
+        const entry = summaryEntries[annotationIndex];
+        const contents = entry && Number(entry.page || 0) === Number(annotation.page || 0)
+            ? [entry.text, entry.note].filter(Boolean).join('\n')
+            : '';
+        const x1 = Math.min(...clamped.map((c) => c.rect.x));
+        const y1 = Math.min(...clamped.map((c) => c.rect.y));
+        const x2 = Math.max(...clamped.map((c) => c.rect.x + c.rect.width));
+        const y2 = Math.max(...clamped.map((c) => c.rect.y + c.rect.height));
+        const annotDict = doc.context.obj({
+            Type: PDFName.of('Annot'),
+            Subtype: PDFName.of('Highlight'),
+            Rect: [x1, y1, x2, y2],
+            QuadPoints: clamped.flatMap(({ rect }) => [
+                rect.x, rect.y + rect.height, rect.x + rect.width, rect.y + rect.height,
+                rect.x, rect.y, rect.x + rect.width, rect.y,
+            ]),
+            C: clamped[0].palette.rgb,
+            CA: 0.35,
+            F: 4,
+            T: 'BookReader',
+            ...(contents ? { Contents: contents } : {}),
+        });
+        let annots = page.node.Annots();
+        if (!annots) {
+            annots = doc.context.obj([]);
+            page.node.set(PDFName.of('Annots'), doc.context.register(annots));
+        }
+        annots.push(doc.context.register(annotDict));
     }
 
     const summary = Array.isArray(options.summary) ? options.summary : [];

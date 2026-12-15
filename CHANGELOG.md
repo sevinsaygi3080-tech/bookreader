@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.72 (2026-12-15)
+
+### Vurgulu PDF'te gerçek annotasyonlar
+
+- "Vurguları PDF'e göm" artık yalnızca çizim yerine gerçek
+  `/Highlight` annotasyonları da ekliyor (QuadPoints, renk,
+  içerik metni/not, yazdırılabilir bayrak).
+- Dış araçlarla doğrulandı: pypdf annotasyonu okuyor,
+  Ghostscript renderında vurgu alanı sarı görünüyor.
+
 ## 4.1.71 (2026-12-15)
 
 ### CI flake dayanıklılığı
