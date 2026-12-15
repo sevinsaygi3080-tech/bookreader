@@ -327,6 +327,8 @@ async function makeEpub() {
     // Otomatik şifrelemeyi aç: parola yalnız korumalı saklanmalı, kurtarma açılışında
     // üretilecek yedek şifreli zarf olmalı.
     const encRaw = await second.evaluate(`(async () => {
+      const get0 = await window.electronAPI.backupAutoEncryptionGet();
+      if (!get0?.encryptionAvailable) return JSON.stringify({ res: { success: false }, get: get0 });
       const res = await window.electronAPI.backupAutoEncryptionSet(true, 'platform-parola-42');
       const get = await window.electronAPI.backupAutoEncryptionGet();
       return JSON.stringify({ res, get });

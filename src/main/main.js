@@ -1002,8 +1002,26 @@ function autoBackupEncryptionPath() {
     return path.join(getUserDataDir(), AUTO_BACKUP_ENCRYPTION_FILE);
 }
 
+async function safeEncryptString(value) {
+    const safeStorage = require('electron').safeStorage;
+    if (typeof safeStorage?.encryptStringAsync === 'function') return safeStorage.encryptStringAsync(value);
+    return safeStorage.encryptString(value);
+}
+
+async function safeDecryptString(buffer) {
+    const safeStorage = require('electron').safeStorage;
+    if (typeof safeStorage?.decryptStringAsync === 'function') return safeStorage.decryptStringAsync(buffer);
+    return safeStorage.decryptString(buffer);
+}
+
 function autoBackupEncryptionAvailable() {
-    try { return require('electron').safeStorage?.isEncryptionAvailable?.() === true; } catch (_) { return false; }
+    try {
+        const safeStorage = require('electron').safeStorage;
+        if (typeof safeStorage?.isAsyncEncryptionAvailable === 'function') {
+            return safeStorage.isAsyncEncryptionAvailable() === true;
+        }
+        return safeStorage?.isEncryptionAvailable?.() === true;
+    } catch (_) { return false; }
 }
 
 function readAutoBackupEncryptionSettings() {
@@ -1016,11 +1034,10 @@ function readAutoBackupEncryptionSettings() {
     return { enabled: false, protectedPassword: null };
 }
 
-function readAutoBackupPassword(settings = readAutoBackupEncryptionSettings()) {
+async function readAutoBackupPassword(settings = readAutoBackupEncryptionSettings()) {
     if (!settings.enabled) return null;
     if (!autoBackupEncryptionAvailable()) throw new Error('OS-protected backup password storage is unavailable');
-    const safeStorage = require('electron').safeStorage;
-    const password = safeStorage.decryptString(Buffer.from(settings.protectedPassword, 'base64'));
+    const password = await safeDecryptString(Buffer.from(settings.protectedPassword, 'base64'));
     if (!String(password || '').trim()) throw new Error('Protected auto-backup password is empty');
     return String(password);
 }
@@ -1095,10 +1112,10 @@ ipcMain.handle('backup-auto-encryption-set', async (event, { enabled, password }
         }
         if (!String(password || '').trim()) throw new Error('Auto-backup password is required');
         if (!autoBackupEncryptionAvailable()) throw new Error('OS-protected backup password storage is unavailable');
-        const protectedPassword = require('electron').safeStorage.encryptString(String(password)).toString('base64');
+        const protectedPassword = (await safeEncryptString(String(password))).toString('base64');
         writeBackupAtomic(filePath, JSON.stringify({ version: 1, enabled: true, protectedPassword }, null, 2));
         fs.chmodSync(filePath, 0o600);
-        readAutoBackupPassword(); // yazılan sır gerçekten geri açılabilmeli
+        await readAutoBackupPassword(); // yazılan sır gerçekten geri açılabilmeli
         return { success: true, enabled: true, encryptionAvailable: true };
     } catch (error) {
         return { success: false, enabled: readAutoBackupEncryptionSettings().enabled, error: error.message };
@@ -1115,7 +1132,7 @@ ipcMain.handle('backup-health', async () => {
         let password = null;
         let encryptionError = null;
         if (settings.enabled) {
-            try { password = readAutoBackupPassword(settings); } catch (error) { encryptionError = error.message; }
+            try { password = await readAutoBackupPassword(settings); } catch (error) { encryptionError = error.message; }
         }
         if (!fs.existsSync(dir)) {
             return {
@@ -1158,7 +1175,7 @@ ipcMain.handle('backup-auto-save', async (event, { content, name } = {}) => {
             : `bookreader-backup-otomatik-${padded}.json`;
         const filePath = path.join(dir, safeName);
         const settings = readAutoBackupEncryptionSettings();
-        const password = readAutoBackupPassword(settings);
+        const password = await readAutoBackupPassword(settings);
         let payload = String(content || '');
         if (settings.enabled) {
             const plain = JSON.parse(payload);
@@ -1183,7 +1200,7 @@ ipcMain.handle('backup-auto-decrypt', async (event, { content } = {}) => {
         if (parsed?.format !== BackupCrypto.ENCRYPTED_FORMAT) {
             return { success: false, error: 'Not an encrypted backup' };
         }
-        const password = readAutoBackupPassword();
+        const password = await readAutoBackupPassword();
         const plain = await BackupCrypto.decryptEnvelope(parsed, password, nodeCrypto.webcrypto?.subtle);
         SharedBackupAuto.prepareImport(plain);
         return { success: true, content: JSON.stringify(plain) };

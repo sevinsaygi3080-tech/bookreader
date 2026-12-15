@@ -425,6 +425,9 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(badName.success, true);
     assert.ok(path.basename(badName.filePath).startsWith('bookreader-backup-otomatik-'), badName.filePath);
     assert.ok(!fs.existsSync(path.join(autoDir, '..', '..', 'kotu.json')));
+    // Tarih adlı güvenli dosya bugüne bağlıdır; sağlık beklentisi sabit tarihlerle
+    // kurulu olduğundan bu ara dosyayı temizle (tarih kaymasına dayanıklı test).
+    fs.unlinkSync(badName.filePath);
 
     // Geçersiz/bozuk içerik mevcut sağlam otomatik yedeğin üzerine yazılmamalı.
     const protectedAuto = path.join(autoDir, 'bookreader-backup-otomatik-2026-12-12.json');

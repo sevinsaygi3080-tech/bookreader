@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.65 (2026-12-15)
+
+### Tarih-bağımsız test ve safeStorage async geçişi
+
+- Ana süreç testi bugünün tarihine bağlı geçici dosyayı temizliyor
+  (tarih kaymasında CI'da düşüyordu).
+- Parola koruması Electron'un async safeStorage API'sini tercih
+  ediyor; eski senkron API yalnızca yedek yol olarak kullanılıyor.
+
 ## 4.1.64 (2026-12-14)
 
 ### Şifreli otomatik yedek
