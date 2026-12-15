@@ -155,10 +155,12 @@
     }
 
     // Otomatik yedek (açılışta): son yedekten bu kadar süre geçtiyse yeniden alınır,
-    // dizinde en yeni AUTO_BACKUP_KEEP dosya tutulur. Karar ve budama saf; yazma main'de.
+    // dizinde en yeni AUTO_BACKUP_KEEP dosya ve toplam AUTO_BACKUP_MAX_TOTAL_BYTES
+    // tutulur. Karar ve budama saf; yazma main'de.
     const AUTO_BACKUP_PREFIX = 'bookreader-backup-otomatik-';
     const AUTO_BACKUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
     const AUTO_BACKUP_KEEP = 3;
+    const AUTO_BACKUP_MAX_TOTAL_BYTES = 32 * 1024 * 1024;
 
     function autoBackupName(date = new Date()) {
         const d = date instanceof Date ? date : new Date(date);
@@ -174,14 +176,36 @@
     }
 
     // Tarih adlı dosyalar ada göre sıralanır (ISO tarih sözlük sırasında da sıralıdır).
-    function planAutoBackupPrune(names, keep = AUTO_BACKUP_KEEP) {
-        const limit = Math.max(1, Math.floor(Number(keep)) || AUTO_BACKUP_KEEP);
-        return (Array.isArray(names) ? names : [])
-            .filter((n) => typeof n === 'string' && n.startsWith(AUTO_BACKUP_PREFIX) && n.endsWith('.json'))
-            .sort()
-            .reverse()
-            .slice(limit);
+    // Bayt kotasında en eskiden silinir; yazılan dosya protectName ile korunur.
+    // Korunan kayıt kotayı aşarsa diğer sağlam yedekler de korunur (yazma reddedilmeli).
+    function planAutoBackupPrune(names, options = AUTO_BACKUP_KEEP) {
+        const opts = (options && typeof options === 'object') ? options : { keep: options };
+        const limit = Math.max(1, Math.floor(Number(opts.keep)) || AUTO_BACKUP_KEEP);
+        const maxTotalBytes = opts.maxTotalBytes == null
+            ? Infinity
+            : Math.max(0, Number(opts.maxTotalBytes) || 0);
+        const protectName = typeof opts.protectName === 'string' ? opts.protectName : '';
+        const all = (Array.isArray(names) ? names : [])
+            .map((entry) => (typeof entry === 'string' ? { name: entry, size: 0 } : entry))
+            .filter((entry) => typeof entry?.name === 'string'
+                && entry.name.startsWith(AUTO_BACKUP_PREFIX) && entry.name.endsWith('.json'))
+            .map((entry) => ({ name: entry.name, size: Math.max(0, Number(entry.size) || 0) }))
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .reverse();
+        // Önce sayı sınırı: kalanların toplam baytı üzerinden kota uygulanır.
+        const remove = new Set(all.slice(limit).map((entry) => entry.name));
+        const candidates = all.filter((entry) => !remove.has(entry.name));
+        const protectedEntry = candidates.find((entry) => entry.name === protectName);
+        if (protectedEntry && protectedEntry.size > maxTotalBytes) return [];
+        let total = candidates.reduce((sum, entry) => sum + entry.size, 0);
+        for (let i = candidates.length - 1; i >= 0 && total > maxTotalBytes; i--) {
+            const entry = candidates[i];
+            if (entry.name === protectName) continue;
+            total -= entry.size;
+            remove.add(entry.name);
+        }
+        return [...all].reverse().filter((entry) => remove.has(entry.name)).map((entry) => entry.name);
     }
 
-    return { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, AUTO_BACKUP_PREFIX, AUTO_BACKUP_INTERVAL_MS, AUTO_BACKUP_KEEP, autoBackupName, isAutoBackupDue, planAutoBackupPrune, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, toTomlBook, prepareImport };
+    return { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, AUTO_BACKUP_PREFIX, AUTO_BACKUP_INTERVAL_MS, AUTO_BACKUP_KEEP, AUTO_BACKUP_MAX_TOTAL_BYTES, autoBackupName, isAutoBackupDue, planAutoBackupPrune, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, toTomlBook, prepareImport };
 });

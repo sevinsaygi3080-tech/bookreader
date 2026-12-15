@@ -1183,11 +1183,24 @@ ipcMain.handle('backup-auto-save', async (event, { content, name } = {}) => {
             const envelope = await BackupCrypto.encryptObject(plain, password, nodeCrypto.webcrypto?.subtle);
             payload = JSON.stringify(envelope, null, 2);
         }
+        // Toplam boyut kotası: tek başına kotayı aşan yeni yedek yazılmaz; önceki sağlam korunur.
+        if (Buffer.byteLength(payload, 'utf8') > SharedBackupAuto.AUTO_BACKUP_MAX_TOTAL_BYTES) {
+            throw new Error('Auto-backup payload exceeds the total quota');
+        }
         await writeAutoBackupAtomic(filePath, payload, password);
-        for (const old of SharedBackupAuto.planAutoBackupPrune(fs.readdirSync(dir))) {
+        const sizedEntries = fs.readdirSync(dir).map((name) => {
+            try { return { name, size: fs.statSync(path.join(dir, name)).size }; }
+            catch (_) { return { name, size: 0 }; }
+        });
+        const pruned = SharedBackupAuto.planAutoBackupPrune(sizedEntries, {
+            keep: SharedBackupAuto.AUTO_BACKUP_KEEP,
+            maxTotalBytes: SharedBackupAuto.AUTO_BACKUP_MAX_TOTAL_BYTES,
+            protectName: safeName,
+        });
+        for (const old of pruned) {
             fs.unlinkSync(path.join(dir, old));
         }
-        return { success: true, filePath, encrypted: settings.enabled };
+        return { success: true, filePath, encrypted: settings.enabled, pruned: pruned.length };
     } catch (error) {
         return { success: false, error: error.message };
     }

@@ -192,6 +192,8 @@ parola yazarsanız yedek PBKDF2 + AES-GCM ile şifrelenir; içe aktarmak için a
 Parolanızı unutursanız yedek açılamaz, bu yüzden güvenli bir yerde saklayın. Uygulama açılışında,
 son otomatik yedekten 7 gün geçtiyse kitap dosyası olmadan aynı içerikli bir yedek sessizce alınır
 (`user/backups/bookreader-backup-otomatik-<tarih>.json`); en yeni 3 yedek tutulur, eskileri silinir.
+Toplam otomatik yedek boyutu **32 MB**'ı aşarsa en eski yedeklerden silinir; tek başına bu sınırı
+aşan yeni yedek yazılmaz ve önceki sağlam yedek korunur.
 Bu yedek de **Yedeği Yükle** ile geri yüklenebilir. İçe aktarma öncesinde
 yedek doğrulanır; yazma sırasında bir hata olursa önceki kitaplık durumu geri yüklenir ve
 kısmi kayıt bırakılmaz.

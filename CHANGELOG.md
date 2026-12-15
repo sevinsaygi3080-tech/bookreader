@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.66 (2026-12-15)
+
+### Otomatik yedek boyut kotası
+
+- Otomatik yedeklerde sayı sınırının (en yeni 3) yanına toplam
+  **32 MB** bayt kotası eklendi; kota aşılırsa en eski yedeklerden
+  siliniyor, yeni yazılan yedek her zaman korunuyor.
+- Tek başına kotayı aşan yeni otomatik yedek yazılmıyor; önceki
+  sağlam yedek aynen korunuyor ve hata açıkça bildiriliyor.
+
 ## 4.1.65 (2026-12-15)
 
 ### Tarih-bağımsız test ve safeStorage async geçişi

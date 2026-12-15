@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, prepareImport, AUTO_BACKUP_PREFIX, AUTO_BACKUP_INTERVAL_MS, AUTO_BACKUP_KEEP, autoBackupName, isAutoBackupDue, planAutoBackupPrune } = require('../src/shared/backup.js');
+const { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, prepareImport, AUTO_BACKUP_PREFIX, AUTO_BACKUP_INTERVAL_MS, AUTO_BACKUP_KEEP, AUTO_BACKUP_MAX_TOTAL_BYTES, autoBackupName, isAutoBackupDue, planAutoBackupPrune } = require('../src/shared/backup.js');
 
 const backup = createBackup({
     books: [{ id: 'b1', title: 'Kitap' }],
@@ -130,4 +130,35 @@ const names = [
 assert.deepStrictEqual(planAutoBackupPrune(names), ['bookreader-backup-otomatik-2026-12-01.json']);
 assert.deepStrictEqual(planAutoBackupPrune(names.slice(0, 3)), []);
 assert.deepStrictEqual(planAutoBackupPrune(null), []);
-console.log('ok  otomatik yedek: vade kararı, tarih adı ve budama planı');
+// Bayt kotası: en eski silinir; yazılan dosya korunur, sayı sınırı aynen uygulanır.
+const sizedNames = [
+    { name: 'bookreader-backup-otomatik-2026-12-01.json', size: 7 * 1024 * 1024 },
+    { name: 'bookreader-backup-otomatik-2026-12-08.json', size: 7 * 1024 * 1024 },
+    { name: 'bookreader-backup-otomatik-2026-12-12.json', size: 6 * 1024 * 1024 },
+    { name: 'bookreader-backup-otomatik-2026-12-15.json', size: 6 * 1024 * 1024 },
+];
+assert.strictEqual(AUTO_BACKUP_MAX_TOTAL_BYTES, 32 * 1024 * 1024);
+assert.deepStrictEqual(planAutoBackupPrune(sizedNames, { maxTotalBytes: 19 * 1024 * 1024 }),
+    ['bookreader-backup-otomatik-2026-12-01.json'], 'toplam 19 MiB için yalnız en eski silinmeli');
+assert.deepStrictEqual(planAutoBackupPrune(sizedNames, { maxTotalBytes: 12 * 1024 * 1024 }),
+    ['bookreader-backup-otomatik-2026-12-01.json', 'bookreader-backup-otomatik-2026-12-08.json'],
+    'iki en eski dosya kota için silinmeli');
+assert.deepStrictEqual(planAutoBackupPrune(sizedNames, {
+    maxTotalBytes: 10 * 1024 * 1024,
+    protectName: 'bookreader-backup-otomatik-2026-12-12.json',
+}), [
+    'bookreader-backup-otomatik-2026-12-01.json',
+    'bookreader-backup-otomatik-2026-12-08.json',
+    'bookreader-backup-otomatik-2026-12-15.json',
+], 'yazılan eski adlı dosya korunmalı, daha yeni eski dosya silinmelidir');
+assert.deepStrictEqual(planAutoBackupPrune(sizedNames, {
+    maxTotalBytes: 1024,
+    protectName: 'bookreader-backup-otomatik-2026-12-15.json',
+}), [], 'korunan dosya tek başına kotayı aşarsa diğer sağlam yedekler silinmemeli');
+assert.deepStrictEqual(planAutoBackupPrune(sizedNames, {
+    maxTotalBytes: 1024,
+    protectName: 'bookreader-backup-otomatik-2026-12-12.json',
+}), [], 'korunan eski kayıt tek başına kotayı aşarsa diğer sağlam yedekler silinmemeli');
+assert.deepStrictEqual(planAutoBackupPrune(names), ['bookreader-backup-otomatik-2026-12-01.json'],
+    'eski imza geriye uyumlu kalmalı');
+console.log('ok  otomatik yedek: vade kararı, tarih adı, sayı ve toplam bayt kotası planı');

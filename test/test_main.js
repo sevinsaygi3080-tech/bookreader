@@ -542,6 +542,39 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(JSON.parse(fs.readFileSync(encryptedDiskPath, 'utf8')).format, 'bookreader-backup');
     console.log('ok  otomatik yedek: safeStorage parolası, gerçek şifreleme, decrypt sağlık ve bozuk/yanlış parola reddi');
 
+    // 7e4) Toplam boyut kotası: sayı sınırının yanında bayt kotası en eskiden budar;
+    // tek başına kotayı aşan yeni yük yazılmaz ve önceki sağlam yedek korunur.
+    {
+        for (const name of fs.readdirSync(autoDir)) {
+            if (name.startsWith('bookreader-backup-otomatik-')) fs.unlinkSync(path.join(autoDir, name));
+        }
+        const bigSeed = Buffer.alloc(20 * 1024 * 1024, 0x61);
+        fs.writeFileSync(path.join(autoDir, 'bookreader-backup-otomatik-2026-12-01.json'), bigSeed);
+        fs.writeFileSync(path.join(autoDir, 'bookreader-backup-otomatik-2026-12-02.json'), bigSeed);
+        const quotaSaved = await call('backup-auto-save', {
+            content: backupJson, name: 'bookreader-backup-otomatik-2026-12-03.json',
+        });
+        assert.strictEqual(quotaSaved.success, true, JSON.stringify(quotaSaved));
+        assert.strictEqual(fs.existsSync(path.join(autoDir, 'bookreader-backup-otomatik-2026-12-01.json')), false,
+            'bayt kotası en eski büyük dosyayı silmedi');
+        assert.strictEqual(fs.existsSync(path.join(autoDir, 'bookreader-backup-otomatik-2026-12-02.json')), true,
+            'kota, kalan sağlam eski yedeği de sildi');
+        assert.strictEqual(fs.existsSync(path.join(autoDir, 'bookreader-backup-otomatik-2026-12-03.json')), true,
+            'yeni yedek kotada korunmadı');
+
+        const oversizedContent = backupJson + ' '.repeat(33 * 1024 * 1024);
+        const healthyBefore = fs.readFileSync(path.join(autoDir, 'bookreader-backup-otomatik-2026-12-03.json'), 'utf8');
+        const oversized = await call('backup-auto-save', {
+            content: oversizedContent, name: 'bookreader-backup-otomatik-2026-12-04.json',
+        });
+        assert.strictEqual(oversized.success, false, 'kotayı aşan tekil yedek yazıldı');
+        assert.strictEqual(fs.existsSync(path.join(autoDir, 'bookreader-backup-otomatik-2026-12-04.json')), false,
+            'kotayı aşan yedek dosyası oluşturuldu');
+        assert.strictEqual(fs.readFileSync(path.join(autoDir, 'bookreader-backup-otomatik-2026-12-03.json'), 'utf8'), healthyBefore,
+            'kotayı aşan deneme önceki sağlam yedeği değiştirdi');
+        console.log('ok  otomatik yedek: toplam bayt kotası budaması ve tekil aşımda önceki yedeği koruma');
+    }
+
     console.log('ok  otomatik yedek: diyalogsuz yazma, budama, güvenli ad ve sağlık durumu');
 
     // 7f) Güncelleme kanalı yapılandırılmadığında güvenli şekilde kapalı
