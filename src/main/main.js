@@ -9,6 +9,7 @@ const SharedDictionary = require('../shared/dictionary.js');
 const { parse: parseSharedDeepLink, isDeepLinkUrl: isSharedDeepLinkUrl } = require('../shared/deep-link.js');
 const WindowState = require('../shared/window-state.js');
 const SharedBackupAuto = require('../shared/backup.js');
+const BackupCrypto = require('../shared/backup-crypto.js');
 const { escapeTomlString, unescapeTomlString, parseBooksToml, validateBooksToml, tagsToString } = require('./toml.js');
 const { recoverLibraryToml } = require('./recovery.js');
 const path = require('path');
@@ -994,16 +995,55 @@ function writeBackupAtomic(filePath, content) {
     }
 }
 
-// Otomatik yedek: içeriği ve diske yazılan baytları doğrula, yalnızca sağlam geçici
-// dosyayı hedefe taşı. Yazma/rename hatasında önceki yedek aynen kalır.
-function writeAutoBackupAtomic(filePath, content) {
+// Otomatik şifreleme parolası yalnız işletim sisteminin korumalı deposunda tutulur.
+// Ayar dosyasında safeStorage çıktısı (base64) bulunur; düz parola asla yazılmaz.
+const AUTO_BACKUP_ENCRYPTION_FILE = 'backup-auto-encryption.json';
+function autoBackupEncryptionPath() {
+    return path.join(getUserDataDir(), AUTO_BACKUP_ENCRYPTION_FILE);
+}
+
+function autoBackupEncryptionAvailable() {
+    try { return require('electron').safeStorage?.isEncryptionAvailable?.() === true; } catch (_) { return false; }
+}
+
+function readAutoBackupEncryptionSettings() {
+    try {
+        const parsed = JSON.parse(fs.readFileSync(autoBackupEncryptionPath(), 'utf8'));
+        if (parsed?.version === 1 && parsed.enabled === true && typeof parsed.protectedPassword === 'string') {
+            return { enabled: true, protectedPassword: parsed.protectedPassword };
+        }
+    } catch (_) {}
+    return { enabled: false, protectedPassword: null };
+}
+
+function readAutoBackupPassword(settings = readAutoBackupEncryptionSettings()) {
+    if (!settings.enabled) return null;
+    if (!autoBackupEncryptionAvailable()) throw new Error('OS-protected backup password storage is unavailable');
+    const safeStorage = require('electron').safeStorage;
+    const password = safeStorage.decryptString(Buffer.from(settings.protectedPassword, 'base64'));
+    if (!String(password || '').trim()) throw new Error('Protected auto-backup password is empty');
+    return String(password);
+}
+
+async function parseAutoBackupContent(content, password) {
     const parsed = JSON.parse(String(content || ''));
-    SharedBackupAuto.prepareImport(parsed);
+    if (parsed?.format === BackupCrypto.ENCRYPTED_FORMAT) {
+        const plain = await BackupCrypto.decryptEnvelope(parsed, password, nodeCrypto.webcrypto?.subtle);
+        const prepared = SharedBackupAuto.prepareImport(plain);
+        return { prepared, encrypted: true, exportedAt: plain.exportedAt || parsed.exportedAt || '' };
+    }
+    const prepared = SharedBackupAuto.prepareImport(parsed);
+    return { prepared, encrypted: false, exportedAt: parsed.exportedAt || '' };
+}
+
+// Otomatik yedek: içeriği (şifreliyse gerçek decrypt ile) ve diske yazılan baytları
+// doğrula, yalnızca sağlam geçici dosyayı hedefe taşı. Hata önceki yedeği korur.
+async function writeAutoBackupAtomic(filePath, content, password = null) {
+    await parseAutoBackupContent(content, password);
     const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     try {
         fs.writeFileSync(tmp, String(content || ''), 'utf8');
-        const written = JSON.parse(fs.readFileSync(tmp, 'utf8'));
-        SharedBackupAuto.prepareImport(written);
+        await parseAutoBackupContent(fs.readFileSync(tmp, 'utf8'), password);
         fs.renameSync(tmp, filePath);
     } catch (error) {
         try { fs.unlinkSync(tmp); } catch (_) {}
@@ -1011,14 +1051,13 @@ function writeAutoBackupAtomic(filePath, content) {
     }
 }
 
-function inspectAutoBackupFile(dir, fileName) {
+async function inspectAutoBackupFile(dir, fileName, password = null) {
     const filePath = path.join(dir, fileName);
     try {
         const stat = fs.statSync(filePath);
         if (!stat.isFile()) throw new Error('Auto-backup entry is not a file');
-        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-        const prepared = SharedBackupAuto.prepareImport(parsed);
-        const exportedMs = Date.parse(parsed.exportedAt || '');
+        const inspected = await parseAutoBackupContent(fs.readFileSync(filePath, 'utf8'), password);
+        const exportedMs = Date.parse(inspected.exportedAt || '');
         const nameDateMs = Date.parse((fileName.match(/(\d{4}-\d{2}-\d{2})\.json$/) || [])[1] || '');
         const lastGoodAt = Number.isFinite(exportedMs)
             ? exportedMs
@@ -1029,13 +1068,42 @@ function inspectAutoBackupFile(dir, fileName) {
             fileName,
             lastGoodAt,
             exportedAt: Number.isFinite(exportedMs) ? new Date(exportedMs).toISOString() : null,
-            bookCount: prepared.books.length,
+            bookCount: inspected.prepared.books.length,
             size: stat.size,
+            encrypted: inspected.encrypted,
         };
     } catch (error) {
         return { valid: false, filePath, fileName, error: error.message };
     }
 }
+
+ipcMain.handle('backup-auto-encryption-get', async () => {
+    const settings = readAutoBackupEncryptionSettings();
+    return {
+        success: true,
+        enabled: settings.enabled,
+        encryptionAvailable: autoBackupEncryptionAvailable(),
+    };
+});
+
+ipcMain.handle('backup-auto-encryption-set', async (event, { enabled, password } = {}) => {
+    try {
+        const filePath = autoBackupEncryptionPath();
+        if (!enabled) {
+            try { fs.unlinkSync(filePath); } catch (_) {}
+            return { success: true, enabled: false, encryptionAvailable: autoBackupEncryptionAvailable() };
+        }
+        if (!String(password || '').trim()) throw new Error('Auto-backup password is required');
+        if (!autoBackupEncryptionAvailable()) throw new Error('OS-protected backup password storage is unavailable');
+        const protectedPassword = require('electron').safeStorage.encryptString(String(password)).toString('base64');
+        writeBackupAtomic(filePath, JSON.stringify({ version: 1, enabled: true, protectedPassword }, null, 2));
+        fs.chmodSync(filePath, 0o600);
+        readAutoBackupPassword(); // yazılan sır gerçekten geri açılabilmeli
+        return { success: true, enabled: true, encryptionAvailable: true };
+    } catch (error) {
+        return { success: false, enabled: readAutoBackupEncryptionSettings().enabled, error: error.message };
+    }
+});
 
 // Yedek dosyası seçimi (elle): yazma ana süreçte, okuma allow-list üzerinden renderer'da
 // Otomatik yedek (backup-auto-save): diyalog yok; user/backups altına tarihlidir,
@@ -1043,8 +1111,17 @@ function inspectAutoBackupFile(dir, fileName) {
 ipcMain.handle('backup-health', async () => {
     try {
         const dir = path.join(getUserDataDir(), 'backups');
+        const settings = readAutoBackupEncryptionSettings();
+        let password = null;
+        let encryptionError = null;
+        if (settings.enabled) {
+            try { password = readAutoBackupPassword(settings); } catch (error) { encryptionError = error.message; }
+        }
         if (!fs.existsSync(dir)) {
-            return { success: true, healthy: false, checked: 0, invalid: 0, latest: null };
+            return {
+                success: true, healthy: false, checked: 0, invalid: 0, latest: null,
+                encryptionEnabled: settings.enabled, encryptionAvailable: autoBackupEncryptionAvailable(), encryptionError,
+            };
         }
         const names = fs.readdirSync(dir)
             .filter((name) => typeof name === 'string'
@@ -1052,7 +1129,7 @@ ipcMain.handle('backup-health', async () => {
                 && name.endsWith('.json'))
             .sort()
             .reverse();
-        const inspected = names.map((name) => inspectAutoBackupFile(dir, name));
+        const inspected = await Promise.all(names.map((name) => inspectAutoBackupFile(dir, name, password)));
         const valid = inspected
             .filter((entry) => entry.valid)
             .sort((a, b) => (b.lastGoodAt - a.lastGoodAt) || b.fileName.localeCompare(a.fileName));
@@ -1062,6 +1139,9 @@ ipcMain.handle('backup-health', async () => {
             checked: names.length,
             invalid: names.length - valid.length,
             latest: valid[0] || null,
+            encryptionEnabled: settings.enabled,
+            encryptionAvailable: autoBackupEncryptionAvailable(),
+            encryptionError,
         };
     } catch (error) {
         return { success: false, healthy: false, checked: 0, invalid: 0, latest: null, error: error.message };
@@ -1077,11 +1157,36 @@ ipcMain.handle('backup-auto-save', async (event, { content, name } = {}) => {
             ? name
             : `bookreader-backup-otomatik-${padded}.json`;
         const filePath = path.join(dir, safeName);
-        writeAutoBackupAtomic(filePath, content);
+        const settings = readAutoBackupEncryptionSettings();
+        const password = readAutoBackupPassword(settings);
+        let payload = String(content || '');
+        if (settings.enabled) {
+            const plain = JSON.parse(payload);
+            SharedBackupAuto.prepareImport(plain); // geçersiz içerik şifrelenip sağlam görünmesin
+            const envelope = await BackupCrypto.encryptObject(plain, password, nodeCrypto.webcrypto?.subtle);
+            payload = JSON.stringify(envelope, null, 2);
+        }
+        await writeAutoBackupAtomic(filePath, payload, password);
         for (const old of SharedBackupAuto.planAutoBackupPrune(fs.readdirSync(dir))) {
             fs.unlinkSync(path.join(dir, old));
         }
-        return { success: true, filePath };
+        return { success: true, filePath, encrypted: settings.enabled };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+// Saklı otomatik parola ile şifreli zarfı açar (yalnız otomatik yedekten geri yüklemede yedek yol).
+ipcMain.handle('backup-auto-decrypt', async (event, { content } = {}) => {
+    try {
+        const parsed = JSON.parse(String(content || ''));
+        if (parsed?.format !== BackupCrypto.ENCRYPTED_FORMAT) {
+            return { success: false, error: 'Not an encrypted backup' };
+        }
+        const password = readAutoBackupPassword();
+        const plain = await BackupCrypto.decryptEnvelope(parsed, password, nodeCrypto.webcrypto?.subtle);
+        SharedBackupAuto.prepareImport(plain);
+        return { success: true, content: JSON.stringify(plain) };
     } catch (error) {
         return { success: false, error: error.message };
     }

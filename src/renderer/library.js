@@ -202,6 +202,9 @@ class BookLibrary {
                         <input type="checkbox" id="backup-encrypt-check"> <span data-i18n="lib.backup.encrypt">Parola ile şifrele</span>
                     </label>
                     <input type="password" id="backup-password" class="backup-password" placeholder="Parola" aria-label="Yedek parolası" autocomplete="off" hidden data-i18n-placeholder="lib.backup.password.placeholder" data-i18n-aria="lib.backup.password.aria">
+                    <label class="backup-encrypt-label">
+                        <input type="checkbox" id="backup-auto-encrypt-check"> <span data-i18n="lib.backup.autoEncrypt">Otomatik yedeği parolayla koru</span>
+                    </label>
                     <button class="library-add-btn" id="backup-import-btn" data-i18n="lib.backup.import">Yedeği Yükle</button>
                     <button class="library-add-btn" id="library-export-highlights-btn" data-i18n="lib.exportLibraryHighlights" data-i18n-title="lib.exportLibraryHighlights.title" title="Tüm kitaplardaki vurguları dışa aktar">Vurguları Dışa Aktar</button>
                     <button class="library-add-btn" id="library-enrich-batch-btn" data-i18n="lib.enrichBatch.button" data-i18n-title="lib.enrichBatch.title" title="ISBN kayıtlı kitaplardaki eksik bilgileri toplu tamamla">Eksik Üstverileri Tamamla (ISBN)</button>

@@ -1,5 +1,19 @@
 # Değişiklikler
 
+## 4.1.64 (2026-12-14)
+
+### Şifreli otomatik yedek
+
+- Kitaplıkta "Otomatik yedeği parolayla koru" seçeneği eklendi.
+  Parola düz metin saklanmaz; yalnızca işletim sisteminin korumalı
+  deposunda (safeStorage) tutulur. Koruma deposu yoksa şifreleme
+  açılamaz ve ayar dürüstçe devre dışı görünür.
+- Otomatik yedekler artık açıksa gerçek AES-GCM zarfı olarak
+  yazılıyor; açılış sağlık denetimi dosyayı gerçekten açıp şemasını
+  doğruluyor. Bozuk zarf veya yanlış parola sağlıklı sayılmıyor ve
+  yeni yedek üretimine engel olmuyor. Şifreli otomatik yedek,
+  parola girilmeden de saklı parolayla geri yüklenebiliyor.
+
 ## 4.1.63 (2026-12-14)
 
 ### Release artefakt doğrulaması

@@ -283,6 +283,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | OTA bozuk paket (SHA-512) reddi | Tamamlandı — indirilen paket ilan edilen sha512 ile eşleşmezse kurulum reddedilir, yerelleştirilmiş açık hata verilir, uygulama ayakta kalır; kurulum öncesi ana süreçte yeniden doğrulama bozuk önbelleği siler; açılış sessiz denetimi elle denetimin sonucunu ezemez (sıra koruyucusu) |
 | OTA gerçek kurulum (A→B) | Tamamlandı — gerçek paket feed üzerinden indirilir, eski AppImage silinip yenisi konur, yeni süreç kendiliğinden açılır, yeniden açılışta kitaplık/ayar kalıcılığı doğrulanır; güncelleme açılışında tek-örnek kilidi yeniden denenir |
 | Release artefakt doğrulaması | Tamamlandı — `verify:release` ELF/feed/SHA512SUMS/GPG imzasını yerel ve uzak (yayınlanmış) varlıklarda denetliyor; release iş akışı yayından önce ve sonra bu kapıyı çalıştırıyor |
+| Şifreli otomatik yedek | Tamamlandı — parola yalnız safeStorage'da; otomatik yedek AES-GCM zarfı olarak yazılır, `backup-health` gerçek decrypt + şema ile doğrular, bozuk/yanlış parola sağlıklı sayılmaz; şifreli otomatik yedek saklı parolayla geri yüklenebilir |
 
 ## Özet sıralama
 

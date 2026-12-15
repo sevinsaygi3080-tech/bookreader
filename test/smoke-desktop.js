@@ -324,6 +324,28 @@ async function makeEpub() {
       Storage.set('backup-auto-last', value);
       return value;
     })()`, false));
+    // Otomatik şifrelemeyi aç: parola yalnız korumalı saklanmalı, kurtarma açılışında
+    // üretilecek yedek şifreli zarf olmalı.
+    const encRaw = await second.evaluate(`(async () => {
+      const res = await window.electronAPI.backupAutoEncryptionSet(true, 'platform-parola-42');
+      const get = await window.electronAPI.backupAutoEncryptionGet();
+      return JSON.stringify({ res, get });
+    })()`, true);
+    const encState = JSON.parse(encRaw);
+    // Keyring yoksa (örn. CI) şifreleme dürüstçe reddedilir; düz metne düşülmez.
+    const encAvailable = encState.get?.encryptionAvailable === true;
+    if (encAvailable) {
+      assert(encState.res?.success && encState.get?.enabled === true,
+        `${PLATFORM}: otomatik şifreleme açılamadı: ${encRaw}`);
+      const encSettingsPath = path.join(userDataDir(), 'backup-auto-encryption.json');
+      assert(fs.existsSync(encSettingsPath)
+        && !fs.readFileSync(encSettingsPath, 'utf8').includes('platform-parola-42'),
+      `${PLATFORM}: otomatik parola düz metin saklandı`);
+    } else {
+      assert(encState.res?.success === false,
+        `${PLATFORM}: koruma yokken şifreleme açılmış sayıldı: ${encRaw}`);
+      console.log(`ok  ${PLATFORM}: koruma deposu yok, otomatik şifreleme dürüstçe reddedildi`);
+    }
     await closeGracefully(second);
     const backupsDir = path.join(userDataDir(), 'backups');
     for (const name of fs.readdirSync(backupsDir)) {
@@ -348,6 +370,21 @@ async function makeEpub() {
     assert(backupRecovery.health?.healthy && backupRecovery.last > recentSentinel
       && backupRecovery.health.latest?.bookCount >= 2,
     `${PLATFORM}: sağlık kurtarma yeni sağlam yedek üretmedi: ${recoveryRaw}`);
+    if (encAvailable) {
+      assert(backupRecovery.health.latest?.encrypted === true,
+        `${PLATFORM}: kurtarma yedeği şifreli sayılmadı: ${recoveryRaw}`);
+      const recoveryBytes = fs.readFileSync(backupRecovery.health.latest.filePath, 'utf8');
+      const recoveryEnvelope = JSON.parse(recoveryBytes);
+      assert(recoveryEnvelope.format === 'bookreader-backup-encrypted'
+        && !recoveryBytes.includes(PDF_TITLE),
+      `${PLATFORM}: kurtarma yedeği düz metin içerik barındırıyor`);
+      steps.push('Şifreli otomatik yedek: decrypt doğrulamalı sağlık kaydı');
+      console.log(`ok  ${PLATFORM}: şifreli otomatik yedek decrypt ile doğrulandı (kitap başlıkları diskte yok)`);
+      await recovery.evaluate(`(async () => {
+        const off = await window.electronAPI.backupAutoEncryptionSet(false);
+        return JSON.stringify({ off });
+      })()`, true);
+    }
     steps.push('Sağlık kurtarma: yakın sahte zaman dosyasızken yeni sağlam yedek');
     console.log(`ok  ${PLATFORM}: dosyasız yakın zaman bastırılmadı, yeni sağlam otomatik yedek doğrulandı`);
     await recovery.evaluate("Storage.set('backup-auto-last', '123456'); 'ok'", false);

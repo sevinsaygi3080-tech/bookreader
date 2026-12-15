@@ -1889,9 +1889,54 @@ window.BookReaderApp = class BookReaderApp {
     #bindBackupButtons() {
         document.getElementById('backup-export-btn')?.addEventListener('click', () => this.#exportBackup());
         document.getElementById('backup-full-btn')?.addEventListener('click', () => this.#exportBackup(true));
-        document.getElementById('backup-encrypt-check')?.addEventListener('change', (e) => {
+        const syncPasswordVisibility = () => {
             const input = document.getElementById('backup-password');
-            if (input) input.hidden = !e.target.checked;
+            if (!input) return;
+            input.hidden = !(document.getElementById('backup-encrypt-check')?.checked
+                || document.getElementById('backup-auto-encrypt-check')?.checked);
+        };
+        document.getElementById('backup-encrypt-check')?.addEventListener('change', syncPasswordVisibility);
+        const autoBox = document.getElementById('backup-auto-encrypt-check');
+        (async () => {
+            try {
+                const settings = await window.electronAPI?.backupAutoEncryptionGet?.();
+                if (!autoBox || !settings) return;
+                autoBox.checked = !!settings.enabled;
+                autoBox.disabled = settings.encryptionAvailable === false;
+                if (settings.enabled) syncPasswordVisibility();
+            } catch (_) {}
+        })();
+        autoBox?.addEventListener('change', async (e) => {
+            const status = document.getElementById('backup-status');
+            const failWith = (msg) => {
+                e.target.checked = !e.target.checked;
+                if (status) status.textContent = msg;
+                window.showToast?.('error', msg);
+                syncPasswordVisibility();
+            };
+            try {
+                if (!e.target.checked) {
+                    const off = await window.electronAPI?.backupAutoEncryptionSet?.(false);
+                    if (!off?.success) throw new Error(off?.error || 'bilinmeyen hata');
+                    const msg = toastText('lib.backup.autoEncryptOff', null, 'Otomatik yedek parolasız kaydedilecek');
+                    if (status) status.textContent = msg;
+                    window.showToast?.('success', msg);
+                } else {
+                    const password = document.getElementById('backup-password')?.value || '';
+                    if (!password.trim()) {
+                        failWith(toastText('lib.backup.autoPasswordEmpty', null, 'Otomatik şifreleme için parola girin'));
+                        return;
+                    }
+                    const on = await window.electronAPI?.backupAutoEncryptionSet?.(true, password);
+                    if (!on?.success) throw new Error(on?.error || 'bilinmeyen hata');
+                    const msg = toastText('lib.backup.autoEncryptOn', null, 'Otomatik yedek parolayla korunacak');
+                    if (status) status.textContent = msg;
+                    window.showToast?.('success', msg);
+                }
+            } catch (err) {
+                failWith(toastText('lib.backup.autoFailed', { error: err?.message || String(err) }));
+            }
+            syncPasswordVisibility();
         });
         document.getElementById('backup-import-btn')?.addEventListener('click', () => {
             document.getElementById('backup-file-input')?.click();
@@ -1930,8 +1975,9 @@ window.BookReaderApp = class BookReaderApp {
     }
 
     // Açılış otomatik yedeği (sıra 2): karar, yalnızca Storage zamanına değil doğrulanmış
-    // otomatik yedek dosyasına dayanır. Sağlıklı yedek yok/eskiyse şartsız (kitap
-    // dosyası/parolasız) yedek main'de user/backups altına yazılır; hata açılışı bozmaz.
+    // otomatik yedek dosyasına dayanır. Sağlıklı yedek yok/eskiyse yedek main'de
+    // user/backups altına yazılır (otomatik şifreleme açıksa main parola kasasıyla
+    // şifreler); hata açılışı bozmaz.
     async #maybeAutoBackup() {
         if (!window.electronAPI?.backupAutoSave || !SharedBackup) return false;
         const fail = (reason) => {
@@ -1967,7 +2013,9 @@ window.BookReaderApp = class BookReaderApp {
                     status.textContent = toastText('lib.backup.healthy', {
                         date: when,
                         count: health.latest.bookCount ?? 0,
-                    });
+                    }) + (health.latest.encrypted
+                        ? toastText('lib.backup.healthyEncrypted', null, ' (parolayla korumalı)')
+                        : '');
                 }
             }
             return false;
@@ -2070,13 +2118,22 @@ window.BookReaderApp = class BookReaderApp {
         const status = document.getElementById('backup-status');
         try {
             // Yazmaya başlamadan önce tüm yedeği doğrula: kısmi geri yükleme olmasın.
-            const raw = JSON.parse(await file.text());
-            const backupData = raw?.format === SharedBackupCrypto.ENCRYPTED_FORMAT
-                ? await SharedBackupCrypto.decryptEnvelope(
-                    raw,
-                    document.getElementById('backup-password')?.value || '',
-                )
-                : raw;
+            const rawText = await file.text();
+            const raw = JSON.parse(rawText);
+            let backupData = raw;
+            if (raw?.format === SharedBackupCrypto.ENCRYPTED_FORMAT) {
+                const typedPassword = document.getElementById('backup-password')?.value || '';
+                if (typedPassword.trim()) {
+                    backupData = await SharedBackupCrypto.decryptEnvelope(raw, typedPassword);
+                } else {
+                    // Parola girilmediyse saklı otomatik yedek parolasıyla açmayı dene.
+                    const auto = await window.electronAPI?.backupAutoDecrypt?.(rawText);
+                    if (!auto?.success) {
+                        throw new Error(toastText('lib.backup.autoPasswordEmpty', null, 'Otomatik şifreleme için parola girin'));
+                    }
+                    backupData = JSON.parse(auto.content);
+                }
+            }
             const plan = SharedBackup.prepareImport(backupData);
             const hasFiles = Object.keys(plan.files).length > 0;
             // Dosyaları yazmaya başlamadan çöz ve doğrula; bozuk/eksik dosya içe aktarmayı durdurur.

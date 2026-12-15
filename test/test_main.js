@@ -467,6 +467,78 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(noHealthyBackup.healthy, false, 'yalnız bozuk/şifreli dosyalar sağlıklı sayıldı');
     assert.strictEqual(noHealthyBackup.latest, null);
     assert.ok(noHealthyBackup.checked >= 2 && noHealthyBackup.invalid === noHealthyBackup.checked);
+
+    // 7e3) Şifreli otomatik yedek: parola yalnız safeStorage korumalı saklanır;
+    // sağlık denetimi gerçek decrypt + şema doğrulaması yapar.
+    assert.ok(handlers.has('backup-auto-encryption-set'), 'otomatik şifreleme ayar handlerı yok');
+    assert.ok(handlers.has('backup-auto-encryption-get'), 'otomatik şifreleme durum handlerı yok');
+    const autoPassword = 'cok-gizli-parola-42';
+    electron.safeStorage = {
+        isEncryptionAvailable: () => true,
+        encryptString: (value) => Buffer.from(`kripto:${value}`, 'utf8'),
+        decryptString: (value) => {
+            const text = Buffer.from(value).toString('utf8');
+            if (!text.startsWith('kripto:')) throw new Error('korumalı parola açılamadı');
+            return text.slice('kripto:'.length);
+        },
+    };
+    const autoSettingsPath = path.join(dataDir, 'backup-auto-encryption.json');
+    const emptyPassword = await call('backup-auto-encryption-set', { enabled: true, password: '  ' });
+    assert.strictEqual(emptyPassword.success, false, 'boş parola ile otomatik şifreleme açıldı');
+    const enabledEncryption = await call('backup-auto-encryption-set', { enabled: true, password: autoPassword });
+    assert.strictEqual(enabledEncryption.success, true, JSON.stringify(enabledEncryption));
+    const settingsOnDisk = fs.readFileSync(autoSettingsPath, 'utf8');
+    assert.ok(!settingsOnDisk.includes(autoPassword), 'parola ayar dosyasında düz metin kaldı');
+    assert.ok(!settingsOnDisk.includes(Buffer.from(autoPassword).toString('base64')), 'parola yalnız base64 ile saklandı');
+
+    const encryptedSource = JSON.stringify({
+        format: 'bookreader-backup', version: 1, exportedAt: '2026-12-15T08:00:00.000Z',
+        books: [{ id: 'encrypted-health', title: 'Gizli Kitap' }],
+    });
+    const encryptedSaved = await call('backup-auto-save', {
+        content: encryptedSource, name: 'bookreader-backup-otomatik-2026-12-15.json',
+    });
+    assert.strictEqual(encryptedSaved.success, true, JSON.stringify(encryptedSaved));
+    const encryptedDiskPath = path.join(autoDir, 'bookreader-backup-otomatik-2026-12-15.json');
+    const encryptedBytes = fs.readFileSync(encryptedDiskPath, 'utf8');
+    const encryptedEnvelope = JSON.parse(encryptedBytes);
+    assert.strictEqual(encryptedEnvelope.format, 'bookreader-backup-encrypted');
+    assert.ok(!encryptedBytes.includes('Gizli Kitap') && !encryptedBytes.includes('encrypted-health'),
+        'şifreli otomatik yedekte kitap içeriği düz metin kaldı');
+    const encryptedHealth = await call('backup-health');
+    assert.strictEqual(encryptedHealth.healthy, true, `decrypt edilen yedek sağlıklı sayılmadı: ${JSON.stringify(encryptedHealth)}`);
+    assert.strictEqual(encryptedHealth.latest.encrypted, true);
+    assert.strictEqual(encryptedHealth.latest.bookCount, 1);
+    assert.strictEqual(encryptedHealth.latest.lastGoodAt, Date.parse('2026-12-15T08:00:00.000Z'));
+
+    // AES-GCM bozulması veya yanlış parola sağlıklı yedek gibi gösterilemez.
+    const tamperedEnvelope = { ...encryptedEnvelope, data: `${encryptedEnvelope.data.slice(0, -4)}AAAA` };
+    fs.writeFileSync(encryptedDiskPath, JSON.stringify(tamperedEnvelope), 'utf8');
+    const tamperedHealth = await call('backup-health');
+    assert.strictEqual(tamperedHealth.healthy, false, 'bozuk şifreli zarf sağlıklı sayıldı');
+    fs.writeFileSync(encryptedDiskPath, encryptedBytes, 'utf8');
+    fs.writeFileSync(autoSettingsPath, JSON.stringify({
+        version: 1, enabled: true,
+        protectedPassword: electron.safeStorage.encryptString('yanlis-parola').toString('base64'),
+    }), 'utf8');
+    const wrongPasswordHealth = await call('backup-health');
+    assert.strictEqual(wrongPasswordHealth.healthy, false, 'yanlış parola ile açılamayan yedek sağlıklı sayıldı');
+
+    // Şifreleme kapatılınca sır dosyası silinir; mevcut davranış (şifreli zarf
+    // parolasız sağlıklı sayılmaz) korunur ve düz metin yazımı çalışmaya devam eder.
+    await call('backup-auto-encryption-set', { enabled: true, password: autoPassword });
+    const disabledEncryption = await call('backup-auto-encryption-set', { enabled: false });
+    assert.strictEqual(disabledEncryption.success, true);
+    assert.strictEqual(fs.existsSync(autoSettingsPath), false, 'kapatınca parola sırrı diskte kaldı');
+    const disabledHealth = await call('backup-health');
+    assert.strictEqual(disabledHealth.healthy, false, 'parolasız durumda şifreli zarf sağlıklı sayıldı');
+    const plainAgain = await call('backup-auto-save', {
+        content: encryptedSource, name: 'bookreader-backup-otomatik-2026-12-15.json',
+    });
+    assert.strictEqual(plainAgain.success, true);
+    assert.strictEqual(JSON.parse(fs.readFileSync(encryptedDiskPath, 'utf8')).format, 'bookreader-backup');
+    console.log('ok  otomatik yedek: safeStorage parolası, gerçek şifreleme, decrypt sağlık ve bozuk/yanlış parola reddi');
+
     console.log('ok  otomatik yedek: diyalogsuz yazma, budama, güvenli ad ve sağlık durumu');
 
     // 7f) Güncelleme kanalı yapılandırılmadığında güvenli şekilde kapalı
