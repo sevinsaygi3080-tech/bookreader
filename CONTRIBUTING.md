@@ -11,6 +11,7 @@ npm run coverage # c8 kapsam raporu (src/renderer/script.js birim kapsamı dış
 npm run lint  # ESLint (biçim kapısı yok; ev stili 4 boşluk / 120 sütun elle korunur)
 
 CI sırası: `npm ci → bundle sürüm guard'ı → lint → test + kapsam eşiği → AppImage build → duman testi → benchmark → bellek profili → soğuk başlangıç profili → OTA kanalı doğrulaması → SIGKILL dayanıklılığı`.
+Zamanlama duyarlı duman/OTA/SIGKILL adımları `.github/actions/retry-command` ile en fazla 2 kez (platform dumanı 3 kez) koşulur; kalıcı hata yine işi düşürür. macOS işi kuyrukta iptal edilirse `rerun-cancelled` watchdog işi ilk denemede başarısız işleri bir kez yeniden başlatır.
 Tüm build komutları `--publish never` kullanır; CI token olmadan yayın denemesi yapılmaz.
 `npm run verify:assets` vendored varlıkları `assets/integrity.sha256` ile doğrular; vendor
 güncellemesinden sonra manifesti yeniden üretin. macOS
@@ -77,7 +78,7 @@ Node.js 22+ önerilir. Electron binary'si kurulmazsa `npm install electron@45.5.
   pdf.js ile PDF'in gerçekten taranmış olduğunu (metin katmanı yetersiz) doğrular.
 - **Büyük PDF performans ölçümü (#11)**: `npm run perf:large-pdf` komutu aynı fixture ile
   AppImage'de açılış/ilk render/sayfa atlama sürelerini ve JS heap belleğini ölçer, sonucu
-  `dist/perf-large-pdf.json`'a yazar (AppImage yolu `APPIMAGE` ortam değişkeniyle değişir, varsayılan `dist/ePubViewer-4.1.70.AppImage`). Fixture yoksa zarifçe atlanır (exit 0).
+  `dist/perf-large-pdf.json`'a yazar (AppImage yolu `APPIMAGE` ortam değişkeniyle değişir, varsayılan `dist/ePubViewer-4.1.71.AppImage`). Fixture yoksa zarifçe atlanır (exit 0).
 
 Yeni bir hata düzeltmesi için en az bir test ekleyin. `npm test` geçmeden PR açmayın.
 

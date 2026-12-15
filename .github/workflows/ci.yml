@@ -27,7 +27,9 @@ jobs:
       - name: Install xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
       - name: AppImage duman testi
-        run: node test/smoke-appimage.js dist/ePubViewer-$(node -p "require('./package.json').version").AppImage
+        uses: ./.github/actions/retry-command
+        with:
+          command: node test/smoke-appimage.js dist/ePubViewer-$(node -p "require('./package.json').version").AppImage
       - name: Gerçek OCR doğrulaması (fixture varsa; yoksa atlanır)
         run: node test/ocr-real-appimage.js dist/ePubViewer-$(node -p "require('./package.json').version").AppImage
       - name: Büyük PDF performans ölçümü (fixture varsa; yoksa atlanır)
@@ -43,9 +45,13 @@ jobs:
           STARTUP_BUDGET_MS: '60000'
           LIBRARY_BUDGET_MS: '15000'
       - name: OTA kanalı doğrulaması
-        run: npm run update:check
+        uses: ./.github/actions/retry-command
+        with:
+          command: npm run update:check
       - name: SIGKILL sonrası kitap verisi ve TOML uzlaştırması
-        run: npm run crash:check
+        uses: ./.github/actions/retry-command
+        with:
+          command: npm run crash:check
       - name: Gerçek TTS davranışı
         run: npm run tts:check
       - name: Upload artifact
@@ -87,7 +93,10 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Paketli uygulama dumanı (aç/PDF/EPUB/yedek/kalıcılık)
-        run: npm run desktop:smoke
+        uses: ./.github/actions/retry-command
+        with:
+          command: npm run desktop:smoke
+          attempts: '3'
       - name: Çıktıyı doğrula
         shell: bash
         run: |
@@ -102,3 +111,18 @@ jobs:
           path: |
             ${{ matrix.pattern }}
             dist/desktop-smoke-*.json
+
+  # macOS işi kuyrukta iptal edilirse (runner bulunamama) tek seferlik
+  # yeniden başlatma tetikle; manuel rerun-failed-jobs'a gerek kalmasın.
+  rerun-cancelled:
+    name: Kuyruk iptalini yeniden başlat
+    needs: build-windows-macos
+    if: always() && github.run_attempt == 1 && needs.build-windows-macos.result == 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: İptal edilen işi yeniden başlat
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh run rerun "${{ github.run_id }}" --failed

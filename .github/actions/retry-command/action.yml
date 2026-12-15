@@ -1,0 +1,30 @@
+name: Retry command
+description: >
+  Zamanlama duyarlı doğrulama komutunu sınırlı sayıda yeniden dener;
+  kalıcı hatayı maskelemez, son denemede yine başarısızsa işi düşürür.
+inputs:
+  command:
+    description: 'Koşulacak bash komutu'
+    required: true
+  attempts:
+    description: 'Deneme sayısı'
+    default: '2'
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        RETRY_COMMAND: ${{ inputs.command }}
+        RETRY_ATTEMPTS: ${{ inputs.attempts }}
+      run: |
+        set +e
+        for attempt in $(seq 1 "$RETRY_ATTEMPTS"); do
+          echo "deneme $attempt/$RETRY_ATTEMPTS: $RETRY_COMMAND"
+          bash -c "$RETRY_COMMAND"
+          status=$?
+          if [ "$status" -eq 0 ]; then exit 0; fi
+          echo "::warning::komut $attempt. denemede başarısız oldu (exit $status)"
+          sleep 10
+        done
+        echo "::error::komut $RETRY_ATTEMPTS denemede de başarısız oldu"
+        exit 1

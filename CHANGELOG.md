@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.1.71 (2026-12-15)
+
+### CI flake dayanıklılığı
+
+- Zamanlama duyarlı duman/OTA/SIGKILL adımları en fazla 2 kez
+  (platform dumanı 3 kez) yeniden deneniyor; kalıcı hata yine
+  işi düşürüyor, maskelenmiyor.
+- macOS işi kuyrukta iptal edilirse ilk denemede watchdog işi
+  başarısız işleri bir kez yeniden başlatıyor; manuel
+  `rerun-failed-jobs` adımı gerekmiyor.
+
 ## 4.1.70 (2026-12-15)
 
 ### Yedek şema migrasyonu güvencesi
