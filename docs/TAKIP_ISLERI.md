@@ -287,6 +287,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | Otomatik yedek boyut kotası | Tamamlandı — sayı sınırı (3) yanında toplam 32 MB kotası; aşımda en eskiden budanır, yeni yedek korunur, tek başına kotayı aşan yük reddedilir ve önceki sağlam yedek korunur |
 | Ayarlar SIGKILL dayanıklılığı | Tamamlandı — arama ayarı atomik yazılır, yarım yazımda önceki geçerli ayar korunur; gerçek SIGKILL sonrası arama tercihi/pencere boyutu kalıcılığı doğrulanır; localStorage tabanlı okuma hedefi garanti kapsamı dışı (açıkça belgelenir) |
 | Tanılama paketi bağlamı | Tamamlandı — rapor Electron/Node/Chromium/V8 + paketlenmiş/OTA yapılandırması ve yol/parolasız yedek sağlığı özeti içeriyor; ana süreç `get-diagnostics-info` tek kaynak |
+| Okuyucu erişilebilirlik kapısı | Tamamlandı — axe artık kitaplık + PDF + EPUB okuyucuda zorunlu; `<main>` landmark, gizli ölçüm canvas'ı, geçerli boş-liste ve grup tabanlı reader-tabs semantiği |
 
 ## Özet sıralama
 

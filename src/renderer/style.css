@@ -818,6 +818,8 @@
 
 #epub-container, #pdf-container { width: 100%; height: 100%; display: none; }
 #pdf-container { overflow-y: auto; }
+/* PDF.js metin ölçümü için body'ye eklediği canvas asla görünür olmamalı. */
+.hiddenCanvasElement { display: none; }
 
 .app .sidebar .search-results {
     display: block;

@@ -293,6 +293,13 @@ async function waitForTarget() {
     // axe, Runtime.evaluate üzerinden yüklenir (sayfa CSP'sine takılmaz); paketli sayfada koşar.
     const axeSource = fs.readFileSync(path.join(__dirname, '..', 'node_modules', 'axe-core', 'axe.min.js'), 'utf8');
     await evaluate(axeSource + '\n;true;', true);
+    await evaluate(`window.__axeReaderReport = async () => {
+      const results = await window.axe.run(document, { resultTypes: ['violations'] });
+      return JSON.stringify(results.violations.map(v => ({
+        id: v.id, impact: v.impact, help: v.help,
+        nodes: v.nodes.slice(0, 3).map(n => n.target.join(' ')),
+      })));
+    }; true`, false);
     const axeState = await evaluate(`(async () => {
       try {
         const results = await window.axe.run(document, { resultTypes: ['violations'] });
@@ -381,6 +388,11 @@ async function waitForTarget() {
       "!document.getElementById('reader-view')?.classList.contains('hidden')", false);
     assert(readerVisibleCold === true, 'soğuk açılışta okuyucu görünümü gösterilmedi');
     console.log('ok  soğuk açılış: okuyucu görünümü gösteriliyor (sürükle-bırak/CLI yolu)');
+
+    // Okuyucu görünümü erişilebilirlik kapısı: PDF + araç çubuğu + kenar menüsü.
+    const axePdfReader = await evaluate('window.__axeReaderReport()', true);
+    assert(JSON.parse(axePdfReader).length === 0, `PDF okuyucu a11y ihlalleri: ${axePdfReader}`);
+    console.log('ok  erişilebilirlik otomatik denetimi (axe): PDF okuyucuda ihlal yok');
 
     // Aynı dosya ikinci kez açıldığında yeni kayıt oluşmamalı.
     const duplicateState = await evaluate(`(async () => {
@@ -1709,6 +1721,9 @@ async function waitForTarget() {
     }
     assert(iframeReady, 'EPUB iframe’i oluşmadı');
 
+    const axeEpubReader = await evaluate('window.__axeReaderReport()', true);
+    assert(JSON.parse(axeEpubReader).length === 0, `EPUB okuyucu a11y ihlalleri: ${axeEpubReader}`);
+    console.log('ok  erişilebilirlik otomatik denetimi (axe): EPUB okuyucuda ihlal yok');
 
     const a11yState = await evaluate(`(async () => {
       let iframe = document.querySelector('#epub-container iframe');

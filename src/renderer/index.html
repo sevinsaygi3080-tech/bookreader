@@ -26,7 +26,7 @@
         <main class="library-view" id="library-view"></main>
 
         <!-- Reader View -->
-        <div class="reader-view hidden" id="reader-view">
+        <main class="reader-view hidden" id="reader-view">
         <div class="dictionary-wrapper hidden">
             <div class="dictionary" role="dialog" aria-label="Sözlük" aria-live="polite">
                 <div class="dictionary-word"></div>
@@ -344,7 +344,7 @@
                 </button>
             </div>
         </div>
-        <div id="reader-tabs" role="tablist" aria-label="Açık kitaplar" data-i18n-aria="reader.tabs.aria" hidden></div>
+        <div id="reader-tabs" data-i18n-aria="reader.tabs.aria" hidden></div>
         <div class="book" id="book-container">
             <!-- Okuma ilerlemesi: ince çubuk + ekran okuyucu metni -->
             <div id="reading-progress" role="progressbar" aria-label="Okuma ilerlemesi" data-i18n-aria="reader.progress.aria"
@@ -383,7 +383,7 @@
         <div class="bar pdf-bar">
             <div id="pdf-toolbar" hidden></div>
         </div>
-        </div><!-- /reader-view -->
+        </main><!-- /reader-view -->
     </div><!-- /app -->
 
     <!-- Application Dependencies -->

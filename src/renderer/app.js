@@ -1661,7 +1661,15 @@ window.BookReaderApp = class BookReaderApp {
         const tabs = this.#readerTabs || [];
         strip.hidden = tabs.length < 2;
         strip.replaceChildren();
-        if (strip.hidden) return;
+        if (tabs.length) {
+            // Kitap değiştirici düğmeler gerçek tab/tabpanel deseni değildir (kapatma
+            // düğmesi de taşır); grup rolü + aria-current doğru semantiği verir.
+            strip.setAttribute('role', 'group');
+            strip.setAttribute('aria-label', window.I18n?.t?.('reader.tabs.aria') || 'Açık kitaplar');
+        } else {
+            strip.removeAttribute('role');
+            strip.removeAttribute('aria-label');
+        }
         const activeId = String(this.#currentBook?.id ?? '');
         for (const tab of tabs) {
             const wrap = document.createElement('span');
@@ -1672,8 +1680,7 @@ window.BookReaderApp = class BookReaderApp {
             main.className = 'reader-tab-main';
             main.textContent = tab.title || String(tab.id);
             main.title = tab.title || '';
-            main.setAttribute('role', 'tab');
-            main.setAttribute('aria-selected', String(String(tab.id) === activeId));
+            if (String(tab.id) === activeId) main.setAttribute('aria-current', 'true');
             main.addEventListener('click', () => {
                 if (String(tab.id) !== activeId) this.openBookById(tab.id).catch(() => {});
             });
@@ -2421,6 +2428,7 @@ window.BookReaderApp = class BookReaderApp {
         if (!list.length) {
             const empty = document.createElement('div');
             empty.className = 'bookmark-empty';
+            empty.setAttribute('role', 'listitem');
             empty.textContent = t('bookmarks.empty');
             container.appendChild(empty);
             return;

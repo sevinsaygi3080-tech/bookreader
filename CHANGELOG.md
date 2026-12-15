@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.1.69 (2026-12-15)
+
+### Okuyucu erişilebilirlik denetimi
+
+- axe denetimi kitaplık görünümünün yanında PDF ve EPUB okuyucu
+  görünümlerinde de zorunlu kapı oldu.
+- Okuyucu kökü landmark (`<main>`) oldu; PDF.js ölçüm canvas'ı
+  görünmez; boş yer-imi listesi geçerli `listitem` taşıyor.
+- Açık kitap sekmeleri yanlış `tablist` rolünden arındırıldı:
+  artık `group` + `aria-current` ile doğru semantiği veriyor.
+
 ## 4.1.68 (2026-12-15)
 
 ### Tanılama raporunda runtime bağlamı
