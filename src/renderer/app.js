@@ -2708,13 +2708,20 @@ window.BookReaderApp = class BookReaderApp {
         if (typeof SharedDiagnostics === 'undefined' || !SharedDiagnostics) return null;
         let appVersion = null;
         let books = [];
+        let diagInfo = null;
         try { appVersion = await window.electronAPI?.getAppVersion?.() || null; } catch { /* yoksay */ }
         try { books = (await this.#library?.getAllBooks?.()) || []; } catch { /* yoksay */ }
+        try { diagInfo = await window.electronAPI?.getDiagnosticsInfo?.() || null; } catch { /* yoksay */ }
         return SharedDiagnostics.buildDiagnostics({
             app: {
                 version: appVersion,
-                platform: navigator.platform || null,
-                arch: navigator.userAgentData?.architecture || null,
+                electron: diagInfo?.app?.electron || null,
+                node: diagInfo?.app?.node || null,
+                chrome: diagInfo?.app?.chrome || null,
+                v8: diagInfo?.app?.v8 || null,
+                packaged: typeof diagInfo?.app?.packaged === 'boolean' ? diagInfo.app.packaged : null,
+                platform: navigator.platform || diagInfo?.app?.platform || null,
+                arch: navigator.userAgentData?.architecture || diagInfo?.app?.arch || null,
                 locale: navigator.language || null,
                 userAgent: navigator.userAgent || null,
             },
@@ -2732,6 +2739,8 @@ window.BookReaderApp = class BookReaderApp {
             extra: {
                 readerMode: this.#currentBook?.format || null,
                 pdfPages: this.#pdfViewer?.getTotalPages?.() || 0,
+                update: diagInfo?.update || null,
+                backupHealth: diagInfo?.backup || null,
             },
         });
     }

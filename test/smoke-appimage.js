@@ -870,6 +870,10 @@ async function waitForTarget() {
         name: captured.name,
         generatedAt: parsed.generatedAt || '',
         version: parsed.app?.version || '',
+        chrome: parsed.app?.chrome || '',
+        nodeVer: parsed.app?.node || '',
+        packaged: parsed.app?.packaged ?? null,
+        backupHealthy: parsed.extra?.backupHealth?.healthy ?? null,
         pdfjs: parsed.libs?.pdfjs || '',
         total: parsed.library?.total ?? -1,
         logs: Array.isArray(parsed.logs) ? parsed.logs.length : -1,
@@ -882,6 +886,8 @@ async function waitForTarget() {
     const dg = JSON.parse(diagState);
     assert(!dg.error, `tanılama raporu üretilemedi: ${diagState}`);
     assert(dg.generatedAt && dg.version === PKG_VERSION && dg.pdfjs, `sürüm bilgisi eksik (beklenen v${PKG_VERSION}): ${diagState}`);
+    assert(dg.chrome && dg.nodeVer && dg.packaged === true && typeof dg.backupHealthy === 'boolean',
+      `runtime/yedek bağlamı eksik: ${diagState}`);
     assert(dg.total >= 1 && dg.logs >= 0, `kitaplık/log özeti eksik: ${diagState}`);
     assert(dg.badPaths === 0, `raporda mutlak yol sızmış: ${diagState}`);
     assert(dg.actions >= 1, `raporda recentActions yok: ${diagState}`);

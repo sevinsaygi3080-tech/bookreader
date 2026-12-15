@@ -1126,7 +1126,7 @@ ipcMain.handle('backup-auto-encryption-set', async (event, { enabled, password }
 // Yedek dosyası seçimi (elle): yazma ana süreçte, okuma allow-list üzerinden renderer'da
 // Otomatik yedek (backup-auto-save): diyalog yok; user/backups altına tarihlidir,
 // en yeni SharedBackupAuto.AUTO_BACKUP_KEEP dosya tutulur. Yazma main'de kalır (CSP).
-ipcMain.handle('backup-health', async () => {
+const handleBackupHealth = async () => {
     try {
         const dir = path.join(getUserDataDir(), 'backups');
         const settings = readAutoBackupEncryptionSettings();
@@ -1163,6 +1163,43 @@ ipcMain.handle('backup-health', async () => {
         };
     } catch (error) {
         return { success: false, healthy: false, checked: 0, invalid: 0, latest: null, error: error.message };
+    }
+};
+ipcMain.handle('backup-health', handleBackupHealth);
+
+// Tanılama bağlamı: sürümler + OTA yapılandırması + yedek sağlığı özeti.
+// Hiçbir dosya yolu veya parola döndürülmez (latest yalnızca özet alan içerir).
+ipcMain.handle('get-diagnostics-info', async () => {
+    try {
+        const health = await handleBackupHealth();
+        const updateConfigured = !!process.env.UPDATE_FEED_URL
+            || fs.existsSync(path.join(process.resourcesPath || '', 'app-update.yml'));
+        return {
+            success: true,
+            app: {
+                version: app.getVersion(),
+                electron: process.versions?.electron || null,
+                node: process.versions?.node || null,
+                chrome: process.versions?.chrome || null,
+                v8: process.versions?.v8 || null,
+                packaged: app.isPackaged === true,
+                platform: process.platform,
+                arch: process.arch,
+            },
+            update: { configured: updateConfigured },
+            backup: {
+                healthy: health?.healthy === true,
+                checked: health?.checked ?? 0,
+                invalid: health?.invalid ?? 0,
+                latest: health?.latest ? {
+                    bookCount: health.latest.bookCount ?? 0,
+                    encrypted: health.latest.encrypted === true,
+                    exportedAt: health.latest.exportedAt || null,
+                } : null,
+            },
+        };
+    } catch (error) {
+        return { success: false, app: {}, update: { configured: false }, backup: { healthy: false, checked: 0, invalid: 0, latest: null }, error: error.message };
     }
 });
 

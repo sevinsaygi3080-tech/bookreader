@@ -88,6 +88,29 @@ test('buildDiagnostics: tüm bölümler ve sınırlar doğru', () => {
     assert.deepStrictEqual(report.settings, { theme: 'dark' });
 });
 
+test('buildDiagnostics runtime alanlarını korur, eksikleri null yapar', () => {
+    const report = D.buildDiagnostics({
+        app: {
+            version: '4.1.68', electron: '40.0.0', node: '22.0.0', chrome: '140.0.0',
+            v8: '14.0.0', platform: 'linux', arch: 'x64', packaged: true,
+        },
+        extra: {
+            update: { configured: true },
+            backupHealth: { healthy: true, checked: 3, invalid: 0, latest: { bookCount: 2, encrypted: true } },
+        },
+    });
+    assert.strictEqual(report.app.electron, '40.0.0');
+    assert.strictEqual(report.app.node, '22.0.0');
+    assert.strictEqual(report.app.chrome, '140.0.0');
+    assert.strictEqual(report.app.v8, '14.0.0');
+    assert.strictEqual(report.app.packaged, true);
+    assert.strictEqual(report.extra.backupHealth.latest.encrypted, true);
+    const empty = D.buildDiagnostics();
+    assert.strictEqual(empty.app.electron, null);
+    assert.strictEqual(empty.app.node, null);
+    assert.strictEqual(empty.app.packaged, null);
+});
+
 test('buildDiagnostics eksik/girdisiz çağrıda çökmez', () => {
     const report = D.buildDiagnostics();
     assert.strictEqual(report.app.version, null);

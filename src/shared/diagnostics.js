@@ -114,6 +114,10 @@
             app: {
                 version: app.version || null,
                 electron: app.electron || null,
+                node: app.node || null,
+                chrome: app.chrome || null,
+                v8: app.v8 || null,
+                packaged: typeof app.packaged === 'boolean' ? app.packaged : null,
                 platform: app.platform || null,
                 arch: app.arch || null,
                 locale: app.locale || null,

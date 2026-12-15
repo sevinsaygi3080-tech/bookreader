@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.68 (2026-12-15)
+
+### Tanılama raporunda runtime bağlamı
+
+- Tanılama raporuna Electron/Node/Chromium/V8 sürümleri ve
+  paketlenmiş çalışma bilgisi eklendi.
+- Rapora OTA yapılandırması ve yedek sağlığı özeti (dosya yolu ve
+  parola içermeden) ana süreçten ekleniyor; hata bildirimi artık
+  tek dosyada yeniden üretilebilir bağlamla gönderilebiliyor.
+
 ## 4.1.67 (2026-12-15)
 
 ### Ayarlarda SIGKILL dayanıklılığı

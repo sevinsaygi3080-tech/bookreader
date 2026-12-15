@@ -202,6 +202,11 @@ const ctx = {
         defaultApp: false,
         argv: [],
         execPath: '/usr/bin/electron',
+        versions: {
+            ...process.versions,
+            electron: process.versions.electron || '40.0.0',
+            chrome: process.versions.chrome || '140.0.0',
+        },
     },
     console: { log: () => {}, warn: () => {}, error: () => {} },
     Buffer,
@@ -713,6 +718,21 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(diagCanceled.canceled, true);
     assert.ok(!fs.existsSync(path.join(sandboxDir, 'bookreader-tanilama-2026-12-05.json')) || true);
     console.log('ok  tanılama raporu dışa aktarma: dosya yazıldı, iptal korunuyor');
+
+    // 7g-3) Tanılama bağlamı: yeniden üretilebilir sürüm/çalışma bilgisi ve
+    // dosya yolu/parola içermeyen yedek sağlığı tek IPC'de toplanır.
+    assert.ok(handlers.has('get-diagnostics-info'), 'tanılama bağlam handlerı yok');
+    const diagInfo = await call('get-diagnostics-info');
+    assert.strictEqual(diagInfo.success, true, JSON.stringify(diagInfo));
+    assert.strictEqual(diagInfo.app.version, '4.0.0');
+    assert.strictEqual(diagInfo.app.platform, 'linux');
+    assert.ok(diagInfo.app.node && diagInfo.app.chrome && diagInfo.app.v8);
+    assert.strictEqual(typeof diagInfo.app.packaged, 'boolean');
+    assert.strictEqual(typeof diagInfo.update.configured, 'boolean');
+    assert.strictEqual(typeof diagInfo.backup.healthy, 'boolean');
+    assert.ok(!JSON.stringify(diagInfo).includes(sandboxDir), 'tanılama bağlamında kullanıcı yolu sızdı');
+    assert.ok(!JSON.stringify(diagInfo).includes('protectedPassword'), 'tanılama bağlamında parola sızdı');
+    console.log('ok  tanılama bağlamı: runtime sürümleri, OTA yapılandırması ve gizlilikli yedek sağlığı');
 
     // 7h) Vurgulanmış PDF dışa aktarma: kaynak + dikdörtgenler + özet
     const { PDFDocument } = require('pdf-lib');
