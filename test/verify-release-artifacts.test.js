@@ -80,6 +80,30 @@ test('ELF bölüm bulma: .sha256_sig konumu', () => {
     }
 });
 
+test('beta feedi paket sürümünden farklı sürümle doğrulanır', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-artifact-beta-'));
+    try {
+        const fake = makeFakeAppImage(path.join(dir, 'ePubViewer-4.1.75.AppImage'));
+        const { size, base64, hex } = sha512File(fake);
+        fs.writeFileSync(path.join(dir, 'beta-linux.yml'), OtaFeed.buildLatestLinuxYml({
+            version: '4.1.75-beta.0', fileName: path.basename(fake), size, sha512Base64: base64,
+        }), 'utf8');
+        fs.writeFileSync(path.join(dir, 'SHA512SUMS'),
+            OtaFeed.buildSha512Sums([{ fileName: path.basename(fake), sha512Hex: hex }]), 'utf8');
+        const ok = await verifyLocalArtifacts({
+            appImagePath: fake, version: '4.1.75', feedVersion: '4.1.75-beta.0',
+            channel: 'beta', feedDir: dir, allowUnsigned: true, quiet: true,
+        });
+        assert.strictEqual(ok.signed, false);
+        await assert.rejects(verifyLocalArtifacts({
+            appImagePath: fake, version: '4.1.75', feedVersion: '4.1.75',
+            channel: 'beta', feedDir: dir, allowUnsigned: true, quiet: true,
+        }), /sürüm|beklenen/);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
 test('yerel doğrulama: sağlam imzasız paket geçer, bozuk paket reddedilir', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-artifact-'));
     try {

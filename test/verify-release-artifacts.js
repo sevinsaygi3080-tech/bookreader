@@ -190,7 +190,7 @@ function verifyGpgSignature({ signatureText, digestHex, publicKeyPath = DEFAULT_
 }
 
 async function verifyLocalArtifacts({
-    appImagePath, version, feedDir, expectSignature = false, runtimeCheck = false, quiet = false,
+    appImagePath, version, feedVersion, channel = 'latest', feedDir, expectSignature = false, runtimeCheck = false, quiet = false,
     publicKeyPath = DEFAULT_PUBLIC_KEY,
 }) {
     const log = (msg) => { if (!quiet) console.log(msg); };
@@ -226,18 +226,20 @@ async function verifyLocalArtifacts({
     log(`ok  sha512 hesaplandı (${size} bayt)`);
 
     const dir = feedDir || path.dirname(appImagePath);
-    const ymlPath = path.join(dir, 'latest-linux.yml');
-    if (!fs.existsSync(ymlPath)) throw new Error(`latest-linux.yml bulunamadı: ${ymlPath}`);
+    const feedName = `${channel}-linux.yml`;
+    const ymlPath = path.join(dir, feedName);
+    if (!fs.existsSync(ymlPath)) throw new Error(`${feedName} bulunamadı: ${ymlPath}`);
     const feed = parseLatestLinuxYml(fs.readFileSync(ymlPath, 'utf8'));
-    if (feed.version !== version) {
-        throw new Error(`feed sürümü uyumsuz: beklenen sürüm ${version}, feed ${feed.version}`);
+    const expectedFeedVersion = feedVersion || version;
+    if (feed.version !== expectedFeedVersion) {
+        throw new Error(`feed sürümü uyumsuz: beklenen sürüm ${expectedFeedVersion}, feed ${feed.version}`);
     }
     if (feed.fileName !== fileName) {
         throw new Error(`feed dosya adı uyumsuz: beklenen ${fileName}, feed ${feed.fileName}`);
     }
     if (feed.sha512Base64 !== base64) throw new Error('sha512 uyumsuzluğu (feed ile dosya eşleşmiyor)');
     if (feed.size !== size) throw new Error(`boyut uyumsuzluğu (feed): beklenen ${size}, feed ${feed.size}`);
-    log('ok  latest-linux.yml dosya ile eşleşiyor');
+    log(`ok  ${feedName} dosya ile eşleşiyor`);
 
     const sumsPath = path.join(dir, 'SHA512SUMS');
     if (!fs.existsSync(sumsPath)) throw new Error(`SHA512SUMS bulunamadı: ${sumsPath}`);
@@ -266,7 +268,7 @@ async function downloadToFile(url, headers, destPath) {
     await pipeline(Readable.fromWeb(resp.body), fs.createWriteStream(destPath));
 }
 
-async function verifyRemoteRelease({ tag, repo, token = '', expectSignature = false, allowDraft = false, quiet = false }) {
+async function verifyRemoteRelease({ tag, repo, token = '', channel = 'latest', appVersion, feedVersion, expectSignature = false, allowDraft = false, quiet = false }) {
     const log = (msg) => { if (!quiet) console.log(msg); };
     const { parseVersionFromTag } = require('../src/shared/ota-feed.js');
     const version = parseVersionFromTag(tag);
@@ -280,16 +282,18 @@ async function verifyRemoteRelease({ tag, repo, token = '', expectSignature = fa
     const release = await relResp.json();
     if (release.tag_name !== tag) throw new Error(`release etiketi uyumsuz: ${release.tag_name}`);
     if (release.draft && !allowDraft) throw new Error('release taslak (draft); herkese açık yayın isteniyor');
-    const appName = `ePubViewer-${version}.AppImage`;
+    const baseAppVersion = appVersion || version.split('-')[0];
+    const appName = `ePubViewer-${baseAppVersion}.AppImage`;
+    const feedName = `${channel}-linux.yml`;
     const byName = new Map((release.assets || []).map((a) => [a.name, a]));
-    for (const required of [appName, 'latest-linux.yml', 'SHA512SUMS']) {
+    for (const required of [appName, feedName, 'SHA512SUMS']) {
         if (!byName.has(required)) throw new Error(`release varlığı eksik: ${required}`);
     }
     log(`ok  release bulundu (${tag}, draft=${!!release.draft}, ${release.assets.length} varlık)`);
 
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-release-'));
     try {
-        for (const name of [appName, 'latest-linux.yml', 'SHA512SUMS']) {
+        for (const name of [appName, feedName, 'SHA512SUMS']) {
             const asset = byName.get(name);
             const dest = path.join(tmpDir, name);
             if (token) {
@@ -306,7 +310,8 @@ async function verifyRemoteRelease({ tag, repo, token = '', expectSignature = fa
         }
         fs.chmodSync(path.join(tmpDir, appName), 0o755);
         return await verifyLocalArtifacts({
-            appImagePath: path.join(tmpDir, appName), version, feedDir: tmpDir,
+            appImagePath: path.join(tmpDir, appName), version: baseAppVersion,
+            feedVersion: feedVersion || version, channel, feedDir: tmpDir,
             expectSignature, runtimeCheck: true, quiet,
         });
     } finally {
@@ -328,6 +333,9 @@ if (require.main === module) {
                 const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
                 await verifyRemoteRelease({
                     tag, repo, token, expectSignature, allowDraft: hasFlag('--allow-draft'),
+                    channel: flagValue('--channel') || 'latest',
+                    appVersion: flagValue('--app-version') || undefined,
+                    feedVersion: flagValue('--feed-version') || undefined,
                 });
             } else {
                 const [appImage, versionArg, feedDirArg] = positional;
@@ -338,6 +346,8 @@ if (require.main === module) {
                 await verifyLocalArtifacts({
                     appImagePath: path.resolve(appImage),
                     version,
+                    feedVersion: flagValue('--feed-version') || undefined,
+                    channel: flagValue('--channel') || 'latest',
                     feedDir: feedDirArg,
                     expectSignature,
                     runtimeCheck: !hasFlag('--no-launch'),

@@ -641,6 +641,36 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     delete ctx.process.resourcesPath;
     console.log('ok  güncelleme: env override + app-update.yml (GitHub) yolları doğrulandı');
 
+    // 7f3b) OTA kanalı: beta/stable kalıcı seçim, updater ataması ve indirilen
+    // güncellemenin kanal değişiminde sıfırlanması.
+    {
+        assert.ok(handlers.has('get-update-channel') && handlers.has('set-update-channel'), 'kanal handlerları yok');
+        updaterListeners['update-downloaded']({ version: '4.9.9' });
+        const beta = await call('set-update-channel', { channel: 'beta' });
+        assert.strictEqual(beta.success, true, JSON.stringify(beta));
+        assert.strictEqual(beta.channel, 'beta');
+        const stored = await call('get-update-channel');
+        assert.strictEqual(stored.channel, 'beta');
+        env.UPDATE_FEED_URL = 'https://updates.example.com/';
+        const betaCheck = await call('check-for-updates');
+        assert.strictEqual(betaCheck.channel, 'beta');
+        assert.strictEqual(fakeUpdater.autoUpdater.channel, 'beta');
+        assert.strictEqual(fakeUpdater.autoUpdater.allowPrerelease, true);
+
+        const bad = await call('set-update-channel', { channel: 'gece' });
+        assert.strictEqual(bad.success, false, 'bilinmeyen kanal kabul edildi');
+        const stable = await call('set-update-channel', { channel: 'stable' });
+        assert.strictEqual(stable.success, true);
+        const stableCheck = await call('check-for-updates');
+        assert.strictEqual(stableCheck.channel, 'stable');
+        assert.strictEqual(fakeUpdater.autoUpdater.channel, 'latest');
+        assert.strictEqual(fakeUpdater.autoUpdater.allowPrerelease, false);
+        const stablePendingInstall = await call('install-update');
+        assert.strictEqual(stablePendingInstall.pending, true, 'kanal değişiminde eski indirilmiş güncelleme korunmalı değil');
+        delete env.UPDATE_FEED_URL;
+        console.log('ok  güncelleme kanalı: beta/stable kalıcı seçim, updater ataması, indirilmiş güncelleme sıfırlama');
+    }
+
     // 7f4) Bozuk paket (SHA-512 uyumsuzluğu): indirme reddi kurulumu engeller; önbelleğe
     // zehirlenmiş dosya girerse kurulum öncesi yeniden doğrulama yine reddeder.
     {

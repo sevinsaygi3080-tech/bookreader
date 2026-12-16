@@ -1192,7 +1192,7 @@ ipcMain.handle('get-diagnostics-info', async () => {
                 platform: process.platform,
                 arch: process.arch,
             },
-            update: { configured: updateConfigured },
+            update: { configured: updateConfigured, channel: readUpdateChannel() },
             backup: {
                 healthy: health?.healthy === true,
                 checked: health?.checked ?? 0,
@@ -1447,6 +1447,50 @@ async function verifyDownloadedUpdateFile(updateInfo) {
     return { checked: true, ok, filePath };
 }
 
+function updateChannelFile() {
+    return path.join(getUserDataDir(), 'update-channel.json');
+}
+
+function readUpdateChannel() {
+    try {
+        const parsed = JSON.parse(fs.readFileSync(updateChannelFile(), 'utf8'));
+        return parsed?.channel === 'beta' ? 'beta' : 'stable';
+    } catch (_) { return 'stable'; }
+}
+
+function applyUpdateChannel(autoUpdater) {
+    const channel = readUpdateChannel();
+    if (channel === 'beta') {
+        autoUpdater.channel = 'beta';
+        autoUpdater.allowPrerelease = true;
+    } else {
+        // electron-updater kanal bir kez ayarlanınca null kabul etmez; stable açıkça 'latest' seçilir.
+        autoUpdater.channel = 'latest';
+        autoUpdater.allowPrerelease = false;
+    }
+    // Beta'dan stable'a dönüşte güvenli geri dönüşe izin ver.
+    autoUpdater.allowDowngrade = true;
+    return channel;
+}
+
+ipcMain.handle('get-update-channel', async () => ({ success: true, channel: readUpdateChannel() }));
+
+ipcMain.handle('set-update-channel', async (event, { channel } = {}) => {
+    if (channel !== 'stable' && channel !== 'beta') {
+        return { success: false, channel: readUpdateChannel(), error: 'Invalid update channel' };
+    }
+    try {
+        writeBackupAtomic(updateChannelFile(), JSON.stringify({ version: 1, channel }));
+        // Diğer kanaldan indirilen paket yeni kanalla kurulamaz.
+        downloadedUpdateInfo = null;
+        const { autoUpdater } = require('electron-updater');
+        applyUpdateChannel(autoUpdater);
+        return { success: true, channel };
+    } catch (error) {
+        return { success: false, channel: readUpdateChannel(), error: error.message };
+    }
+});
+
 function ensureUpdaterListeners(autoUpdater) {
     if (updaterListenersBound || typeof autoUpdater?.on !== 'function') return;
     updaterListenersBound = true;
@@ -1470,6 +1514,7 @@ ipcMain.handle('check-for-updates', async () => {
         const { autoUpdater } = require('electron-updater');
         // Denetim bilgi toplar; paket yalnızca kullanıcı Yükle dediğinde indirilir.
         autoUpdater.autoDownload = false;
+        const channel = applyUpdateChannel(autoUpdater);
         if (url) autoUpdater.setFeedURL({ provider: 'generic', url });
         ensureUpdaterListeners(autoUpdater);
         const result = await autoUpdater.checkForUpdates();
@@ -1481,6 +1526,7 @@ ipcMain.handle('check-for-updates', async () => {
             // updateInfo güncel sürümde de doludur; yalnızca updater'ın kararı güvenilirdir.
             available: result?.isUpdateAvailable === true,
             configured: true,
+            channel,
             version: result?.updateInfo?.version || null,
         };
     } catch (error) {

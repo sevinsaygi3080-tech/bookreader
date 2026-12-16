@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.75 (2026-12-16)
+
+### OTA kanal seçimi (stable/beta)
+
+- Ayarlar'dan kararlı veya beta kanalı seçilebiliyor; seçim
+  kalıcı ve kanal değişiminde indirilmiş güncelleme sıfırlanıyor.
+- Beta denetimi `beta-linux.yml`, kararlı denetim `latest-linux.yml`
+  kullanıyor. Prerelease etiketli yayınlar beta feed'i üretiyor;
+  yayın doğrulaması paket/feed sürüm farkını destekliyor.
+
 ## 4.1.74 (2026-12-15)
 
 ### CI watchdog düzeltmesi

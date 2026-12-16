@@ -65,6 +65,21 @@ test('makeOtaFeed: gerçek dosyadan feed yazar ve sha512 doğrular', () => {
     }
 });
 
+test('makeOtaFeed: beta kanalı beta-linux.yml üretir, geçersiz kanal reddedilir', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ota-feed-beta-'));
+    try {
+        const appImage = path.join(dir, 'ePubViewer-9.9.9.AppImage');
+        fs.writeFileSync(appImage, Buffer.from('beta paket icerigi'));
+        const outDir = path.join(dir, 'feed');
+        const r = makeOtaFeed({ appImagePath: appImage, version: '9.9.9-beta.0', outDir, channel: 'beta' });
+        assert.strictEqual(path.basename(r.ymlPath), 'beta-linux.yml');
+        assert.ok(fs.readFileSync(r.ymlPath, 'utf8').startsWith('version: 9.9.9-beta.0\n'));
+        assert.throws(() => makeOtaFeed({ appImagePath: appImage, version: '1.0.0', outDir, channel: 'gece' }), /kanal/);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
 test('make-ota-feed CLI: süreç olarak başarılı üretim ve hata çıkışı (release yolu)', () => {
     const { spawnSync } = require('child_process');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ota-feed-cli-'));

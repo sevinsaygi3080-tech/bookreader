@@ -292,6 +292,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | CI flake otomatik retry | Tamamlandı — duman/OTA/SIGKILL adımları sınırlı retry ile koşulur; macOS kuyruk iptalinde watchdog işi ilk denemede bir kez yeniden başlatır (matrix toplam sonucu `failure` dönebildiğinden koşul genişletildi, kesin iptal denetimi adımda API ile) |
 | Dış okuyucuda vurgulu PDF | Tamamlandı — dışa aktarım gerçek `/Highlight` annotasyonu taşıyor; pypdf + Ghostscript render ile dış doğrulama testi kilitli |
 | OPDS kimlik doğrulama | Tamamlandı — Basic auth oturum belleğinde, parola diske yazılmaz; kullanıcı adı katalogla saklanır, URL gömülü kimlik reddedilir |
+| OTA kanal seçimi | Tamamlandı — kalıcı stable/beta seçimi; beta `beta-linux.yml`, stable `latest-linux.yml`; kanal değişiminde indirilmiş güncelleme sıfırlanır, prerelease yayın beta feed üretir |
 
 ## Özet sıralama
 

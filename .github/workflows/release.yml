@@ -64,14 +64,24 @@ jobs:
         with:
           command: node test/smoke-appimage.js "dist-release/ePubViewer-${APP_VERSION}.AppImage"
       - name: OTA feed üret (latest-linux.yml + SHA512SUMS)
-        run: node test/make-ota-feed.js "dist-release/ePubViewer-${APP_VERSION}.AppImage" "${APP_VERSION}" dist-release
+        run: |
+          CHANNEL="latest"
+          FEED_VERSION="${APP_VERSION}"
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            CHANNEL="beta"
+            FEED_VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          node test/make-ota-feed.js "dist-release/ePubViewer-${APP_VERSION}.AppImage" "${FEED_VERSION}" dist-release --channel "$CHANNEL"
+          echo "OTA_CHANNEL=$CHANNEL" >> "$GITHUB_ENV"
+          echo "OTA_FEED_VERSION=$FEED_VERSION" >> "$GITHUB_ENV"
+          echo "OTA_BASE_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
       - name: Artefakt bütünlüğünü doğrula (yerel)
         env:
           SIGNING_KEY: ${{ secrets.APPIMAGE_SIGNING_KEY }}
         run: |
           EXTRA=""
           if [ -n "$SIGNING_KEY" ]; then EXTRA="--expect-signature"; fi
-          node test/verify-release-artifacts.js "dist-release/ePubViewer-${APP_VERSION}.AppImage" "${APP_VERSION}" dist-release $EXTRA
+          node test/verify-release-artifacts.js "dist-release/ePubViewer-${APP_VERSION}.AppImage" "${APP_VERSION}" dist-release $EXTRA --channel "${OTA_CHANNEL:-latest}" --feed-version "${OTA_FEED_VERSION:-$APP_VERSION}"
       - name: OTA kanalı doğrulaması (üretilen feed üzerinden)
         uses: ./.github/actions/retry-command
         with:
@@ -98,9 +108,9 @@ jobs:
           fi
           ARGS+=(--notes "$NOTES")
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist-release/*.AppImage dist-release/latest-linux.yml dist-release/SHA512SUMS --clobber
+            gh release upload "$TAG" dist-release/*.AppImage dist-release/*-linux.yml dist-release/SHA512SUMS --clobber
           else
-            gh release create "$TAG" dist-release/*.AppImage dist-release/latest-linux.yml dist-release/SHA512SUMS "${ARGS[@]}"
+            gh release create "$TAG" dist-release/*.AppImage dist-release/*-linux.yml dist-release/SHA512SUMS "${ARGS[@]}"
           fi
       - name: Yayınlanan artefaktları doğrula (uzak)
         env:
@@ -109,12 +119,12 @@ jobs:
         run: |
           EXTRA="--expect-signature"
           if [ -z "$SIGNING_KEY" ]; then EXTRA="--allow-draft"; fi
-          node test/verify-release-artifacts.js --remote "${GITHUB_REF_NAME}" $EXTRA
+          node test/verify-release-artifacts.js --remote "${GITHUB_REF_NAME}" $EXTRA --channel "${OTA_CHANNEL:-latest}" --app-version "${OTA_BASE_VERSION:-$APP_VERSION}" --feed-version "${OTA_FEED_VERSION:-$APP_VERSION}"
       - name: Artefaktları sakla
         uses: actions/upload-artifact@v4
         with:
           name: Release-${{ github.ref_name }}
           path: |
             dist-release/*.AppImage
-            dist-release/latest-linux.yml
+            dist-release/*-linux.yml
             dist-release/SHA512SUMS

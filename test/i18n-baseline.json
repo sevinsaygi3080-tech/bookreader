@@ -187,7 +187,6 @@
     "Sesli okumayı duraklat",
     "Seçili renkte vurgu yok.",
     "Sistemde konuşma sesi yok",
-    "Sürüm ${result.version} hazır.",
     "Tamamlandı",
     "Tanılama modülü yüklenemedi",
     "Vurgu geri alındı.",
@@ -216,7 +215,10 @@
     "Otomatik yedek parolasız kaydedilecek",
     "Otomatik şifreleme için parola girin",
     " (parolayla korumalı)",
-    "Açık kitaplar"
+    "Açık kitaplar",
+    "kanal değiştirilemedi",
+    " (beta kanalı)",
+    "Sürüm ${result.version} hazır${channelSuffix}."
   ],
   "src/renderer/dictionary-popup.js": [
     "Sözlükte ara (TDK)"

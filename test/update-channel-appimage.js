@@ -164,7 +164,10 @@ releaseDate: '2026-12-01T00:00:00.000Z'
   const requests = [];
   const server = http.createServer((req, res) => {
     requests.push(String(req.url || ''));
-    if (req.url?.includes('latest-linux.yml')) {
+    if (req.url?.includes('beta-linux.yml')) {
+      res.writeHead(200, { 'Content-Type': 'text/yaml', 'Cache-Control': 'no-store' });
+      res.end(makeFeed('99.1.0-beta.1'));
+    } else if (req.url?.includes('latest-linux.yml')) {
       res.writeHead(200, { 'Content-Type': 'text/yaml', 'Cache-Control': 'no-store' });
       res.end(serveRealArtifact ? makeRealFeed(feedVersion) : makeFeed(feedVersion));
     } else if (serveRealArtifact && req.url?.includes('.AppImage')) {
@@ -425,6 +428,32 @@ releaseDate: '2026-12-01T00:00:00.000Z'
         unhandled: output.includes('UnhandledPromiseRejection') })}`);
     }
     console.log('ok  OTA indirme politikası: denetim paket indirmiyor, işlenmemiş ret yok');
+
+    // Kanal seçimi: beta beta-linux.yml'e gider; stable latest-linux.yml'e döner.
+    const betaStateRaw = await evaluate(`(async () => {
+      const set = await window.electronAPI.setUpdateChannel('beta');
+      const result = await window.electronAPI.checkForUpdates();
+      return JSON.stringify({ set, result });
+    })()`, true);
+    const betaState = JSON.parse(betaStateRaw);
+    if (!betaState.set?.success || betaState.result?.available !== true
+      || betaState.result?.channel !== 'beta' || betaState.result?.version !== '99.1.0-beta.1') {
+      throw new Error(`Beta kanalı doğru feed'e gitmedi: ${betaStateRaw}`);
+    }
+    if (!requests.some((url) => url.includes('beta-linux.yml'))) {
+      throw new Error(`Beta kanalı beta-linux.yml istemedi: ${JSON.stringify(requests)}`);
+    }
+    const stableStateRaw = await evaluate(`(async () => {
+      const set = await window.electronAPI.setUpdateChannel('stable');
+      const result = await window.electronAPI.checkForUpdates();
+      return JSON.stringify({ set, result });
+    })()`, true);
+    const stableState = JSON.parse(stableStateRaw);
+    if (!stableState.set?.success || stableState.result?.available !== false
+      || stableState.result?.channel !== 'stable') {
+      throw new Error(`Stable kanalına dönüş başarısız: ${stableStateRaw}`);
+    }
+    console.log('ok  OTA kanalı: beta beta-linux.yml, stable latest-linux.yml seçiliyor');
 
     // Bozuk paket: kullanıcı Yükle'ye basar; SHA-512 uyumsuzluğu kurulumu
     // reddetmeli, yerelleştirilmiş açık hata görünmeli, uygulama ayakta kalmalı.

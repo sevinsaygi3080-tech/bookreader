@@ -282,6 +282,12 @@
                             <div class="setting-label" data-i18n="settings.updates">Güncellemeler</div>
                             <div class="setting-content">
                                 <label><input type="checkbox" id="update-autocheck" checked> <span data-i18n="settings.updateAutoCheck">Açılışta güncellemeleri denetle</span></label>
+                                <label class="update-channel-label"><span data-i18n="settings.updateChannel">Güncelleme kanalı</span>
+                                    <select id="update-channel">
+                                        <option value="stable" data-i18n="settings.updateChannel.stable">Kararlı (stable)</option>
+                                        <option value="beta" data-i18n="settings.updateChannel.beta">Beta (erken erişim)</option>
+                                    </select>
+                                </label>
                                 <br /><button type="button" class="link-button" id="check-updates-btn" data-i18n="settings.checkUpdates">Güncellemeyi kontrol et</button>
                                 <button type="button" class="link-button" id="install-update-btn" hidden data-i18n="settings.installUpdate">Güncellemeyi yükle</button>
                                 <br /><small id="update-status" data-i18n="settings.updateStatus.default">Güncelleme kanalı yapılandırılmadı.</small>

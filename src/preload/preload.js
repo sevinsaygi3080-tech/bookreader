@@ -74,6 +74,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
     // Güncellemeler (UPDATE_FEED_URL tanımlıysa etkin)
     checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
+    getUpdateChannel: () => ipcRenderer.invoke('get-update-channel'),
+    setUpdateChannel: (channel) => ipcRenderer.invoke('set-update-channel', { channel }),
     installUpdate: () => ipcRenderer.invoke('install-update'),
     onUpdateAvailable: (callback) => ipcRenderer.on('update-available', (event, info) => callback(info)),
     onUpdateDownloaded: (callback) => ipcRenderer.on('update-downloaded', (event, info) => callback(info)),

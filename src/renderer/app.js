@@ -1794,6 +1794,26 @@ window.BookReaderApp = class BookReaderApp {
                 Storage.set('updateAutoCheck', autoBox.checked ? '1' : '0');
             });
         }
+        const channelSelect = document.getElementById('update-channel');
+        (async () => {
+            try {
+                const current = await window.electronAPI?.getUpdateChannel?.();
+                if (channelSelect && current?.success) channelSelect.value = current.channel;
+            } catch (_) {}
+        })();
+        channelSelect?.addEventListener('change', async () => {
+            const wanted = channelSelect.value === 'beta' ? 'beta' : 'stable';
+            try {
+                const result = await window.electronAPI?.setUpdateChannel?.(wanted);
+                if (!result?.success) throw new Error(result?.error || 'kanal değiştirilemedi');
+                if (channelSelect) channelSelect.value = result.channel;
+                await runCheck();
+            } catch (err) {
+                const current = await window.electronAPI?.getUpdateChannel?.().catch(() => null);
+                if (channelSelect && current?.success) channelSelect.value = current.channel;
+                window.showToast?.('error', toastText('notify.error', { error: err?.message || String(err) }));
+            }
+        });
         // Denetim yarışı: yalnızca en güncel denetimin sonucu uygulanır. Açılıştaki
         // sessiz denetim, elle denetimden sonra çözülürse bayat durumu geri yazamaz.
         let updateCheckSeq = 0;
@@ -1810,7 +1830,10 @@ window.BookReaderApp = class BookReaderApp {
                     if (install) install.hidden = true; // önceki sonuçtan kalan Yükle eylemi bayat olabilir
                     showUpdateError(result, { toast: !silent });
                 } else if (result.available) {
-                    if (status) status.textContent = `Sürüm ${result.version} hazır.`;
+                    const channelSuffix = result.channel === 'beta'
+                        ? toastText('settings.updateChannel.betaSuffix', null, ' (beta kanalı)')
+                        : '';
+                    if (status) status.textContent = `Sürüm ${result.version} hazır${channelSuffix}.`;
                     if (install) install.hidden = false;
                     window.showToast?.('info', toastText('notify.update.available', { version: result.version }, `Yeni sürüm hazır: ${result.version}`), {
                         action: { label: toastText('notify.update.install', null, 'Yükle'), fn: () => doInstall() },
