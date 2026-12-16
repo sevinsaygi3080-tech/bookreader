@@ -22,12 +22,6 @@ window.BookReaderApp = class BookReaderApp {
     #pendingSave = null;
     #crashRecoveryTimer = null; // periyodik güvenlik kaydı zamanlayıcısı
     // Okuma istatistikleri takibi
-    #statsBookId = null;
-    #statsAccum = 0;
-    #statsLastTick = 0;
-    #statsTimer = null;
-    #statsFlushBound = null;
-    #statsRenderToken = 0;
     #lastEpubInfoId = null;
 
     constructor() {
@@ -41,6 +35,10 @@ window.BookReaderApp = class BookReaderApp {
         // Initialize library
         this.#library = new BookLibrary('#library-view', (book, target) => this.#openBookFromLibrary(book, target));
         await this.#library.init();
+        window.ReadingStatsController?.init({
+            getCurrentBook: () => this.#currentBook,
+            getLibrary: () => this.#library,
+        });
         window.ReaderTabs?.init({
             getCurrentBookId: () => this.#currentBook?.id ?? null,
             openBookById: (id) => this.openBookById(id),
@@ -294,7 +292,7 @@ window.BookReaderApp = class BookReaderApp {
         }
         this.#flushPendingPositionSave();
         // Önceki kitabın istatistik süresini kapat ve yaz
-        this.#stopReadingStats();
+        window.ReadingStatsController?.stop();
         // Son açılanlar listesini güncelle
         try {
             const recent = JSON.parse(Storage.get('recent-books', '[]'));
@@ -362,8 +360,8 @@ window.BookReaderApp = class BookReaderApp {
         this.refreshBookmarksUI();
 
         // Okuma istatistikleri: yeni kitap için oturum başlat ve süre takibine geç
-        this.#startReadingStats(book.id);
-        if (document.querySelector('.tab-list .item.active')?.dataset.tab === 'stats') this.#renderStats();
+        window.ReadingStatsController?.start(book.id);
+        if (document.querySelector('.tab-list .item.active')?.dataset.tab === 'stats') window.ReadingStatsController?.render();
 
         // Kitaplık geneli arama sonucundan veya derin bağlantıdan gelen hedefe git.
         // Plan SharedOpenFlow'ta (saf); burada yalnızca adımlar yürütülür.
@@ -476,7 +474,7 @@ window.BookReaderApp = class BookReaderApp {
         diagAction('book-open', { file: fileName, format });
         // Doğrudan açılan kitapta da okuma istatistiği oturumu başlasın
         // (kitaplık üzerinden açılışta #openBookFromLibrary başlatıyor).
-        this.#startReadingStats(book.id);
+        window.ReadingStatsController?.start(book.id);
     }
 
     async #loadEpub(book) {
@@ -1178,7 +1176,7 @@ window.BookReaderApp = class BookReaderApp {
         }
 
         // İstatistikler sekmesi seçiliyse içeriği çiz
-        if (activeTab === 'stats') this.#renderStats();
+        if (activeTab === 'stats') window.ReadingStatsController?.render();
     }
 
     #updatePdfIndicator(position) {
@@ -1793,7 +1791,7 @@ window.BookReaderApp = class BookReaderApp {
         try { Storage.set('reader-was-open', '0'); } catch (e) {}
         document.title = 'BookReader - EPUB & PDF';
         this.#flushPendingPositionSave();
-        this.#stopReadingStats();
+        window.ReadingStatsController?.stop();
         window.BookTts?.stop(true); // kitaplığa dönünce sesli okuma da durur (denetimler okuyucuda kalıyor)
         this.#ocr?.cancelBook(this.#currentBook?.id);
         this.#pdfViewer?.resetOcrPages?.();
@@ -1971,224 +1969,6 @@ window.BookReaderApp = class BookReaderApp {
     refreshBookmarksUI() {
         this.#updateBookmarkButton();
         this.#renderBookmarks();
-    }
-
-    // ---- Okuma istatistikleri (reading stats) ----
-    // Kitap açıkken her 10 sn'de görünür durumdaysa süre biriktirir; 10+ sn'de storage'a yazar.
-    #startReadingStats(bookId) {
-        this.#stopReadingStats();
-        if (!bookId || !window.SharedReadingStats) return;
-        this.#statsBookId = bookId;
-        this.#statsAccum = 0;
-        this.#statsLastTick = Date.now();
-        if (SharedReadingStats.beginSession) SharedReadingStats.beginSession(Storage, bookId);
-        this.#statsTimer = setInterval(() => this.#tickReadingStats(), 10000);
-        this.#statsFlushBound = () => this.#stopReadingStats();
-        window.addEventListener('beforeunload', this.#statsFlushBound);
-        diagAction('stats-session-start', { bookId });
-    }
-
-    async #tickReadingStats() {
-        const now = Date.now();
-        const delta = Math.round((now - (this.#statsLastTick || now)) / 1000);
-        this.#statsLastTick = now;
-        if (delta <= 0) return;
-        // Sekme arka plandayken süre duraklatılır (yalnızca görünürken say)
-        if (document.visibilityState !== 'visible') return;
-        this.#statsAccum = (this.#statsAccum || 0) + delta;
-        if (this.#statsAccum >= 10 && this.#statsBookId && window.SharedReadingStats) {
-            SharedReadingStats.addTime(Storage, this.#statsBookId, this.#statsAccum);
-            this.#statsAccum = 0;
-            // Günlük hedef ilk kez aşılırsa bildir (günde bir kez)
-            const goalMin = Number(Storage.get('reading-goal', '0')) || 0;
-            if (goalMin > 0 && window.SharedReadingStats?.goalProgress && window.SharedReadingStats?.dayKey) {
-                const todayK = SharedReadingStats.dayKey();
-                const flagKey = `goal-toast-${todayK}`;
-                if (!Storage.get(flagKey, '')) {
-                    const st = SharedReadingStats.load(Storage, this.#statsBookId);
-                    const gp = SharedReadingStats.goalProgress(st?.days?.[todayK] || 0, goalMin);
-                    if (gp.met) {
-                        Storage.set(flagKey, '1');
-                        window.showToast?.('success', toastText('notify.goalMet', { minutes: goalMin }, `Günlük hedefe ulaştınız (${goalMin} dk)!`));
-                    }
-                }
-                // Haftalık hedef + seri kilometre taşları (aynı özet üzerinden; bayraklar bağımsız)
-                const weekFlagKey = `goal-week-toast-${SharedReadingStats.weekKey ? SharedReadingStats.weekKey() : todayK}`;
-                if (window.SharedReadingStats?.summarize && window.SharedReadingStats?.loadAll) {
-                    try {
-                        const books = await this.#library?.getAllBooks?.().catch(() => []);
-                        const ids = (books || []).map(b => b.id).filter(Boolean);
-                        const sum = SharedReadingStats.summarize(SharedReadingStats.loadAll(Storage, ids));
-                        if (!Storage.get(weekFlagKey, '')) {
-                            const gpWeek = SharedReadingStats.goalProgress(sum.weekSeconds || 0, goalMin * 7);
-                            if (gpWeek.met) {
-                                Storage.set(weekFlagKey, '1');
-                                window.showToast?.('success', toastText('notify.goalWeekMet', { minutes: goalMin * 7 }, `Haftalık hedefe ulaştınız (${goalMin * 7} dk)!`));
-                            }
-                        }
-                        // Aylık hedef ilk kez aşılırsa bildir (ayda bir kez)
-                        const monthFlagKey = `goal-month-toast-${todayK.slice(0, 7)}`;
-                        if (!Storage.get(monthFlagKey, '')) {
-                            const gpMonth = SharedReadingStats.goalProgress(sum.monthSeconds || 0, goalMin * 30);
-                            if (gpMonth.met) {
-                                Storage.set(monthFlagKey, '1');
-                                window.showToast?.('success', toastText('notify.goalMonthMet', { minutes: goalMin * 30 }, `Aylık hedefe ulaştınız (${goalMin * 30} dk)!`));
-                            }
-                        }
-                        // Okuma serisi kilometre taşları (7/30 gün): aynı seride bir kez bildirilir
-                        const streak = sum.currentStreakDays || 0;
-                        for (const ms of [7, 30]) {
-                            if (streak < ms) continue;
-                            const startDate = new Date();
-                            startDate.setDate(startDate.getDate() - (streak - 1));
-                            const sFlag = `streak-toast-${ms}-${SharedReadingStats.dayKey(startDate)}`;
-                            if (!Storage.get(sFlag, '')) {
-                                Storage.set(sFlag, '1');
-                                window.showToast?.('success', toastText('notify.streakMet', { days: ms }, 'Harika! {days} günlük okuma serisine ulaştınız.'));
-                            }
-                        }
-                    } catch { /* yoksay */ }
-                }
-            }
-        }
-    }
-
-    #stopReadingStats() {
-        if (this.#statsTimer) { clearInterval(this.#statsTimer); this.#statsTimer = null; }
-        if (this.#statsFlushBound) {
-            window.removeEventListener('beforeunload', this.#statsFlushBound);
-            this.#statsFlushBound = null;
-        }
-        if (this.#statsAccum > 0 && this.#statsBookId && window.SharedReadingStats) {
-            SharedReadingStats.addTime(Storage, this.#statsBookId, this.#statsAccum);
-        }
-        this.#statsAccum = 0;
-        this.#statsBookId = null;
-    }
-
-    // İstatistikler sekmesini çizer: açık kitap + genel özet
-    async #renderStats() {
-        const container = document.querySelector('.sidebar .stats-list');
-        if (!container) return;
-        const token = (this.#statsRenderToken = (this.#statsRenderToken || 0) + 1);
-        const t = (k, vars) => {
-            let s = window.I18n?.t?.(k) || k;
-            if (vars) for (const [key, val] of Object.entries(vars)) s = s.replace(`{${key}}`, String(val));
-            return s;
-        };
-        const lang = window.I18n?.current?.() || 'tr';
-        const fmtDur = (sec) => window.SharedReadingStats?.formatDuration(sec, lang) || '—';
-
-        const row = (label, value) => {
-            const r = document.createElement('div');
-            r.className = 'stat-row';
-            const l = document.createElement('span');
-            l.className = 'stat-label';
-            l.textContent = label;
-            const v = document.createElement('span');
-            v.className = 'stat-value';
-            v.textContent = value;
-            r.appendChild(l);
-            r.appendChild(v);
-            return r;
-        };
-        const section = (label) => {
-            const h = document.createElement('div');
-            h.className = 'stat-section';
-            h.textContent = label;
-            return h;
-        };
-
-        const frag = document.createDocumentFragment();
-
-        // Açık kitap bölümü
-        frag.appendChild(section(t('stats.currentBook')));
-        const book = this.#currentBook;
-        if (book?.id && window.SharedReadingStats) {
-            const st = SharedReadingStats.load(Storage, book.id);
-            const pct = SharedReadingProgress.percentFromPosition(book.lastPosition, book.totalPages);
-            frag.appendChild(row(`${book.title || book.id} — ${t('stats.progress')}`, `%${pct}`));
-            frag.appendChild(row(t('stats.timeSpent'), fmtDur(st?.totalSeconds || 0)));
-            frag.appendChild(row(t('stats.sessions'), String(st?.sessions || 0)));
-            frag.appendChild(row(t('stats.lastRead'), st?.lastReadAt ? new Date(st.lastReadAt).toLocaleString() : t('stats.lastReadNever')));
-            let hl = 0;
-            try { hl += JSON.parse(Storage.get(`pdf-highlights-${book.id}`, '[]')).length; } catch (e) {}
-            try { hl += JSON.parse(Storage.get(`epub-highlights-${book.id}`, '[]')).length; } catch (e) {}
-            frag.appendChild(row(t('stats.highlights'), String(hl)));
-            frag.appendChild(row(t('stats.bookmarks'), String(window.SharedBookmarks?.load(Storage, book.id)?.length || 0)));
-        } else {
-            const empty = document.createElement('div');
-            empty.className = 'stat-empty';
-            empty.textContent = t('stats.noBook');
-            frag.appendChild(empty);
-        }
-
-        // Genel özet bölümü
-        frag.appendChild(section(t('stats.overall')));
-        try {
-            const meta = await window.electronAPI?.loadAllBookMetadata?.();
-            if (token !== this.#statsRenderToken) return; // bayat render iptal
-            const books = Array.isArray(meta?.books) ? meta.books : [];
-            const ids = books.map(b => b.id).filter(Boolean);
-            const allStats = window.SharedReadingStats ? SharedReadingStats.loadAll(Storage, ids) : {};
-            const sum = window.SharedReadingStats ? SharedReadingStats.summarize(allStats) : null;
-            let finished = 0;
-            let totalHl = 0;
-            let totalBm = 0;
-            for (const b of books) {
-                const p = SharedReadingProgress.percentFromPosition(b.lastPosition, b.totalPages);
-                if (p >= 100) finished++;
-                try { totalHl += JSON.parse(Storage.get(`pdf-highlights-${b.id}`, '[]')).length; } catch (e) {}
-                try { totalHl += JSON.parse(Storage.get(`epub-highlights-${b.id}`, '[]')).length; } catch (e) {}
-                totalBm += window.SharedBookmarks?.load(Storage, b.id)?.length || 0;
-            }
-            frag.appendChild(row(t('stats.totalBooks'), String(books.length)));
-            frag.appendChild(row(t('stats.finished'), String(finished)));
-            frag.appendChild(row(t('stats.totalTime'), fmtDur(sum?.totalSeconds || 0)));
-            frag.appendChild(row(t('stats.sessions'), String(sum?.totalSessions || 0)));
-            frag.appendChild(row(t('stats.today'), fmtDur(sum?.todaySeconds || 0)));
-            // Günlük hedef satırı (hedef kapalıysa gösterilmez)
-            const goalMin = Number(Storage.get('reading-goal', '0')) || 0;
-            if (goalMin > 0 && window.SharedReadingStats?.goalProgress) {
-                const gp = SharedReadingStats.goalProgress(sum?.todaySeconds || 0, goalMin);
-                frag.appendChild(row(t('stats.goal'), `${fmtDur(gp.todaySeconds)} / ${fmtDur(gp.goalSeconds)} (%${gp.percent})`));
-                const gpWeek = SharedReadingStats.goalProgress(sum?.weekSeconds || 0, goalMin * 7);
-                frag.appendChild(row(t('stats.goalWeek'), `${fmtDur(gpWeek.todaySeconds)} / ${fmtDur(gpWeek.goalSeconds)} (%${gpWeek.percent})`));
-                const gpMonth = SharedReadingStats.goalProgress(sum?.monthSeconds || 0, goalMin * 30);
-                frag.appendChild(row(t('stats.goalMonth'), `${fmtDur(gpMonth.todaySeconds)} / ${fmtDur(gpMonth.goalSeconds)} (%${gpMonth.percent})`));
-            }
-            frag.appendChild(row(t('stats.streak'), `${sum?.currentStreakDays || 0}`));
-            frag.appendChild(row(t('stats.activeDays'), String(sum?.activeDays || 0)));
-            frag.appendChild(row(t('stats.highlights'), String(totalHl)));
-            frag.appendChild(row(t('stats.bookmarks'), String(totalBm)));
-        } catch (e) {
-            console.warn('[App] İstatistikler yüklenemedi:', e);
-        }
-
-        // Depolama bölümü (meta kayıtlarındaki fileSize üzerinden)
-        if (window.SharedStorageStats && token === this.#statsRenderToken) {
-            try {
-                const entries = await this.#library?.getAllBooks?.().catch(() => null);
-                if (token !== this.#statsRenderToken) return;
-                if (Array.isArray(entries)) {
-                    const st = SharedStorageStats.summarize(entries);
-                    frag.appendChild(section(t('stats.storage')));
-                    frag.appendChild(row(t('stats.storageTotal'), SharedStorageStats.formatBytes(st.totalBytes, lang)));
-                    frag.appendChild(row(t('stats.storageSized'), `${st.sizedCount}/${st.bookCount}`));
-                    for (const fmt of ['pdf', 'epub']) {
-                        const f = st.byFormat[fmt];
-                        if (f) frag.appendChild(row(fmt.toUpperCase(), `${f.count} · ${SharedStorageStats.formatBytes(f.bytes, lang)}`));
-                    }
-                    for (const b of st.largest.slice(0, 3)) {
-                        const label = b.title.length > 26 ? b.title.slice(0, 25) + '…' : b.title;
-                        frag.appendChild(row(label, SharedStorageStats.formatBytes(b.bytes, lang)));
-                    }
-                }
-            } catch (e) { console.warn('[App] stats storage failed:', e); }
-        }
-
-        if (token !== this.#statsRenderToken) return;
-        container.replaceChildren(frag);
     }
 
     // Arama vurgularını iki okuyucuda da temizler (X kısayolu ve diğer çağrıcılar)

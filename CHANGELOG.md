@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.90 (2026-12-16)
+
+### Okuma istatistikleri denetleyicisi (iç taşıma)
+
+- Süre biriktirme, hedef bildirimleri ve istatistik sekmesi
+  `reading-stats-controller.js` modülüne taşındı; kitap
+  değişimi/kitaplığa dönüşte kapatma korunuyor.
+
 ## 4.1.89 (2026-12-16)
 
 ### CI watchdog deneme koşulu düzeltmesi
