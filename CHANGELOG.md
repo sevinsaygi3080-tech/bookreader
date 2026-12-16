@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.81 (2026-12-16)
+
+### Okuma sekmeleri modülü (iç taşıma)
+
+- Sekme durumu, çizimi ve kapatma akışı `reader-tabs.js`
+  modülüne taşındı. Davranış değişmedi.
+
 ## 4.1.80 (2026-12-16)
 
 ### Odak modu modülü (iç taşıma)

@@ -203,8 +203,7 @@
     "Aramada eşleşen not yok.",
     "Otomatik yedek parolasız kaydedilecek",
     "Otomatik şifreleme için parola girin",
-    " (parolayla korumalı)",
-    "Açık kitaplar"
+    " (parolayla korumalı)"
   ],
   "src/renderer/dictionary-popup.js": [
     "Sözlükte ara (TDK)"

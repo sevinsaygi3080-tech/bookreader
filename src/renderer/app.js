@@ -17,7 +17,6 @@ window.BookReaderApp = class BookReaderApp {
     #ocrDictionary = [];
     #currentBook = null;
     #currentFormat = null;
-    #readerTabs = []; // açık kitap sekmeleri: [{ id, title }]
     #notesFilter = 'all'; // EPUB not filtresi (PDF #'ninkinden ayrı)
     #notesSearch = ''; // EPUB not araması (renk filtresiyle birlikte)
     #pendingSave = null;
@@ -48,6 +47,11 @@ window.BookReaderApp = class BookReaderApp {
         // Initialize library
         this.#library = new BookLibrary('#library-view', (book, target) => this.#openBookFromLibrary(book, target));
         await this.#library.init();
+        window.ReaderTabs?.init({
+            getCurrentBookId: () => this.#currentBook?.id ?? null,
+            openBookById: (id) => this.openBookById(id),
+            showLibrary: () => this.#showLibrary(),
+        });
 
         // Sekmeler EPUB açılmadan da (PDF/kitaplık) çalışmalı
         bindSidebarTabs();
@@ -140,12 +144,9 @@ window.BookReaderApp = class BookReaderApp {
 
         // Son oturum: okuyucu açık kaldıysa sekmeleri geri yükle ve aktif kitabı aç.
         try {
-            const activeTabId = this.#loadReaderTabs();
+            const activeTabId = window.ReaderTabs?.load() ?? null;
             const validIds = new Set((await this.#library.getAllBooks()).map((b) => String(b.id)));
-            const beforeCount = this.#readerTabs.length;
-            this.#readerTabs = this.#readerTabs.filter((t) => validIds.has(String(t.id)));
-            if (this.#readerTabs.length !== beforeCount) this.#saveReaderTabs();
-            this.#renderReaderTabs();
+            window.ReaderTabs?.prune(validIds);
             if (Storage.get('reader-was-open', '') === '1' && activeTabId != null && !this.#currentBook) {
                 this.openBookById(activeTabId).catch(() => {});
             }
@@ -350,7 +351,7 @@ window.BookReaderApp = class BookReaderApp {
 
         // Hide library, show reader
         this.#showReader();
-        this.#activateReaderTab(book);
+        window.ReaderTabs?.activate(book);
 
         // Load book based on format
         if (book.format === 'epub') {
@@ -485,7 +486,7 @@ window.BookReaderApp = class BookReaderApp {
         // Soğuk açılışta okuyucu görünümü gizli başlar: göstermek şart —
         // aksi halde EPUB 0 boyutlu kapsayıcıya çizilir (PDF kendi yolunda gösterir).
         this.#showReader();
-        this.#activateReaderTab(book);
+        window.ReaderTabs?.activate(book);
         this.prepareSidebar(document.querySelector('.tab-list .item.active')?.dataset.tab);
 
         // Load the book
@@ -1623,92 +1624,6 @@ window.BookReaderApp = class BookReaderApp {
             }
             window.showContextMenu?.(e.clientX, e.clientY, items, { trigger: target });
         });
-    }
-
-    // ---- Okuma sekmeleri (son oturum geri açma dahil) ----
-    #loadReaderTabs() {
-        try {
-            const raw = Storage.get('reader-tabs', '[]');
-            this.#readerTabs = window.SharedOpenFlow?.parseTabsValue?.(raw) || [];
-            return Storage.get('reader-active-tab', '') || null;
-        } catch (e) {
-            this.#readerTabs = [];
-            return null;
-        }
-    }
-
-    #saveReaderTabs() {
-        try {
-            Storage.set('reader-tabs', JSON.stringify(this.#readerTabs || []));
-            Storage.set('reader-active-tab', this.#currentBook?.id != null ? String(this.#currentBook.id) : '');
-        } catch (e) { /* depolama en iyi çaba */ }
-    }
-
-    #activateReaderTab(book) {
-        if (!book?.id) return;
-        const tab = { id: book.id, title: book.title || '' };
-        this.#readerTabs = window.SharedOpenFlow?.upsertTab?.(this.#readerTabs, tab)
-            || [...(this.#readerTabs || []).filter((t) => String(t.id) !== String(book.id)), tab].slice(-12);
-        try { Storage.set('reader-was-open', '1'); } catch (e) {}
-        this.#saveReaderTabs();
-        this.#renderReaderTabs();
-    }
-
-    #renderReaderTabs() {
-        const strip = document.getElementById('reader-tabs');
-        if (!strip) return;
-        const tabs = this.#readerTabs || [];
-        strip.hidden = tabs.length < 2;
-        strip.replaceChildren();
-        if (tabs.length) {
-            // Kitap değiştirici düğmeler gerçek tab/tabpanel deseni değildir (kapatma
-            // düğmesi de taşır); grup rolü + aria-current doğru semantiği verir.
-            strip.setAttribute('role', 'group');
-            strip.setAttribute('aria-label', window.I18n?.t?.('reader.tabs.aria') || 'Açık kitaplar');
-        } else {
-            strip.removeAttribute('role');
-            strip.removeAttribute('aria-label');
-        }
-        const activeId = String(this.#currentBook?.id ?? '');
-        for (const tab of tabs) {
-            const wrap = document.createElement('span');
-            wrap.className = 'reader-tab' + (String(tab.id) === activeId ? ' active' : '');
-            wrap.dataset.id = String(tab.id);
-            const main = document.createElement('button');
-            main.type = 'button';
-            main.className = 'reader-tab-main';
-            main.textContent = tab.title || String(tab.id);
-            main.title = tab.title || '';
-            if (String(tab.id) === activeId) main.setAttribute('aria-current', 'true');
-            main.addEventListener('click', () => {
-                if (String(tab.id) !== activeId) this.openBookById(tab.id).catch(() => {});
-            });
-            const close = document.createElement('button');
-            close.type = 'button';
-            close.className = 'reader-tab-close';
-            close.textContent = '×';
-            close.setAttribute('aria-label', `${toastText('reader.tab.close', null, 'Kapat')}: ${tab.title || tab.id}`);
-            close.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.#closeReaderTab(tab.id);
-            });
-            wrap.append(main, close);
-            strip.appendChild(wrap);
-        }
-    }
-
-    async #closeReaderTab(id) {
-        const wasActive = String(this.#currentBook?.id) === String(id);
-        const next = window.SharedOpenFlow?.neighborAfterClose?.(this.#readerTabs, id) || null;
-        this.#readerTabs = window.SharedOpenFlow?.removeTab?.(this.#readerTabs, id)
-            || (this.#readerTabs || []).filter((t) => String(t.id) !== String(id));
-        this.#saveReaderTabs();
-        if (!wasActive) {
-            this.#renderReaderTabs();
-            return;
-        }
-        if (next) await this.openBookById(next.id).catch(() => {});
-        else this.#showLibrary();
     }
 
     #bindFocusMode() {

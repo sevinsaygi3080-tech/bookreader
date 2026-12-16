@@ -1367,8 +1367,9 @@ test('toplu ISBN zenginleştirme bağlı', () => {
 
 test('okuma sekmeleri bağlı', () => {
     assert.ok(HTML.includes('id="reader-tabs"'));
-    assert.ok(APP.includes('activateReaderTab'));
-    assert.ok(APP.includes('reader-was-open'));
+    assert.ok(HTML.includes('src="reader-tabs.js"'), 'reader-tabs.js script etiketi yok');
+    assert.ok(read('src/renderer/reader-tabs.js').includes('reader-was-open'), 'okuma sekmeleri reader-tabs.js modülünde olmalı');
+    assert.ok(APP.includes('ReaderTabs'));
 });
 
 test('sayfa çevirme düğmeleri şablonda tanımlı', () => {
