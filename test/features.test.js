@@ -1387,7 +1387,7 @@ test('bildirim katmanı (toast) ve güncelleme olayları bağlı', () => {
     assert.ok(HTML.includes('id="toasts"'));
     assert.ok(HTML.includes('shared/notify.js'));
     assert.ok(HTML.includes('src="toast.js"'));
-    assert.ok(APP.includes('update-autocheck'));
+    assert.ok(read('src/renderer/update-ui.js').includes('update-autocheck'), 'güncelleme UI bağlaması update-ui.js modülünde olmalı');
     assert.ok(PRELOAD.includes('onUpdateDownloaded'));
     assert.ok(MAIN.includes('update-downloaded'));
 });

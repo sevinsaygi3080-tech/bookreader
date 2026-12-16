@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.79 (2026-12-16)
+
+### Güncelleme UI modülü (iç taşıma)
+
+- OTA ayarları/denetim/kurulum bağlaması `update-ui.js`
+  modülüne taşındı; `app.js` inceldi. Davranış değişmedi.
+
 ## 4.1.78 (2026-12-16)
 
 ### Sayfalı metaveri okuma
