@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.86 (2026-12-16)
+
+### CI watchdog koşu-içi rerun düzeltmesi
+
+- Watchdog işi koşu tamamlanmadan rerun istediğinde GitHub
+  isteği reddedebiliyor; bu durum artık uyarıyla geçiliyor,
+  işi düşürmüyor.
+
 ## 4.1.85 (2026-12-16)
 
 ### TTS denetleyicisi modülü (iç taşıma)

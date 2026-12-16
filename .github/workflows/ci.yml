@@ -130,7 +130,9 @@ jobs:
           CANCELLED=$(gh api "repos/${GH_REPO}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" --jq '[.jobs[] | select(.conclusion == "cancelled")] | length')
           if [ "$CANCELLED" -gt 0 ]; then
             echo "iptal edilen iş sayısı: $CANCELLED; yeniden başlatılıyor"
-            gh run rerun "${{ github.run_id }}" --repo "$GH_REPO" --failed
+            # Koşu watchdog işi sürerken tamamlanmadığı için GitHub rerun'ı reddedebilir;
+            # bu durumda ikinci deneme zaten manuel/watch ile başlatılır, işi düşürme.
+            gh run rerun "${{ github.run_id }}" --repo "$GH_REPO" --failed || echo "::warning::rerun isteği reddedildi (koşu hâlâ sürüyor olabilir)"
           else
             echo "iptal edilen iş yok; yeniden başlatma gerekmiyor"
           fi
