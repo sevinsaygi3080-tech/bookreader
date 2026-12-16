@@ -2382,10 +2382,10 @@ async function waitForTarget() {
       const settle = async () => {
         let stable = 0;
         let last = -1;
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < 60; i++) {
           const cur = viewer.getCurrentPage();
-          if (cur === last) { if (++stable >= 3) break; } else { stable = 0; last = cur; }
-          await new Promise(r => setTimeout(r, 300));
+          if (cur === last) { if (++stable >= 4) break; } else { stable = 0; last = cur; }
+          await new Promise(r => setTimeout(r, 250));
         }
         return viewer.getCurrentPage();
       };
