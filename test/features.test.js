@@ -565,6 +565,8 @@ test('Çok dilli OCR dili seçimi', () => {
     assert.ok(TOOLBAR.includes('id="ocr-language-select"'));
     assert.ok(TOOLBAR.includes('ocr-language-change'));
     assert.ok(APP.includes('setOcrLanguage(code)'));
+    assert.ok(HTML.includes('src="ocr-language-ui.js"'), 'OCR dil seçici modülü yok');
+    assert.ok(read('src/renderer/ocr-language-ui.js').includes('syncOcrLanguageSelect'), 'OCR dil senkronizasyonu modülde olmalı');
     assert.ok(APP.includes('SharedOcrLanguages.cacheBookId'));
     assert.ok(fs.existsSync(path.join(ROOT, 'libs', 'ocr', 'lang', 'eng.traineddata.gz')));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'ocr-languages.js')));

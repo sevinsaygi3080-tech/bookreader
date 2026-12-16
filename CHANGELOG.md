@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.82 (2026-12-16)
+
+### OCR dil seçici modülü (iç taşıma)
+
+- OCR dil seçici senkronizasyonu ve seçili dil etiketi
+  `ocr-language-ui.js` modülüne taşındı. Davranış değişmedi.
+
 ## 4.1.81 (2026-12-16)
 
 ### Okuma sekmeleri modülü (iç taşıma)

@@ -768,8 +768,7 @@ window.BookReaderApp = class BookReaderApp {
     }
 
     #syncOcrLanguageSelect() {
-        const select = document.getElementById('ocr-language-select');
-        if (select) select.value = this.#ocrLanguage;
+        window.syncOcrLanguageSelect?.(this.#ocrLanguage);
     }
 
     setOcrLanguage(code) {
@@ -786,11 +785,7 @@ window.BookReaderApp = class BookReaderApp {
         this.#pdfViewer?.setOcrLanguage(lang);
         this.#ocr = this.#createOcrManager();
         this.#pdfViewer?.setOcrManager(this.#ocr);
-        const progress = document.querySelector('#ocr-progress');
-        if (progress) {
-            progress.textContent = `OCR dili: ${SharedOcrLanguages.label(lang)}`;
-            progress.hidden = false;
-        }
+        window.showOcrLanguageLabel?.(lang);
     }
 
     getOcrLanguage() {
