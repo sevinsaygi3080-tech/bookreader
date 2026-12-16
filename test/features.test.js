@@ -1342,8 +1342,8 @@ test('sağ tık bağlam menüleri bağlı', () => {
 });
 
 test('odak modu bağlı', () => {
-    assert.ok(APP.includes('toggleFocusMode'));
-    assert.ok(APP.includes('focus-mode'));
+    assert.ok(read('src/renderer/focus-mode.js').includes('toggleFocusMode'), 'odak modu focus-mode.js modülünde olmalı');
+    assert.ok(APP.includes('bindFocusMode'));
     assert.ok(HTML.includes('id="focus-toggle-btn"'));
     assert.ok(HTML.includes('id="focus-exit-btn"'));
 });

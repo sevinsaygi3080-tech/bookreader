@@ -17,7 +17,6 @@ window.BookReaderApp = class BookReaderApp {
     #ocrDictionary = [];
     #currentBook = null;
     #currentFormat = null;
-    #focusMode = false;
     #readerTabs = []; // açık kitap sekmeleri: [{ id, title }]
     #notesFilter = 'all'; // EPUB not filtresi (PDF #'ninkinden ayrı)
     #notesSearch = ''; // EPUB not araması (renk filtresiyle birlikte)
@@ -1712,40 +1711,8 @@ window.BookReaderApp = class BookReaderApp {
         else this.#showLibrary();
     }
 
-    // Odak modu: kenar menüsü + üst/alt barlar gizli; ilerleme çubuğu ve çıkış düğmesi kalır.
-    // 'f' tuşu veya üst bar düğmesiyle açılır; Esc/çıkış düğmesi kapatır; kitaplığa dönünce kapanır.
     #bindFocusMode() {
-        document.getElementById('focus-toggle-btn')?.addEventListener('click', () => this.#toggleFocusMode());
-        document.getElementById('focus-exit-btn')?.addEventListener('click', () => this.#toggleFocusMode(false));
-        // Odak eylemleri gizli üst bar düğmelerine vekâlet eder (tek işleyici kalır).
-        document.getElementById('focus-bookmark-btn')?.addEventListener('click', () => {
-            document.getElementById('bookmark-toggle-btn')?.click();
-        });
-        document.getElementById('focus-library-btn')?.addEventListener('click', () => {
-            document.getElementById('back-to-library')?.click();
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.defaultPrevented) return; // bağlam menüsü Esc'i öncelikli işler
-            if (e.key === 'Escape' && this.#focusMode) {
-                this.#toggleFocusMode(false);
-                return;
-            }
-            if (e.ctrlKey || e.metaKey || e.altKey) return;
-            const t = e.target;
-            if (t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA' || t?.isContentEditable) return;
-            if (e.key.toLowerCase() === 'f' && this.#currentBook) {
-                e.preventDefault();
-                this.#toggleFocusMode();
-            }
-        });
-    }
-
-    #toggleFocusMode(force) {
-        const next = force !== undefined ? !!force : !this.#focusMode;
-        if (next === this.#focusMode) return;
-        this.#focusMode = next;
-        document.body.classList.toggle('focus-mode', next);
-        document.getElementById('focus-toggle-btn')?.setAttribute('aria-pressed', String(next));
+        window.bindFocusMode?.(() => !!this.#currentBook);
     }
 
     #bindUpdateButtons() {
@@ -2142,7 +2109,7 @@ window.BookReaderApp = class BookReaderApp {
     get library() { return this.#library; }
 
     #showLibrary() {
-        this.#toggleFocusMode(false);
+        window.setReaderFocusMode?.(false);
         try { Storage.set('reader-was-open', '0'); } catch (e) {}
         document.title = 'BookReader - EPUB & PDF';
         this.#flushPendingPositionSave();

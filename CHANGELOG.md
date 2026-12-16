@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.80 (2026-12-16)
+
+### Odak modu modülü (iç taşıma)
+
+- Odak modu durumu ve bağlaması `focus-mode.js` modülüne
+  taşındı; kitaplığa dönüş sıfırlaması `setReaderFocusMode`
+  üzerinden yapılıyor. Davranış değişmedi.
+
 ## 4.1.79 (2026-12-16)
 
 ### Güncelleme UI modülü (iç taşıma)

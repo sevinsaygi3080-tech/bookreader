@@ -330,6 +330,9 @@ releaseDate: '2026-12-01T00:00:00.000Z'
     await real.waitFor("() => !document.getElementById('sidebar-toggle-btn')?.classList.contains('hidden')", {
       timeoutMs: 30000, label: 'EPUB okuyucu düğmeleri',
     });
+    // Headless Xvfb'de compositor kare üretimi durabilir; sidebar geçişini kapat
+    // (tıklanabilirlik gerçek CDP olaylarıyla yine doğrulanır).
+    await evaluate("document.querySelector('.sidebar-wrapper .sidebar').style.transition = 'none'; 'ok'", false);
     if (await evaluate("document.querySelector('.sidebar-wrapper')?.classList.contains('out')", false)) {
       await clickWithToastCleanup('#sidebar-toggle-btn');
       await real.waitFor("() => !document.querySelector('.sidebar-wrapper')?.classList.contains('out')", {
@@ -356,10 +359,17 @@ releaseDate: '2026-12-01T00:00:00.000Z'
         const el = document.querySelector('.tab-list .item[data-tab=settings]');
         const r = el?.getBoundingClientRect();
         const top = r ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null;
+        const sidebarEl = document.querySelector('.app .sidebar');
+        const tabListEl = document.querySelector('.tab-list');
         return {
           rect: r ? [r.x, r.y, r.width, r.height] : null,
           top: top ? (top.tagName + '.' + top.className + '#' + top.id + ':' + (top.textContent || '').trim().slice(0, 40)) : null,
           sidebar: document.querySelector('.sidebar-wrapper')?.className || null,
+          sidebarRect: sidebarEl ? [sidebarEl.getBoundingClientRect().x, sidebarEl.getBoundingClientRect().width] : null,
+          sidebarTransform: sidebarEl ? getComputedStyle(sidebarEl).transform : null,
+          sidebarTransition: sidebarEl ? getComputedStyle(sidebarEl).transition : null,
+          tabList: tabListEl ? [tabListEl.scrollLeft, tabListEl.scrollWidth, tabListEl.clientWidth] : null,
+          scrollX: window.scrollX,
           toasts: (document.getElementById('toasts')?.textContent || '').trim().slice(0, 120),
           inner: [window.innerWidth, window.innerHeight],
         };
