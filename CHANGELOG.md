@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.88 (2026-12-16)
+
+### CI watchdog ayrı workflow
+
+- Kuyruk iptali yeniden başlatma işi ayrı `workflow_run`
+  workflow'una taşındı; koşu tamamlandıktan sonra iptal
+  edilen işler bir kez yeniden başlatılıyor.
+
 ## 4.1.87 (2026-12-16)
 
 ### CI watchdog beklemeli rerun

@@ -112,35 +112,3 @@ jobs:
             ${{ matrix.pattern }}
             dist/desktop-smoke-*.json
 
-  # macOS işi kuyrukta iptal edilirse (runner bulunamama) tek seferlik
-  # yeniden başlatma tetikle; manuel rerun-failed-jobs'a gerek kalmasın.
-  rerun-cancelled:
-    name: Kuyruk iptalini yeniden başlat
-    needs: build-windows-macos
-    if: always() && github.run_attempt == 1 && needs.build-windows-macos.result != 'success' && needs.build-windows-macos.result != 'skipped'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - name: İptal edilen işi yeniden başlat
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          CANCELLED=$(gh api "repos/${GH_REPO}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" --jq '[.jobs[] | select(.conclusion == "cancelled")] | length')
-          if [ "$CANCELLED" -gt 0 ]; then
-            echo "iptal edilen iş sayısı: $CANCELLED; yeniden başlatılıyor"
-            # Koşu watchdog işi sürerken tamamlanmadığı için GitHub rerun'ı reddedebilir;
-            # kısa beklemeyle birkaç kez dene, yine de olmazsa uyarıyla geç.
-            for attempt in 1 2 3 4 5; do
-              if gh run rerun "${{ github.run_id }}" --repo "$GH_REPO" --failed; then
-                echo "yeniden başlatma kabul edildi (deneme $attempt)"
-                exit 0
-              fi
-              echo "yeniden başlatma reddedildi (deneme $attempt); bekleniyor…"
-              sleep 20
-            done
-            echo "::warning::rerun isteği kabul edilmedi; manuel yeniden başlatma gerekebilir"
-          else
-            echo "iptal edilen iş yok; yeniden başlatma gerekmiyor"
-          fi

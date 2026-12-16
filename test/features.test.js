@@ -1470,10 +1470,10 @@ test('CI publish girişimi kapalı ve macOS simgesi yeterli', () => {
     // Linux tek komut, Windows/macOS matrix tek komut (iki platform).
     assert.ok((CI.match(/--publish never/g) || []).length >= 2, 'her build publish etmemeli');
     assert.ok(CI.includes('windows-latest') && CI.includes('macos-latest'));
-    // Token yalnızca kuyruk-iptali watchdog işinde (rerun) kullanılabilir; publish yok.
-    const withoutWatchdog = CI.split('rerun-cancelled:')[0];
-    assert.ok(!withoutWatchdog.includes('GH_TOKEN') && !withoutWatchdog.includes('GITHUB_TOKEN'));
-    assert.ok(CI.includes('rerun-cancelled:') && CI.includes('gh run rerun'));
+    // Token yalnızca kuyruk-iptali watchdog workflow'unda kullanılabilir; publish yok.
+    assert.ok(!CI.includes('GH_TOKEN') && !CI.includes('GITHUB_TOKEN'));
+    const rerunYml = read('.github/workflows/rerun-cancelled.yml');
+    assert.ok(rerunYml.includes('workflow_run') && rerunYml.includes('gh run rerun'), 'ayrı watchdog workflow yok');
     const icon = fs.readFileSync(path.join(ROOT, 'assets', 'icon.png'));
     assert.equal(icon.toString('ascii', 1, 4), 'PNG');
     const width = icon.readUInt32BE(16);
