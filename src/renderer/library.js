@@ -1007,12 +1007,24 @@ class BookLibrary {
         return key;
     }
 
+    // Tek kayıt şekillendirme: kapak blob'u listeye taşınmaz (hasCover işaretlenir),
+    // eski kayıtta eksik arama/sıralama alanları bir kez doldurulur.
+    #shapeBookMeta(record) {
+        const { coverBlob, ...rest } = record || {};
+        const hadCover = !!coverBlob;
+        if (hadCover) rest.hasCover = true;
+        if (!rest.normalizeTitle) rest.normalizeTitle = libNormalizeText(rest.title);
+        if (!rest.normalizeAuthor) rest.normalizeAuthor = libNormalizeText(rest.author);
+        return { meta: rest, hadCover };
+    }
+
     // Kitap metaverisini parça parça okur (imleç + sayfa boyutu). getAllBooks() binlerce
     // kitapta tüm metaveriyi tek istekte belleğe alıyordu; bu yol kitaplık ekranını
     // parça parça besler. `onChunk` ile akan sonuç, aynı zamanda ilerleme göstermeyi sağlar.
     async getAllBooksPaged({ pageSize = 200, onChunk = null } = {}) {
         const size = Math.max(1, Math.floor(Number(pageSize) || 200));
         const all = [];
+        const hadCover = new Set();
         let lastKey = null;
         for (;;) {
             const { rows: chunk, done } = await new Promise((resolve, reject) => {
@@ -1026,7 +1038,11 @@ class BookLibrary {
                     const cursor = request.result;
                     if (!cursor) { resolve({ rows, done: true }); return; }
                     // Çöp kutusundaki kayıtlar listeye girmez; sayfa boyutu taranan kayda göre sayılır.
-                    if (!cursor.value?.deletedAt) rows.push(cursor.value);
+                    if (!cursor.value?.deletedAt) {
+                        const shaped = this.#shapeBookMeta(cursor.value);
+                        if (shaped.hadCover) hadCover.add(String(cursor.value.id));
+                        rows.push(shaped.meta);
+                    }
                     scanned++;
                     lastKey = cursor.key;
                     if (scanned >= size) { resolve({ rows, done: false }); return; }
@@ -1038,6 +1054,7 @@ class BookLibrary {
             if (typeof onChunk === 'function' && chunk.length) onChunk(chunk, all.length);
             if (done) break;
         }
+        if (hadCover.size) this.#booksWithCover = hadCover;
         return all;
     }
 
@@ -1057,30 +1074,27 @@ class BookLibrary {
         // Kapak blob'ları kart çiziminde kullanılmaz (tembel yüklenir); büyük kütüphanede
         // her kapak blob'unu IndexedDB'den klonlamamak için metaveri kapaksız okunur ve
         // kapak gerektiğinde #getBookCoverBlob(id) ile tek tek alınır.
-        const all = await new Promise((resolve, reject) => {
-            const transaction = this.#db.transaction([STORE_NAME], 'readonly');
-            const store = transaction.objectStore(STORE_NAME);
-            const index = store.index('addedAt');
-            const request = index.getAll();
-
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
-        const hadCover = new Set();
-        const books = all.map(record => {
-            const { coverBlob, ...rest } = record;
-            if (coverBlob) {
-                rest.hasCover = true;
-                hadCover.add(String(record.id));
-            }
-            return rest;
-        });
-        if (hadCover.size) this.#booksWithCover = hadCover;
-        // Arama/sıralama alanları: kayıtta yoksa (eski kayıt) bir kez hesaplanır ve
-        // bellek içi listede tutulur; böylece her aramada yeniden normalizasyon yapılmaz.
-        for (const book of books) {
-            if (!book.normalizeTitle) book.normalizeTitle = libNormalizeText(book.title);
-            if (!book.normalizeAuthor) book.normalizeAuthor = libNormalizeText(book.author);
+        // Varsayılan yol sayfalı imleç okumasını kullanır (bellek pikleri sınırlı);
+        // çöp dahil yol seyrek olduğu için tek istekte okumaya devam eder.
+        let books;
+        if (includeTrashed) {
+            const all = await new Promise((resolve, reject) => {
+                const transaction = this.#db.transaction([STORE_NAME], 'readonly');
+                const store = transaction.objectStore(STORE_NAME);
+                const index = store.index('addedAt');
+                const request = index.getAll();
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+            const hadCover = new Set();
+            books = all.map(record => {
+                const shaped = this.#shapeBookMeta(record);
+                if (shaped.hadCover) hadCover.add(String(record.id));
+                return shaped.meta;
+            });
+            if (hadCover.size) this.#booksWithCover = hadCover;
+        } else {
+            books = await this.getAllBooksPaged({ pageSize: 500 });
         }
         // Çöp kutusundaki kitaplar varsayılan listede/arama sonuçlarında görünmez.
         const active = books.filter(book => !book.deletedAt);

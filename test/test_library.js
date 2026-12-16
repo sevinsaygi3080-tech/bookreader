@@ -370,6 +370,76 @@ function rawStores() {
     console.log('ok  ISBN kaydı + kapak bağlama (setBookCover + Blob data URL yerleşimi)');
   }
 
+  // 17b) Sayfalı okuma şekli: kapak blob'u taşınmaz (hasCover işaretlenir),
+  // eski kayıtta eksik normalize alanları doldurulur; iki yol aynı listeyi verir.
+  {
+    await new Promise((resolve, reject) => {
+      const r = indexedDB.open('BookLibrary', 4);
+      r.onsuccess = () => {
+        const db = r.result;
+        const tx = db.transaction(['books'], 'readwrite');
+        tx.objectStore('books').put({
+          id: 'legacy-norm', title: 'Eski Başlık', author: 'Eski Yazar',
+          format: 'pdf', totalPages: 3, addedAt: 9999,
+        });
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      };
+      r.onerror = () => reject(r.error);
+    });
+    lib.invalidateMetaCache();
+    const pagedNow = await lib.getAllBooksPaged({ pageSize: 2 });
+    const pagedIsbn = pagedNow.find(b => b.title === 'ISBN Kitap');
+    assert.ok(pagedIsbn, 'sayfalı listede kapaklı kitap yok');
+    assert.strictEqual(pagedIsbn.coverBlob, undefined, 'sayfalı okuma kapak blobu taşıyor');
+    assert.ok(pagedIsbn.hasCover, 'sayfalı okumada hasCover işaretli değil');
+    const pagedLegacy = pagedNow.find(b => b.id === 'legacy-norm');
+    assert.ok(pagedLegacy, 'sayfalı listede eski kayıt yok');
+    assert.strictEqual(pagedLegacy.normalizeTitle, 'eski baslik', 'sayfalı okuma normalizeTitle doldurmadı');
+    assert.strictEqual(pagedLegacy.normalizeAuthor, 'eski yazar', 'sayfalı okuma normalizeAuthor doldurmadı');
+    const allNow = await lib.getAllBooks();
+    assert.strictEqual(JSON.stringify(pagedNow.map(b => String(b.id))),
+      JSON.stringify(allNow.map(b => String(b.id))),
+      'sayfalı ve toplu okuma listeleri aynı değil');
+    console.log('ok  sayfalı okuma: kapaksız metaveri + normalize doldurma, toplu listeyle aynı sıra');
+  }
+
+  // 17c) Ölçek: 300 doğrudan kayıt sayfalı okumada 100'lük parçalarla akar.
+  {
+    await new Promise((resolve, reject) => {
+      const r = indexedDB.open('BookLibrary', 4);
+      r.onsuccess = () => {
+        const db = r.result;
+        const tx = db.transaction(['books'], 'readwrite');
+        const store = tx.objectStore('books');
+        for (let i = 0; i < 300; i++) {
+          store.put({
+            id: `scale-${i}`, title: `Ölçek Kitap ${i}`, author: 'Tohum',
+            format: 'pdf', totalPages: 1, addedAt: 100000 + i,
+          });
+        }
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      };
+      r.onerror = () => reject(r.error);
+    });
+    lib.invalidateMetaCache();
+    const scaleChunks = [];
+    const scalePaged = await lib.getAllBooksPaged({
+      pageSize: 100,
+      onChunk: (chunk, total) => scaleChunks.push(total),
+    });
+    const scaleAll = await lib.getAllBooks();
+    assert.ok(scalePaged.length >= 300, 'ölçekli sayfalı liste eksik döndü');
+    assert.ok(scaleChunks.length >= 3 && scaleChunks[scaleChunks.length - 1] === scalePaged.length,
+      `parçalar beklenen sırada akmadı: ${JSON.stringify(scaleChunks.slice(0, 5))}`);
+    assert.strictEqual(scaleAll.length, scalePaged.length, 'toplu ve sayfalı ölçek listeleri farklı uzunlukta');
+    assert.strictEqual(JSON.stringify(scalePaged.map(b => String(b.id))),
+      JSON.stringify(scaleAll.map(b => String(b.id))),
+      'ölçekte sayfalı/toplu sıra farklı');
+    console.log('ok  sayfalı okuma ölçeği: 300+ kayıt parça parça akıyor, toplu liste ile aynı');
+  }
+
   // 18) TOML yazma hatası görünür olur; açılış uzlaştırması ayrışmayı eşitler
   {
     const toasts = [];

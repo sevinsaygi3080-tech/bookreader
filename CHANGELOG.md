@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.1.78 (2026-12-16)
+
+### Sayfalı metaveri okuma
+
+- Toplu kitap listesi artık tek `getAll` yerine 500'lük imleç
+  sayfalarıyla okunuyor; büyük kitaplıklarda bellek pikleri
+  sınırlanıyor. Sonuç listesi ve sıralama aynı.
+- Sayfalı okuma artık kapak blob'larını taşımıyor (`hasCover`
+  işareti korunuyor) ve eski kayıtlarda eksik normalize
+  alanlarını toplu yolla aynı şekilde dolduruyor.
+
 ## 4.1.77 (2026-12-16)
 
 ### RTL arayüz desteği (ar/he)

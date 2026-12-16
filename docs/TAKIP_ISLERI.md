@@ -37,8 +37,10 @@ Test: `test/ocr-batch.test.js` + smoke adımı.
 Sanallaştırılmış ızgara (DOM'da ~30 kart), parça parça metaveri okuma, tembel kapak,
 DB v4 normalize indeksleri ve sıcak metaveri önbelleği var. Ölçüm (5000 kitap):
 çizim 0,49 sn, DOM'da 30 kart; Türkçe arama 3000 kitapta 8,33 sn → 1,00 sn.
-**Kalan (P3, ertelendi):** sayfalı okuma — kapaksız metaveri 5000 kitapta ~1 MB
-olduğundan bilinçli ertelendi; performans bütçesi CI startup adımında kapılı.
+**Sayfalı okuma:** toplu metaveri yolu da artık parça parça (500'lük imleç
+sayfaları) okuyor; kapak blob'ları listeye taşınmıyor. Kapaksız metaveri 5000
+kitapta ~1 MB olduğundan UI tarafında ek sayfalama gerekmedi; performans
+bütçesi CI startup adımında kapılı.
 
 ## 3b. (özgün not) — tek satır
 
@@ -295,6 +297,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | OTA kanal seçimi | Tamamlandı — kalıcı stable/beta seçimi; beta `beta-linux.yml`, stable `latest-linux.yml`; kanal değişiminde indirilmiş güncelleme sıfırlanır, prerelease yayın beta feed üretir |
 | FUSE'suz AppImage dokümanı | Tamamlandı — kurulum ve kullanım kılavuzunda extract-and-run + noexec /tmp için TMPDIR örneği ve veri konumu notu |
 | RTL arayüz desteği | Tamamlandı — ar/he kısmi sözlük + İngilizce fallback, `dir` yönetimi ve RTL yerleşim (kenar menüsü/minyatürler); paketli dumanla doğrulandı |
+| Sayfalı metaveri okuma | Tamamlandı — toplu yol da 500'lük imleç sayfalarıyla okur; sayfalı/toplu yollar kapaksız + normalize-dolu aynı listeyi verir |
 
 ## Özet sıralama
 
@@ -302,7 +305,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | --- | --- | --- | --- |
 | 1 | Belge ↔ kod gerçeği denetimi | P0 | tamamlandı |
 | 2 | Toplu OCR | P0 | tamamlandı |
-| 3 | Kitaplık ölçeklenmesi (sayfalı okuma ertelendi) | P1 | tamamlandı |
+| 3 | Kitaplık ölçeklenmesi (sayfalı metaveri okuma dahil) | P1 | tamamlandı |
 | 4 | Silmede geri alınabilirlik / çöp kutusu | P1 | tamamlandı |
 | 5 | Ortak bildirim (toast) katmanı | P1 | tamamlandı |
 | 6 | Güncelleme akışının görünür hâle gelmesi | P1 | tamamlandı |
