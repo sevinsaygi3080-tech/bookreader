@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.76 (2026-12-16)
+
+### FUSE'suz AppImage kullanımı
+
+- Kurulum ve kullanım kılavuzuna FUSE'suz çalıştırma seçeneği
+  (`--appimage-extract-and-run`) ve `noexec /tmp` için `TMPDIR`
+  örneği eklendi; yönetici yetkisi gerekmediği ve veri konumunun
+  değişmediği belgelendi.
+
 ## 4.1.75 (2026-12-16)
 
 ### OTA kanal seçimi (stable/beta)

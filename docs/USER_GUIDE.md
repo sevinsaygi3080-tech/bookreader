@@ -198,6 +198,22 @@ Bu yedek de **Yedeği Yükle** ile geri yüklenebilir. İçe aktarma öncesinde
 yedek doğrulanır; yazma sırasında bir hata olursa önceki kitaplık durumu geri yüklenir ve
 kısmi kayıt bırakılmaz.
 
+## FUSE'suz AppImage çalıştırma
+
+Linux'ta FUSE yoksa, AppImage bağlanamazsa veya geçici dizin çalıştırmaya kapalıysa:
+`--appimage-extract-and-run` seçeneğiyle çalıştırın. Bu seçenek FUSE veya yönetici
+yetkisi gerektirmez; uygulama verisi aynı kullanıcı dizininde kalır.
+
+```bash
+./ePubViewer-<surum>.AppImage --appimage-extract-and-run
+# noexec /tmp için:
+mkdir -p "$HOME/.cache/appimage-run"
+TMPDIR="$HOME/.cache/appimage-run" ./ePubViewer-<surum>.AppImage --appimage-extract-and-run
+```
+
+İmzayı doğrulamak için paketi yeniden imzalamayın; aynı dosya üzerindeki GPG doğrulama
+adımları `docs/RELEASE.md` içindeki gibi çalışır.
+
 ## Tanılama raporu
 
 Kitaplık ekranındaki **Tanılama Raporu** düğmesi hata bildirimine eklemek üzere bir JSON dosyası
