@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.83 (2026-12-16)
+
+### Yer imi UI modülü (iç taşıma)
+
+- Yer imi düğmesi/focus düğmesi durumu ve TOC listesi çizimi
+  `bookmark-ui.js` modülüne taşındı; silme/konuma gitme
+  geribildirimleri aynı. Davranış değişmedi.
+
 ## 4.1.82 (2026-12-16)
 
 ### OCR dil seçici modülü (iç taşıma)

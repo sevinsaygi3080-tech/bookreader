@@ -2168,75 +2168,21 @@ window.BookReaderApp = class BookReaderApp {
     }
 
     #updateBookmarkButton() {
-        const btn = document.getElementById('bookmark-toggle-btn');
-        if (!btn) return;
-        const icon = btn.querySelector('.icon');
-        const bookmarked = this.isBookmarked();
-        if (icon) icon.textContent = bookmarked ? 'bookmark' : 'bookmark_border';
-        btn.classList.toggle('active', bookmarked);
-        btn.setAttribute('aria-pressed', String(bookmarked));
-        // Odak modu yer imi düğmesi aynı durumu yansıtır.
-        const focusBtn = document.getElementById('focus-bookmark-btn');
-        if (focusBtn) {
-            const focusIcon = focusBtn.querySelector('.icon, i');
-            if (focusIcon) focusIcon.textContent = bookmarked ? 'bookmark' : 'bookmark_border';
-            focusBtn.classList.toggle('active', bookmarked);
-            focusBtn.setAttribute('aria-pressed', String(bookmarked));
-        }
+        window.BookmarkUI?.updateBookmarkButton({ bookmarked: this.isBookmarked() });
     }
 
     // Yer imleri listesini TOC sekmesindeki bölüme çizer
     #renderBookmarks() {
-        const container = document.querySelector('.bookmarks-list');
-        if (!container) return;
-        const list = this.#bookmarkList();
-        const t = (k, vars) => {
-            let s = window.I18n?.t?.(k) || k;
-            if (vars) for (const [key, val] of Object.entries(vars)) s = s.replace(`{${key}}`, String(val));
-            return s;
-        };
-        container.replaceChildren();
-        if (!list.length) {
-            const empty = document.createElement('div');
-            empty.className = 'bookmark-empty';
-            empty.setAttribute('role', 'listitem');
-            empty.textContent = t('bookmarks.empty');
-            container.appendChild(empty);
-            return;
-        }
-        const frag = document.createDocumentFragment();
-        for (const bm of list) {
-            const item = document.createElement('div');
-            item.className = 'bookmark-item';
-            item.setAttribute('role', 'listitem');
-
-            const label = document.createElement('button');
-            label.type = 'button';
-            label.className = 'bookmark-label link-button';
-            const posText = bm.page ? t('bookmarks.page', { page: bm.page }) : t('bookmarks.chapter');
-            label.textContent = bm.label ? `${bm.label} — ${posText}` : posText;
-            label.title = bm.createdAt ? new Date(bm.createdAt).toLocaleString() : '';
-            label.addEventListener('click', () => this.#goToBookmark(bm));
-            item.appendChild(label);
-
-            const del = document.createElement('button');
-            del.type = 'button';
-            del.className = 'bookmark-delete link-button danger';
-            del.textContent = '✕';
-            del.setAttribute('aria-label', t('bookmarks.delete'));
-            del.title = t('bookmarks.delete');
-            del.addEventListener('click', (e) => {
-                e.stopPropagation();
+        window.BookmarkUI?.renderBookmarks(this.#bookmarkList(), {
+            onGoTo: (bm) => this.#goToBookmark(bm),
+            onRemove: (bm) => {
                 if (!window.SharedBookmarks || !this.#currentBook?.id) return;
                 SharedBookmarks.remove(Storage, this.#currentBook.id, bm.id);
                 diagAction('bookmark-remove', { bookId: this.#currentBook.id, id: bm.id });
                 this.#renderBookmarks();
                 this.#updateBookmarkButton();
-            });
-            item.appendChild(del);
-            frag.appendChild(item);
-        }
-        container.appendChild(frag);
+            },
+        });
     }
 
     #goToBookmark(bm) {

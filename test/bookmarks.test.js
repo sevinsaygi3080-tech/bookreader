@@ -120,6 +120,7 @@ test("bookmarks: kablo — script etiketi, düğme, liste, bağlamalar tanımlı
     assert.ok(APP.includes('SharedBookmarks.remove'), 'remove çağrısı yok');
     assert.ok(APP.includes('refreshBookmarksUI'), 'UI güncelleme yok');
     assert.ok(APP.includes("#bindBookmarkButton()"), 'düğme bağlama yok');
+    assert.ok(HTML.includes('src="bookmark-ui.js"'), 'bookmark-ui.js script etiketi yok');
     assert.ok(APP.includes("diagAction('bookmark-add'"), 'log kaydı yok');
     assert.ok(STYLE.includes('.bookmark-item'), 'liste CSS yok');
     assert.ok(STYLE.includes('.bookmark-toggle-btn.active'), 'aktif düğme CSS yok');
