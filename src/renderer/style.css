@@ -2741,3 +2741,13 @@ body.drop-active::after {
 
 /* Arama sonuçları sayaç/status ekran okuyucuya bildirilir */
 .search-results { aria-live: polite; }
+
+/* RTL (ar/he): sabit konumlar başlangıç kenarına taşınır; flex satırları dir ile kendiliğinden tersine döner. */
+[dir="rtl"] .app .sidebar { right: auto; left: 0; }
+[dir="rtl"] .app .sidebar-wrapper.out .sidebar { transform: translateX(-100%); }
+[dir="rtl"] .pdf-thumbs {
+    left: auto;
+    right: 0;
+    border-right: none;
+    border-left: 1px solid rgba(128, 128, 128, .4);
+}

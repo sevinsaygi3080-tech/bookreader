@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.77 (2026-12-16)
+
+### RTL arayüz desteği (ar/he)
+
+- Arapça ve İbranice dil seçenekleri eklendi; temel arayüz
+  metinleri bu dillerde, kalan metinler İngilizceye düşüyor.
+- `dir` yönü dile göre ayarlanıyor; kenar menüsü ve minyatürler
+  RTL'de başlangıç kenarına taşınıyor.
+
 ## 4.1.76 (2026-12-16)
 
 ### FUSE'suz AppImage kullanımı

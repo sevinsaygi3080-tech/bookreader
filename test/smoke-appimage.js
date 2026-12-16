@@ -314,6 +314,25 @@ async function waitForTarget() {
     assert(axeViolations.length === 0, `a11y ihlalleri: ${axeState}`);
     console.log('ok  erişilebilirlik otomatik denetimi (axe): ihlal yok');
 
+    // RTL yerleşim: İbranice seçimde html dir=rtl, kenar menüsü sola taşınır; tr'ye dönüş ltr.
+    const rtlState = await evaluate(`(() => {
+      const before = document.documentElement.dir || '';
+      I18n.set('he');
+      I18n.applyDom(document, 'he');
+      const sidebar = document.querySelector('.app .sidebar');
+      const style = getComputedStyle(sidebar);
+      const title = document.querySelector('.library-title')?.textContent || '';
+      return JSON.stringify({ before, dir: document.documentElement.dir,
+        lang: document.documentElement.lang, left: style.left, right: style.right, title });
+    })()`, false);
+    const rtl = JSON.parse(rtlState);
+    assert(rtl.dir === 'rtl' && rtl.lang === 'he' && rtl.left === '0px' && rtl.title.includes('ספרייה'),
+      `RTL yerleşim uygulanmadı: ${rtlState}`);
+    await evaluate("I18n.set('tr'); I18n.applyDom(document, 'tr'); true", false);
+    const ltrAgain = await evaluate("document.documentElement.dir", false);
+    assert(ltrAgain === 'ltr', `Türkçeye dönüşte dir ltr olmadı: ${ltrAgain}`);
+    console.log('ok  RTL: İbranice yön/sol kenar menüsü ve Türkçeye ltr dönüş doğrulandı');
+
     // OPDS modalı odak tuzağı: gerçek Tab/Shift+Tab/Esc odağı modal içinde tutar, kapanışta açana döner.
     await real.click('#opds-open-btn');
     await real.waitFor("() => !!document.querySelector('.opds-modal:not(.hidden)') && !!document.activeElement?.classList.contains('opds-url-input')", { timeoutMs: 10000, label: 'OPDS modalı' });

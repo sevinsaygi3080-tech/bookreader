@@ -294,6 +294,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | OPDS kimlik doğrulama | Tamamlandı — Basic auth oturum belleğinde, parola diske yazılmaz; kullanıcı adı katalogla saklanır, URL gömülü kimlik reddedilir |
 | OTA kanal seçimi | Tamamlandı — kalıcı stable/beta seçimi; beta `beta-linux.yml`, stable `latest-linux.yml`; kanal değişiminde indirilmiş güncelleme sıfırlanır, prerelease yayın beta feed üretir |
 | FUSE'suz AppImage dokümanı | Tamamlandı — kurulum ve kullanım kılavuzunda extract-and-run + noexec /tmp için TMPDIR örneği ve veri konumu notu |
+| RTL arayüz desteği | Tamamlandı — ar/he kısmi sözlük + İngilizce fallback, `dir` yönetimi ve RTL yerleşim (kenar menüsü/minyatürler); paketli dumanla doğrulandı |
 
 ## Özet sıralama
 

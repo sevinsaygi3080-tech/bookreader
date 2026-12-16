@@ -115,6 +115,8 @@
             'settings.language': 'Dil (Language)',
             'settings.language.tr': 'Türkçe',
             'settings.language.en': 'English',
+            'settings.language.ar': 'العربية',
+            'settings.language.he': 'עברית',
             'reader.back.title': 'Kitaplığa dön',
             'reader.focus.title': 'Odak modu',
             'reader.focus.exit': 'Odak modundan çık',
@@ -451,6 +453,8 @@
             'settings.language': 'Language (Dil)',
             'settings.language.tr': 'Türkçe',
             'settings.language.en': 'English',
+            'settings.language.ar': 'العربية',
+            'settings.language.he': 'עברית',
             'reader.back.title': 'Back to library',
             'reader.focus.title': 'Focus mode',
             'reader.focus.exit': 'Exit focus mode',
@@ -677,6 +681,63 @@
             'ocr.batch.cancel': 'Cancel OCR',
             'ocr.batch.cancel.title': 'Stop the running bulk OCR job',
         },
+        // RTL dilleri: temel krom çevirileri; kalan anahtarlar İngilizceye düşer.
+        ar: {
+            'app.title': 'BookReader',
+            'app.description': 'قارئ EPUB وPDF يعمل دون اتصال بالإنترنت.',
+            'tab.toc': 'المحتويات',
+            'tab.search': 'بحث',
+            'tab.notes': 'ملاحظات',
+            'tab.info': 'معلومات',
+            'tab.stats': 'إحصائيات',
+            'tab.settings': 'الإعدادات',
+            'lib.title': 'المكتبة',
+            'lib.add': 'إضافة كتاب',
+            'lib.backup.export': 'نسخ احتياطي',
+            'lib.backup.import': 'استعادة النسخة الاحتياطية',
+            'lib.empty': 'المكتبة فارغة. أضف كتابًا باستخدام الزر أعلاه.',
+            'search.placeholder': 'ابحث في الكتاب...',
+            'search.button.aria': 'بحث',
+            'search.noResults': 'لا توجد نتائج',
+            'settings.language': 'اللغة',
+            'settings.language.tr': 'Türkçe',
+            'settings.language.en': 'English',
+            'settings.language.ar': 'العربية',
+            'settings.language.he': 'עברית',
+            'settings.updateAutoCheck': 'التحقق من التحديثات عند بدء التشغيل',
+            'settings.updateChannel': 'قناة التحديث',
+            'settings.updateChannel.stable': 'مستقر',
+            'settings.updateChannel.beta': 'تجريبي',
+            'settings.updateChannel.betaSuffix': ' (قناة تجريبية)',
+        },
+        he: {
+            'app.title': 'BookReader',
+            'app.description': 'קורא EPUB וPDF ללא חיבור לאינטרנט.',
+            'tab.toc': 'תוכן עניינים',
+            'tab.search': 'חיפוש',
+            'tab.notes': 'הערות',
+            'tab.info': 'מידע',
+            'tab.stats': 'סטטיסטיקות',
+            'tab.settings': 'הגדרות',
+            'lib.title': 'ספרייה',
+            'lib.add': 'הוסף ספר',
+            'lib.backup.export': 'גיבוי',
+            'lib.backup.import': 'שחזור גיבוי',
+            'lib.empty': 'הספרייה ריקה. הוסיפו ספר באמצעות הכפתור למעלה.',
+            'search.placeholder': 'חיפוש בספר...',
+            'search.button.aria': 'חיפוש',
+            'search.noResults': 'לא נמצאו תוצאות',
+            'settings.language': 'שפה',
+            'settings.language.tr': 'Türkçe',
+            'settings.language.en': 'English',
+            'settings.language.ar': 'العربية',
+            'settings.language.he': 'עברית',
+            'settings.updateAutoCheck': 'בדוק עדכונים בעת ההפעלה',
+            'settings.updateChannel': 'ערוץ עדכון',
+            'settings.updateChannel.stable': 'יציב',
+            'settings.updateChannel.beta': 'בטא',
+            'settings.updateChannel.betaSuffix': ' (ערוץ בטא)',
+        },
     };
 
     const DEFAULT_LANG = 'tr';
@@ -685,6 +746,11 @@
     function normalize(lang) {
         const l = String(lang || '').toLowerCase();
         return DICTS[l] ? l : DEFAULT_LANG;
+    }
+
+    function isRtl(lang) {
+        const l = normalize(lang || current());
+        return l === 'ar' || l === 'he';
     }
 
     function current() {
@@ -699,7 +765,8 @@
 
     function t(key, lang) {
         const l = normalize(lang || current());
-        return (DICTS[l] && DICTS[l][key]) ?? DICTS[DEFAULT_LANG][key] ?? key;
+        const fallback = l === DEFAULT_LANG ? DICTS[DEFAULT_LANG] : (DICTS.en || DICTS[DEFAULT_LANG]);
+        return (DICTS[l] && DICTS[l][key]) ?? fallback[key] ?? DICTS[DEFAULT_LANG][key] ?? key;
     }
 
     // DOM'a çeviriyi uygula: data-i18n (textContent), data-i18n-aria, data-i18n-placeholder, data-i18n-title
@@ -723,7 +790,10 @@
             if (v != null) el.setAttribute('title', v);
         });
         const html = doc.documentElement;
-        if (html) html.setAttribute('lang', l);
+        if (html) {
+            html.setAttribute('lang', l);
+            html.setAttribute('dir', isRtl(l) ? 'rtl' : 'ltr');
+        }
         const titleEl = doc.querySelector('title');
         if (titleEl) titleEl.textContent = dict['app.title'] || titleEl.textContent;
         const metaDesc = doc.querySelector('meta[name="description"]');
@@ -736,6 +806,7 @@
         DEFAULT_LANG,
         STORAGE_KEY,
         normalize,
+        isRtl,
         current,
         set,
         t,

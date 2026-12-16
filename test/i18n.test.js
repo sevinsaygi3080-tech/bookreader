@@ -97,6 +97,41 @@ test('i18n: applyDom data-i18n özniteliklerini çevirir', () => {
     assert.strictEqual(docEl.getAttribute('lang'), 'tr');
 });
 
+test('i18n: RTL dilleri yön ve İngilizce fallback ile çalışır', () => {
+    const { I18n } = loadI18n();
+    assert.strictEqual(I18n.normalize('ar'), 'ar');
+    assert.strictEqual(I18n.normalize('he'), 'he');
+    assert.strictEqual(I18n.isRtl('ar'), true);
+    assert.strictEqual(I18n.isRtl('he'), true);
+    assert.strictEqual(I18n.isRtl('tr'), false);
+    assert.strictEqual(I18n.isRtl('en'), false);
+    assert.strictEqual(I18n.t('tab.search', 'ar'), 'بحث');
+    assert.strictEqual(I18n.t('tab.search', 'he'), 'חיפוש');
+    // Kısmi sözlükte olmayan anahtarlar Türkçe yerine İngilizceye düşmeli.
+    assert.strictEqual(I18n.t('lib.add.error', 'ar'), I18n.DICTS.en['lib.add.error']);
+    assert.strictEqual(I18n.t('lib.add.error', 'he'), I18n.DICTS.en['lib.add.error']);
+    const makeEl = (attrs, text) => ({
+        attrs: { ...attrs }, _text: text,
+        getAttribute(n) { return Object.prototype.hasOwnProperty.call(this.attrs, n) ? this.attrs[n] : null; },
+        setAttribute(n, v) { this.attrs[n] = v; },
+        get textContent() { return this._text; },
+        set textContent(v) { this._text = v; },
+    });
+    const btn = makeEl({ 'data-i18n': 'tab.search' }, 'Arama');
+    const html = makeEl({ lang: 'tr', dir: 'ltr' }, '');
+    const doc = {
+        documentElement: html,
+        querySelectorAll: (sel) => (sel === '[data-i18n]' ? [btn] : []),
+        querySelector: () => null,
+    };
+    I18n.applyDom(doc, 'ar');
+    assert.strictEqual(html.getAttribute('dir'), 'rtl');
+    assert.strictEqual(html.getAttribute('lang'), 'ar');
+    assert.strictEqual(btn.textContent, 'بحث');
+    I18n.applyDom(doc, 'tr');
+    assert.strictEqual(html.getAttribute('dir'), 'ltr');
+});
+
 test("i18n: index.html data-i18n öznitelikleri ve script etiketi tanımlı", () => {
     assert.ok(HTML.includes('../shared/i18n.js'), 'i18n script etiketi yok');
     assert.ok(HTML.includes('data-i18n-aria="tab.search"'), 'sekme çevirisi yok');
@@ -105,6 +140,8 @@ test("i18n: index.html data-i18n öznitelikleri ve script etiketi tanımlı", ()
     assert.ok(HTML.includes('data-chips="language"'), 'dil seçici yok');
     assert.ok(HTML.includes('data-value="tr"'), 'tr seçeneği yok');
     assert.ok(HTML.includes('data-value="en"'), 'en seçeneği yok');
+    assert.ok(HTML.includes('data-value="ar"'), 'Arapça seçeneği yok');
+    assert.ok(HTML.includes('data-value="he"'), 'İbranice seçeneği yok');
     assert.ok(HTML.includes('data-i18n="reader.empty.message"'), 'boş ekran mesajı yok');
 });
 

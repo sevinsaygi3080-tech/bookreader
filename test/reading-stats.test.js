@@ -205,10 +205,10 @@ test("stats: kablo — script etiketi, sekme, panel, takip ve yedek bağlamalar�
     assert.ok(APP.includes('SharedReadingStats.importAll(Storage, backupData.readingStats)'), 'içe aktarma yok');
     assert.ok(APP.includes('SharedReadingStats.load(Storage, book.id)'), 'dışa aktarma yok');
     assert.ok(STYLE.includes('.stat-row'), 'istatistik CSS yok');
-    // i18n anahtarları her iki dilde
+    // i18n anahtarları iki ana dilde (ar/he kısmi sözlükler de içerebilir)
     for (const key of ['tab.stats', 'stats.overall', 'stats.totalTime', 'stats.streak', 'stats.timeSpent', 'stats.noBook']) {
         const n = I18N.split(`'${key}'`).length - 1;
-        assert.strictEqual(n, 2, `i18n anahtarı her iki dilde olmalı: ${key}`);
+        assert.ok(n >= 2, `i18n anahtarı her iki dilde olmalı: ${key}`);
     }
     // yedek alanı
     assert.ok(BACKUP.includes('readingStats'), 'backup.js readingStats alanı yok');
