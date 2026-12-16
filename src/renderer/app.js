@@ -28,12 +28,6 @@ window.BookReaderApp = class BookReaderApp {
     #statsTimer = null;
     #statsFlushBound = null;
     #statsRenderToken = 0;
-    #ttsState = 'idle';
-    #ttsRate = 1;
-    #ttsPending = false;
-    #ttsVoicesBound = false;
-    #ttsContinuous = false;
-    #ttsUtterances = [];
     #lastEpubInfoId = null;
 
     constructor() {
@@ -248,27 +242,11 @@ window.BookReaderApp = class BookReaderApp {
             target?.focus();
         });
 
-        // Sesli okuma (Web Speech API)
-        document.getElementById('tts-play')?.addEventListener('click', () => this.#toggleTts());
-        document.getElementById('tts-stop')?.addEventListener('click', () => this.#stopTts());
-        const rateSelect = document.getElementById('tts-rate-select');
-        if (rateSelect) {
-            rateSelect.value = String(SharedTts.normalizeRate(Storage.get('tts-rate', '1')));
-            this.#ttsRate = SharedTts.normalizeRate(rateSelect.value);
-            rateSelect.addEventListener('change', () => {
-                this.#ttsRate = SharedTts.normalizeRate(rateSelect.value);
-                Storage.set('tts-rate', String(this.#ttsRate));
-            });
-        }
-        const continuous = document.getElementById('tts-continuous');
-        if (continuous) {
-            continuous.checked = Storage.get('tts-continuous', '0') === '1';
-            this.#ttsContinuous = continuous.checked;
-            continuous.addEventListener('change', () => {
-                this.#ttsContinuous = continuous.checked;
-                Storage.set('tts-continuous', continuous.checked ? '1' : '0');
-            });
-        }
+        // Sesli okuma (Web Speech API): durum/denetim tts-controller.js modülünde.
+        window.BookTts?.init({
+            getFormat: () => this.#currentFormat,
+            getPdfViewer: () => this.#pdfViewer,
+        });
 
         // Kenar menüsü: dışarı tıklayınca kapat (EPUB + PDF)
         const wrapper = document.querySelector('.sidebar-wrapper');
@@ -503,7 +481,7 @@ window.BookReaderApp = class BookReaderApp {
 
     async #loadEpub(book) {
         const epubToken = ++this.#epubLoadToken;
-        this.#stopTts(true);
+        window.BookTts?.stop(true);
         // Y5: EPUB konum değişimini kaydet
         const activeBook = book;
         EpubViewer.onPositionChange = (pos) => {
@@ -582,7 +560,7 @@ window.BookReaderApp = class BookReaderApp {
     async #loadPdf(book) {
         this.#pdfLoadToken = (this.#pdfLoadToken || 0) + 1;
         const pdfToken = this.#pdfLoadToken;
-        this.#stopTts(true);
+        window.BookTts?.stop(true);
         this.#pdfViewer.setOcrLanguage(this.#ocrLanguage);
         // Ensure reader view is actually visible (PDF rendering needs layout)
         const libraryView = document.getElementById('library-view');
@@ -790,214 +768,6 @@ window.BookReaderApp = class BookReaderApp {
 
     getOcrLanguage() {
         return this.#ocrLanguage;
-    }
-
-    // ------- Sesli okuma (Web Speech API) -------
-    #setTtsStatus(text) {
-        const el = document.querySelector('.tts-status');
-        if (el) el.textContent = text;
-    }
-
-    #updateTtsButtons() {
-        const play = document.getElementById('tts-play');
-        const stop = document.getElementById('tts-stop');
-        const btnState = window.SharedTtsState?.toggleButtonState?.(this.#ttsState)
-            || { pressed: this.#ttsState !== 'idle', icon: this.#ttsState === 'playing' ? 'pause' : 'play_arrow', stopDisabled: this.#ttsState === 'idle' };
-        if (play) {
-            play.setAttribute('aria-pressed', btnState.pressed ? 'true' : 'false');
-            play.setAttribute('aria-label', this.#ttsState === 'playing'
-                ? 'Sesli okumayı duraklat'
-                : 'Sesli okumayı başlat veya sürdür');
-            play.querySelector('i').textContent = btnState.icon;
-        }
-        if (stop) stop.disabled = btnState.stopDisabled;
-    }
-
-    async #currentTtsText() {
-        const selected = window.getSelection()?.toString()?.trim();
-        if (selected) return selected;
-        if (this.#currentFormat === 'pdf') {
-            return await this.#pdfViewer?.getCurrentPageText?.() || '';
-        }
-        const iframe = document.querySelector('#epub-container iframe');
-        const body = iframe?.contentDocument?.body;
-        return body?.innerText || body?.textContent || '';
-    }
-
-    async #toggleTts() {
-        const synth = window.speechSynthesis;
-        const supported = !!synth && typeof window.SpeechSynthesisUtterance === 'function';
-        const voices = supported && typeof synth.getVoices === 'function' ? synth.getVoices() : [];
-        // Karar mantığı SharedTtsState'te (saf); burada yalnızca synth yürütülür.
-        const plan = window.SharedTtsState?.planToggle?.({
-            status: this.#ttsState, supported, hasVoices: Array.isArray(voices) && voices.length > 0,
-        }) || (supported
-            ? (this.#ttsState === 'playing' ? 'pause' : this.#ttsState === 'paused' ? 'resume' : (voices.length ? 'start' : 'wait-voices'))
-            : 'unsupported');
-        if (plan === 'unsupported') {
-            this.#setTtsStatus('Desteklenmiyor');
-            return;
-        }
-        if (plan === 'pause') {
-            synth.pause();
-            this.#ttsState = 'paused';
-            this.#updateTtsButtons();
-            this.#setTtsStatus('Duraklatıldı');
-            return;
-        }
-        if (plan === 'resume') {
-            synth.resume();
-            this.#ttsState = 'playing';
-            this.#updateTtsButtons();
-            this.#setTtsStatus('Okunuyor');
-            return;
-        }
-        if (plan === 'wait-voices') {
-            // Chrome sesleri asenkron yükleyebilir: voiceschanged ile tekrar dene,
-            // gelmezse kullanıcıya açık mesaj ver.
-            this.#ttsPending = true;
-            this.#setTtsStatus('Sesler yükleniyor...');
-            this.#bindTtsVoiceLoad();
-            setTimeout(() => {
-                if (window.SharedTtsState?.pendingVoiceTimeout?.({ pending: this.#ttsPending }) === 'fail-no-voice') {
-                    this.#ttsPending = false;
-                    this.#setTtsStatus('Sistemde konuşma sesi yok');
-                }
-            }, 1500);
-            return;
-        }
-
-        const text = SharedTts.sanitizeText(await this.#currentTtsText());
-        if (!text) {
-            this.#setTtsStatus('Okunacak metin yok');
-            return;
-        }
-        this.#speakText(text);
-    }
-
-    // Sesler asenkron yüklendiğinde bekleyen okuma isteğini yeniden dener.
-    #bindTtsVoiceLoad() {
-        if (this.#ttsVoicesBound || !window.speechSynthesis) return;
-        this.#ttsVoicesBound = true;
-        window.speechSynthesis.addEventListener('voiceschanged', () => {
-            const voices = window.speechSynthesis.getVoices?.() || [];
-            const action = window.SharedTtsState?.pendingVoiceAction?.({ pending: this.#ttsPending, hasVoices: voices.length > 0 });
-            if (action !== 'retry') return;
-            this.#ttsPending = false;
-            this.#toggleTts();
-        });
-    }
-
-    #speakText(text) {
-        const synth = window.speechSynthesis;
-        try {
-            synth.cancel();
-        } catch (err) {}
-        const voices = typeof synth.getVoices === 'function' ? synth.getVoices() : [];
-        const voice = SharedTts.pickVoice(voices, 'tr-TR');
-        const chunks = SharedTts.speechChunks(text);
-        let completed = 0;
-        this.#ttsUtterances = [];
-        for (const chunk of chunks) {
-            const utterance = new window.SpeechSynthesisUtterance(chunk);
-            if (voice) utterance.voice = voice;
-            utterance.lang = voice?.lang || 'tr-TR';
-            utterance.rate = this.#ttsRate;
-            utterance.onstart = () => {
-                if (this.#currentFormat === 'pdf') this.#pdfViewer?.highlightSpokenText?.(chunk);
-                else this.#highlightEpubSpoken(chunk); // EPUB: okunan chunk'ı iframe içinde vurgula
-            };
-            utterance.onend = () => {
-                completed += 1;
-                if (completed === chunks.length) this.#continueTtsIfNeeded();
-            };
-            utterance.onerror = (event) => {
-                const kind = window.SharedTtsState?.classifyUtteranceError?.(event?.error) || 'error';
-                if (kind === 'ignore') return;
-                this.#ttsState = 'idle';
-                this.#ttsUtterances = [];
-                this.#updateTtsButtons();
-                this.#setTtsStatus(kind === 'no-voice' ? 'Sistemde konuşma sesi yok' : 'Okuma hatası');
-            };
-            try {
-                synth.speak(utterance);
-                this.#ttsUtterances.push(utterance);
-            } catch (err) {
-                this.#ttsState = 'idle';
-                this.#setTtsStatus('Okuma başlatılamadı');
-                return;
-            }
-        }
-        if (!chunks.length) {
-            this.#setTtsStatus('Okunacak metin yok');
-            return;
-        }
-        this.#ttsState = 'playing';
-        this.#updateTtsButtons();
-        this.#setTtsStatus('Okunuyor');
-    }
-
-    // Sürekli okuma açıksa sayfa bitince sonraki sayfaya geçer.
-    async #continueTtsIfNeeded() {
-        const viewer = this.#pdfViewer;
-        const plan = window.SharedTtsState?.planContinue?.({
-            status: this.#ttsState,
-            continuous: this.#ttsContinuous,
-            format: this.#currentFormat,
-            page: viewer?.getCurrentPage(),
-            totalPages: viewer?.getTotalPages(),
-        }) || (this.#ttsState === 'playing'
-            ? (this.#ttsContinuous && this.#currentFormat === 'pdf'
-                && Number(viewer?.getCurrentPage()) < Number(viewer?.getTotalPages()) ? 'next-page' : 'finish')
-            : 'none');
-        if (plan === 'none') return;
-        if (plan === 'next-page') {
-            viewer.nextPage();
-            const text = SharedTts.sanitizeText(await this.#currentTtsText());
-            if (text) {
-                this.#speakText(text);
-                return;
-            }
-        }
-        this.#ttsState = 'idle';
-        this.#ttsUtterances = [];
-        this.#updateTtsButtons();
-        this.#setTtsStatus('Tamamlandı');
-    }
-
-    #stopTts(quiet = false) {
-        this.#ttsPending = false;
-        if (window.speechSynthesis) {
-            try {
-                window.speechSynthesis.cancel();
-            } catch (err) {}
-        }
-        this.#ttsUtterances = [];
-        this.#ttsState = 'idle';
-        this.#updateTtsButtons();
-        this.#pdfViewer?.clearSearchHighlights?.();
-        this.#clearEpubSpoken(); // EPUB TTS vurgularını temizle
-        if (!quiet) this.#setTtsStatus('Durduruldu');
-    }
-
-    // EPUB iframe dokümanı (mevcut sayfa)
-    #epubDoc() {
-        return document.querySelector('#epub-container iframe')?.contentDocument || null;
-    }
-
-    // TTS: okunan chunk'ı EPUB iframe içinde senkron vurgular (Media Overlays benzeri)
-    #highlightEpubSpoken(chunk) {
-        const doc = this.#epubDoc();
-        if (!doc || !window.SharedTtsSync) return;
-        SharedTtsSync.ensureStyle(doc);
-        const ok = SharedTtsSync.highlightInDocument(doc, chunk);
-        if (ok) diagAction('tts-sync-highlight', { format: 'epub', len: String(chunk || '').length });
-    }
-
-    // EPUB TTS vurgularını temizle
-    #clearEpubSpoken() {
-        const doc = this.#epubDoc();
-        if (doc && window.SharedTtsSync) SharedTtsSync.clearHighlights(doc);
     }
 
     // PDF Bilgi sekmesini pdf.js metadata'sıyla doldur (eksik alanlar "—")
@@ -2024,7 +1794,7 @@ window.BookReaderApp = class BookReaderApp {
         document.title = 'BookReader - EPUB & PDF';
         this.#flushPendingPositionSave();
         this.#stopReadingStats();
-        this.#stopTts(true); // kitaplığa dönünce sesli okuma da durur (denetimler okuyucuda kalıyor)
+        window.BookTts?.stop(true); // kitaplığa dönünce sesli okuma da durur (denetimler okuyucuda kalıyor)
         this.#ocr?.cancelBook(this.#currentBook?.id);
         this.#pdfViewer?.resetOcrPages?.();
         EpubViewer.instance?.clearSearchHighlights?.();

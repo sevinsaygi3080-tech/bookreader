@@ -220,9 +220,10 @@ test('Yerel fontlar, lisans bildirimleri ve CSP ağ kısıtı', () => {
     assert.ok(verifyAction.includes('verify:assets'));
     assert.ok(PKG.scripts['tts:check']);
     assert.ok(CI.includes('tts:check'));
-    assert.ok(APP.includes('Sistemde konuşma sesi yok'));
-    assert.ok(APP.includes('voiceschanged'));
-    assert.ok(APP.includes('this.#ttsPending'));
+    const TTSC = read('src/renderer/tts-controller.js');
+    assert.ok(TTSC.includes('Sistemde konuşma sesi yok'));
+    assert.ok(TTSC.includes('voiceschanged'));
+    assert.ok(TTSC.includes('pending'));
     assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'integrity.sha256')));
     assert.ok(CI.includes('windows-latest'));
     assert.ok(CI.includes('macos-latest'));
@@ -580,13 +581,13 @@ test('Sesli okuma (TTS) kontrolleri', () => {
     assert.ok(TOOLBAR.includes('class="tts-status"'));
     assert.ok(TOOLBAR.includes('id="tts-rate-select"'));
     assert.ok(TOOLBAR.includes('id="tts-continuous"'));
-    assert.ok(APP.includes('planContinue'));
-    assert.ok(APP.includes('#continueTtsIfNeeded'));
-    assert.ok(APP.includes('utterance.rate = this.#ttsRate'));
-    assert.ok(APP.includes('utterance.onstart'));
+    assert.ok(read('src/renderer/tts-controller.js').includes('planContinue'));
+    assert.ok(read('src/renderer/tts-controller.js').includes('continueTtsIfNeeded'));
+    assert.ok(read('src/renderer/tts-controller.js').includes('utterance.rate = rate'));
+    assert.ok(read('src/renderer/tts-controller.js').includes('utterance.onstart'));
     assert.ok(PDFVIEWER.includes('highlightSpokenText(text)'));
-    assert.ok(APP.includes('SharedTts.speechChunks'));
-    assert.ok(APP.includes('SharedTts.pickVoice'));
+    assert.ok(read('src/renderer/tts-controller.js').includes('SharedTts.speechChunks'));
+    assert.ok(read('src/renderer/tts-controller.js').includes('SharedTts.pickVoice'));
     // Sayfa metni okuma + TTS vurgusu duman testindeki sesli okuma adımlarında.
     // OCR önbellek okuması (getCached) test/ocr.test.js'te davranışsal olarak kapsanıyor.
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'tts.js')));

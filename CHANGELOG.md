@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.85 (2026-12-16)
+
+### TTS denetleyicisi modülü (iç taşıma)
+
+- Sesli okuma durumu, düğmeler, parça parça okuma, sürekli
+  sayfa devamı ve EPUB vurgusu `tts-controller.js` modülüne
+  taşındı; kitaplığa dönüşte durdurma korunuyor.
+
 ## 4.1.84 (2026-12-16)
 
 ### CI watchdog repo bağlamı düzeltmesi
