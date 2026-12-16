@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.87 (2026-12-16)
+
+### CI watchdog beklemeli rerun
+
+- Koşu-içi rerun reddi durumunda watchdog kısa beklemelerle
+  tekrar deniyor; koşu tamamlanınca yeniden başlatma kabul
+  ediliyor. Kabul edilmezse uyarıyla geçiliyor.
+
 ## 4.1.86 (2026-12-16)
 
 ### CI watchdog koşu-içi rerun düzeltmesi

@@ -131,8 +131,16 @@ jobs:
           if [ "$CANCELLED" -gt 0 ]; then
             echo "iptal edilen iş sayısı: $CANCELLED; yeniden başlatılıyor"
             # Koşu watchdog işi sürerken tamamlanmadığı için GitHub rerun'ı reddedebilir;
-            # bu durumda ikinci deneme zaten manuel/watch ile başlatılır, işi düşürme.
-            gh run rerun "${{ github.run_id }}" --repo "$GH_REPO" --failed || echo "::warning::rerun isteği reddedildi (koşu hâlâ sürüyor olabilir)"
+            # kısa beklemeyle birkaç kez dene, yine de olmazsa uyarıyla geç.
+            for attempt in 1 2 3 4 5; do
+              if gh run rerun "${{ github.run_id }}" --repo "$GH_REPO" --failed; then
+                echo "yeniden başlatma kabul edildi (deneme $attempt)"
+                exit 0
+              fi
+              echo "yeniden başlatma reddedildi (deneme $attempt); bekleniyor…"
+              sleep 20
+            done
+            echo "::warning::rerun isteği kabul edilmedi; manuel yeniden başlatma gerekebilir"
           else
             echo "iptal edilen iş yok; yeniden başlatma gerekmiyor"
           fi
