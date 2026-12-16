@@ -125,11 +125,12 @@ jobs:
       - name: İptal edilen işi yeniden başlat
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          CANCELLED=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" --jq '[.jobs[] | select(.conclusion == "cancelled")] | length')
+          CANCELLED=$(gh api "repos/${GH_REPO}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" --jq '[.jobs[] | select(.conclusion == "cancelled")] | length')
           if [ "$CANCELLED" -gt 0 ]; then
             echo "iptal edilen iş sayısı: $CANCELLED; yeniden başlatılıyor"
-            gh run rerun "${{ github.run_id }}" --failed
+            gh run rerun "${{ github.run_id }}" --repo "$GH_REPO" --failed
           else
             echo "iptal edilen iş yok; yeniden başlatma gerekmiyor"
           fi

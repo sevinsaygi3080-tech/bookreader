@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.84 (2026-12-16)
+
+### CI watchdog repo bağlamı düzeltmesi
+
+- Kuyruk iptali watchdog'unda `gh run rerun` artık açık repo
+  ile çağrılıyor; checkout'suz işte git bağlamı aranmıyor.
+
 ## 4.1.83 (2026-12-16)
 
 ### Yer imi UI modülü (iç taşıma)
