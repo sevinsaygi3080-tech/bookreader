@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.89 (2026-12-16)
+
+### CI watchdog deneme koşulu düzeltmesi
+
+- İkinci denemede de kuyruk iptali olursa watchdog artık
+  yeniden başlatmayı deniyor (deneme sayısı koşulu kaldırıldı).
+
 ## 4.1.88 (2026-12-16)
 
 ### CI watchdog ayrı workflow
