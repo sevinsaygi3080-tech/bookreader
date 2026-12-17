@@ -3345,6 +3345,64 @@ async function waitForTarget() {
     assert(selMenu.items.some(t => t.includes('Kopyala')) && selMenu.items.some(t => t.includes('Vurgula')),
       `seçim menüsü öğeleri hatalı: ${selMenuState}`);
     assert(selMenu.closed, `seçim menüsü Esc ile kapanmadı: ${selMenuState}`);
+
+    // Kenar menüsü karartması sağ tığı yutmamalı: menü açıkken sayfada gerçek sağ tık
+    // karartmayı kapatıp menüyü açmalı (backdrop inset:0 ile tüm pencereyi kaplıyordu).
+    // Hedef: vurgulu span varsa o (seçimsiz çalışır), yoksa üstü kapalı olmayan bir metin span'i.
+    const sidebarWasOpen = await evaluate(`!document.querySelector('.sidebar-wrapper')?.classList.contains('out')`);
+    const backdropPrep = await evaluate(`(async () => {
+      window.__ctxLog = [];
+      document.addEventListener('contextmenu', (e) => {
+        let n = e.target; const chain = [];
+        while (n && chain.length < 4) { chain.push((n.className && String(n.className).split(' ')[0]) || n.tagName); n = n.parentElement; }
+        window.__ctxLog.push(chain.join(' < '));
+      }, true);
+      const spans = [...document.querySelectorAll('.textLayer span')];
+      let pick = spans.find((s) => s.classList.contains('user-highlight')) || null;
+      if (!pick) {
+        for (const s of spans) {
+          const r = s.getBoundingClientRect();
+          if (r.width < 4 || r.height < 4) continue;
+          const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (el && (el === s || s.contains(el))) { pick = s; break; }
+        }
+      }
+      if (!pick) return JSON.stringify({ error: 'uygun span yok' });
+      if (!pick.classList.contains('user-highlight')) {
+        const range = document.createRange();
+        range.selectNodeContents(pick);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      document.querySelector('#sidebar-toggle-btn')?.click();
+      await window.__wf(() => !!document.querySelector('.sidebar-wrapper:not(.out)'), 10000).catch(() => {});
+      pick.scrollIntoView({ block: 'center' });
+      await new Promise((r) => setTimeout(r, 350));
+      const r = pick.getBoundingClientRect();
+      return JSON.stringify({
+        highlight: pick.classList.contains('user-highlight'),
+        x: Math.round(r.left + r.width * 0.5), y: Math.round(r.top + r.height / 2),
+      });
+    })()`, true);
+    const bd = JSON.parse(backdropPrep);
+    assert(!bd.error, `backdrop sağ tık hazırlığı: ${backdropPrep}`);
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: bd.x, y: bd.y, button: 'right', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: bd.x, y: bd.y, button: 'right', clickCount: 1 });
+    await evaluate(`window.__wf(() => document.querySelector('.context-menu, .highlight-menu'), 10000).catch(() => {})`);
+    const backdropMenu = JSON.parse(await evaluate(`JSON.stringify({
+      menu: !!document.querySelector('.context-menu, .highlight-menu'),
+      labels: [...document.querySelectorAll('.context-menu .context-menu-item, .highlight-menu [role="menuitem"]')].map(b => b.textContent),
+      sidebarClosed: !!document.querySelector('.sidebar-wrapper.out'),
+      selLen: window.getSelection().toString().length,
+      ctxLog: window.__ctxLog.join(' | '),
+    })`));
+    assert(backdropMenu.menu && backdropMenu.labels.length >= 1,
+      `kenar menüsü açıkken sağ tık menüsü açılmadı: ${JSON.stringify(backdropMenu)}`);
+    assert(backdropMenu.sidebarClosed, `sağ tıkta kenar menüsü kapanmadı: ${JSON.stringify(backdropMenu)}`);
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 'ok'`);
+    await evaluate(`setSidebarOpen(${JSON.stringify(sidebarWasOpen)}); 'ok'`);
+    console.log('ok  kenar menüsü açıkken sağ tık: karartma kapanır ve menü açılır');
     console.log('ok  okuyucu: seçim sağ tık menüsü (Kopyala/Vurgula)');
 
     // Odak modu: düğmeyle açılır (kenar menüsü gizlenir), Esc ile kapanır.

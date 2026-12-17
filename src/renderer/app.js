@@ -1010,6 +1010,30 @@ window.BookReaderApp = class BookReaderApp {
     #bindContextMenus() {
         document.addEventListener('contextmenu', (e) => {
             const target = e.target;
+            // Kenar menüsü karartması (backdrop) fixed + inset:0 ile tüm pencereyi kaplar:
+            // sağ tık buraya gelince menü hiç açılmıyordu (vurgu/seçim hedefi arkada kalıyordu).
+            // Davranış: dış tıklama kuralıyla aynı şekilde menüyü kapat, olayı alttaki gerçek
+            // ögeye aktar; EPUB iframe'inde koordinatlar iframe'e çevrilerek iletilir.
+            if (target?.classList?.contains?.('sidebar-wrapper')) {
+                e.preventDefault();
+                setSidebarOpen(false);
+                const under = document.elementFromPoint(e.clientX, e.clientY);
+                if (under && !under.classList.contains('sidebar-wrapper')) {
+                    const opts = { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY };
+                    if (under.tagName === 'IFRAME' && under.contentDocument) {
+                        try {
+                            const frameRect = under.getBoundingClientRect();
+                            opts.clientX = e.clientX - Math.round(frameRect.left);
+                            opts.clientY = e.clientY - Math.round(frameRect.top);
+                            const inner = under.contentDocument.elementFromPoint(opts.clientX, opts.clientY);
+                            (inner || under.contentDocument.documentElement).dispatchEvent(new MouseEvent('contextmenu', opts));
+                        } catch (err) { /* iframe erişilemezse yoksay */ }
+                    } else {
+                        under.dispatchEvent(new MouseEvent('contextmenu', opts));
+                    }
+                }
+                return;
+            }
             const input = target?.closest?.('input, textarea');
             if (input && !input.disabled && !input.readOnly) {
                 e.preventDefault();

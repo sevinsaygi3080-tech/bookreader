@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.96 (2026-12-17)
+
+### PDF'te sağ tık menüsü kenar menüsü karartmasına takılıyordu
+
+- Kenar menüsü (içindekiler/arama/notlar) açıkken sayfada sağ tık
+  hiçbir menü açmıyordu: karartma katmanı tüm pencereyi kaplayıp
+  olayı yutuyordu. Artık sağ tık karartmayı kapatır ve menüyü
+  altındaki gerçek ögeye (PDF sayfası/vurgu/EPUB bölümü) aktarır.
+
 ## 4.1.95 (2026-12-17)
 
 ### Yer imi denetleyicisi (iç taşıma)
