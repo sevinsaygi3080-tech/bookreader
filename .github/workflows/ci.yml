@@ -25,7 +25,9 @@ jobs:
       - name: Build AppImage
         run: npm run dist -- --linux --publish never
       - name: Install xvfb
-        run: sudo apt-get update && sudo apt-get install -y xvfb
+        run: |
+          sudo apt-get update || true
+          sudo apt-get install -y xvfb || (sleep 10 && sudo apt-get install -y xvfb)
       - name: AppImage duman testi
         uses: ./.github/actions/retry-command
         with:

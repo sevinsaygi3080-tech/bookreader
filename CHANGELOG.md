@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.92 (2026-12-17)
+
+### CI xvfb kurulum dayanıklılığı
+
+- Dış apt deposu geçici hatasında xvfb kurulumu bir kez daha
+  deneniyor; güncelleme hatası kurulumu düşürmüyor.
+
 ## 4.1.91 (2026-12-16)
 
 ### OCR denetleyicisi (iç taşıma)
