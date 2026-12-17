@@ -8,6 +8,8 @@
   `bookmark-controller.js` modülüne taşındı; `app.js` cephesi üzerinden
   delege ediliyor. EPUB yer iminden gitme artık `EpubViewer.instance`
   üzerinden çalışıyor. Diğer davranış değişmedi.
+- Yayın altyapısı: `gh release` çağrısı geçici ağ/API hatalarında
+  sınırlı sayıda yeniden deneniyor (idempotent `--clobber` yüklemesi).
 
 ## 4.1.94 (2026-12-17)
 

@@ -109,11 +109,24 @@ jobs:
             echo "::warning::APPIMAGE_SIGNING_KEY yok — release taslak (draft) olarak açıldı"
           fi
           ARGS+=(--notes "$NOTES")
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist-release/*.AppImage dist-release/*-linux.yml dist-release/SHA512SUMS --clobber
-          else
-            gh release create "$TAG" dist-release/*.AppImage dist-release/*-linux.yml dist-release/SHA512SUMS "${ARGS[@]}"
-          fi
+          # 141 MB'lık asset yüklemesi geçici ağ/API hatasında step'i düşürebiliyor
+          # (v4.1.95 ilk denemede). Sınırlı retry: var olan sürüme --clobber ile
+          # idempotent yükler; kalıcı hatayı maskelemez, son denemede işi düşürür.
+          for attempt in 1 2 3; do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              if gh release upload "$TAG" dist-release/*.AppImage dist-release/*-linux.yml dist-release/SHA512SUMS --clobber; then
+                exit 0
+              fi
+            else
+              if gh release create "$TAG" dist-release/*.AppImage dist-release/*-linux.yml dist-release/SHA512SUMS "${ARGS[@]}"; then
+                exit 0
+              fi
+            fi
+            echo "::warning::gh release $attempt. denemede başarısız; 15 sn sonra tekrar deneniyor"
+            sleep 15
+          done
+          echo "::error::gh release 3 denemede de başarısız oldu"
+          exit 1
       - name: Yayınlanan artefaktları doğrula (uzak)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
