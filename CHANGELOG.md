@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.91 (2026-12-16)
+
+### OCR denetleyicisi (iç taşıma)
+
+- OCR yöneticisi kurulumu, dil değişimi, tek sayfa/toplu OCR
+  ve iptal akışı `ocr-controller.js` modülüne taşındı.
+  Davranış değişmedi.
+
 ## 4.1.90 (2026-12-16)
 
 ### Okuma istatistikleri denetleyicisi (iç taşıma)

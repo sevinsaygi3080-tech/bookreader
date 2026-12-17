@@ -14,7 +14,6 @@ window.BookReaderApp = class BookReaderApp {
     #pdfToolbar = null;
     #ocr = null;
     #ocrLanguage = 'tur';
-    #ocrDictionary = [];
     #currentBook = null;
     #currentFormat = null;
     #notesFilter = 'all'; // EPUB not filtresi (PDF #'ninkinden ayrı)
@@ -59,15 +58,13 @@ window.BookReaderApp = class BookReaderApp {
 
         // OCR yöneticisi: sonuçlar dil + kitap bazında IndexedDB'de önbelleğe alınır.
         // Motor yalnızca kullanıcı bir sayfa için OCR başlattığında oluşturulur.
-        const correction = window.BookOcrCorrection;
-        this.#ocrDictionary = [
-            ...(correction?.DEFAULT_DICTIONARY || []),
-            ...(correction?.loadUserDictionary?.() || []),
-        ];
-        this.#ocrLanguage = SharedOcrLanguages.normalize(Storage.get('ocrLanguage', 'tur'));
-        this.#ocr = this.#createOcrManager();
-        window.addEventListener('ocr-language-change', (event) => this.setOcrLanguage(event.detail?.lang));
-        this.#syncOcrLanguageSelect();
+        window.OcrController?.init({
+            getLibrary: () => this.#library,
+            getCurrentBook: () => this.#currentBook,
+            getPdfViewer: () => this.#pdfViewer,
+        });
+        this.#ocr = window.OcrController?.getManager() || null;
+        window.addEventListener('ocr-language-change', (event) => window.OcrController?.setOcrLanguage(event.detail?.lang));
 
         // Setup back to library button
         const backBtn = document.getElementById('back-to-library');
@@ -711,61 +708,13 @@ window.BookReaderApp = class BookReaderApp {
             (item) => ({ page: item.page })));
     }
 
-    // ------- Çok dilli OCR -------
-    #createOcrManager() {
-        if (!window.BookOcr?.OcrManager) return null;
-        const lib = this.#library;
-        const correction = window.BookOcrCorrection;
-        return new window.BookOcr.OcrManager({
-            createRecognizer: () => {
-                const factory = window.BookOcr.tesseractRecognizerFactory(window.Tesseract, {
-                    lang: this.#ocrLanguage,
-                    langPath: 'app://bundle/libs/ocr/lang',
-                    workerPath: 'app://bundle/libs/ocr/worker.min.js',
-                    corePath: 'app://bundle/libs/ocr/tesseract-core-lstm.wasm.js',
-                    gzip: true,
-                    // Son işlem: bilinen özel adlarda û/î/â harflerini geri getirir
-                    correct: (result) => correction?.correctOcrResult?.(result, this.#ocrDictionary) || result,
-                });
-                return factory();
-            },
-            cache: {
-                get: (key) => {
-                    const [bookId, page] = key.split(':');
-                    return lib.getOcrText(bookId, Number(page));
-                },
-                set: (key, value) => {
-                    const [bookId, page] = key.split(':');
-                    return lib.setOcrText(bookId, Number(page), value);
-                },
-            },
-            onProgress: (info) => this.#updateOcrProgress(info),
-        });
-    }
-
-    #syncOcrLanguageSelect() {
-        window.syncOcrLanguageSelect?.(this.#ocrLanguage);
-    }
-
     setOcrLanguage(code) {
-        const lang = SharedOcrLanguages.normalize(code);
-        if (lang === this.#ocrLanguage) {
-            this.#syncOcrLanguageSelect();
-            return;
-        }
-        this.cancelOcr();
-        this.#ocrLanguage = lang;
-        Storage.set('ocrLanguage', lang);
-        diagAction('ocr-lang', { lang });
-        this.#syncOcrLanguageSelect();
-        this.#pdfViewer?.setOcrLanguage(lang);
-        this.#ocr = this.#createOcrManager();
-        this.#pdfViewer?.setOcrManager(this.#ocr);
-        window.showOcrLanguageLabel?.(lang);
+        window.OcrController?.setOcrLanguage(code);
+        this.#ocr = window.OcrController?.getManager() || null;
     }
 
     getOcrLanguage() {
-        return this.#ocrLanguage;
+        return window.OcrController?.getOcrLanguage() || this.#ocrLanguage;
     }
 
     // PDF Bilgi sekmesini pdf.js metadata'sıyla doldur (eksik alanlar "—")
@@ -1765,17 +1714,6 @@ window.BookReaderApp = class BookReaderApp {
         });
     }
 
-    #ocrBatchCancel = null; // toplu OCR iptal işareti (arayüz katmanı)
-
-    #updateOcrProgress(info) {
-        const el = document.querySelector('#ocr-progress');
-        if (!el) return;
-        el.hidden = false;
-        if (info.status === 'done') el.textContent = `Sayfa ${info.page} tanındı`;
-        else if (info.status === 'running') el.textContent = `Sayfa ${info.page} tanınıyor...`;
-        else if (info.status === 'cached') el.textContent = `Sayfa ${info.page} önbellekten alındı`;
-    }
-
     // Duman/ölçüm testleri için: kitaplık ekranına dön ve listeyi çiz.
     async showLibrary() {
         this.#showLibrary();
@@ -2112,69 +2050,21 @@ window.BookReaderApp = class BookReaderApp {
     }
 
     // OCR: yalnızca seçili sayfa için, araç çubuğu düğmesiyle başlatılır
-    startOcr() { diagAction('ocr-start', { lang: this.#ocrLanguage }); return this.#pdfViewer?.recognizeCurrentPage(); }
+    startOcr() {
+        return window.OcrController?.startOcr();
+    }
 
     // Toplu OCR: aralık ('all' | 'remaining' | 'missing-text' | {from,to}) için kitabı tarar.
-    // İlerleme araç çubuğundaki #ocr-progress satırında; aynı anda tek iş çalışır.
     async startOcrBatch(range = 'remaining') {
-        const viewer = this.#pdfViewer;
-        if (!viewer?.recognizePages) return null;
-        diagAction('ocr-batch-start', { lang: this.#ocrLanguage, range });
-        const el = document.querySelector('#ocr-progress');
-        // I18n.t(key, lang) imzalıdır; değişkenler burada alt edilir (aksi halde {done} yer tutucuları ham kalır).
-        const t = (key, fallback, vars) => {
-            let s = window.I18n?.t?.(key) || fallback;
-            if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
-            return s;
-        };
-        const cancelBtn = document.querySelector('.pdf-toolbar [data-action="ocr-cancel"]');
-        const setProgress = (text) => {
-            if (el) { el.textContent = text; el.hidden = !text; }
-            // İptal düğmesi yalnızca iş sürerken görünür
-            if (cancelBtn) cancelBtn.hidden = !this.#ocrBatchCancel;
-        };
-        this.#ocrBatchCancel = { aborted: false };
-        if (cancelBtn) cancelBtn.hidden = false;
-        const result = await viewer.recognizePages(null, {
-            range,
-            onProgress: (info) => {
-                if (info.status === 'start') {
-                    setProgress(t('ocr.batch.progress', `OCR: 0/${info.total} sayfa`, { done: 0, total: info.total }));
-                } else if (info.status === 'finished') {
-                    setProgress('');
-                } else {
-                    setProgress(t('ocr.batch.progress', `OCR: ${info.done}/${info.total} sayfa`,
-                        { done: info.done, total: info.total }));
-                }
-            },
-        });
-        this.#ocrBatchCancel = null;
-        if (!result || result.busy) {
-            setProgress(t('ocr.batch.busy', 'OCR zaten çalışıyor'));
-            return result;
-        }
-        const summary = result.cancelled
-            ? t('ocr.batch.cancelled', `OCR iptal edildi (${result.processed} sayfa tanındı)`,
-                { done: result.processed })
-            : t('ocr.batch.done', `OCR bitti: ${result.processed} sayfa tanındı, ${result.skipped} önbellekten`,
-                { done: result.processed, skipped: result.skipped });
-        setProgress(summary);
-        setTimeout(() => { if (el && el.textContent === summary) setProgress(''); }, 6000);
-        return result;
+        return window.OcrController?.startOcrBatch(range) ?? null;
     }
 
     cancelOcr() {
-        const bookId = SharedOcrLanguages.cacheBookId(this.#currentBook?.id || '', this.#ocrLanguage);
-        this.#ocr?.cancelBook(bookId);
-        this.#pdfViewer?.cancelOcrBatch?.();
+        window.OcrController?.cancelOcr();
     }
 
     // Kullanıcı sözlüğüne özel adlar ekler; sonraki OCR'larda kullanılır
     addOcrWords(words) {
-        const c = window.BookOcrCorrection;
-        if (!c) return [];
-        const merged = c.addUserWords(words);
-        this.#ocrDictionary = [...(c.DEFAULT_DICTIONARY || []), ...merged];
-        return merged;
+        return window.OcrController?.addOcrWords(words) || [];
     }
 };

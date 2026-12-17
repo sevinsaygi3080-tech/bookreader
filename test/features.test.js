@@ -305,7 +305,7 @@ test('OCR entegrasyonu: v3 önbellek, PdfViewer bağlantısı ve CSP', () => {
     const batchTests = read('test/ocr-batch.test.js');
     assert.ok(batchTests.includes('runBatchOcr') && batchTests.includes('normalizeRange'),
         'toplu OCR için davranış testi yok');
-    assert.ok(APP.includes('BookOcrCorrection'));
+    assert.ok(read('src/renderer/ocr-controller.js').includes('BookOcrCorrection'));
     assert.ok(PUBLICAPI.includes('addOcrWords'));
     assert.ok(HTML.includes("'wasm-unsafe-eval'"));
     for (const f of [
@@ -566,9 +566,11 @@ test('Çok dilli OCR dili seçimi', () => {
     assert.ok(TOOLBAR.includes('id="ocr-language-select"'));
     assert.ok(TOOLBAR.includes('ocr-language-change'));
     assert.ok(APP.includes('setOcrLanguage(code)'));
+    assert.ok(HTML.includes('src="ocr-controller.js"'), 'OCR denetleyicisi script etiketi yok');
+    assert.ok(read('src/renderer/ocr-controller.js').includes('createOcrManager'), 'OCR yöneticisi modülde olmalı');
     assert.ok(HTML.includes('src="ocr-language-ui.js"'), 'OCR dil seçici modülü yok');
     assert.ok(read('src/renderer/ocr-language-ui.js').includes('syncOcrLanguageSelect'), 'OCR dil senkronizasyonu modülde olmalı');
-    assert.ok(APP.includes('SharedOcrLanguages.cacheBookId'));
+    assert.ok(read('src/renderer/ocr-controller.js').includes('SharedOcrLanguages.cacheBookId'));
     assert.ok(fs.existsSync(path.join(ROOT, 'libs', 'ocr', 'lang', 'eng.traineddata.gz')));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'ocr-languages.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'ocr-languages.test.js')));
@@ -1288,7 +1290,8 @@ test('tanılama raporunda recentActions zaman çizelgesi tanımlı', () => {
     assert.ok(read('src/shared/diagnostics.js').includes("l.level === 'action'"));
     assert.ok(read('src/renderer/logger.js').includes('function diagAction(name, detail)'));
     for (const call of ["diagAction('pdf-open'", "diagAction('book-open'", "diagAction('search'", "diagAction('highlight'", "diagAction('ocr-start'", "diagAction('ocr-lang'", "diagAction('backup-export'"]) {
-        assert.ok(SCRIPT.includes(call) || EPUBVIEWER.includes(call) || PDFVIEWER.includes(call) || APP.includes(call), `eksik eylem kaydı: ${call}`);
+        assert.ok(SCRIPT.includes(call) || EPUBVIEWER.includes(call) || PDFVIEWER.includes(call) || APP.includes(call)
+            || read('src/renderer/ocr-controller.js').includes(call), `eksik eylem kaydı: ${call}`);
     }
 });
 
