@@ -110,17 +110,13 @@ jobs:
           fi
           ARGS+=(--notes "$NOTES")
           # 141 MB'lık asset yüklemesi geçici ağ/API hatasında step'i düşürebiliyor
-          # (v4.1.95 ilk denemede). Sınırlı retry: var olan sürüme --clobber ile
-          # idempotent yükler; kalıcı hatayı maskelemez, son denemede işi düşürür.
+          # (v4.1.95 ilk denemede). Ayrıca tag silinip yeniden yaratıldıysa eski
+          # release kaydı taslağa düşüp bozulmuş olabiliyor; baştan temiz taze kayıt:
+          gh release delete "$TAG" --yes >/dev/null 2>&1 || true
+          # Sınırlı retry: kalıcı hatayı maskelemez, son denemede işi düşürür.
           for attempt in 1 2 3; do
-            if gh release view "$TAG" >/dev/null 2>&1; then
-              if gh release upload "$TAG" dist-release/*.AppImage dist-release/*-linux.yml dist-release/SHA512SUMS --clobber; then
-                exit 0
-              fi
-            else
-              if gh release create "$TAG" dist-release/*.AppImage dist-release/*-linux.yml dist-release/SHA512SUMS "${ARGS[@]}"; then
-                exit 0
-              fi
+            if gh release create "$TAG" dist-release/*.AppImage dist-release/*-linux.yml dist-release/SHA512SUMS "${ARGS[@]}"; then
+              exit 0
             fi
             echo "::warning::gh release $attempt. denemede başarısız; 15 sn sonra tekrar deneniyor"
             sleep 15
