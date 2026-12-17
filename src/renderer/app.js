@@ -7,7 +7,6 @@ window.BookReaderApp = class BookReaderApp {
     #library = null;
     #pdfLoadToken = 0; // #loadPdf çağrıları arasında sıra: eski yükleme sonucu ezilmesin
     #epubLoadToken = 0; // #loadEpub çağrıları arasında sıra (konum geri yükleme gecikmeli)
-    #epubViewer = null;
     #pdfViewer = null;
     #pdfToolbar = null;
     #ocr = null;
@@ -36,7 +35,12 @@ window.BookReaderApp = class BookReaderApp {
             getCurrentBook: () => this.#currentBook,
             getCurrentFormat: () => this.#currentFormat,
             getPdfViewer: () => this.#pdfViewer,
-            getEpubViewer: () => this.#epubViewer,
+            getEpubViewer: () => EpubViewer.instance,
+        });
+        window.BookmarkController?.init({
+            getCurrentBook: () => this.#currentBook,
+            getPdfViewer: () => this.#pdfViewer,
+            getEpubViewer: () => EpubViewer.instance,
         });
         window.ReadingStatsController?.init({
             getCurrentBook: () => this.#currentBook,
@@ -358,7 +362,7 @@ window.BookReaderApp = class BookReaderApp {
         await this.#extractAndStoreIsbn(book);
 
         // Yer imi düğmesini/listeyi güncelle
-        this.refreshBookmarksUI();
+        window.BookmarkController?.refreshBookmarksUI();
 
         // Okuma istatistikleri: yeni kitap için oturum başlat ve süre takibine geç
         window.ReadingStatsController?.start(book.id);
@@ -938,7 +942,7 @@ window.BookReaderApp = class BookReaderApp {
         clearTimeout(this._saveTimeout);
         this._saveTimeout = setTimeout(() => this.#flushPendingPositionSave(), 1000);
         // Konum değişince yer imi düğmesinin durumunu güncelle (mevcut sayfa yer imli mi)
-        this.#updateBookmarkButton();
+        window.BookmarkController?.refreshBookmarkButton();
     }
 
     #flushPendingPositionSave() {
@@ -1090,7 +1094,7 @@ window.BookReaderApp = class BookReaderApp {
     // Yer imi düğmesi: mevcut konumu ekler/siler
     #bindBookmarkButton() {
         document.getElementById('bookmark-toggle-btn')?.addEventListener('click', () => {
-            const r = this.toggleBookmark();
+            const r = window.BookmarkController?.toggleBookmark() || { added: false };
             const btn = document.getElementById('bookmark-toggle-btn');
             if (btn) {
                 const t = window.I18n?.t?.(r.added ? 'bookmark.toggle.on' : 'bookmark.toggle.off') || '';
@@ -1398,7 +1402,7 @@ window.BookReaderApp = class BookReaderApp {
                 const importedStats = SharedReadingStats.importAll(Storage, backupData.readingStats);
                 diagAction('reading-stats-import', { count: importedStats });
             }
-            this.refreshBookmarksUI?.();
+            window.BookmarkController?.refreshBookmarksUI();
 
             const msg = result.success
                 ? `${result.restored} kitap geri yüklendi` +
@@ -1536,96 +1540,17 @@ window.BookReaderApp = class BookReaderApp {
         return SharedDeepLink.build(book.id, pos);
     }
 
-    // ---- Yer imleri (bookmarks) ----
-    #bookmarkList() {
-        const book = this.#currentBook;
-        if (!book?.id || !window.SharedBookmarks) return [];
-        return SharedBookmarks.load(Storage, book.id);
-    }
-
-    // Canlı konum: görüntüleyicinin güncel sayfası/CFI'si (kuyruktaki
-    // kayıt gecikse bile toggle doğru sayfayı görür); yoksa saklı konum.
-    #currentPosition() {
-        const book = this.#currentBook;
-        if (!book) return {};
-        if (book.format === 'pdf') {
-            const page = this.#pdfViewer?.getCurrentPage?.();
-            if (page) return { page };
-        } else if (book.format === 'epub') {
-            const cfi = EpubViewer.instance?.getRendition?.()?.currentLocation?.()?.start?.cfi;
-            if (cfi) return { cfi };
-        }
-        return book.lastPosition || {};
-    }
-
-    // Mevcut konum yer imli mi kontrol eder
+    // ---- Yer imleri (bookmarks) — BookmarkController cephesi ----
     isBookmarked() {
-        const book = this.#currentBook;
-        if (!book?.id) return false;
-        const pos = this.#currentPosition();
-        return this.#bookmarkList().some(b =>
-            (pos.page && b.page === pos.page) || (pos.cfi && b.cfi === pos.cfi));
+        return window.BookmarkController?.isBookmarked?.() || false;
     }
 
-    // Mevcut konumu yer imine ekler veya varsa siler (toggle). Dönüş: { added: bool }
     toggleBookmark() {
-        const book = this.#currentBook;
-        if (!book?.id || !window.SharedBookmarks) return { added: false };
-        const pos = this.#currentPosition();
-        const list = SharedBookmarks.load(Storage, book.id);
-        const existing = list.find(b =>
-            (pos.page && b.page === pos.page) || (pos.cfi && b.cfi === pos.cfi));
-        if (existing) {
-            SharedBookmarks.remove(Storage, book.id, existing.id);
-            diagAction('bookmark-remove', { bookId: book.id });
-            this.#renderBookmarks();
-            this.#updateBookmarkButton();
-            return { added: false };
-        }
-        const entry = book.format === 'pdf'
-            ? { page: pos.page || 1, label: '' }
-            : { cfi: pos.cfi || '', label: '' };
-        SharedBookmarks.add(Storage, book.id, entry);
-        diagAction('bookmark-add', { bookId: book.id, page: entry.page || null, cfi: entry.cfi || null });
-        this.#renderBookmarks();
-        this.#updateBookmarkButton();
-        return { added: true };
+        return window.BookmarkController?.toggleBookmark?.() || { added: false };
     }
 
-    #updateBookmarkButton() {
-        window.BookmarkUI?.updateBookmarkButton({ bookmarked: this.isBookmarked() });
-    }
-
-    // Yer imleri listesini TOC sekmesindeki bölüme çizer
-    #renderBookmarks() {
-        window.BookmarkUI?.renderBookmarks(this.#bookmarkList(), {
-            onGoTo: (bm) => this.#goToBookmark(bm),
-            onRemove: (bm) => {
-                if (!window.SharedBookmarks || !this.#currentBook?.id) return;
-                SharedBookmarks.remove(Storage, this.#currentBook.id, bm.id);
-                diagAction('bookmark-remove', { bookId: this.#currentBook.id, id: bm.id });
-                this.#renderBookmarks();
-                this.#updateBookmarkButton();
-            },
-        });
-    }
-
-    #goToBookmark(bm) {
-        const book = this.#currentBook;
-        if (!book) return;
-        if (book.format === 'pdf' && bm.page) {
-            this.#pdfViewer?.goToPage(bm.page);
-        } else if (book.format === 'epub' && bm.cfi) {
-            try { this.#epubViewer?.getRendition?.()?.display(bm.cfi); }
-            catch (e) { console.warn('[App] Yer imine gidilemedi:', e); }
-        }
-        diagAction('bookmark-go', { bookId: book.id, page: bm.page || null, cfi: bm.cfi || null });
-    }
-
-    // Kitap açıldığında yer imi düğmesini ve listeyi güncelle
     refreshBookmarksUI() {
-        this.#updateBookmarkButton();
-        this.#renderBookmarks();
+        window.BookmarkController?.refreshBookmarksUI?.();
     }
 
     // Arama vurgularını iki okuyucuda da temizler (X kısayolu ve diğer çağrıcılar)

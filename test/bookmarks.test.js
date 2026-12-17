@@ -115,13 +115,14 @@ test("bookmarks: kablo — script etiketi, düğme, liste, bağlamalar tanımlı
     assert.ok(HTML.includes('bookmark-toggle-btn'), 'üst bar yer imi düğmesi yok');
     assert.ok(HTML.includes('bookmarks-list'), 'yer imi listesi yok');
     assert.ok(HTML.includes('bookmarks-section'), 'yer imi bölümü yok');
-    assert.ok(APP.includes('toggleBookmark()'), 'toggleBookmark yok');
-    assert.ok(APP.includes('SharedBookmarks.add'), 'add çağrısı yok');
-    assert.ok(APP.includes('SharedBookmarks.remove'), 'remove çağrısı yok');
-    assert.ok(APP.includes('refreshBookmarksUI'), 'UI güncelleme yok');
+    const CONTROLLER = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'bookmark-controller.js'), 'utf8');
+    assert.ok(APP.includes('toggleBookmark()'), 'toggleBookmark cephesi yok');
+    assert.ok(APP.includes('refreshBookmarksUI'), 'UI güncelleme cephesi yok');
+    assert.ok(CONTROLLER.includes('SharedBookmarks.add'), 'add çağrısı yok');
+    assert.ok(CONTROLLER.includes('SharedBookmarks.remove'), 'remove çağrısı yok');
     assert.ok(APP.includes("#bindBookmarkButton()"), 'düğme bağlama yok');
     assert.ok(HTML.includes('src="bookmark-ui.js"'), 'bookmark-ui.js script etiketi yok');
-    assert.ok(APP.includes("diagAction('bookmark-add'"), 'log kaydı yok');
+    assert.ok(CONTROLLER.includes("diagAction('bookmark-add'"), 'log kaydı yok');
     assert.ok(STYLE.includes('.bookmark-item'), 'liste CSS yok');
     assert.ok(STYLE.includes('.bookmark-toggle-btn.active'), 'aktif düğme CSS yok');
     // i18n anahtarları her iki dilde de var

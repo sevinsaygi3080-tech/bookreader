@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.95 (2026-12-17)
+
+### Yer imi denetleyicisi (iç taşıma)
+
+- Yer imi ekleme/silme, düğme durumu, TOC listesi ve konuma gitme
+  `bookmark-controller.js` modülüne taşındı; `app.js` cephesi üzerinden
+  delege ediliyor. EPUB yer iminden gitme artık `EpubViewer.instance`
+  üzerinden çalışıyor. Diğer davranış değişmedi.
+
 ## 4.1.94 (2026-12-17)
 
 ### Bilgi sekmesi denetleyicisi (iç taşıma)

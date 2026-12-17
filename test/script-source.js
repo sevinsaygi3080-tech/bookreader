@@ -10,7 +10,8 @@ const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'sc
     + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'app.js'), 'utf8')
     + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'bootstrap.js'), 'utf8')
     + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'epub-notes.js'), 'utf8')
-    + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'info-controller.js'), 'utf8');
+    + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'info-controller.js'), 'utf8')
+    + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'bookmark-controller.js'), 'utf8');
 
 // Gövde, parametre listesinin kapanışından sonraki ") {" ile başlar; böylece varsayılan
 // parametre nesnesi «{ refresh = true }» gövde sanılmaz. `#özel` adlar `_özel` olur.

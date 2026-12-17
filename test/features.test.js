@@ -1295,7 +1295,8 @@ test('tanılama raporunda recentActions zaman çizelgesi tanımlı', () => {
     assert.ok(read('src/renderer/logger.js').includes('function diagAction(name, detail)'));
     for (const call of ["diagAction('pdf-open'", "diagAction('book-open'", "diagAction('search'", "diagAction('highlight'", "diagAction('ocr-start'", "diagAction('ocr-lang'", "diagAction('backup-export'"]) {
         assert.ok(SCRIPT.includes(call) || EPUBVIEWER.includes(call) || PDFVIEWER.includes(call) || APP.includes(call)
-            || read('src/renderer/ocr-controller.js').includes(call), `eksik eylem kaydı: ${call}`);
+            || read('src/renderer/ocr-controller.js').includes(call)
+            || read('src/renderer/bookmark-controller.js').includes(call), `eksik eylem kaydı: ${call}`);
     }
 });
 
