@@ -20,6 +20,34 @@ const BUILD = new Function(
     ].join('\n')
 );
 
+// I18n mock for tests
+const I18N_MOCK = {
+    DICTS: {
+        tr: {
+            'notes.deleted': 'Vurgu silindi.',
+            'notes.undo': 'Geri al',
+            'notes.undo.done': 'Vurgu geri alındı.',
+            'notes.color.empty': 'Seçili renkte vurgu yok.',
+            'notes.search.empty': 'Aramada eşleşen not yok.',
+            'notes.add': 'Not ekle',
+            'notes.prompt': 'Vurgu notu:',
+            'notes.empty': 'Henüz vurgu yok.',
+        },
+        en: {
+            'notes.deleted': 'Highlight deleted.',
+            'notes.undo': 'Undo',
+            'notes.undo.done': 'Highlight restored.',
+            'notes.color.empty': 'No highlights in the selected color.',
+            'notes.search.empty': 'No matching notes.',
+            'notes.add': 'Add note',
+            'notes.prompt': 'Highlight note:',
+            'notes.empty': 'No highlights yet.',
+        }
+    },
+    DEFAULT_LANG: 'tr',
+    t(key) { return this.DICTS[this.DEFAULT_LANG][key] || key; }
+};
+
 function makeStorage(initial = {}) {
     const map = new Map(Object.entries(initial));
     return {
@@ -44,7 +72,7 @@ function makeViewer(initialList = []) {
         storage,
         (text) => state.errors.push(text),
         { instance: { refreshHighlights() { state.refreshed++; } } },
-        {},
+        { I18n: I18N_MOCK },
         doc,
         12000
     );

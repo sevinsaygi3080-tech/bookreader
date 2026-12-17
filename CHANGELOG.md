@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.1.93 (2026-12-17)
+
+### EPUB notları denetleyicisi (iç taşıma)
+
+- EPUB not listesi, renk/arama filtreleri, silme + "Geri al"
+  ve çöp geri yükleme akışı `epub-notes.js` modülüne taşındı;
+  `app.js` cephesi üzerinden delege ediliyor. Sabit metinler
+  i18n anahtarlarına (`notes.edit`, `notes.delete`, `notes.empty`,
+  `notes.color.empty`, `notes.add`, `notes.prompt`) bağlandı.
+  Davranış değişmedi.
+
 ## 4.1.92 (2026-12-17)
 
 ### CI xvfb kurulum dayanıklılığı

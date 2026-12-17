@@ -9,15 +9,11 @@ window.BookReaderApp = class BookReaderApp {
     #epubLoadToken = 0; // #loadEpub çağrıları arasında sıra (konum geri yükleme gecikmeli)
     #epubViewer = null;
     #pdfViewer = null;
-    #epubUndo = null; // EPUB: son silmeden önceki liste ({ bookId, list }) "Geri al" için
-    #epubUndoTimer = null;
     #pdfToolbar = null;
     #ocr = null;
     #ocrLanguage = 'tur';
     #currentBook = null;
     #currentFormat = null;
-    #notesFilter = 'all'; // EPUB not filtresi (PDF #'ninkinden ayrı)
-    #notesSearch = ''; // EPUB not araması (renk filtresiyle birlikte)
     #pendingSave = null;
     #crashRecoveryTimer = null; // periyodik güvenlik kaydı zamanlayıcısı
     // Okuma istatistikleri takibi
@@ -34,6 +30,10 @@ window.BookReaderApp = class BookReaderApp {
         // Initialize library
         this.#library = new BookLibrary('#library-view', (book, target) => this.#openBookFromLibrary(book, target));
         await this.#library.init();
+        window.EpubNotes?.init({
+            getCurrentBook: () => this.#currentBook,
+            getPdfViewer: () => this.#pdfViewer,
+        });
         window.ReadingStatsController?.init({
             getCurrentBook: () => this.#currentBook,
             getLibrary: () => this.#library,
@@ -504,7 +504,7 @@ window.BookReaderApp = class BookReaderApp {
             if (readerView) {
                 EpubViewer.instance = new EpubViewer(readerView);
                 // Silme tek politika: EpubViewer silmez, BookReaderApp'in "Geri al" akışını çağırır.
-                EpubViewer.instance.setHighlightDeleteHandler((bookId, cfi) => this.#deleteEpubHighlight(bookId, cfi));
+                EpubViewer.instance.setHighlightDeleteHandler((bookId, cfi) => window.EpubNotes?.deleteHighlight(bookId, cfi));
             }
         }
         
@@ -783,192 +783,12 @@ window.BookReaderApp = class BookReaderApp {
 
     // Not listesini renge göre filtrele (EPUB notas paneli için; PDF panel PdfViewer'da yönetilir).
     setNotesFilter(filter) {
-        this.#notesFilter = SharedHighlightColors.normalizeFilter(filter);
-        this.#renderEpubNotes();
+        window.EpubNotes?.setNotesFilter(filter);
     }
 
     // Notlarda metin arama (EPUB paneli; PDF paneli PdfViewer'da aynı kutuyu paylaşır).
     setNotesSearch(query) {
-        this.#notesSearch = SharedNotes.normalizeSearch(query);
-        this.#renderEpubNotes();
-    }
-
-    // EPUB silme politikası PDF ile aynı: onay penceresi yok; son silme 12 saniye "Geri al" ile döner.
-    // Bozuk kayıtta üzerine yazmaz (karantinadaki ham veri korunur).
-    #deleteEpubHighlight(bookId, cfi) {
-        const cur = SharedEpubHighlights.load(Storage, bookId);
-        if (cur.corrupt) { setEpubHighlightStatus(cur.error); return false; }
-        const next = SharedEpubHighlights.remove(cur.list, cfi);
-        if (next.length === cur.list.length) return false;
-        const removed = cur.list.find(h => h.cfi === cfi) || null;
-        const saved = SharedEpubHighlights.save(Storage, bookId, next);
-        if (!saved.ok) { setEpubHighlightStatus(saved.error); return false; }
-        if (this.#epubUndoTimer) clearTimeout(this.#epubUndoTimer);
-        // Kalıcı çöp: kayıt silme anında yazılır, geri alma penceresi kaçırılsa da kaybolmaz.
-        const trashEntry = removed ? SharedHighlightTrash.add(Storage, bookId, 'epub', [removed]) : null;
-        this.#epubUndo = { bookId, list: cur.list, trashId: trashEntry?.id || '' };
-        this.#epubUndoTimer = setTimeout(() => this.#clearEpubUndo(), PDF_UNDO_MS);
-        this.#renderEpubNotes();
-        EpubViewer.instance?.refreshHighlights?.();
-        this.#renderEpubUndoAffordance();
-        return true;
-    }
-
-    // Bekleyen EPUB geri almasını düşürür (süre doldu, kitap değişti, yeni silme).
-    #clearEpubUndo() {
-        if (this.#epubUndoTimer) clearTimeout(this.#epubUndoTimer);
-        this.#epubUndoTimer = null;
-        this.#epubUndo = null;
-        // Süre dolunca durum satırındaki "Geri al" de gitmeli; yoksa tıklanınca hiçbir şey yapmaz.
-        this.#renderEpubUndoAffordance();
-    }
-
-    // Son EPUB silmesini geri yazar: liste eski hâline döner, bölüm ve panel yeniden çizilir.
-    undoEpubDelete() {
-        const pending = this.#epubUndo;
-        this.#clearEpubUndo();
-        if (!pending) return false;
-        // Geri alınan kayıt çöpten düşer: aynı vurgu iki yerde görünmez.
-        if (pending.trashId) SharedHighlightTrash.removeEntry(Storage, pending.bookId, 'epub', pending.trashId);
-        const saved = SharedEpubHighlights.save(Storage, pending.bookId, pending.list);
-        if (!saved.ok) { setEpubHighlightStatus(saved.error); return false; }
-        this.#renderEpubNotes();
-        EpubViewer.instance?.refreshHighlights?.();
-        const status = document.querySelector('.sidebar .notes-status');
-        if (status) status.textContent = window.I18n?.t?.('notes.undo.done') || 'Vurgu geri alındı.';
-        return true;
-    }
-
-    // Silme sonrası durum satırında "Geri al" bağlantısı (PDF paneliyle aynı yer ve süre).
-    #renderEpubUndoAffordance() {
-        const status = document.querySelector('.sidebar .notes-status');
-        if (!status) return;
-        status.replaceChildren();
-        if (!this.#epubUndo) return;
-        const t = (key, fallback) => window.I18n?.t?.(key) || fallback;
-        status.appendChild(document.createTextNode(t('notes.deleted', 'Vurgu silindi.')));
-        const undo = document.createElement('button');
-        undo.type = 'button';
-        undo.className = 'link-button';
-        undo.id = 'epub-notes-undo-btn';
-        undo.textContent = t('notes.undo', 'Geri al');
-        undo.addEventListener('click', () => this.undoEpubDelete());
-        status.appendChild(undo);
-    }
-
-    // EPUB kitabının CFI vurgularını Notlar sekmesinde listeler (kullanıcı metni asla innerHTML değil).
-    #renderEpubNotes() {
-        const listEl = document.querySelector('.sidebar .notes-list');
-        const book = this.#currentBook;
-        if (!listEl || !book || book.format !== 'epub') return;
-        const res = SharedEpubHighlights.load(Storage, book.id);
-        if (res.corrupt) setEpubHighlightStatus(res.error);
-        updateNotesTabBadge(res.list.length); // rozet filtreye bakmaz, toplam vurgu sayısı
-        // Renk + metin filtresi PDF notas paneliyle aynı davranışla uygulanır.
-        const list = SharedNotes.search(
-            SharedHighlightColors.filter(res.list, this.#notesFilter),
-            this.#notesSearch
-        );
-        listEl.replaceChildren();
-        if (!list.length) {
-            const empty = document.createElement('div');
-            empty.className = 'notes-empty';
-            empty.textContent = res.list.length
-                ? (this.#notesSearch
-                    ? (window.I18n?.t?.('notes.search.empty') || 'Aramada eşleşen not yok.')
-                    : 'Seçili renkte vurgu yok.')
-                : 'Henüz vurgu yok';
-            listEl.appendChild(empty);
-            this.#renderEpubTrash(listEl);
-            return;
-        }
-        for (const h of list) {
-            const item = document.createElement('div');
-            item.className = 'epub-note-item';
-            const text = document.createElement('div');
-            text.className = 'text';
-            text.textContent = h.text;
-            item.appendChild(text);
-            if (h.note) {
-                const note = document.createElement('div');
-                note.className = 'note';
-                note.textContent = h.note;
-                item.appendChild(note);
-            }
-            const edit = document.createElement('button');
-            edit.type = 'button';
-            edit.className = 'link-button epub-note-edit';
-            edit.textContent = h.note ? 'Notu düzenle' : 'Not ekle';
-            edit.addEventListener('click', () => {
-                const val = window.prompt('Vurgu notu:', h.note || '');
-                if (val === null) return; // iptal
-                const cur = SharedEpubHighlights.load(Storage, book.id);
-                if (cur.corrupt) { setEpubHighlightStatus(cur.error); return; }
-                const next = SharedEpubHighlights.setNote(cur.list, h.cfi, val);
-                const saved = SharedEpubHighlights.save(Storage, book.id, next);
-                if (!saved.ok) { setEpubHighlightStatus(saved.error); return; }
-                this.#renderEpubNotes();
-            });
-            item.appendChild(edit);
-            const del = document.createElement('button');
-            del.type = 'button';
-            del.className = 'link-button danger epub-note-delete';
-            del.textContent = 'Sil';
-            del.addEventListener('click', () => {
-                this.#deleteEpubHighlight(book.id, h.cfi);
-            });
-            item.appendChild(del);
-            listEl.appendChild(item);
-        }
-        this.#renderEpubTrash(listEl);
-    }
-
-    // EPUB notlarının altındaki çöp bölümü: süresi dolan ya da kaçırılan silmeler burada durur.
-    #renderEpubTrash(listEl) {
-        const book = this.#currentBook;
-        if (!book?.id) return;
-        const entries = SharedHighlightTrash.load(Storage, book.id, 'epub');
-        SharedHighlightTrash.renderInto({
-            document,
-            container: listEl,
-            entries,
-            labels: SharedHighlightTrash.labels((key) => window.I18n?.t?.(key)),
-            onRestore: (trashId) => this.restoreTrashedEpubHighlight(trashId),
-            onClear: () => this.clearEpubTrash(),
-        });
-    }
-
-    // Çöpteki EPUB vurgusunu geri yükler: CFI kaydı listeye ve bölüme döner.
-    restoreTrashedEpubHighlight(trashId) {
-        const book = this.#currentBook;
-        if (!book?.id) return false;
-        const result = SharedHighlightTrash.removeEntry(Storage, book.id, 'epub', trashId);
-        if (!result.ok) return false;
-        const cur = SharedEpubHighlights.load(Storage, book.id);
-        if (cur.corrupt) { setEpubHighlightStatus(cur.error); return false; }
-        let list = cur.list;
-        for (const item of result.entry?.items || []) {
-            if (!item?.cfi) continue;
-            list = SharedEpubHighlights.add(list, item).list;
-        }
-        const saved = SharedEpubHighlights.save(Storage, book.id, list);
-        if (!saved.ok) { setEpubHighlightStatus(saved.error); return false; }
-        this.#renderEpubNotes();
-        EpubViewer.instance?.refreshHighlights?.();
-        const status = document.querySelector('.sidebar .notes-status');
-        if (status) status.textContent = window.I18n?.t?.('notes.trash.restored') || 'Vurgu çöp kutusundan geri yüklendi.';
-        return true;
-    }
-
-    // EPUB çöpünü boşaltır; geri alma kuyruğuna dokunmaz.
-    clearEpubTrash() {
-        const book = this.#currentBook;
-        if (!book?.id) return 0;
-        const removed = SharedHighlightTrash.clear(Storage, book.id, 'epub');
-        this.#renderEpubNotes();
-        const status = document.querySelector('.sidebar .notes-status');
-        if (status) status.textContent = window.I18n?.t?.('notes.trash.cleared') || 'Çöp kutusu boşaltıldı.';
-        return removed;
+        window.EpubNotes?.setNotesSearch(query);
     }
 
     // PDF'in tüm sayfalarındaki kelime sayısını sayar ve önbelleğe alır (Bilgi sekmesi için).
@@ -1039,12 +859,12 @@ window.BookReaderApp = class BookReaderApp {
     // Kenar menüsünü aktif formata göre hazırla (Y4)
     prepareSidebar(activeTab) {
         // Kitap/format değişiminde bekleyen EPUB "Geri al" kaydı anlamsız kalır.
-        this.#clearEpubUndo();
+        window.EpubNotes?.clearUndo();
         const isPdf = this.#currentFormat === 'pdf';
         document.body.classList.toggle('sidebar-pdf-mode', isPdf);
         document.body.classList.toggle('sidebar-epub-mode', !isPdf);
         // EPUB'da Notlar sekmesini EPUB vurgularıyla doldur; PDF'de varsayılan panel kalsın
-        this.#pdfViewer?.setNotesOverride(isPdf || !this.#currentBook ? null : () => this.#renderEpubNotes());
+        this.#pdfViewer?.setNotesOverride(isPdf || !this.#currentBook ? null : () => window.EpubNotes?.renderNotes());
         // PDF modunda gizli Ayarlar sekmesi seçili kalmasın
         if (isPdf && activeTab === 'settings') activateSidebarTab('toc');
         if (!isPdf) {

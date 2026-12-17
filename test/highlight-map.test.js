@@ -11,6 +11,7 @@ const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8'
 const PDFVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/pdf-viewer.js'), 'utf8');
 const APP = fs.readFileSync(path.join(ROOT, 'src/renderer/app.js'), 'utf8');
 const EPUBVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/epub-viewer.js'), 'utf8');
+const EPUBNOTES = fs.readFileSync(path.join(ROOT, 'src/renderer/epub-notes.js'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'src/renderer/style.css'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
 const ESLINT = fs.readFileSync(path.join(ROOT, 'eslint.config.mjs'), 'utf8');
@@ -237,7 +238,7 @@ test('highlight-map kablosu — EPUB TOC rozetleri bağlı', () => {
     // çağrı noktaları: nav yüklendiğinde, vurgu uygulandığında, vurgu silindiğinde
     assert.ok(EPUBVIEWER.includes('handleItems(nav.toc, 0);\n        this.#tocEntries = entries;'), 'onNavigationLoaded çağrısı yok');
     assert.ok(EPUBVIEWER.includes('updateNotesTabBadge(list.length);\n            this.#updateTocHighlights();'), 'applyEpubHighlights çağrısı yok');
-    assert.ok(APP.includes('EpubViewer.instance?.refreshHighlights?.()'), 'silme sonrası vurgu/rozet yenilemesi yok');
+    assert.ok(EPUBNOTES.includes('EpubViewer.instance?.refreshHighlights?.()'), 'silme sonrası vurgu/rozet yenilemesi yok');
     assert.ok(EPUBVIEWER.includes('refreshHighlights() { this.#applyEpubHighlights(); }'), 'refreshHighlights köprüsü yok');
     // stil: EPUB TOC rozeti
     assert.ok(CSS.includes('.toc-list .item .toc-badge'), 'TOC rozet stili yok');

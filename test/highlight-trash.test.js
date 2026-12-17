@@ -304,9 +304,26 @@ function buildEpub(storage, { doc = null, list = [] } = {}) {
         `return { ${names.join(', ')} };`,
     ].join('\n');
     const log = { refreshed: 0, badge: [] };
+    // I18n mock for EPUB tests
+    const I18N_MOCK = {
+        t: (key) => ({
+            'notes.deleted': 'Vurgu silindi.',
+            'notes.undo': 'Geri al',
+            'notes.undo.done': 'Vurgu geri alındı.',
+            'notes.trash.restored': 'Vurgu çöp kutusundan geri yüklendi.',
+            'notes.trash.cleared': 'Çöp kutusu boşaltıldı.',
+            'notes.edit': 'Notu düzenle',
+            'notes.delete': 'Sil',
+            'notes.empty': 'Henüz vurgu yok.',
+            'notes.color.empty': 'Seçili renkte vurgu yok.',
+            'notes.search.empty': 'Aramada eşleşen not yok.',
+            'notes.add': 'Not ekle',
+            'notes.prompt': 'Vurgu notu:',
+        }[key] || key)
+    };
     const globals = {
         document: doc,
-        window: { innerWidth: 1000, innerHeight: 800 },
+        window: { innerWidth: 1000, innerHeight: 800, I18n: I18N_MOCK },
         Storage: storage,
         SharedEpubHighlights,
         SharedHighlightTrash,
@@ -323,9 +340,11 @@ function buildEpub(storage, { doc = null, list = [] } = {}) {
     const viewer = {
         _currentBook: { id: 'b1', format: 'epub' },
         _notesFilter: 'all',
+        _getBook: null,
         _epubUndo: null,
         _epubUndoTimer: null,
     };
+    viewer._getBook = () => viewer._currentBook;
     EPUB_METHODS.forEach((name) => {
         const fn = name.replace(/^#/, '');
         viewer[name.startsWith('#') ? `_${fn}` : fn] = fns[fn];

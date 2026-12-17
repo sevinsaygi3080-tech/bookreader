@@ -1106,9 +1106,10 @@ test('EPUB +/- ile yazı boyutu kısayolu tanımlı', () => {
 });
 
 test('EPUB Notlar sekmesinde not ekleme/düzenleme düğmesi tanımlı', () => {
-    assert.ok(APP.includes('epub-note-edit'));
-    assert.ok(APP.includes('SharedEpubHighlights.setNote'));
-    assert.ok(APP.includes("window.prompt('Vurgu notu:'"));
+    const NOTES = read('src/renderer/epub-notes.js');
+    assert.ok(NOTES.includes('epub-note-edit'));
+    assert.ok(NOTES.includes('SharedEpubHighlights.setNote'));
+    assert.ok(NOTES.includes("t('notes.prompt'"));
 });
 
 test('X kısayolu arama vurgularını temizliyor', () => {
@@ -1142,10 +1143,11 @@ test('PDF sayfa atlama alanı tanımlı', () => {
 });
 
 test('EPUB vurguları Notlar sekmesinde listeleniyor', () => {
+    const NOTES = read('src/renderer/epub-notes.js');
     assert.ok(APP.includes('setNotesOverride'));
     // EPUB not listesi duman testindeki EPUB not adımında kapsanıyor.
-    assert.ok(APP.includes("text.textContent = h.text"), 'kullanıcı metni innerHTML ile yazılmamalı');
-    assert.ok(APP.includes('epub-note-item'));
+    assert.ok(NOTES.includes("text.textContent = h.text"), 'kullanıcı metni innerHTML ile yazılmamalı');
+    assert.ok(NOTES.includes('epub-note-item'));
     assert.ok(STYLE.includes('.sidebar-epub-mode .notes-actions'));
     assert.ok(STYLE.includes('.epub-note-item'));
 });
