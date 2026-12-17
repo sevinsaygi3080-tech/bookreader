@@ -16,8 +16,6 @@ window.BookReaderApp = class BookReaderApp {
     #currentFormat = null;
     #pendingSave = null;
     #crashRecoveryTimer = null; // periyodik güvenlik kaydı zamanlayıcısı
-    // Okuma istatistikleri takibi
-    #lastEpubInfoId = null;
 
     constructor() {
         // Y17: asenkron başlatma hatası yakalanıp kullanıcıya gösterilir.
@@ -33,6 +31,12 @@ window.BookReaderApp = class BookReaderApp {
         window.EpubNotes?.init({
             getCurrentBook: () => this.#currentBook,
             getPdfViewer: () => this.#pdfViewer,
+        });
+        window.InfoController?.init({
+            getCurrentBook: () => this.#currentBook,
+            getCurrentFormat: () => this.#currentFormat,
+            getPdfViewer: () => this.#pdfViewer,
+            getEpubViewer: () => this.#epubViewer,
         });
         window.ReadingStatsController?.init({
             getCurrentBook: () => this.#currentBook,
@@ -548,8 +552,8 @@ window.BookReaderApp = class BookReaderApp {
         }
 
         // EPUB Bilgi sekmesi: okuma süresi önbellekten ya da arka planda hesaplanır
-        this.#lastEpubInfoId = null;
-        this.#populateEpubInfoDetails(book);
+        window.InfoController?.resetEpubInfo();
+        window.InfoController?.populateEpubInfoDetails(book);
     }
 
     async #loadPdf(book) {
@@ -621,7 +625,7 @@ window.BookReaderApp = class BookReaderApp {
             book.totalPages = metadata.totalPages;
             if (this.#currentBook === book) {
                 this.prepareSidebar(document.querySelector('.tab-list .item.active')?.dataset.tab);
-                this.#populatePdfInfoDetails(book);
+                window.InfoController?.populatePdfInfoDetails(book);
             }
         }
 
@@ -717,46 +721,6 @@ window.BookReaderApp = class BookReaderApp {
         return window.OcrController?.getOcrLanguage() || this.#ocrLanguage;
     }
 
-    // PDF Bilgi sekmesini pdf.js metadata'sıyla doldur (eksik alanlar "—")
-    async #populatePdfInfoDetails(book) {
-        const container = document.querySelector('.sidebar .info .info-details');
-        if (!container) return;
-        if (!book || this.#currentFormat !== 'pdf') {
-            container.replaceChildren();
-            return;
-        }
-        let info = {};
-        try {
-            const pdf = this.#pdfViewer?.getPdfDocument?.();
-            if (pdf) {
-                const metadata = await pdf.getMetadata();
-                info = metadata?.info || {};
-            }
-        } catch (err) {
-            console.warn('[App] PDF metadata okunamadı:', err);
-        }
-        if (this.#currentBook !== book || this.#currentFormat !== 'pdf') return;
-        // Önbellekteki kelime sayısından okuma süresini hesapla; yoksa arka planda say.
-        const cachedWords = Number(Storage.get(`pdf-words-${book.id}`, ''));
-        const readingTime = Number.isFinite(cachedWords) && cachedWords > 0
-            ? SharedReadingTime.format(SharedReadingTime.estimateMinutes(cachedWords))
-            : '';
-        const rows = SharedBookInfo.pdfRows({ book, info, readingTime });
-        container.replaceChildren();
-        rows.forEach(row => {
-            const dt = document.createElement('dt');
-            dt.textContent = row.label;
-            const dd = document.createElement('dd');
-            dd.textContent = row.value;
-            container.append(dt, dd);
-        });
-        if (!(Number.isFinite(cachedWords) && cachedWords > 0)) {
-            this.#countPdfWords(book)
-                .then(words => { if (words > 0) this.#populatePdfInfoDetails(book); })
-                .catch(() => {});
-        }
-    }
-
     // Arama kutusuna son sorguları datalist olarak doldurur (option value ile, güvenli).
     #renderSearchHistory() {
         const dl = document.getElementById('search-history-list');
@@ -791,71 +755,6 @@ window.BookReaderApp = class BookReaderApp {
         window.EpubNotes?.setNotesSearch(query);
     }
 
-    // PDF'in tüm sayfalarındaki kelime sayısını sayar ve önbelleğe alır (Bilgi sekmesi için).
-    async #countPdfWords(book) {
-        const pdf = this.#pdfViewer?.getPdfDocument?.();
-        if (!pdf || !book?.id) return 0;
-        let words = 0;
-        for (let i = 1; i <= pdf.numPages; i++) {
-            try {
-                const page = await pdf.getPage(i);
-                const content = await page.getTextContent();
-                for (const item of content.items || []) {
-                    words += SharedReadingTime.wordCount(item.str || '');
-                }
-            } catch (e) { /* sayfa okunamadı */ }
-        }
-        if (words > 0) Storage.set(`pdf-words-${book.id}`, String(words));
-        return words;
-    }
-
-    // EPUB Bilgi sekmesini epub.js metadata'sıyla doldur (okuma süresi önbellekten/arkada sayılır)
-    async #populateEpubInfoDetails(book) {
-        const container = document.querySelector('.sidebar .info .info-details');
-        if (!container) return;
-        if (!book || this.#currentFormat !== 'epub') {
-            if (this.#currentFormat !== 'epub') this.#lastEpubInfoId = null;
-            container.replaceChildren();
-            return;
-        }
-        if (this.#lastEpubInfoId === book.id) return;
-        this.#lastEpubInfoId = book.id;
-        const metadata = EpubViewer.instance?.getBook?.()?.metadata || this.#epubViewer?.getBook?.()?.metadata || {};
-        const cachedWords = Number(Storage.get(`epub-words-${book.id}`, ''));
-        const readingTime = Number.isFinite(cachedWords) && cachedWords > 0
-            ? SharedReadingTime.format(SharedReadingTime.estimateMinutes(cachedWords))
-            : '';
-        const rows = SharedBookInfo.epubRows({ book, metadata, readingTime });
-        container.replaceChildren();
-        rows.forEach(row => {
-            const dt = document.createElement('dt');
-            dt.textContent = row.label;
-            const dd = document.createElement('dd');
-            dd.textContent = row.value;
-            container.append(dt, dd);
-        });
-        if (!(Number.isFinite(cachedWords) && cachedWords > 0)) {
-            const words = await this.#countEpubWords(book);
-            if (words > 0 && this.#currentBook === book && this.#currentFormat === 'epub') {
-                this.#lastEpubInfoId = null;
-                this.#populateEpubInfoDetails(book);
-            }
-        }
-    }
-
-    // EPUB spine metnindeki kelime sayısını sayar ve önbelleğe alır (Bilgi sekmesi için).
-    async #countEpubWords(book) {
-        const viewer = EpubViewer.instance;
-        if (!viewer?.countWords || !book?.id) return 0;
-        try {
-            const words = await viewer.countWords();
-            if (words > 0) Storage.set(`epub-words-${book.id}`, String(words));
-            return words;
-        } catch (e) {
-            return 0;
-        }
-    }
-
     // Kenar menüsünü aktif formata göre hazırla (Y4)
     prepareSidebar(activeTab) {
         // Kitap/format değişiminde bekleyen EPUB "Geri al" kaydı anlamsız kalır.
@@ -882,10 +781,10 @@ window.BookReaderApp = class BookReaderApp {
             if (desc) desc.textContent = `${b.format?.toUpperCase() || 'PDF'} · ${b.totalPages || '?'} sayfa`;
             const seriesInfo = document.querySelector('.sidebar .info .series-info');
             if (seriesInfo) seriesInfo.classList.add('hidden');
-            this.#populatePdfInfoDetails(b);
+            window.InfoController?.populatePdfInfoDetails(b);
         } else if (!isPdf && this.#currentBook) {
             // EPUB modunda Bilgi sekmesini epub.js verileriyle doldur
-            this.#populateEpubInfoDetails(this.#currentBook);
+            window.InfoController?.populateEpubInfoDetails(this.#currentBook);
         }
 
         // PDF modunda arama kutusunu PDF aramasına bağla (bir kez)

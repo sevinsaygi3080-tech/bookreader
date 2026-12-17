@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.94 (2026-12-17)
+
+### Bilgi sekmesi denetleyicisi (iç taşıma)
+
+- PDF/EPUB Bilgi sekmesi satırları, okuma süresi için kelime
+  sayımı ve önbelleği `info-controller.js` modülüne taşındı;
+  `app.js` cephesi üzerinden delege ediliyor. Davranış değişmedi.
+
 ## 4.1.93 (2026-12-17)
 
 ### EPUB notları denetleyicisi (iç taşıma)

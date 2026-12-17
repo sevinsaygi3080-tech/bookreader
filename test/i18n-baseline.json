@@ -170,7 +170,6 @@
     "Yedekteki dosya kimliği geçersiz: ${id}",
     "[App] CFI hedefi açılamadı:",
     "[App] PDF içindekiler gezinme hatası:",
-    "[App] PDF metadata okunamadı:",
     "[App] Sürükle-bırak hatası:",
     "İptal edildi",
     "Şifreleme için parola gerekli",
@@ -205,5 +204,8 @@
     "Notu düzenle",
     "Vurgu çöp kutusundan geri yüklendi.",
     "Çöp kutusu boşaltıldı."
+  ],
+  "src/renderer/info-controller.js": [
+    "[App] PDF metadata okunamadı:"
   ]
 }

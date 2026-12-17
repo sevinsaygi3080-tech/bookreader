@@ -616,17 +616,19 @@ test('EPUB ekran okuyucu erişilebilirliği', () => {
 });
 
 test('PDF Bilgi sekmesi alanları', () => {
+    const INFO = read('src/renderer/info-controller.js');
     assert.ok(HTML.includes('../shared/book-info.js'));
     assert.ok(HTML.includes('class="info-details"'));
     assert.ok(STYLE.includes('.info .info-details'));
-    assert.ok(APP.includes('SharedBookInfo.pdfRows'));
-    assert.ok(APP.includes('SharedBookInfo.epubRows'));
-    assert.ok(APP.includes('#populateEpubInfoDetails'));
-    assert.ok(APP.includes('#countEpubWords'));
-    assert.ok(APP.includes('epub-words-'));
+    assert.ok(INFO.includes('SharedBookInfo.pdfRows'));
+    assert.ok(INFO.includes('SharedBookInfo.epubRows'));
+    assert.ok(INFO.includes('populateEpubInfoDetails'));
+    assert.ok(INFO.includes('#countEpubWords'));
+    assert.ok(INFO.includes('epub-words-'));
     // Davranış kanıtı: PDF/EPUB bilgi alanları ve tahmini okuma süresi duman adımlarında;
     // satır üretimi test/book-info.test.js'te.
-    assert.ok(APP.includes('#populatePdfInfoDetails'));
+    assert.ok(INFO.includes('populatePdfInfoDetails'));
+    assert.ok(APP.includes('InfoController'), 'Bilgi sekmesi denetleyicisi cepheden bağlanmalı');
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'book-info.js')));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'book-info.test.js')));
 });
@@ -1179,7 +1181,7 @@ test('tahmini okuma süresi: modül, Bilgi sekmesi ve önbellek tanımlı', () =
     assert.ok(read('src/shared/reading-time.js').includes('estimateMinutes'));
     assert.ok(read('src/shared/book-info.js').includes('Tahmini okuma süresi'));
     assert.ok(HTML.includes('../shared/reading-time.js'));
-    assert.ok(APP.includes('SharedReadingTime.estimateMinutes'));
+    assert.ok(read('src/renderer/info-controller.js').includes('SharedReadingTime.estimateMinutes'));
     // (pdf-words önbellek anahtarı davranışı bilgi adımlarında kapsanıyor.)
     // (pdf-words önbellek anahtarı yukarıda; sayım davranışı bilgi adımlarında kapsanıyor.)
 });
