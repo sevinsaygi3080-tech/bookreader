@@ -37,6 +37,7 @@ window.BookReaderApp = class BookReaderApp {
             getEpubViewer: () => EpubViewer.instance,
         });
         window.BackupController?.init({ getLibrary: () => this.#library });
+        window.SearchPreferencesController?.init({ getCurrentBook: () => this.#currentBook });
         window.PositionController?.init({
             getCurrentBook: () => this.#currentBook,
             getLibrary: () => this.#library,
@@ -169,14 +170,6 @@ window.BookReaderApp = class BookReaderApp {
         };
         tocFilter?.addEventListener('input', applyTocFilter);
         if (tocList) new MutationObserver(applyTocFilter).observe(tocList, { childList: true });
-
-        // Arama geçmişi temizleme düğmesi: açık kitabın geçmişini siler ve listeyi boşaltır
-        document.getElementById('search-clear-history')?.addEventListener('click', () => {
-            const book = this.#currentBook;
-            if (!book?.id) return;
-            SharedSearchHistory.clear(Storage, book.id);
-            this.#renderSearchHistory();
-        });
 
         // Kılavuz: Ctrl/Cmd + H = tam ekran (PDF araç çubuğundaki H vurgusu kaldırıldı).
         document.addEventListener('keydown', (e) => {
@@ -315,7 +308,7 @@ window.BookReaderApp = class BookReaderApp {
         this.#currentFormat = book.format;
         // Pencere/görev çubuğu başlığına açık kitabın adını yaz
         document.title = book.title ? `${book.title} — BookReader` : 'BookReader';
-        this.#renderSearchHistory();
+        window.SearchPreferencesController?.renderSearchHistory?.();
         // Kayıtlı konumdan okuma ilerlemesini başlat (PDF sayfa veya EPUB yüzdesi)
         this.#updateReadingProgress(
             SharedReadingProgress.percentFromPosition(book.lastPosition, book.totalPages),
@@ -731,28 +724,8 @@ window.BookReaderApp = class BookReaderApp {
         return window.OcrController?.getOcrLanguage() || this.#ocrLanguage;
     }
 
-    // Arama kutusuna son sorguları datalist olarak doldurur (option value ile, güvenli).
-    #renderSearchHistory() {
-        const dl = document.getElementById('search-history-list');
-        if (!dl) return;
-        dl.replaceChildren();
-        const book = this.#currentBook;
-        if (!book?.id) return;
-        for (const q of SharedSearchHistory.load(Storage, book.id)) {
-            const opt = document.createElement('option');
-            opt.value = q;
-            dl.appendChild(opt);
-        }
-    }
-
-    // Sorguyu açık kitabın geçmişine ekler (en yeni başta, en fazla 10).
     saveSearchQuery(q) {
-        const query = String(q || '').trim();
-        const book = this.#currentBook;
-        if (!query || !book?.id) return;
-        const next = SharedSearchHistory.add(SharedSearchHistory.load(Storage, book.id), query);
-        SharedSearchHistory.save(Storage, book.id, next);
-        this.#renderSearchHistory();
+        return window.SearchPreferencesController?.saveSearchQuery?.(q);
     }
 
     // Not listesini renge göre filtrele (EPUB notas paneli için; PDF panel PdfViewer'da yönetilir).
@@ -1099,19 +1072,7 @@ window.BookReaderApp = class BookReaderApp {
     }
 
     async #bindSearchLogSettings() {
-        const box = document.getElementById('search-log-enabled');
-        if (!window.electronAPI?.getSearchLogSettings) return;
-        try {
-            const settings = await window.electronAPI.getSearchLogSettings();
-            if (box) box.checked = settings.enabled !== false;
-        } catch (e) {}
-        box?.addEventListener('change', () => {
-            window.electronAPI.setSearchLogSettings?.(box.checked);
-        });
-        document.getElementById('clear-search-logs')?.addEventListener('click', () => {
-            if (!confirm('Arama günlükleri silinsin mi?')) return;
-            window.electronAPI.clearSearchLogs?.();
-        });
+        await window.SearchPreferencesController?.bindLogSettings?.();
     }
 
     // Duman/ölçüm testleri için: kitaplık ekranına dön ve listeyi çiz.

@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.102 (2026-12-18)
+
+### Arama tercihleri denetleyicisi (iç taşıma)
+
+- Kitap bazlı arama geçmişi (datalist), geçmiş temizleme ve
+  arama günlüğü ayarları `search-preferences-controller.js`
+  modülüne taşındı; `app.js` cephesi üzerinden delege ediliyor.
+  Davranış değişmedi.
+
 ## 4.1.101 (2026-12-18)
 
 ### Konum denetleyicisi (iç taşıma)

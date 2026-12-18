@@ -16,6 +16,7 @@ const EPUBVIEWER = read('src/renderer/epub-viewer.js');
 const PDFVIEWER = read('src/renderer/pdf-viewer.js');
 const APP = read('src/renderer/app.js');
 const BACKUP = read('src/renderer/backup-controller.js');
+const SEARCH = read('src/renderer/search-preferences-controller.js');
 const PUBLICAPI = read('src/renderer/public-api.js');
 const BOOTSTRAP = read('src/renderer/bootstrap.js');
 const TOOLBAR = read('src/renderer/pdf-toolbar.js');
@@ -1077,7 +1078,7 @@ test('PDF yazdırmada sayfa aralığı (pageRanges) akışı tanımlı', () => {
 
 test('arama geçmişi temizleme düğmesi tanımlı', () => {
     assert.ok(HTML.includes('id="search-clear-history"'));
-    assert.ok(APP.includes("getElementById('search-clear-history')"));
+    assert.ok(SEARCH.includes("getElementById('search-clear-history')"));
     assert.ok(read('src/renderer/storage.js').includes('remove: (k)'));
     assert.ok(read('src/shared/search-history.js').includes('function clear(storage, bookId)'));
     assert.ok(STYLE.includes('.search-clear-history'));
@@ -1134,8 +1135,8 @@ test('arama geçmişi (datalist) tanımlı', () => {
     assert.ok(HTML.includes('../shared/search-history.js'));
     // Geçmiş çizimi duman testindeki arama geçmişi adımında kapsanıyor.
     assert.ok(APP.includes('saveSearchQuery(q)'));
-    assert.ok(APP.includes('SharedSearchHistory.add'));
-    assert.ok(APP.includes("opt.value = q"), 'geçmiş option value ile eklenmeli');
+    assert.ok(SEARCH.includes('SharedSearchHistory.add'));
+    assert.ok(SEARCH.includes("opt.value = q"), 'geçmiş option value ile eklenmeli');
 });
 
 test('PDF sayfa atlama alanı tanımlı', () => {

@@ -135,7 +135,6 @@
   ],
   "src/renderer/app.js": [
     "\"${existing.title || fileName}\" zaten kitaplıkta var; mevcut kayıt açılıyor.",
-    "Arama günlükleri silinsin mi?",
     "Bu PDF için içindekiler yok",
     "Kopyalandı ✓",
     "Yapıştır",
@@ -213,5 +212,8 @@
     "Yedekteki dosya kimliği geçersiz: ${id}",
     "İptal edildi",
     "Şifreleme için parola gerekli"
+  ],
+  "src/renderer/search-preferences-controller.js": [
+    "Arama günlükleri silinsin mi?"
   ]
 }
