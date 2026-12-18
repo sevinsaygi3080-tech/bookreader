@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.97 (2026-12-18)
+
+### PDF → EPUB → PDF geçişinde kenar menüsü simgesi
+
+- PDF açılışı EPUB'u durdurmak için `doReset` çağırıyordu;
+  yöntem kenar menüsü düğmesini gizliyor, ancak PDF dönüşünde
+  yeniden görünür hale getiren kod yoktu. Kenar menüsü düğmesi
+  artık reset'lerde gizlenmiyor; geçişte simge görünür ve menü
+  açılmaya devam ediyor.
+
 ## 4.1.96 (2026-12-17)
 
 ### PDF'te sağ tık menüsü kenar menüsü karartmasına takılıyordu

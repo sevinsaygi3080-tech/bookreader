@@ -1009,11 +1009,11 @@ window.EpubViewer = class EpubViewer {
         updateChapterTicks([]);
         this.#domCache.clear();
         
-        // Hide navigation buttons like original
-        const sidebarBtn = this.#getEl(".sidebar-button");
+        // PDF gezinme düğmeleri EPUB yüklemesi sırasında gizlenir; ortak kenar menüsü
+        // düğmesi (.sidebar-button) gizlenmez: #loadPdf de EPUB'u doReset ile durdurur
+        // ve PDF'e dönüşte bu düğmenin görünür kalması gerekir.
         const prevBtn = this.#getEl(".bar button.prev");
         const nextBtn = this.#getEl(".bar button.next");
-        sidebarBtn?.classList.add("hidden");
         prevBtn?.classList.add("hidden");
         nextBtn?.classList.add("hidden");
         

@@ -3821,6 +3821,54 @@ async function waitForTarget() {
     assert(epubRace.tocHasBolum, `EPUB içindekiler eski kitaptan kaldı: ${epubRaceState}`);
     console.log('ok  ardışık EPUB yüklemeleri: son kitap ve içindekiler ezilmedi');
 
+    // PDF -> EPUB -> PDF geçişinde kenar menüsü simgesi görünür kalmalı.
+    // #loadPdf, EPUB'u doReset ile durdurur; doReset ortak .sidebar-button'a
+    // hidden eklerse simge PDF'e dönüşte kayboluyordu.
+    const sidebarSwitchState = await evaluate(`(async () => {
+      const decode = (b64) => {
+        const bin = atob(b64); const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return arr;
+      };
+      const visible = () => {
+        const b = document.getElementById('sidebar-toggle-btn');
+        return {
+          hidden: b.classList.contains('hidden'),
+          display: getComputedStyle(b).display,
+          width: Math.round(b.getBoundingClientRect().width),
+        };
+      };
+      await window.bookReaderApp.loadBookFromBuffer(decode('${pdfBase64}').buffer, 'switch.pdf', 'pdf');
+      const lib = window.bookReaderApp.getLibrary();
+      const pdf = (await lib.getAllBooks()).find(b => b.format === 'pdf');
+      const before = visible();
+      await window.bookReaderApp.loadBookFromBuffer(decode('${epubBase64}').buffer, 'switch.epub', 'epub');
+      await window.__wf(() => document.querySelector('#epub-container iframe'), 30000).catch(() => {});
+      await new Promise(r => setTimeout(r, 800));
+      const during = visible();
+      await window.bookReaderApp.openBookById(pdf.id);
+      await window.__wf(() => document.querySelector('.app.mode-pdf .textLayer span'), 30000).catch(() => {});
+      const after = visible();
+      // Bu adım simgenin gerçekten kenar menüsünü açtığını da doğrular: menü
+      // açıksa kapalı duruma getirip düğmeyle açarız (toggle = kaybolan simge yerine aktif uygulama).
+      if (document.querySelector('.sidebar-wrapper:not(.out)')) {
+        setSidebarOpen(false);
+        await new Promise(r => setTimeout(r, 300));
+      }
+      document.getElementById('sidebar-toggle-btn').click();
+      await new Promise(r => setTimeout(r, 350));
+      const menuOpens = !!document.querySelector('.sidebar-wrapper:not(.out)');
+      setSidebarOpen(false);
+      return JSON.stringify({ before, during, after, menuOpens });
+    })()`, true);
+    const sidebarSwitch = JSON.parse(sidebarSwitchState);
+    for (const [phase, state] of Object.entries({ before: sidebarSwitch.before, during: sidebarSwitch.during, after: sidebarSwitch.after })) {
+      assert(!state.hidden && state.display !== 'none' && state.width > 0,
+        `kenar menüsü simgesi ${phase} görünmüyor: ${sidebarSwitchState}`);
+    }
+    assert(sidebarSwitch.menuOpens, `PDF'e dönüşte kenar menüsü simgesi tıklanamıyor: ${sidebarSwitchState}`);
+    console.log('ok  PDF → EPUB → PDF: kenar menüsü simgesi görünür ve menü açılır');
+
     // Büyük kitaplık ölçeği: 600 kayıtlı kitapta DOM penceresi sınırlı kalmalı,
     // sona kaydırınca pencere başe sarılmalı (sanallaştırma kanıtı).
     const scaleState = await evaluate(`(async () => {
