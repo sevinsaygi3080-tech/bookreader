@@ -15,6 +15,7 @@ const LIBRARY = read('src/renderer/library.js');
 const EPUBVIEWER = read('src/renderer/epub-viewer.js');
 const PDFVIEWER = read('src/renderer/pdf-viewer.js');
 const APP = read('src/renderer/app.js');
+const BACKUP = read('src/renderer/backup-controller.js');
 const PUBLICAPI = read('src/renderer/public-api.js');
 const BOOTSTRAP = read('src/renderer/bootstrap.js');
 const TOOLBAR = read('src/renderer/pdf-toolbar.js');
@@ -712,7 +713,7 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(!PRELOAD.includes("require('../shared/base64.js')"),
         'sandboxed preload yerel modül require edemez');
     assert.ok(LIBRARY.includes('backup-export-btn'));
-    assert.ok(APP.includes('#importBackupFile(file)')); // #exportBackup: test_main 7e + yeni toplama
+    assert.ok(BACKUP.includes('importBackupFile(file)')); // #exportBackup: test_main 7e + yeni toplama
     // Davranış kanıtı: OCR metin yedekleme/geri yükleme ve meta/dosya yazımı
     // test/backup-import.test.js + test/test_library.js + duman yedek adımlarında;
     // yazdırma sonuç denetimi duman yazdırma adımında.
@@ -720,20 +721,20 @@ test('Yedek alma ve geri yükleme akışı', () => {
     // Geri yükleme orkestrasyonu (meta snapshot, OCR anahtarları, rollback)
     // davranışsal olarak test/backup-import.test.js ve test/test_library.js'te kapsanıyor.
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'backup-import.test.js')));
-    assert.ok(APP.includes('önceki durum geri yüklendi'));
-    assert.ok(APP.includes('SharedBackupImport.restoreBackup'));
+    assert.ok(BACKUP.includes('önceki durum geri yüklendi'));
+    assert.ok(BACKUP.includes('SharedBackupImport.restoreBackup'));
     assert.ok(HTML.includes('../shared/backup-import.js'));
-    assert.ok(APP.includes('kitap dosyası yedekte yok'));
+    assert.ok(BACKUP.includes('kitap dosyası yedekte yok'));
     assert.ok(LIBRARY.includes('id="backup-full-btn"'));
     assert.ok(LIBRARY.includes('id="backup-encrypt-check"'));
     assert.ok(LIBRARY.includes('id="backup-password"'));
-    assert.ok(APP.includes('SharedBackupCrypto.encryptObject'));
-    assert.ok(APP.includes('SharedBackupCrypto.decryptEnvelope'));
+    assert.ok(BACKUP.includes('SharedBackupCrypto.encryptObject'));
+    assert.ok(BACKUP.includes('SharedBackupCrypto.decryptEnvelope'));
     assert.ok(HTML.includes('../shared/backup-crypto.js'));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'backup-crypto.js')));
-    assert.ok(APP.includes('async #sha256(buffer)'));
-    assert.ok(APP.includes('arrayBufferToBase64(buffer)'));
-    assert.ok(APP.includes('SHA-256 uyuşmadı'));
+    assert.ok(BACKUP.includes('async sha256(buffer)'));
+    assert.ok(BACKUP.includes('arrayBufferToBase64(buffer)'));
+    assert.ok(BACKUP.includes('SHA-256 uyuşmadı'));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'backup-large.test.js')));
     assert.ok(HTML.includes('../shared/backup.js'));
     // Otomatik yedek (sıra 2): açılış tetiği + diyalogsuz kanal + ortak toplama yolu
@@ -749,7 +750,7 @@ test('TOML bozuk algılama ve yedekten kurtarma', () => {
 
 test('Yedek dışa aktarma bozuk/boş kitaplığı reddeder', () => {
     // Bozuk/boş yedek reddi davranışı test/backup.test.js'te (normalizeBackup throw'ları)
-    assert.ok(APP.includes('Yedeklenecek kitap yok; dosya oluşturulmadı'));
+    assert.ok(BACKUP.includes('Yedeklenecek kitap yok; dosya oluşturulmadı'));
 });
 
 test('Kitap silme iki depoda tutarlı ve hata bildirimi açık', () => {
@@ -1299,7 +1300,8 @@ test('tanılama raporunda recentActions zaman çizelgesi tanımlı', () => {
     for (const call of ["diagAction('pdf-open'", "diagAction('book-open'", "diagAction('search'", "diagAction('highlight'", "diagAction('ocr-start'", "diagAction('ocr-lang'", "diagAction('backup-export'"]) {
         assert.ok(SCRIPT.includes(call) || EPUBVIEWER.includes(call) || PDFVIEWER.includes(call) || APP.includes(call)
             || read('src/renderer/ocr-controller.js').includes(call)
-            || read('src/renderer/bookmark-controller.js').includes(call), `eksik eylem kaydı: ${call}`);
+            || read('src/renderer/bookmark-controller.js').includes(call)
+            || BACKUP.includes(call), `eksik eylem kaydı: ${call}`);
     }
 });
 
@@ -1611,8 +1613,8 @@ test('akıllı listeler: kural çipleri ve filtre uygulama noktası', () => {
 });
 
 test('yedek dışa aktarma toplama planı shared modülde', () => {
-    assert.ok(APP.includes('SharedBackup.assembleExport'), 'assembleExport kullanılmıyor');
-    assert.ok(APP.includes('SharedBackupImport.restoreBackup'), 'geri yükleme orkestratörü kullanılmıyor');
+    assert.ok(BACKUP.includes('SharedBackup.assembleExport'), 'assembleExport kullanılmıyor');
+    assert.ok(BACKUP.includes('SharedBackupImport.restoreBackup'), 'geri yükleme orkestratörü kullanılmıyor');
 });
 
 test('URL’den kitap ekleme: alan, düğme ve indirme yolu', () => {

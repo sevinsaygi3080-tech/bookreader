@@ -144,7 +144,8 @@ test('bookmarks: yedek entegrasyonu — createBackup/normalizeBackup bookmarks a
     const old = Backup.normalizeBackup({ format: Backup.FORMAT, version: Backup.VERSION, books: [] });
     assert.deepStrictEqual(old.bookmarks, {});
     // UI kablosu: dışa/içe aktarmada SharedBookmarks çağrısı var
-    assert.ok(APP.includes('SharedBookmarks.load(Storage, book.id)'), 'dışa aktarma kablosu yok');
-    assert.ok(APP.includes('SharedBookmarks.importAll(Storage, backupData.bookmarks)'), 'içe aktarma kablosu yok');
+    const Controller = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'backup-controller.js'), 'utf8');
+    assert.ok(Controller.includes('SharedBookmarks.load(Storage, book.id)'), 'dışa aktarma kablosu yok');
+    assert.ok(Controller.includes('SharedBookmarks.importAll(Storage, backupData.bookmarks)'), 'içe aktarma kablosu yok');
     assert.ok(BACKUP.includes('bookmarks'), 'backup.js bookmarks alanı yok');
 });

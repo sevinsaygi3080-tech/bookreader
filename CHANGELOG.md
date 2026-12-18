@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.100 (2026-12-18)
+
+### Yedek denetleyicisi (iç taşıma)
+
+- Elle/otomatik yedek alma, geri yükleme, SHA-256 doğrulama ve
+  yedek düğmelerinin bağlanması `backup-controller.js` modülüne
+  taşındı; `app.js` cephesi üzerinden delege ediliyor.
+  Davranış değişmedi.
+
 ## 4.1.99 (2026-12-18)
 
 ### İnceleme temizliği

@@ -203,8 +203,9 @@ test("stats: kablo — script etiketi, sekme, panel, takip ve yedek bağlamalar�
     assert.ok(STATSC.includes('SharedReadingStats.addTime(Storage, statsBookId'), 'süre kaydı yok');
     assert.ok(APP.includes("activeTab === 'stats') window.ReadingStatsController?.render()"), 'sekme render hook yok');
     assert.ok(STATSC.includes('SharedReadingStats.summarize'), 'özet çağrısı yok');
-    assert.ok(APP.includes('SharedReadingStats.importAll(Storage, backupData.readingStats)'), 'içe aktarma yok');
-    assert.ok(APP.includes('SharedReadingStats.load(Storage, book.id)'), 'dışa aktarma yok');
+    const BACKUPC = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'backup-controller.js'), 'utf8');
+    assert.ok(BACKUPC.includes('SharedReadingStats.importAll(Storage, backupData.readingStats)'), 'içe aktarma yok');
+    assert.ok(BACKUPC.includes('SharedReadingStats.load(Storage, book.id)'), 'dışa aktarma yok');
     assert.ok(STYLE.includes('.stat-row'), 'istatistik CSS yok');
     // i18n anahtarları iki ana dilde (ar/he kısmi sözlükler de içerebilir)
     for (const key of ['tab.stats', 'stats.overall', 'stats.totalTime', 'stats.streak', 'stats.timeSpent', 'stats.noBook']) {
