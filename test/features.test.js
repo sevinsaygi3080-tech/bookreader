@@ -1260,6 +1260,7 @@ test('pencere durumu kalıcılığı: modül, ana süreç ve IPC tanımlı', () 
 });
 
 test('vurgu dışa aktarma (MD/CSV/JSON): modül, IPC ve arayüz tanımlı', () => {
+    const REPORT = read('src/renderer/report-controller.js');
     const module_ = read('src/shared/highlight-export.js');
     assert.ok(module_.includes('toMarkdown') && module_.includes('toCsv') && module_.includes('toJson'));
     assert.ok(HTML.includes('data-highlight-export="md"'));
@@ -1267,12 +1268,13 @@ test('vurgu dışa aktarma (MD/CSV/JSON): modül, IPC ve arayüz tanımlı', () 
     assert.ok(HTML.includes('data-highlight-export="json"'));
     assert.ok(HTML.includes('../shared/highlight-export.js'));
     assert.ok(PDFVIEWER.includes('renderHighlights(format)'));
-    assert.ok(APP.includes('exportHighlightsFile'));
+    assert.ok(REPORT.includes('exportHighlightsFile'));
     assert.ok(PRELOAD.includes("ipcRenderer.invoke('export-highlights'"));
     assert.ok(MAIN.includes("ipcMain.handle('export-highlights'"));
 });
 
 test('tanılama raporu dışa aktarma: modül, IPC, arayüz ve bağlantılar tanımlı', () => {
+    const REPORT = read('src/renderer/report-controller.js');
     const diag = read('src/shared/diagnostics.js');
     assert.ok(diag.includes('function buildDiagnostics'));
     assert.ok(diag.includes('function createLogCollector'));
@@ -1281,8 +1283,9 @@ test('tanılama raporu dışa aktarma: modül, IPC, arayüz ve bağlantılar tan
     assert.ok(LIBRARY.includes('id="btn-export-diagnostics"'));
     assert.ok(LIBRARY.includes('id="diagnostics-status"'));
     // Tanılama toplama duman testindeki tanılama adımında kapsanıyor.
-    assert.ok(APP.includes('async exportDiagnostics({ save } = {})'));
-    assert.ok(APP.includes("getElementById('btn-export-diagnostics')"));
+    assert.ok(REPORT.includes('async exportDiagnostics({ save } = {})'));
+    assert.ok(REPORT.includes("getElementById('btn-export-diagnostics')"));
+    assert.ok(APP.includes('ReportController'), 'rapor cephesi bağlı değil');
     assert.ok(PUBLICAPI.includes('exportDiagnostics: async (opts)'), 'exportDiagnostics async tanımlı değil');
     assert.ok(PUBLICAPI.includes('reportError: async (report, save)'), 'reportError tanımlı değil');
     assert.ok(PRELOAD.includes("ipcRenderer.invoke('export-diagnostics'"));

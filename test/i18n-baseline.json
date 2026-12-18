@@ -145,13 +145,6 @@
     "${result.restored} kitap geri yüklendi",
     "Arama günlükleri silinsin mi?",
     "Bu PDF için içindekiler yok",
-    "Bu ortamda dışa aktarma desteklenmiyor",
-    "Dışa aktarma hatası",
-    "Dışa aktarma hatası: ${err?.message || err}",
-    "Dışa aktarma kullanılamıyor",
-    "Dışa aktarılacak vurgu yok",
-    "Dışa aktarılamadı: ${err?.message || err}",
-    "Dışa aktarıldı",
     "Geri yükleme başarısız: ${result.error}",
     "Kitap dosyaları yedeğe dahil değildir; dosyaları yeniden seçmeniz gerekebilir.",
     "Kitap dosyası bozuk (${id}): SHA-256 uyuşmadı",
@@ -160,7 +153,6 @@
     "Kitaplık verisi okunamadı: ${meta?.error || 'bilinmeyen hata'}",
     "Kitaplıkta kimliği olmayan kayıt var",
     "Kopyalandı ✓",
-    "Tanılama modülü yüklenemedi",
     "Yapıştır",
     "Yapıştırılamadı",
     "Yedek alınamadı: ${err?.message || err}",
@@ -208,5 +200,16 @@
   "src/renderer/info-controller.js": [
     "[App] PDF metadata okunamadı:"
   ],
-  "src/renderer/bookmark-controller.js": []
+  "src/renderer/bookmark-controller.js": [],
+  "src/renderer/report-controller.js": [
+    "Tanılama modülü yüklenemedi",
+    "Bu ortamda dışa aktarma desteklenmiyor",
+    "İptal edildi",
+    "Dışa aktarılamadı: ${err?.message || err}",
+    "Dışa aktarılacak vurgu yok",
+    "Dışa aktarma kullanılamıyor",
+    "Dışa aktarıldı",
+    "Dışa aktarma hatası",
+    "Dışa aktarma hatası: ${err?.message || err}"
+  ]
 }

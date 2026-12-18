@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.98 (2026-12-18)
+
+### Rapor denetleyicisi (iç taşıma)
+
+- Tanılama raporu oluşturma/dışa aktarma ve kitaplık geneli
+  vurgu dışa aktarma `report-controller.js` modülüne taşındı;
+  `app.js` cephesi üzerinden delege ediliyor. Davranış değişmedi.
+
 ## 4.1.97 (2026-12-18)
 
 ### PDF → EPUB → PDF geçişinde kenar menüsü simgesi
