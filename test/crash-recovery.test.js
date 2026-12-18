@@ -1,4 +1,4 @@
-// Crash-recovery davranışı: #bindCrashRecovery gövdesi vm sandbox'ında sahte
+// Crash-recovery davranışı: bindCrashRecovery gövdesi vm sandbox'ında sahte
 // zamanlayıcı/belge/pencere ile koşulur (15 sn periyodik flush, visibilitychange,
 // beforeunload, ana süreç quit isteğine yanıt). jsdom gerekmez.
 const assert = require('assert');
@@ -7,16 +7,16 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'app.js'), 'utf8');
+const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'position-controller.js'), 'utf8');
 
 function loadBindBody() {
-    const m = SCRIPT.match(/    #bindCrashRecovery\(\) \{[\s\S]*?\n    \}/);
-    assert.ok(m, '#bindCrashRecovery kaynakta bulunamadı');
+    const m = SCRIPT.match(/    bindCrashRecovery\(\) \{[\s\S]*?\n    \}/);
+    assert.ok(m, 'bindCrashRecovery kaynakta bulunamadı');
     return m[0]
         .replaceAll('this.#crashRecoveryTimer', 'this.__timer')
-        .replaceAll('this.#flushPendingPositionSave', 'this.__flushPos')
-        .replaceAll('this.#pdfViewer', 'this.__pdfViewer')
-        .replace('    #bindCrashRecovery() {', '')
+        .replaceAll('this.flushPendingPositionSave', 'this.__flushPos')
+        .replaceAll('this.#getPdfViewer?.()?.flushNoteDraft?.()', 'this.__pdfViewer.flushNoteDraft?.()')
+        .replace('    bindCrashRecovery() {', '')
         .replace(/\n    \}$/, '');
 }
 

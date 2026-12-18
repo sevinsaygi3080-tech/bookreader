@@ -13,8 +13,6 @@ window.BookReaderApp = class BookReaderApp {
     #ocrLanguage = 'tur';
     #currentBook = null;
     #currentFormat = null;
-    #pendingSave = null;
-    #crashRecoveryTimer = null; // periyodik güvenlik kaydı zamanlayıcısı
 
     constructor() {
         // Y17: asenkron başlatma hatası yakalanıp kullanıcıya gösterilir.
@@ -39,6 +37,11 @@ window.BookReaderApp = class BookReaderApp {
             getEpubViewer: () => EpubViewer.instance,
         });
         window.BackupController?.init({ getLibrary: () => this.#library });
+        window.PositionController?.init({
+            getCurrentBook: () => this.#currentBook,
+            getLibrary: () => this.#library,
+            getPdfViewer: () => this.#pdfViewer,
+        });
         window.ReportController?.init({
             getLibrary: () => this.#library,
             getCurrentBook: () => this.#currentBook,
@@ -934,54 +937,15 @@ window.BookReaderApp = class BookReaderApp {
     }
 
     #queuePositionSave(bookId, position) {
-        if (!bookId) return;
-        // Bellekteki konum da hemen güncellenir: yer imi toggle/durum
-        // sorguları debounced yazmayı beklemeden güncel sayfayı görür
-        // (yoksa eski sayfanın yer imi silinir/yanlış sayfa eklenirdi).
-        if (this.#currentBook && String(this.#currentBook.id) === String(bookId)) {
-            this.#currentBook.lastPosition = { ...(this.#currentBook.lastPosition || {}), ...position };
-        }
-        this.#pendingSave = { bookId, position };
-        clearTimeout(this._saveTimeout);
-        this._saveTimeout = setTimeout(() => this.#flushPendingPositionSave(), 1000);
-        // Konum değişince yer imi düğmesinin durumunu güncelle (mevcut sayfa yer imli mi)
-        window.BookmarkController?.refreshBookmarkButton();
+        return window.PositionController?.queuePositionSave(bookId, position);
     }
 
     #flushPendingPositionSave() {
-        clearTimeout(this._saveTimeout);
-        const pending = this.#pendingSave;
-        this.#pendingSave = null;
-        if (!pending || !this.#library) return;
-        this.#library.updateBookPosition(pending.bookId, pending.position)
-            .catch(err => console.error('[App] Konum kaydedilemedi:', err));
+        return window.PositionController?.flushPendingPositionSave();
     }
 
-    // Kilitlenme kurtarma: bekleyen konum kaydını (a) 15 sn'de bir periyodik olarak,
-    // (b) sayfa gizlendiğinde/beforeunload'da ve (c) ana süreç kapanışta flush ister
-    // ('flush-before-quit') flush eder. Böylece çökme/öldürme anında en fazla 15 sn veri kaybı olur.
     #bindCrashRecovery() {
-        // (a) periyodik güvenlik kaydı — debounce 1 sn zaten var; bu ek 15 sn üst sınır.
-        this.#crashRecoveryTimer = setInterval(() => this.#flushPendingPositionSave(), 15000);
-
-        // (b) sayfa gizlendiğinde (sekme arka plana alındığında) veya beforeunload'da en iyi çaba flush.
-        // Açık not taslağı da burada kaydedilir; pencere kapanırken yazı kaybolmaz.
-        const bestEffort = () => {
-            this.#pdfViewer?.flushNoteDraft?.();
-            this.#flushPendingPositionSave();
-        };
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') bestEffort();
-        });
-        window.addEventListener('beforeunload', bestEffort);
-
-        // (c) ana süreç kapanışta flush ister; yanıt veririz ki main süreci güvenle çıkabilsin.
-        window.electronAPI?.onFlushBeforeQuit?.(() => {
-            this.#pdfViewer?.flushNoteDraft?.();
-            this.#flushPendingPositionSave();
-            diagAction('flush-before-quit', {});
-            window.electronAPI?.flushBeforeQuitDone?.();
-        });
+        window.PositionController?.bindCrashRecovery?.();
     }
 
     // İlerleme çubuğundaki vurgu işaretine tıklayınca ilgili sayfaya/CFI'a gider.

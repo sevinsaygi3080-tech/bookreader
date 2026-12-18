@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.101 (2026-12-18)
+
+### Konum denetleyicisi (iç taşıma)
+
+- Okuma konumunun debounce ile kaydı acil durumlarda
+  (visibilitychange / beforeunload / ana süreç kapanışı)
+  boşaltılması `position-controller.js` modülüne taşındı;
+  `app.js` cephesi üzerinden delege ediliyor. Davranış değişmedi.
+
 ## 4.1.100 (2026-12-18)
 
 ### Yedek denetleyicisi (iç taşıma)
