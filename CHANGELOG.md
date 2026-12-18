@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.1.105 (2026-12-18)
 
 ### Okuyucu girdileri denetleyicisi (iç taşıma)
 
