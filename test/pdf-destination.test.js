@@ -8,6 +8,7 @@ const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
 const PDFVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/pdf-viewer.js'), 'utf8');
 const APP = fs.readFileSync(path.join(ROOT, 'src/renderer/app.js'), 'utf8');
+const READER = fs.readFileSync(path.join(ROOT, 'src/renderer/reader-status-controller.js'), 'utf8');
 const INDEX = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
 
 function fakePdf(overrides = {}) {
@@ -58,7 +59,7 @@ test('çözülemeyen hedefler reddetmeden null döner', async () => {
 });
 
 test('script.js ve index.html modülü doğru sırada bağlar', () => {
-    assert.ok(APP.includes('SharedPdfDestination?.resolveDestPage'), 'script.js çözücüye delege etmiyor');
+    assert.ok(READER.includes('SharedPdfDestination?.resolveDestPage'), 'script.js çözücüye delege etmiyor');
     const destIdx = INDEX.indexOf('shared/pdf-destination.js');
     const scriptIdx = INDEX.indexOf('src="script.js"');
     assert.ok(destIdx > 0 && scriptIdx > destIdx, 'pdf-destination script.js öncesi yüklenmiyor');
@@ -84,5 +85,5 @@ test('flattenOutline: derinlik önceliğiyle düzleştirir, girdiyi değiştirme
     assert.ok(!('page' in outline[0]) && !('depth' in outline[0]), 'özgün girdi değişti');
     assert.deepStrictEqual(flattenOutline(null), []);
     assert.deepStrictEqual(flattenOutline('yok'), []);
-    assert.ok(APP.includes('flattenOutline'), 'script.js düzleştirmeyi kullanmıyor');
+    assert.ok(READER.includes('flattenOutline'), 'script.js düzleştirmeyi kullanmıyor');
 });

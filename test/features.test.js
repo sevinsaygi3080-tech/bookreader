@@ -17,6 +17,7 @@ const PDFVIEWER = read('src/renderer/pdf-viewer.js');
 const APP = read('src/renderer/app.js');
 const BACKUP = read('src/renderer/backup-controller.js');
 const SEARCH = read('src/renderer/search-preferences-controller.js');
+const READER = read('src/renderer/reader-status-controller.js');
 const PUBLICAPI = read('src/renderer/public-api.js');
 const BOOTSTRAP = read('src/renderer/bootstrap.js');
 const TOOLBAR = read('src/renderer/pdf-toolbar.js');
@@ -933,7 +934,7 @@ test('kenar menüsü düğmesi: inline onclick yok, JS listener var', () => {
 });
 
 test('PDF outline: içindekiler destekleniyor', () => {
-    assert.ok(APP.includes('#renderPdfOutline(outline)'));
+    assert.ok(READER.includes('renderPdfOutline(outline)'));
     // Outline okuma duman testindeki outline adımında kapsanıyor.
 });
 
@@ -1142,7 +1143,7 @@ test('arama geçmişi (datalist) tanımlı', () => {
 test('PDF sayfa atlama alanı tanımlı', () => {
     assert.ok(TOOLBAR.includes('id="reader-page-input"'));
     assert.ok(TOOLBAR.includes('goToInputPage'));
-    assert.ok(APP.includes("pageInput.value = String(position.page)"));
+    assert.ok(READER.includes("pageInput.value = String(position.page)"));
     assert.ok(read('src/renderer/pdf-toolbar.css').includes('.reader-page-input'));
 });
 
@@ -1452,7 +1453,7 @@ test('okuma ilerlemesi çubuğu: modül, arayüz ve bağlantılar tanımlı', ()
     assert.ok(HTML.includes('id="reading-progress"'));
     assert.ok(HTML.includes('role="progressbar"'));
     assert.ok(HTML.includes('../shared/reading-progress.js'));
-    assert.ok(APP.includes('#updateReadingProgress'));
+    assert.ok(READER.includes('updateReadingProgress'));
     assert.ok(APP.includes('SharedReadingProgress.percentFromPosition'));
     assert.ok(EPUBVIEWER.includes('percentage: location.start.percentage'));
     assert.ok(STYLE.includes('#reading-progress-bar'));

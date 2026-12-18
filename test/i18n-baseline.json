@@ -135,10 +135,8 @@
   ],
   "src/renderer/app.js": [
     "\"${existing.title || fileName}\" zaten kitaplıkta var; mevcut kayıt açılıyor.",
-    "Bu PDF için içindekiler yok",
     "Kopyalandı ✓",
     "[App] CFI hedefi açılamadı:",
-    "[App] PDF içindekiler gezinme hatası:",
     "[App] Sürükle-bırak hatası:"
   ],
   "src/renderer/dictionary-popup.js": [
@@ -217,5 +215,9 @@
   "src/renderer/context-menu.js": [
     "Yapıştır",
     "Yapıştırılamadı"
+  ],
+  "src/renderer/reader-status-controller.js": [
+    "Bu PDF için içindekiler yok",
+    "[App] PDF içindekiler gezinme hatası:"
   ]
 }

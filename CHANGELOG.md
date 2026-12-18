@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.104 (2026-12-18)
+
+### Okuyucu durumu denetleyicisi (iç taşıma)
+
+- Yakınlaştırma göstergesi, PDF içindekileri/hedefleri, sayfa
+  göstergesi, okuma ilerlemesi ve ilerleme işareti tıklamaları
+  `reader-status-controller.js` modülüne taşındı; `app.js`
+  cephesi üzerinden delege ediliyor. Davranış değişmedi.
+
 ## 4.1.103 (2026-12-18)
 
 ### Bağlam menüsü bağlantıları (iç taşıma)

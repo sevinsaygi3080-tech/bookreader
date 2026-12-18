@@ -38,6 +38,12 @@ window.BookReaderApp = class BookReaderApp {
         });
         window.BackupController?.init({ getLibrary: () => this.#library });
         window.SearchPreferencesController?.init({ getCurrentBook: () => this.#currentBook });
+        window.ReaderStatusController?.init({
+            getPdfViewer: () => this.#pdfViewer,
+            getCurrentBook: () => this.#currentBook,
+            getFormat: () => this.#currentFormat,
+            queuePositionSave: (bookId, position) => this.#queuePositionSave(bookId, position),
+        });
         window.PositionController?.init({
             getCurrentBook: () => this.#currentBook,
             getLibrary: () => this.#library,
@@ -643,76 +649,23 @@ window.BookReaderApp = class BookReaderApp {
     }
 
     #updateZoomLevel() {
-        const zoomLevelEl = document.getElementById('zoom-level-display');
-        if (zoomLevelEl && this.#pdfViewer) {
-            const scale = this.#pdfViewer.getScale();
-            zoomLevelEl.textContent = `${Math.round(scale * 100)}%`;
-        }
+        window.ReaderStatusController?.updateZoomLevel?.();
     }
 
-    // PDF içindekilerini (outline) kenar menüsündeki TOC listesine doldur
     #renderPdfOutline(outline) {
-        const list = document.querySelector('.toc-list');
-        if (!list) return;
-        list.innerHTML = '';
-        if (!outline || outline.length === 0) {
-            const empty = document.createElement('div');
-            empty.className = 'item';
-            empty.textContent = 'Bu PDF için içindekiler yok';
-            list.appendChild(empty);
-            updateChapterTicks([]);
-            return;
-        }
-
-        const flat = window.SharedPdfDestination?.flattenOutline?.(outline) || [];
-        for (const item of flat) {
-            const a = document.createElement('a');
-            a.className = 'item';
-            a.textContent = '\u00A0'.repeat(item.depth * 2) + String(item.title || '').trim();
-            a.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                this.#gotoPdfDestination(item.dest);
-            });
-            list.appendChild(a);
-        }
-        this.#updatePdfChapterTicks(outline).catch(() => {});
+        window.ReaderStatusController?.renderPdfOutline?.(outline);
     }
 
-    // Outline hedefini 1 tabanlı sayfa numarasına çözer; çözülemezse null.
-    // Adlandırılmış hedefler dahil tüm çözüm SharedPdfDestination'da (test edilebilir).
-    async #pdfDestPage(dest) {
-        const pdf = this.#pdfViewer?.getPdfDocument?.();
-        if (!pdf || !dest) return null;
-        return (await window.SharedPdfDestination?.resolveDestPage?.(pdf, dest)) ?? null;
+    #updatePdfIndicator(position) {
+        window.ReaderStatusController?.updatePdfIndicator?.(position);
     }
 
-    async #gotoPdfDestination(dest) {
-        if (!dest || !this.#pdfViewer) return;
-        try {
-            const page = await this.#pdfDestPage(dest);
-            if (page) this.#pdfViewer.goToPage(page);
-        } catch (err) {
-            console.warn('[App] PDF içindekiler gezinme hatası:', err);
-        }
+    #updateReadingProgress(percent) {
+        window.ReaderStatusController?.updateReadingProgress?.(percent);
     }
 
-    // PDF bölüm çentikleri: outline girdileri sayfa yüzdesiyle ilerleme çubuğuna basılır.
-    async #updatePdfChapterTicks(outline) {
-        const total = this.#pdfViewer?.getTotalPages?.() || 0;
-        if (!total || !outline?.length || !window.SharedReadingProgress?.chapterTicks) {
-            updateChapterTicks([]);
-            return;
-        }
-        const flat = window.SharedPdfDestination?.flattenOutline?.(outline) || [];
-        const pages = await Promise.all(flat.map(async (item) => {
-            try { return await this.#pdfDestPage(item.dest); } catch { return null; }
-        }));
-        if (this.#currentFormat !== 'pdf') return; // arada kitap değişti
-        flat.forEach((item, i) => { item.page = pages[i]; });
-        updateChapterTicks(window.SharedReadingProgress.chapterTicks(flat,
-            (item) => (item.page ? (item.page / total) * 100 : null),
-            (item) => ({ page: item.page })));
+    #bindProgressMarkerClick() {
+        window.ReaderStatusController?.bindProgressMarkerClick?.();
     }
 
     setOcrLanguage(code) {
@@ -830,40 +783,6 @@ window.BookReaderApp = class BookReaderApp {
         if (activeTab === 'stats') window.ReadingStatsController?.render();
     }
 
-    #updatePdfIndicator(position) {
-        const locEl = document.getElementById('reader-loc');
-        if (locEl && position.totalPages > 0) {
-            locEl.textContent = `Sayfa ${position.page} / ${position.totalPages}`;
-        }
-        // Sayfa atlama alanını da güncel tut (kullanıcı yazmıyorsa değer ezilir)
-        const pageInput = document.getElementById('reader-page-input');
-        if (pageInput && position.totalPages > 0) {
-            pageInput.max = String(position.totalPages);
-            if (document.activeElement !== pageInput) pageInput.value = String(position.page);
-        }
-        this.#updateReadingProgress(
-            SharedReadingProgress.percentFromPosition(position, position.totalPages),
-        );
-
-        // K6: hedef kitap ve sayfa kayıt kurulduğu anda yakalanır
-        if (this.#currentBook && this.#currentBook.id) {
-            this.#queuePositionSave(this.#currentBook.id, { page: position.page });
-        }
-    }
-
-    // Okuma ilerlemesi çubuğunu günceller (üst ince çubuk + ARIA progressbar).
-    #updateReadingProgress(percent) {
-        const pct = SharedReadingProgress.clampPercent(percent);
-        const wrap = document.getElementById('reading-progress');
-        const bar = document.getElementById('reading-progress-bar');
-        const text = document.getElementById('reading-progress-text');
-        if (!wrap || !bar) return;
-        wrap.hidden = false;
-        wrap.setAttribute('aria-valuenow', String(pct));
-        bar.style.width = `${pct}%`;
-        if (text) text.textContent = SharedReadingProgress.describe(pct);
-    }
-
     // F1 (Y5): EPUB okuma konumu olayını dinler ve kuyruğa alır
     // Sürükle-bırak: .pdf/.epub dosyaları pencereye bırakılınca kitaplıkta açılır.
     #bindDropZone() {
@@ -919,30 +838,6 @@ window.BookReaderApp = class BookReaderApp {
 
     #bindCrashRecovery() {
         window.PositionController?.bindCrashRecovery?.();
-    }
-
-    // İlerleme çubuğundaki vurgu işaretine tıklayınca ilgili sayfaya/CFI'a gider.
-    #bindProgressMarkerClick() {
-        const wrap = document.getElementById('reading-progress');
-        if (!wrap || wrap.dataset.markerBound) return;
-        wrap.dataset.markerBound = '1';
-        wrap.addEventListener('click', (e) => {
-            const markerEl = e.target?.closest?.('.progress-marker, .progress-chapter');
-            if (!markerEl) return;
-            const format = this.#currentBook?.format || this.#currentFormat;
-            const page = markerEl.dataset.page ? Number(markerEl.dataset.page) : null;
-            const cfi = markerEl.dataset.cfi || null;
-            const href = markerEl.dataset.href || null;
-            if (format === 'pdf' && page) {
-                this.#pdfViewer?.goToPage(page);
-            } else if (format === 'epub' && cfi) {
-                const rendition = EpubViewer.instance?.getRendition?.();
-                rendition?.display?.(cfi)?.catch?.(() => {});
-            } else if (format === 'epub' && href) {
-                const rendition = EpubViewer.instance?.getRendition?.();
-                rendition?.display?.(href)?.catch?.(() => {});
-            }
-        });
     }
 
     // Sağ tık bağlam menüleri: PDF vurgusu (mevcut menü), metin seçimi (kopyala/vurgula),
