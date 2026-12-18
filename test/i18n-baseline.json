@@ -136,8 +136,7 @@
   "src/renderer/app.js": [
     "\"${existing.title || fileName}\" zaten kitaplıkta var; mevcut kayıt açılıyor.",
     "Kopyalandı ✓",
-    "[App] CFI hedefi açılamadı:",
-    "[App] Sürükle-bırak hatası:"
+    "[App] CFI hedefi açılamadı:"
   ],
   "src/renderer/dictionary-popup.js": [
     "Sözlükte ara (TDK)"
@@ -219,5 +218,8 @@
   "src/renderer/reader-status-controller.js": [
     "Bu PDF için içindekiler yok",
     "[App] PDF içindekiler gezinme hatası:"
+  ],
+  "src/renderer/reader-input-controller.js": [
+    "[App] Sürükle-bırak hatası:"
   ]
 }

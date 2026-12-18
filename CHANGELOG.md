@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Okuyucu girdileri denetleyicisi (iç taşıma)
+
+- Sürükle-bırak dinleyicileri (PDF/Epub dışarı bırakma) ve EPUB okuma
+  konum olayı `reader-input-controller.js` modülüne taşındı;
+  `app.js` cephesi üzerinden delege ediliyor. Davranış değişmedi.
+
 ## 4.1.104 (2026-12-18)
 
 ### Okuyucu durumu denetleyicisi (iç taşıma)

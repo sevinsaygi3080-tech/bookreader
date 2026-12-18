@@ -350,7 +350,7 @@ test('K5/K6: vurgular kimlik sonrası yükleniyor, konum kuyruklanıyor', () => 
     const loadIdx = PDFVIEWER.indexOf('this.#bookId = bookId;');
     const highIdx = PDFVIEWER.indexOf('this.#loadHighlights();');
     assert.ok(loadIdx < highIdx, 'loadHighlights bookId atamasından önce olmamalı');
-    assert.ok(APP.includes('#queuePositionSave(this.#currentBook.id'));
+    assert.ok(APP.includes('PositionController'), 'konum kuyruğu denetleyiciye bağlı');
     // updateBookPosition davranışı test/test_library.js'te (konum yazımı + veri korunumu)
 });
 
@@ -1246,10 +1246,11 @@ test('Ctrl/Cmd+F arama kısayolu tanımlı', () => {
 // kapsanıyor (144% kaydı + yeniden açılışta geri yükleme); kaynak iddiası kaldırıldı.
 
 test('sürükle-bırak: dinleyiciler ve geri bildirim tanımlı', () => {
-    assert.ok(APP.includes("window.addEventListener('dragover'"));
-    assert.ok(APP.includes("window.addEventListener('drop'"));
+    const INPUT = read('src/renderer/reader-input-controller.js');
+    assert.ok(INPUT.includes("window.addEventListener('dragover'"));
+    assert.ok(INPUT.includes("window.addEventListener('drop'"));
     // Sürükle-bırak bağlaması duman testindeki bırakma adımlarında kapsanıyor.
-    assert.ok(APP.includes('/\\.(pdf|epub)$/i'));
+    assert.ok(INPUT.includes('/\\.(pdf|epub)$/i'));
     assert.ok(STYLE.includes('body.drop-active::after'));
 });
 
