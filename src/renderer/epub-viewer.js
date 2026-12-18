@@ -1154,15 +1154,13 @@ window.EpubViewer = class EpubViewer {
 
     onBookReady() {
         Logger.log("Book ready - showing navigation buttons");
-        
-        // Show navigation buttons like original
-        const sidebarBtn = this.#getEl(".sidebar-button");
+
+        // Kenar menüsü düğmesi ortak olduğu için doReset'te gizlenmez; burada açılacak bir şey yok.
         const prevBtn = this.#getEl(".bar button.prev");
         const nextBtn = this.#getEl(".bar button.next");
-        
-        Logger.log("Buttons found:", { sidebar: !!sidebarBtn, prev: !!prevBtn, next: !!nextBtn });
-        
-        sidebarBtn?.classList.remove("hidden");
+
+        Logger.log("Buttons found:", { prev: !!prevBtn, next: !!nextBtn });
+
         prevBtn?.classList.remove("hidden");
         nextBtn?.classList.remove("hidden");
         

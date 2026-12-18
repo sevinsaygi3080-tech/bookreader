@@ -27,15 +27,11 @@ window.BookReaderApp = class BookReaderApp {
         // Initialize library
         this.#library = new BookLibrary('#library-view', (book, target) => this.#openBookFromLibrary(book, target));
         await this.#library.init();
-        window.EpubNotes?.init({
-            getCurrentBook: () => this.#currentBook,
-            getPdfViewer: () => this.#pdfViewer,
-        });
+        window.EpubNotes?.init({ getCurrentBook: () => this.#currentBook });
         window.InfoController?.init({
             getCurrentBook: () => this.#currentBook,
             getCurrentFormat: () => this.#currentFormat,
             getPdfViewer: () => this.#pdfViewer,
-            getEpubViewer: () => EpubViewer.instance,
         });
         window.BookmarkController?.init({
             getCurrentBook: () => this.#currentBook,

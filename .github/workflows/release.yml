@@ -109,13 +109,16 @@ jobs:
             echo "::warning::APPIMAGE_SIGNING_KEY yok — release taslak (draft) olarak açıldı"
           fi
           ARGS+=(--notes "$NOTES")
-          # 141 MB'lık asset yüklemesi geçici ağ/API hatasında step'i düşürebiliyor
-          # (v4.1.95 ilk denemede). Ayrıca tag silinip yeniden yaratıldıysa eski
-          # release kaydı taslağa düşüp bozulmuş olabiliyor; baştan temiz taze kayıt:
+          # 141 MB'lık asset yüklemesi geçici ağ/API hatasında step'i düşürebiliyor;
+          # tag silinip yeniden yaratıldıysa eski release kaydı taslağa düşüp
+          # bozulabiliyor. Baştan temiz kayıt, sonraki denemelerde idempotent yükleme.
           gh release delete "$TAG" --yes >/dev/null 2>&1 || true
-          # Sınırlı retry: kalıcı hatayı maskelemez, son denemede işi düşürür.
           for attempt in 1 2 3; do
-            if gh release create "$TAG" dist-release/*.AppImage dist-release/*-linux.yml dist-release/SHA512SUMS "${ARGS[@]}"; then
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              if gh release upload "$TAG" dist-release/*.AppImage dist-release/*-linux.yml dist-release/SHA512SUMS --clobber; then
+                exit 0
+              fi
+            elif gh release create "$TAG" dist-release/*.AppImage dist-release/*-linux.yml dist-release/SHA512SUMS "${ARGS[@]}"; then
               exit 0
             fi
             echo "::warning::gh release $attempt. denemede başarısız; 15 sn sonra tekrar deneniyor"

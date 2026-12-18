@@ -5,13 +5,11 @@ class InfoController {
     #getCurrentBook = null;
     #getCurrentFormat = null;
     #getPdfViewer = null;
-    #getEpubViewer = null;
 
-    init({ getCurrentBook, getCurrentFormat, getPdfViewer, getEpubViewer } = {}) {
+    init({ getCurrentBook, getCurrentFormat, getPdfViewer } = {}) {
         this.#getCurrentBook = getCurrentBook || null;
         this.#getCurrentFormat = getCurrentFormat || null;
         this.#getPdfViewer = getPdfViewer || null;
-        this.#getEpubViewer = getEpubViewer || null;
     }
 
     #book() {
@@ -100,7 +98,7 @@ class InfoController {
         }
         if (this.#lastEpubInfoId === book.id) return;
         this.#lastEpubInfoId = book.id;
-        const metadata = EpubViewer.instance?.getBook?.()?.metadata || this.#getEpubViewer?.()?.getBook?.()?.metadata || {};
+        const metadata = EpubViewer.instance?.getBook?.()?.metadata || {};
         const cachedWords = Number(Storage.get(`epub-words-${book.id}`, ''));
         const readingTime = Number.isFinite(cachedWords) && cachedWords > 0
             ? SharedReadingTime.format(SharedReadingTime.estimateMinutes(cachedWords))

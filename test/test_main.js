@@ -1838,10 +1838,9 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
                 require: ctx.require,
                 __dirname: mainDir2,
                 process: {
-                    // Ortam sızdırmazlığı: geliştirici kabuğunda APPIMAGE_SILENT_INSTALL=true
-                    // olsa bile bu senaryo sessiz-kurulum kilidi yeniden deneme dalına girmemeli
-                    // (gövdede setInterval tanımlı değil; davranış 23b'de ayrıca kapsanıyor).
-                    env: (() => { const e = { ...env }; delete e.APPIMAGE_SILENT_INSTALL; return e; })(),
+                    // Ortam sızdırmazlığı: bu senaryo sessiz-kurulum dalına girmemeli
+                    // (gövdede setInterval yok; davranış 23b'de ayrıca kapsanıyor).
+                    env: { ...env, APPIMAGE_SILENT_INSTALL: '' },
                     platform: 'linux',
                     defaultApp: true,
                     argv: ['electron', cliPdf, 'epubviewer://open/b1?page=2', '/tmp/yok.txt'],

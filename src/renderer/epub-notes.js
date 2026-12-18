@@ -5,19 +5,14 @@ class EpubNotesController {
     #epubUndoTimer = null;
     #notesFilter = 'all';
     #notesSearch = '';
-    #currentBook = null;
-    #library = null;
-    #pdfViewer = null;
     #getCurrentBook = null;
 
-    init({ getCurrentBook, getPdfViewer } = {}) {
+    init({ getCurrentBook } = {}) {
         this.#getCurrentBook = getCurrentBook || null;
-        this.#pdfViewer = getPdfViewer || null;
     }
 
     #getBook() {
-        // Üretimde facade, bağımsız testlerde viewer._currentBook alanı kullanılır.
-        return this.#getCurrentBook?.() || this.#currentBook || null;
+        return this.#getCurrentBook?.() || null;
     }
 
     // Not listesini renge göre filtrele (EPUB notas paneli için; PDF panel PdfViewer'da yönetilir).

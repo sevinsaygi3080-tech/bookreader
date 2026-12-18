@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.1.99 (2026-12-18)
+
+### İnceleme temizliği
+
+- Kullanılmayan alanlar ve yinelenen EPUB getter'ları kaldırıldı;
+  artık gizlenmeyen ortak düğme için ölü "göster" kodu silindi.
+- Yayın adımında kısmi oluşum sonrası yeniden denemeler artık
+  var olan sürüme idempotent yükleme yapıyor.
+- Duman testinde stub başarısızken "ok" raporlayan iki adım,
+  gerçek dışa aktarma içeriğini doğruluyor.
+
 ## 4.1.98 (2026-12-18)
 
 ### Rapor denetleyicisi (iç taşıma)
