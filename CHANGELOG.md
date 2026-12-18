@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.103 (2026-12-18)
+
+### Bağlam menüsü bağlantıları (iç taşıma)
+
+- Sağ tık işleyicisi (girdi/vurgu/metin seçimi ve kenar menüsü
+  karartmasının aktarılması) `context-menu.js` modülüne alındı;
+  `app.js` yalnızca bağlamayı kuruyor. Davranış değişmedi.
+
 ## 4.1.102 (2026-12-18)
 
 ### Arama tercihleri denetleyicisi (iç taşıma)

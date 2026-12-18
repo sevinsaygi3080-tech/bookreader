@@ -137,8 +137,6 @@
     "\"${existing.title || fileName}\" zaten kitaplıkta var; mevcut kayıt açılıyor.",
     "Bu PDF için içindekiler yok",
     "Kopyalandı ✓",
-    "Yapıştır",
-    "Yapıştırılamadı",
     "[App] CFI hedefi açılamadı:",
     "[App] PDF içindekiler gezinme hatası:",
     "[App] Sürükle-bırak hatası:"
@@ -215,5 +213,9 @@
   ],
   "src/renderer/search-preferences-controller.js": [
     "Arama günlükleri silinsin mi?"
+  ],
+  "src/renderer/context-menu.js": [
+    "Yapıştır",
+    "Yapıştırılamadı"
   ]
 }

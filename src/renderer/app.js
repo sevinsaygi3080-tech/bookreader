@@ -948,80 +948,9 @@ window.BookReaderApp = class BookReaderApp {
     // Sağ tık bağlam menüleri: PDF vurgusu (mevcut menü), metin seçimi (kopyala/vurgula),
     // girdiler (kes/kopyala/yapıştır). Electron yerel menü sunmadığı için elle kurulur.
     #bindContextMenus() {
-        document.addEventListener('contextmenu', (e) => {
-            const target = e.target;
-            // Kenar menüsü karartması (backdrop) fixed + inset:0 ile tüm pencereyi kaplar:
-            // sağ tık buraya gelince menü hiç açılmıyordu (vurgu/seçim hedefi arkada kalıyordu).
-            // Davranış: dış tıklama kuralıyla aynı şekilde menüyü kapat, olayı alttaki gerçek
-            // ögeye aktar; EPUB iframe'inde koordinatlar iframe'e çevrilerek iletilir.
-            if (target?.classList?.contains?.('sidebar-wrapper')) {
-                e.preventDefault();
-                setSidebarOpen(false);
-                const under = document.elementFromPoint(e.clientX, e.clientY);
-                if (under && !under.classList.contains('sidebar-wrapper')) {
-                    const opts = { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY };
-                    if (under.tagName === 'IFRAME' && under.contentDocument) {
-                        try {
-                            const frameRect = under.getBoundingClientRect();
-                            opts.clientX = e.clientX - Math.round(frameRect.left);
-                            opts.clientY = e.clientY - Math.round(frameRect.top);
-                            const inner = under.contentDocument.elementFromPoint(opts.clientX, opts.clientY);
-                            (inner || under.contentDocument.documentElement).dispatchEvent(new MouseEvent('contextmenu', opts));
-                        } catch (err) { /* iframe erişilemezse yoksay */ }
-                    } else {
-                        under.dispatchEvent(new MouseEvent('contextmenu', opts));
-                    }
-                }
-                return;
-            }
-            const input = target?.closest?.('input, textarea');
-            if (input && !input.disabled && !input.readOnly) {
-                e.preventDefault();
-                const hasSel = (input.selectionStart ?? 0) !== (input.selectionEnd ?? 0);
-                const items = [];
-                if (hasSel) {
-                    items.push({ label: toastText('ctx.cut', null, 'Kes'), action: () => { input.focus(); document.execCommand('cut'); } });
-                    items.push({ label: toastText('ctx.copy', null, 'Kopyala'), action: () => { input.focus(); document.execCommand('copy'); } });
-                }
-                items.push({
-                    label: toastText('ctx.paste', null, 'Yapıştır'),
-                    action: async () => {
-                        input.focus();
-                        if (document.execCommand('paste')) return;
-                        try {
-                            const text = await navigator.clipboard.readText();
-                            input.setRangeText(text, input.selectionStart ?? 0, input.selectionEnd ?? 0, 'end');
-                            input.dispatchEvent(new Event('input', { bubbles: true }));
-                        } catch (err) {
-                            window.showToast?.('error', toastText('ctx.pasteFailed', null, 'Yapıştırılamadı'));
-                        }
-                    },
-                });
-                window.showContextMenu?.(e.clientX, e.clientY, items, { trigger: input });
-                return;
-            }
-            const hlSpan = target?.closest?.('.user-highlight');
-            if (hlSpan && this.#currentFormat === 'pdf' && hlSpan.dataset.group) {
-                if (this.#pdfViewer?.showHighlightMenuAt?.(hlSpan.dataset.group, e.clientX, e.clientY)) {
-                    e.preventDefault();
-                    return;
-                }
-            }
-            const sel = window.getSelection?.();
-            const text = sel?.toString?.() || '';
-            if (!text.trim()) return;
-            e.preventDefault();
-            const items = [{
-                label: toastText('ctx.copy', null, 'Kopyala'),
-                action: () => {
-                    if (window.electronAPI?.copyText) window.electronAPI.copyText(text);
-                    else navigator.clipboard?.writeText?.(text)?.catch?.(() => {});
-                },
-            }];
-            if (this.#currentFormat === 'pdf' && target?.closest?.('#pdf-container')) {
-                items.push({ label: toastText('ctx.highlight', null, 'Vurgula'), action: () => this.#pdfViewer?.highlightSelection?.() });
-            }
-            window.showContextMenu?.(e.clientX, e.clientY, items, { trigger: target });
+        window.bindContextMenus?.({
+            getCurrentFormat: () => this.#currentFormat,
+            getPdfViewer: () => this.#pdfViewer,
         });
     }
 

@@ -1352,9 +1352,11 @@ test('EPUB paritesi: vurgu odaklama ve ilerleme işareti tıklama bağlı', () =
 });
 
 test('sağ tık bağlam menüleri bağlı', () => {
-    assert.ok(read('src/renderer/context-menu.js').includes('function showContextMenu'));
+    const CTX = read('src/renderer/context-menu.js');
+    assert.ok(CTX.includes('function showContextMenu'));
+    assert.ok(CTX.includes('function bindContextMenus'));
+    assert.ok(CTX.includes('showHighlightMenuAt'));
     assert.ok(APP.includes('bindContextMenus'));
-    assert.ok(APP.includes('showHighlightMenuAt'));
     assert.ok(LIBRARY.includes('showContextMenu'));
 });
 
