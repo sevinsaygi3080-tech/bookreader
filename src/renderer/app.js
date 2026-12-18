@@ -39,10 +39,19 @@ window.BookReaderApp = class BookReaderApp {
         window.BackupController?.init({ getLibrary: () => this.#library });
         window.SearchPreferencesController?.init({ getCurrentBook: () => this.#currentBook });
         window.ReaderInputController?.init({
-            getCurrentBook: () => this.#currentBook,
-            updateReadingProgress: (percent) => this.#updateReadingProgress(percent),
-            queuePositionSave: (bookId, position) => this.#queuePositionSave(bookId, position),
-            loadBookFromBuffer: (buffer, name, format) => this.loadBookFromBuffer(buffer, name, format),
+            epubLocationHandler: (e) => {
+                const book = this.#currentBook;
+                if (book?.format !== 'epub') return;
+                const cfi = e.detail?.cfi;
+                const percentage = Number(e.detail?.percentage);
+                if (Number.isFinite(percentage) && percentage > 0) {
+                    this.#updateReadingProgress(percentage <= 1 ? percentage * 100 : percentage);
+                }
+                if (cfi) {
+                    this.#queuePositionSave(book.id,
+                        Number.isFinite(percentage) ? { cfi, percentage } : { cfi });
+                }
+            },
         });
         window.ReaderStatusController?.init({
             getPdfViewer: () => this.#pdfViewer,
@@ -908,14 +917,8 @@ window.BookReaderApp = class BookReaderApp {
     }
 
     #showReader() {
-        const libraryView = document.getElementById('library-view');
-        const readerView = document.getElementById('reader-view');
-
-        libraryView?.classList.add('hidden');
-        readerView?.classList.remove('hidden');
-        // Yeni okuma oturumu kullanıcının kayıtlı tercihine göre başlar (#8).
-        // Sayfa tıklaması zaten menüyü kapatıyor; tercih kapalıysa varsayılan kapalı.
-        setSidebarOpen(SharedSidebarState.read(localStorage).open, false);
+        // ReaderVisibilityController'e delege et
+        window.ReaderVisibilityController?.showReader?.();
     }
 
     // Public accessor for library

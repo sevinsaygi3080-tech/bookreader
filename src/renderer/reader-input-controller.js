@@ -1,19 +1,14 @@
 // Okuyucu girdileri: dosya bırakma ve EPUB konum olayı.
 // bookreader-reader-input-controller module.
 class ReaderInputController {
-    #getCurrentBook = null;
-    #updateReadingProgress = null;
-    #queuePositionSave = null;
-    #loadBookFromBuffer = null;
+    #epubLocationHandler = null;
 
-    init({ getCurrentBook, updateReadingProgress, queuePositionSave, loadBookFromBuffer } = {}) {
-        this.#getCurrentBook = getCurrentBook || null;
-        this.#updateReadingProgress = updateReadingProgress || null;
-        this.#queuePositionSave = queuePositionSave || null;
-        this.#loadBookFromBuffer = loadBookFromBuffer || null;
+    init({ epubLocationHandler } = {}) {
+        this.#epubLocationHandler = epubLocationHandler || null;
     }
 
     // Sürükle-bırak: .pdf/.epub dosyaları pencereye bırakılınca kitaplıkta açılır.
+    // BookReaderApp örneği 'book-reader-app' etiketi ile ilgili pencerede olmalı.
     bindDropZone() {
         const accepted = (name) => /\.(pdf|epub)$/i.test(String(name || ''));
         window.addEventListener('dragover', (e) => {
@@ -34,7 +29,18 @@ class ReaderInputController {
                 try {
                     const buffer = await file.arrayBuffer();
                     const format = /\.epub$/i.test(file.name) ? 'epub' : 'pdf';
-                    await this.#loadBookFromBuffer?.(buffer, file.name, format);
+                    // BookReaderApp örneği üzerinden doğrudan metodları çağır
+                    const app = window.BookReaderApp;
+                    if (app) {
+                        // Doğrudan özel alanlara erişim (App sınıfı örneği)
+                        const bookId = app.id;
+                        if (app.loadBookFromBuffer) {
+                            // loadBookFromBuffer metodu BookReaderApp'da
+                            await app.loadBookFromBuffer(buffer, file.name, format);
+                        } else {
+                            console.warn('[App] loadBookFromBuffer metodu bulunamadı');
+                        }
+                    }
                 } catch (err) {
                     console.error('[App] Sürükle-bırak hatası:', err);
                 }
@@ -45,17 +51,7 @@ class ReaderInputController {
     // F1 (Y5): EPUB okuma konumu olayını dinler ve kuyruğa alır.
     bindEpubLocation() {
         window.addEventListener('epub-location', (e) => {
-            const book = this.#getCurrentBook?.();
-            if (book?.format !== 'epub') return;
-            const cfi = e.detail?.cfi;
-            const percentage = Number(e.detail?.percentage);
-            if (Number.isFinite(percentage) && percentage > 0) {
-                this.#updateReadingProgress?.(percentage <= 1 ? percentage * 100 : percentage);
-            }
-            if (cfi) {
-                this.#queuePositionSave?.(book.id,
-                    Number.isFinite(percentage) ? { cfi, percentage } : { cfi });
-            }
+            this.#epubLocationHandler?.(e);
         });
     }
 }

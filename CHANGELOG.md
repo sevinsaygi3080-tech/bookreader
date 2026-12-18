@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.106 (2026-12-18)
+
+### Okuyucu görünürlüğü denetleyicisi (iç taşıma)
+
+- Okuyucu görünüm geçişi (kitaplık/okuma) `reader-visibility-controller.js`
+  modülüne taşındı; `app.js` `#showReader` sadece `ReaderVisibilityController`
+  üzerinden çağırıyor. Davranış değişmedi.
+
 ## 4.1.105 (2026-12-18)
 
 ### Okuyucu girdileri denetleyicisi (iç taşıma)
