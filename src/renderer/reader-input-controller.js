@@ -29,17 +29,10 @@ class ReaderInputController {
                 try {
                     const buffer = await file.arrayBuffer();
                     const format = /\.epub$/i.test(file.name) ? 'epub' : 'pdf';
-                    // BookReaderApp örneği üzerinden doğrudan metodları çağır
-                    const app = window.BookReaderApp;
-                    if (app) {
-                        // Doğrudan özel alanlara erişim (App sınıfı örneği)
-                        const bookId = app.id;
-                        if (app.loadBookFromBuffer) {
-                            // loadBookFromBuffer metodu BookReaderApp'da
-                            await app.loadBookFromBuffer(buffer, file.name, format);
-                        } else {
-                            console.warn('[App] loadBookFromBuffer metodu bulunamadı');
-                        }
+                    // BookReaderApp örneği üzerinden loadBookFromBuffer çağr
+                    const app = window.bookReaderApp;
+                    if (typeof app?.loadBookFromBuffer === 'function') {
+                        await app.loadBookFromBuffer(buffer, file.name, format);
                     }
                 } catch (err) {
                     console.error('[App] Sürükle-bırak hatası:', err);

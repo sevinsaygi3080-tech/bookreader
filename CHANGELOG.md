@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.107 (2026-12-18)
+
+### Sürükle-bırak düzeltmesi
+
+- `reader-input-controller.js`: `window.BookReaderApp` (sınıf) yerine
+  `window.bookReaderApp` (örnek) kullanılarak sürükle-bırak ile
+  bırakılan PDF/EPUB dosyalarının kitaplığa eklenip açılması
+  düzeltildi. Gereksiz `console.warn` dalı kaldırıldı.
+
 ## 4.1.106 (2026-12-18)
 
 ### Okuyucu görünürlüğü denetleyicisi (iç taşıma)

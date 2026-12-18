@@ -220,7 +220,6 @@
     "[App] PDF içindekiler gezinme hatası:"
   ],
   "src/renderer/reader-input-controller.js": [
-    "[App] Sürükle-bırak hatası:",
-    "[App] loadBookFromBuffer metodu bulunamadı"
+    "[App] Sürükle-bırak hatası:"
   ]
 }
