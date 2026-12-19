@@ -38,6 +38,10 @@ window.BookReaderApp = class BookReaderApp {
         });
         window.BackupController?.init({ getLibrary: () => this.#library });
         window.SearchPreferencesController?.init({ getCurrentBook: () => this.#currentBook });
+        window.ReaderVisibilityController?.init({
+            getSidebarOpen: () => SharedSidebarState.read(localStorage).open,
+            setSidebarOpen: (open, persist) => setSidebarOpen(open, persist),
+        });
         window.ReaderInputController?.init({
             epubLocationHandler: (e) => {
                 const book = this.#currentBook;

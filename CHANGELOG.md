@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.108 (2026-12-19)
+
+### Okuyucu görünürlüğü düzeltmesi
+
+- `reader-visibility-controller.js`: `showReader()` artık kayıtlı kenar menüsü
+  tercihini doğru boolean olarak uyguluyor (önce tüm `SharedSidebarState`
+  nesnesi geçiliyordu); `app.js` `init`'i doğru bağımlılıklarla kuruyor.
+  Kullanılmayan `hideReader`/`setSidebarOpen` dalları ve alanlar kaldırıldı.
+  Davranış testi eklendi.
+
 ## 4.1.107 (2026-12-18)
 
 ### Sürükle-bırak düzeltmesi
