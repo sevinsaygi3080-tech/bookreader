@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.113 (2026-12-19)
+
+### Kitap içi arama paneli varsayılan kapalı
+
+- Kitapların içeriğinde arama paneli ana pencerede sürekli yer kaplamak
+  yerine varsayılan kapalı; araç çubuğundaki **Kitaplarda Ara** düğmesiyle
+  açılıp kapanıyor (açılınca girdiye odaklanır, `aria-expanded` eşitlenir).
+- Kitaplık aramasında Enter hâlâ paneli otomatik açıp sorguyu çalıştırıyor;
+  davranış değişmedi, yalnızca yerleşim sadeleşti.
+
 ## 4.1.112 (2026-12-19)
 
 ### Kitaplık dikey bölme düzeltmesi

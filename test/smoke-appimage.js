@@ -3254,6 +3254,15 @@ async function waitForTarget() {
     const libSearchState = await evaluate(`(async () => {
       const input = document.getElementById('library-global-search');
       if (!input) return JSON.stringify({ error: 'arama kutusu yok' });
+      // Panel varsayılan kapalı; araç çubuğu düğmesiyle açılır ve girdiye odaklanır.
+      const panel = document.getElementById('library-global-search-panel');
+      const toggle = document.getElementById('library-global-search-toggle');
+      const initiallyHidden = panel?.hidden === true;
+      toggle?.click();
+      await new Promise(r => setTimeout(r, 150));
+      const openedByToggle = panel?.hidden !== true && toggle?.getAttribute('aria-expanded') === 'true';
+      const focused = document.activeElement === input;
+      const lastState = { initiallyHidden, openedByToggle, focused };
       const lib = window.bookReaderApp.getLibrary();
       const all = await lib.getAllBooks();
       const usable = all.filter(b => !b.needsFile);
@@ -3312,9 +3321,11 @@ async function waitForTarget() {
         const t = (document.querySelector('#epub-container iframe')?.contentDocument?.body?.innerText || '').trim();
         return t ? 'epub' : false;
       }, 20000).catch(() => '');
-      return JSON.stringify({ query, count: count || 0, sample, status, opened, loadedKind: loadedKind || '' });
+      return JSON.stringify({ query, count: count || 0, sample, status, opened, loadedKind: loadedKind || '', lastState });
     })()`, true);
     const ls = JSON.parse(libSearchState);
+    assert(ls.lastState?.initiallyHidden && ls.lastState?.openedByToggle,
+      `kitap içi arama paneli kapalı başlamalı ve düğmeyle açılmalı: ${libSearchState}`);
     assert(!ls.error && ls.count >= 1, `kitaplık araması sonuç bulamadı: ${libSearchState}`);
     assert(ls.sample.title.includes('sayfa') && ls.sample.excerpt.toLowerCase().includes(ls.query.toLowerCase())
       && ls.sample.bookId && Number(ls.sample.page) >= 1, `sonuç bilgisi eksik: ${libSearchState}`);

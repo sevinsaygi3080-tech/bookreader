@@ -197,6 +197,10 @@ class BookLibrary {
                             <i class="material-icons-outlined">delete_outline</i>
                             <span data-i18n="lib.trash.title">Çöp Kutusu</span>
                         </button>
+                        <button type="button" class="library-add-btn" id="library-global-search-toggle" aria-expanded="false" aria-controls="library-global-search-panel" data-i18n="lib.globalSearch.btn" data-i18n-title="lib.globalSearch.toggle.title" title="Kitapların içeriğinde ara">
+                            <i class="material-icons-outlined">search</i>
+                            <span data-i18n="lib.globalSearch.btn">Kitaplarda Ara</span>
+                        </button>
                         <div class="library-tools">
                             <button type="button" class="library-add-btn" id="library-tools-btn" aria-haspopup="true" aria-expanded="false" aria-controls="library-tools-menu" data-i18n-title="lib.tools.title" title="Diğer araçlar"><i class="material-icons-outlined">more_horiz</i> <span data-i18n="lib.tools">Araçlar</span></button>
                             <div class="library-tools-menu" id="library-tools-menu" hidden>
@@ -280,7 +284,7 @@ class BookLibrary {
                 <button type="button" class="library-add-btn" id="library-view-save-cancel" data-i18n="lib.edit.cancel">Vazgeç</button>
                 <span id="library-view-status" class="library-backup-status" aria-live="polite"></span>
             </div>
-            <div class="library-global-search" id="library-global-search-panel">
+            <div class="library-global-search" id="library-global-search-panel" hidden>
                 <input type="search" id="library-global-search" class="library-search" placeholder="Tüm kitaplarda ara..." aria-label="Tüm kitaplarda metin ara" autocomplete="off" data-i18n-placeholder="lib.globalSearch.placeholder" data-i18n-aria="lib.globalSearch.aria">
                 <button type="button" id="library-global-search-btn" class="library-add-btn" data-i18n="lib.globalSearch.btn">Kitaplarda Ara</button>
                 <button type="button" id="library-global-search-cancel" class="library-add-btn danger" hidden data-i18n="lib.globalSearch.cancel">İptal</button>
@@ -354,6 +358,17 @@ class BookLibrary {
             if (globalInput) globalInput.value = q;
             this.#runGlobalSearch();
         });
+        // Kitap içi arama paneli varsayılan kapalı; düğmeyle açılır/kapanır.
+        const globalSearchToggle = this.#containerEl.querySelector('#library-global-search-toggle');
+        const globalSearchPanel = this.#containerEl.querySelector('#library-global-search-panel');
+        const syncGlobalAria = () => globalSearchToggle?.setAttribute('aria-expanded',
+            String(!(globalSearchPanel?.hidden ?? true)));
+        globalSearchToggle?.addEventListener('click', () => {
+            if (!globalSearchPanel) return;
+            globalSearchPanel.hidden = !globalSearchPanel.hidden;
+            syncGlobalAria();
+            if (!globalSearchPanel.hidden) globalSearchPanel.querySelector('input')?.focus();
+        });
         this.#containerEl.querySelector('#library-global-search-btn')?.addEventListener('click', () => this.#runGlobalSearch());
         this.#containerEl.querySelector('#library-global-export-md')?.addEventListener('click', () => this.#exportGlobalResults('md'));
         this.#containerEl.querySelector('#library-global-export-csv')?.addEventListener('click', () => this.#exportGlobalResults('csv'));
@@ -365,6 +380,8 @@ class BookLibrary {
             this.#globalSearchAbort?.abort();
             const panel = this.#containerEl.querySelector('#library-global-search-panel');
             if (panel) panel.hidden = true;
+            this.#containerEl.querySelector('#library-global-search-toggle')
+                ?.setAttribute('aria-expanded', 'false');
         });
         this.#containerEl.querySelector('#library-sort')?.addEventListener('change', () => this.renderLibrary());
         this.#containerEl.querySelector('#library-format-filter')?.addEventListener('change', () => this.renderLibrary());
@@ -1277,6 +1294,9 @@ class BookLibrary {
     // ---- Kitaplık geneli metin araması -------------------------------------
     async #runGlobalSearch() {
         const panel = this.#containerEl.querySelector('#library-global-search-panel');
+        if (panel) panel.hidden = false; // kitaplık aramasından Enter ile gelindiynde panel görünür olsun
+        this.#containerEl.querySelector('#library-global-search-toggle')
+            ?.setAttribute('aria-expanded', 'true');
         const input = this.#containerEl.querySelector('#library-global-search');
         const searchBtn = this.#containerEl.querySelector('#library-global-search-btn');
         const cancelBtn = this.#containerEl.querySelector('#library-global-search-cancel');
