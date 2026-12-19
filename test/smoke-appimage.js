@@ -525,6 +525,34 @@ async function waitForTarget() {
     assert(tabs.wasOpen === '1', `son oturum işareti yazılmadı: ${tabsState}`);
     console.log('ok  okuma sekmeleri: açma, geçiş, kapatma ve oturum işareti');
 
+    // Araçlar (taşma) menüsü: seyrek eylemler gizli, düğmeyle açılır, Escape ile kapanır;
+    // araç çubuğu yatay taşmamalı (sağdaki düğmeler kaydırma gerektirmemeli).
+    const toolsState = await evaluate(`(async () => {
+      document.getElementById('back-to-library')?.click();
+      await window.__wf(() => document.querySelectorAll('.book-card').length >= 2, 30000);
+      const btn = document.getElementById('library-tools-btn');
+      const menu = document.getElementById('library-tools-menu');
+      const controls = document.querySelector('.library-controls');
+      const initial = { hidden: menu?.hidden === true, expanded: btn?.getAttribute('aria-expanded') };
+      btn?.click();
+      await new Promise(r => setTimeout(r, 150));
+      const opened = { hidden: menu?.hidden === true, expanded: btn?.getAttribute('aria-expanded') };
+      const enrichVisible = (document.getElementById('library-enrich-batch-btn')?.getBoundingClientRect().width || 0) > 0;
+      const overflow = controls ? Math.max(0, controls.scrollWidth - controls.clientWidth) : -1;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await new Promise(r => setTimeout(r, 100));
+      const closed = { hidden: menu?.hidden === true, expanded: btn?.getAttribute('aria-expanded'), focus: document.activeElement?.id };
+      return JSON.stringify({ initial, opened, enrichVisible, overflow, closed });
+    })()`, true);
+    const tools = JSON.parse(toolsState);
+    assert(tools.initial.hidden && tools.initial.expanded === 'false', `araçlar menüsü başta kapalı olmalı: ${toolsState}`);
+    assert(!tools.opened.hidden && tools.opened.expanded === 'true' && tools.enrichVisible,
+      `araçlar menüsü açılmadı: ${toolsState}`);
+    assert(tools.overflow === 0, `araç çubuğu yatay taşıyor (${tools.overflow}px): ${toolsState}`);
+    assert(tools.closed.hidden && tools.closed.expanded === 'false' && tools.closed.focus === 'library-tools-btn',
+      `Escape menüyü kapatıp odağı geri vermedi: ${toolsState}`);
+    console.log('ok  araçlar menüsü: aç/kapat, Escape, odak ve yatay taşma yok');
+
     // Toplu zenginleştirme düğmesi: stub çalışırsa aday yoksa uyarı yazar, çalışırken kapalıdır.
     const batchEnrichState = await evaluate(`(async () => {
       const btn = document.getElementById('library-enrich-batch-btn');
@@ -3042,6 +3070,26 @@ async function waitForTarget() {
     assert(sel.countAll === String(sel.total) && sel.delVisible, `tümünü seç çalışmadı: ${selState}`);
     assert(sel.countCleared === '0' && sel.delHidden, `seçim temizleme çalışmadı: ${selState}`);
     console.log('ok  toplu seçim: kalıcılık + Tümünü Seç + Temizle');
+
+    // Seçim varken birincil satır yerini bağlam satırına bırakır; temizlenince geri gelir.
+    const contextRowState = await evaluate(`(async () => {
+      const primary = document.querySelector('.library-primary-actions');
+      const context = document.querySelector('#library-selection-actions');
+      const box = document.querySelector('.book-select');
+      if (box) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); }
+      await new Promise(r => setTimeout(r, 300));
+      const selected = { primaryHidden: primary?.hidden === true, contextHidden: context?.hidden === true };
+      document.getElementById('library-clear-selection')?.click();
+      await new Promise(r => setTimeout(r, 500));
+      const cleared = { primaryHidden: primary?.hidden === true, contextHidden: context?.hidden === true };
+      return JSON.stringify({ selected, cleared });
+    })()`, true);
+    const contextRow = JSON.parse(contextRowState);
+    assert(contextRow.selected.primaryHidden && !contextRow.selected.contextHidden,
+      `seçimde bağlam satırı görünmedi: ${contextRowState}`);
+    assert(!contextRow.cleared.primaryHidden && contextRow.cleared.contextHidden,
+      `seçim temizlenince birincil satır geri gelmedi: ${contextRowState}`);
+    console.log('ok  kitaplık bağlam satırı: seçimde görünür, temizlenince gizli');
 
     // Toplu etiketleme: iki kitap seç, prompt ile etiket ekle, meta kayitlarini dogrula.
     const bulkTagState = await evaluate(`(async () => {

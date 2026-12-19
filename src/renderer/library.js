@@ -172,73 +172,93 @@ class BookLibrary {
             <div class="library-header">
                 <h1 class="library-title" data-i18n="lib.title">Kitaplık</h1>
                 <div class="library-controls">
-                    <input type="search" id="library-search" class="library-search" placeholder="Kitap ara..." autocomplete="off" data-i18n-placeholder="lib.search.placeholder" data-i18n-aria="lib.search.aria">
-                    <select id="library-sort" class="library-sort" title="Sıralama" data-i18n-title="lib.sort.title" data-i18n-aria="lib.sort.title">
-                        <option value="added" data-i18n="lib.sort.added">Eklenme tarihi</option>
-                        <option value="recent" data-i18n="lib.sort.recent">Son okunan</option>
-                        <option value="title" data-i18n="lib.sort.titleOption">Başlık (A-Z)</option>
-                    </select>
-                    <select id="library-format-filter" class="library-sort" title="Biçime göre filtrele" aria-label="Biçime göre filtrele" data-i18n-title="lib.filter.title" data-i18n-aria="lib.filter.aria">
-                        <option value="all" data-i18n="lib.filter.all">Tümü</option>
-                        <option value="pdf">PDF</option>
-                        <option value="epub">EPUB</option>
-                    </select>
-                    <button class="library-add-btn" id="library-add-btn">
-                        <i class="material-icons-outlined">add</i>
-                        <span data-i18n="lib.add">Kitap Ekle</span>
-                    </button>
-                    <button class="library-add-btn" id="opds-open-btn" data-i18n="opds.button" data-i18n-title="opds.button" title="OPDS Katalogları">
-                        <i class="material-icons-outlined">rss_feed</i>
-                        <span data-i18n="opds.button">OPDS Katalogları</span>
-                    </button>
-                    <input type="url" id="library-url-input" class="library-url-input" placeholder="EPUB/PDF bağlantısı yapıştırın" autocomplete="off" spellcheck="false" data-i18n-placeholder="lib.url.placeholder">
-                    <button class="library-add-btn" id="library-url-add-btn" data-i18n-title="lib.url.button" title="URL'den Ekle">
-                        <i class="material-icons-outlined">link</i>
-                        <span data-i18n="lib.url.button">URL'den Ekle</span>
-                    </button>
-                    <button class="library-add-btn" id="backup-export-btn" data-i18n="lib.backup.export">Yedek Al</button>
-                    <button class="library-add-btn" id="backup-full-btn" title="Kitap dosyalarını da içeren yedek" data-i18n="lib.backup.full" data-i18n-title="lib.backup.full.title">Tam Yedek Al</button>
-                    <label class="backup-encrypt-label">
-                        <input type="checkbox" id="backup-encrypt-check"> <span data-i18n="lib.backup.encrypt">Parola ile şifrele</span>
-                    </label>
-                    <input type="password" id="backup-password" class="backup-password" placeholder="Parola" aria-label="Yedek parolası" autocomplete="off" hidden data-i18n-placeholder="lib.backup.password.placeholder" data-i18n-aria="lib.backup.password.aria">
-                    <label class="backup-encrypt-label">
-                        <input type="checkbox" id="backup-auto-encrypt-check"> <span data-i18n="lib.backup.autoEncrypt">Otomatik yedeği parolayla koru</span>
-                    </label>
-                    <button class="library-add-btn" id="backup-import-btn" data-i18n="lib.backup.import">Yedeği Yükle</button>
-                    <button class="library-add-btn" id="library-export-highlights-btn" data-i18n="lib.exportLibraryHighlights" data-i18n-title="lib.exportLibraryHighlights.title" title="Tüm kitaplardaki vurguları dışa aktar">Vurguları Dışa Aktar</button>
-                    <button class="library-add-btn" id="library-enrich-batch-btn" data-i18n="lib.enrichBatch.button" data-i18n-title="lib.enrichBatch.title" title="ISBN kayıtlı kitaplardaki eksik bilgileri toplu tamamla">Eksik Üstverileri Tamamla (ISBN)</button>
-                    <span id="library-enrich-batch-status" class="library-backup-status" aria-live="polite"></span>
-                    <button class="library-add-btn" id="library-select-all">
-                        <i class="material-icons-outlined">select_all</i>
-                        <span data-i18n="lib.selectAll">Tümünü Seç</span>
-                    </button>
-                    <button class="library-add-btn" id="library-clear-selection" hidden>
-                        <i class="material-icons-outlined">deselect</i>
-                        <span data-i18n="lib.clearSelection">Seçimi Temizle</span>
-                    </button>
-                    <button class="library-add-btn" id="library-bulk-tag" hidden>
-                        <i class="material-icons-outlined">label</i>
-                        <span data-i18n="lib.bulkTag">Etiket Ekle</span>
-                    </button>
-                    <button class="library-add-btn" id="library-bulk-untag" hidden>
-                        <i class="material-icons-outlined">label_off</i>
-                        <span data-i18n="lib.bulkUntag">Etiketi Kaldır</span>
-                    </button>
-                    <button class="library-add-btn danger" id="library-delete-selected" hidden>
-                        <span data-i18n="lib.deleteSelected">Seçilenleri Sil</span> (<span id="library-selected-count">0</span>)
-                    </button>
-                    <button class="library-add-btn" id="library-trash-toggle" data-i18n-title="lib.trash.title" title="Çöp Kutusu">
-                        <i class="material-icons-outlined">delete_outline</i>
-                        <span data-i18n="lib.trash.title">Çöp Kutusu</span>
-                    </button>
-                    <button class="library-add-btn danger" id="library-empty-trash" hidden>
-                        <span data-i18n="lib.trash.emptyAll">Çöp Kutusunu Boşalt</span>
-                    </button>
-                    <input type="file" id="backup-file-input" accept="application/json,.json" hidden>
-                    <button class="library-add-btn" id="btn-export-diagnostics" title="Hata bildirimine eklemek için log + sürüm + kitaplık özeti JSON" data-i18n="lib.diagnostics" data-i18n-title="lib.diagnostics.title">Tanılama Raporu</button>
-                    <span id="backup-status" class="library-backup-status"></span>
-                    <span id="diagnostics-status" class="library-backup-status"></span>
+                    <!-- Birincil satır: günlük akışta sık kullanılan eylemler -->
+                    <div class="library-primary-actions">
+                        <input type="search" id="library-search" class="library-search" placeholder="Kitap ara..." autocomplete="off" data-i18n-placeholder="lib.search.placeholder" data-i18n-aria="lib.search.aria">
+                        <select id="library-sort" class="library-sort" title="Sıralama" data-i18n-title="lib.sort.title" data-i18n-aria="lib.sort.title">
+                            <option value="added" data-i18n="lib.sort.added">Eklenme tarihi</option>
+                            <option value="recent" data-i18n="lib.sort.recent">Son okunan</option>
+                            <option value="title" data-i18n="lib.sort.titleOption">Başlık (A-Z)</option>
+                        </select>
+                        <select id="library-format-filter" class="library-sort" title="Biçime göre filtrele" aria-label="Biçime göre filtrele" data-i18n-title="lib.filter.title" data-i18n-aria="lib.filter.aria">
+                            <option value="all" data-i18n="lib.filter.all">Tümü</option>
+                            <option value="pdf">PDF</option>
+                            <option value="epub">EPUB</option>
+                        </select>
+                        <button class="library-add-btn" id="library-add-btn">
+                            <i class="material-icons-outlined">add</i>
+                            <span data-i18n="lib.add">Kitap Ekle</span>
+                        </button>
+                        <button class="library-add-btn" id="opds-open-btn" data-i18n="opds.button" data-i18n-title="opds.button" title="OPDS Katalogları">
+                            <i class="material-icons-outlined">rss_feed</i>
+                            <span data-i18n="opds.button">OPDS Katalogları</span>
+                        </button>
+                        <button class="library-add-btn" id="library-trash-toggle" data-i18n-title="lib.trash.title" title="Çöp Kutusu">
+                            <i class="material-icons-outlined">delete_outline</i>
+                            <span data-i18n="lib.trash.title">Çöp Kutusu</span>
+                        </button>
+                        <div class="library-tools">
+                            <button type="button" class="library-add-btn" id="library-tools-btn" aria-haspopup="true" aria-expanded="false" aria-controls="library-tools-menu" data-i18n-title="lib.tools.title" title="Diğer araçlar"><i class="material-icons-outlined">more_horiz</i> <span data-i18n="lib.tools">Araçlar</span></button>
+                            <div class="library-tools-menu" id="library-tools-menu" hidden>
+                                <div class="tools-group">
+                                    <div class="tools-group-title" data-i18n="lib.tools.add">Ekle</div>
+                                    <input type="url" id="library-url-input" class="library-url-input" placeholder="EPUB/PDF bağlantısı yapıştırın" autocomplete="off" spellcheck="false" data-i18n-placeholder="lib.url.placeholder">
+                                    <button class="library-add-btn" id="library-url-add-btn" data-i18n-title="lib.url.button" title="URL'den Ekle">
+                                        <i class="material-icons-outlined">link</i>
+                                        <span data-i18n="lib.url.button">URL'den Ekle</span>
+                                    </button>
+                                </div>
+                                <div class="tools-group">
+                                    <div class="tools-group-title" data-i18n="lib.tools.backup">Yedekleme</div>
+                                    <button class="library-add-btn" id="backup-export-btn" data-i18n="lib.backup.export">Yedek Al</button>
+                                    <button class="library-add-btn" id="backup-full-btn" title="Kitap dosyalarını da içeren yedek" data-i18n="lib.backup.full" data-i18n-title="lib.backup.full.title">Tam Yedek Al</button>
+                                    <label class="backup-encrypt-label">
+                                        <input type="checkbox" id="backup-encrypt-check"> <span data-i18n="lib.backup.encrypt">Parola ile şifrele</span>
+                                    </label>
+                                    <input type="password" id="backup-password" class="backup-password" placeholder="Parola" aria-label="Yedek parolası" autocomplete="off" hidden data-i18n-placeholder="lib.backup.password.placeholder" data-i18n-aria="lib.backup.password.aria">
+                                    <label class="backup-encrypt-label">
+                                        <input type="checkbox" id="backup-auto-encrypt-check"> <span data-i18n="lib.backup.autoEncrypt">Otomatik yedeği parolayla koru</span>
+                                    </label>
+                                    <button class="library-add-btn" id="backup-import-btn" data-i18n="lib.backup.import">Yedeği Yükle</button>
+                                </div>
+                                <div class="tools-group">
+                                    <div class="tools-group-title" data-i18n="lib.tools.metadata">Üstveri ve dışa aktarma</div>
+                                    <button class="library-add-btn" id="library-enrich-batch-btn" data-i18n="lib.enrichBatch.button" data-i18n-title="lib.enrichBatch.title" title="ISBN kayıtlı kitaplardaki eksik bilgileri toplu tamamla">Eksik Üstverileri Tamamla (ISBN)</button>
+                                    <button class="library-add-btn" id="library-export-highlights-btn" data-i18n="lib.exportLibraryHighlights" data-i18n-title="lib.exportLibraryHighlights.title" title="Tüm kitaplardaki vurguları dışa aktar">Vurguları Dışa Aktar</button>
+                                    <button class="library-add-btn" id="btn-export-diagnostics" title="Hata bildirimine eklemek için log + sürüm + kitaplık özeti JSON" data-i18n="lib.diagnostics" data-i18n-title="lib.diagnostics.title">Tanılama Raporu</button>
+                                </div>
+                            </div>
+                        </div>
+                        <span id="library-enrich-batch-status" class="library-backup-status" aria-live="polite"></span>
+                        <span id="backup-status" class="library-backup-status"></span>
+                        <span id="diagnostics-status" class="library-backup-status"></span>
+                        <input type="file" id="backup-file-input" accept="application/json,.json" hidden>
+                    </div>
+                    <!-- Bağlam satırı: seçim/çöp kutusu eylemleri (gerekince görünür) -->
+                    <div class="library-selection-actions" id="library-selection-actions" hidden>
+                        <button class="library-add-btn" id="library-select-all">
+                            <i class="material-icons-outlined">select_all</i>
+                            <span data-i18n="lib.selectAll">Tümünü Seç</span>
+                        </button>
+                        <button class="library-add-btn" id="library-clear-selection" hidden>
+                            <i class="material-icons-outlined">deselect</i>
+                            <span data-i18n="lib.clearSelection">Seçimi Temizle</span>
+                        </button>
+                        <button class="library-add-btn" id="library-bulk-tag" hidden>
+                            <i class="material-icons-outlined">label</i>
+                            <span data-i18n="lib.bulkTag">Etiket Ekle</span>
+                        </button>
+                        <button class="library-add-btn" id="library-bulk-untag" hidden>
+                            <i class="material-icons-outlined">label_off</i>
+                            <span data-i18n="lib.bulkUntag">Etiketi Kaldır</span>
+                        </button>
+                        <button class="library-add-btn danger" id="library-delete-selected" hidden>
+                            <span data-i18n="lib.deleteSelected">Seçilenleri Sil</span> (<span id="library-selected-count">0</span>)
+                        </button>
+                        <button class="library-add-btn danger" id="library-empty-trash" hidden>
+                            <span data-i18n="lib.trash.emptyAll">Çöp Kutusunu Boşalt</span>
+                        </button>
+                    </div>
                 </div>
             </div>
             <div class="library-tags" id="library-tags" hidden></div>
@@ -295,6 +315,36 @@ class BookLibrary {
         this.#containerEl.querySelector('#library-url-add-btn')?.addEventListener('click', () => this.addBookFromUrl());
         this.#containerEl.querySelector('#library-url-input')?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') this.addBookFromUrl();
+        });
+
+        // Araçlar menüsü: dışarı tıklama / Escape ile kapanır; eylem düğmeleri menüyü kapatır.
+        // Girdi ve onay kutuları (şifre ayarları) menüyü açık tutar.
+        const toolsBtn = this.#containerEl.querySelector('#library-tools-btn');
+        const toolsMenu = this.#containerEl.querySelector('#library-tools-menu');
+        const closeToolsMenu = (focusBack = false) => {
+            if (!toolsMenu || toolsMenu.hidden) return;
+            toolsMenu.hidden = true;
+            toolsBtn?.setAttribute('aria-expanded', 'false');
+            if (focusBack) toolsBtn?.focus();
+        };
+        toolsBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const open = !!toolsMenu && toolsMenu.hidden;
+            if (toolsMenu) toolsMenu.hidden = !open;
+            toolsBtn.setAttribute('aria-expanded', String(open));
+            if (open) toolsMenu?.querySelector('input:not([hidden]), button')?.focus();
+        });
+        toolsMenu?.addEventListener('click', (e) => {
+            if (e.target.closest?.('button.library-add-btn')) closeToolsMenu();
+        });
+        document.addEventListener('click', (e) => {
+            if (!toolsMenu?.hidden && !e.target.closest?.('.library-tools')) closeToolsMenu();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !toolsMenu?.hidden) {
+                e.preventDefault();
+                closeToolsMenu(true);
+            }
         });
 
         // Kütüphane arama ve sıralama
@@ -2185,6 +2235,13 @@ class BookLibrary {
         if (clearBtn) clearBtn.hidden = count === 0 || this.#trashMode;
         if (tagBtn) tagBtn.hidden = count === 0 || this.#trashMode;
         if (untagBtn) untagBtn.hidden = count === 0 || this.#trashMode;
+        // Toplu seçimde birincil satır yerini bağlam satırına bırakır; çöp kutusunda
+        // ikisi de görünür (kutusuna dönüş düğmesi birincil satırda kalır).
+        const hasSelection = count > 0 && !this.#trashMode;
+        const primary = this.#containerEl.querySelector('.library-primary-actions');
+        const contextRow = this.#containerEl.querySelector('#library-selection-actions');
+        if (primary) primary.hidden = hasSelection;
+        if (contextRow) contextRow.hidden = !(hasSelection || this.#trashMode);
     }
 
     // Seçili kitaplardan etiketleri toplu kaldır (etiketin olduğu kitaplar sayılır)

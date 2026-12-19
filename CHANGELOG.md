@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 4.1.109 (2026-12-19)
+
+### Kitaplık araç çubuğu düzeni
+
+- Kitaplık üst çubuğu üç kademeli hale getirildi: birincil satır (arama,
+  sıralama, filtre, Kitap Ekle, OPDS, çöp kutusu), seçim/çöp kutusu için
+  bağlam satırı ve seyrek eylemler için **Araçlar** taşma menüsü (URL'den
+  ekleme, yedekleme, üstveri tamamlama, dışa aktarma, tanılama).
+- Dar pencerelerde yatay kaydırma kaldırıldı; satırlar sarıyor, hiçbir eylem
+  erişilemez kalmıyor. Menü dışarı tıklama/Escape ile kapanıp odağı
+  tetikleyiciye döndürüyor. Yeni Türkçe/İngilizce i18n anahtarları eklendi.
+
 ## 4.1.108 (2026-12-19)
 
 ### Okuyucu görünürlüğü düzeltmesi
