@@ -1824,7 +1824,8 @@
 .library-tags[hidden],
 .library-views[hidden],
 .library-view-save-panel[hidden],
-.tag-rename-panel[hidden] {
+.tag-rename-panel[hidden],
+.book-edit-panel[hidden] {
     display: none;
 }
 

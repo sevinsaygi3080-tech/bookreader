@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.1.112 (2026-12-19)
+
+### Kitaplık dikey bölme düzeltmesi
+
+- `#book-edit-panel` `hidden` özelliğine rağmen CSS `display: flex` nedeniyle
+  sürekli görünüyordu; `[hidden]` kuralı eklenerek boş düzenleme şeridi
+  kaldırıldı. Duman testi artık panelin kapandığında gerçekten görünmez
+  olduğunu doğruluyor.
+- Kalan dikey bölmeler (araç çubuğu, görünümler, kitap içi arama, son
+  açılanlar, kitap ızgarası) bilinçli tasarım öğeleridir.
+
 ## 4.1.111 (2026-12-19)
 
 ### Araç çubuğu taze gözle inceleme

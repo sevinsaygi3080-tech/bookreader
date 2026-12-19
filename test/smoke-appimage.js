@@ -469,14 +469,20 @@ async function waitForTarget() {
       await new Promise(r => setTimeout(r, 600));
       const btn = document.getElementById('book-enrich-btn');
       const status = document.getElementById('book-enrich-status')?.textContent || '';
-      const panelOpen = !document.getElementById('book-edit-panel')?.hidden;
+      const panel = document.getElementById('book-edit-panel');
+      const panelOpen = !panel?.hidden;
+      const openDisplay = panel ? getComputedStyle(panel).display : '';
       document.getElementById('book-edit-cancel')?.click();
-      return JSON.stringify({ exists: !!btn, disabled: !!btn?.disabled, status, panelOpen });
+      await new Promise(r => setTimeout(r, 150));
+      const closedDisplay = panel ? getComputedStyle(panel).display : '';
+      return JSON.stringify({ exists: !!btn, disabled: !!btn?.disabled, status, panelOpen, openDisplay, closedDisplay });
     })()`, true);
     const enrich = JSON.parse(enrichState);
     assert(enrich.panelOpen && enrich.exists, `düzenleme paneli/zenginleştir düğmesi yok: ${enrichState}`);
     assert(enrich.disabled && enrich.status.includes('ISBN'), `ISBN'siz kitapta düğme kapalı olmalı: ${enrichState}`);
-    console.log('ok  ISBN zenginleştirme: düğme panelde, ISBN yokken kapalı');
+    assert(enrich.openDisplay !== 'none' && enrich.closedDisplay === 'none',
+      `düzenleme paneli kapandığında görünür kalıyor: ${enrichState}`);
+    console.log('ok  ISBN zenginleştirme: düğme panelde, kapanınca görünmez');
 
     // Okuma sekmeleri: iki kitap açılır, sekme geçişi ve aktif sekmeyi kapatma komşuya geçer.
     const tabsState = await evaluate(`(async () => {
