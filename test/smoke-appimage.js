@@ -539,16 +539,23 @@ async function waitForTarget() {
       const opened = { hidden: menu?.hidden === true, expanded: btn?.getAttribute('aria-expanded') };
       const enrichVisible = (document.getElementById('library-enrich-batch-btn')?.getBoundingClientRect().width || 0) > 0;
       const overflow = controls ? Math.max(0, controls.scrollWidth - controls.clientWidth) : -1;
+      // Yazı çerçeveye değmesin: buton metni dikey taşmamalı (.app button sıfırlaması
+      // padding'i yutmamalı).
+      const textOverflow = [...document.querySelectorAll('.library-controls .library-add-btn')]
+        .filter(b => b.getBoundingClientRect().height > 0)
+        .map(b => Math.max(0, b.scrollHeight - b.clientHeight));
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
       await new Promise(r => setTimeout(r, 100));
       const closed = { hidden: menu?.hidden === true, expanded: btn?.getAttribute('aria-expanded'), focus: document.activeElement?.id };
-      return JSON.stringify({ initial, opened, enrichVisible, overflow, closed });
+      return JSON.stringify({ initial, opened, enrichVisible, overflow, textOverflow, closed });
     })()`, true);
     const tools = JSON.parse(toolsState);
     assert(tools.initial.hidden && tools.initial.expanded === 'false', `araçlar menüsü başta kapalı olmalı: ${toolsState}`);
     assert(!tools.opened.hidden && tools.opened.expanded === 'true' && tools.enrichVisible,
       `araçlar menüsü açılmadı: ${toolsState}`);
     assert(tools.overflow === 0, `araç çubuğu yatay taşıyor (${tools.overflow}px): ${toolsState}`);
+    assert(tools.textOverflow.every(v => v === 0),
+      `buton yazısı çerçeveye taşıyor: ${toolsState}`);
     assert(tools.closed.hidden && tools.closed.expanded === 'false' && tools.closed.focus === 'library-tools-btn',
       `Escape menüyü kapatıp odağı geri vermedi: ${toolsState}`);
     console.log('ok  araçlar menüsü: aç/kapat, Escape, odak ve yatay taşma yok');

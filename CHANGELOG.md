@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.1.110 (2026-12-19)
+
+### Buton metni çerçeve taşması düzeltmesi
+
+- `.app button` sıfırlaması (`padding: 0`, `line-height: 1`) daha yüksek
+  özgüllükle `.library-add-btn` stillerini eziyordu; butonlar 14px yüksekliğe
+  düşüp metin çerçeveye değiyordu. `.app .library-add-btn` özgüllüğüyle
+  padding ve satır yüksekliği geri getirildi; dar Araçlar menüsünde yazı
+  boyutu/padding küçültüldü. Duman testi artık dikey metin taşmasını
+  yakalıyor.
+
 ## 4.1.109 (2026-12-19)
 
 ### Kitaplık araç çubuğu düzeni
