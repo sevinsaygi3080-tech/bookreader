@@ -321,29 +321,25 @@ class BookLibrary {
         // Girdi ve onay kutuları (şifre ayarları) menüyü açık tutar.
         const toolsBtn = this.#containerEl.querySelector('#library-tools-btn');
         const toolsMenu = this.#containerEl.querySelector('#library-tools-menu');
-        const closeToolsMenu = (focusBack = false) => {
-            if (!toolsMenu || toolsMenu.hidden) return;
-            toolsMenu.hidden = true;
-            toolsBtn?.setAttribute('aria-expanded', 'false');
-            if (focusBack) toolsBtn?.focus();
-        };
-        toolsBtn?.addEventListener('click', (e) => {
-            e.stopPropagation();
+        toolsBtn?.addEventListener('click', () => {
             const open = !!toolsMenu && toolsMenu.hidden;
             if (toolsMenu) toolsMenu.hidden = !open;
             toolsBtn.setAttribute('aria-expanded', String(open));
             if (open) toolsMenu?.querySelector('input:not([hidden]), button')?.focus();
         });
         toolsMenu?.addEventListener('click', (e) => {
-            if (e.target.closest?.('button.library-add-btn')) closeToolsMenu();
+            if (e.target.closest?.('button.library-add-btn')) this.#closeToolsMenu(true);
         });
+        // stopPropagation yerine hedef kontrolü: diğer global click işleyicileri
+        // (bağlam menüsü vb.) düğme tıklamasını görmeye devam etsin.
         document.addEventListener('click', (e) => {
-            if (!toolsMenu?.hidden && !e.target.closest?.('.library-tools')) closeToolsMenu();
+            if (e.target.closest?.('.library-tools')) return;
+            this.#closeToolsMenu();
         });
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && !toolsMenu?.hidden) {
                 e.preventDefault();
-                closeToolsMenu(true);
+                this.#closeToolsMenu(true);
             }
         });
 
@@ -2222,6 +2218,17 @@ class BookLibrary {
         await this.#renderVirtualGrid(books, grid);
     }
 
+    // Araçlar menüsünü kapatır; aria-expanded durumunu da eşitler. Odak geri istenirse
+    // tetikleyici düğmeye döner (eylem düğmesi/Escape yoluyla).
+    #closeToolsMenu(focusBack = false) {
+        const menu = this.#containerEl?.querySelector('#library-tools-menu');
+        if (!menu || menu.hidden) return;
+        menu.hidden = true;
+        const btn = this.#containerEl.querySelector('#library-tools-btn');
+        btn?.setAttribute('aria-expanded', 'false');
+        if (focusBack) btn?.focus();
+    }
+
     // Seçili kart sayısını güncelle ve toplu silme düğmesini göster/gizle
     #updateSelectedCount() {
         const count = this.#selectedIds.size;
@@ -2238,6 +2245,7 @@ class BookLibrary {
         // Toplu seçimde birincil satır yerini bağlam satırına bırakır; çöp kutusunda
         // ikisi de görünür (kutusuna dönüş düğmesi birincil satırda kalır).
         const hasSelection = count > 0 && !this.#trashMode;
+        if (hasSelection) this.#closeToolsMenu(); // gizlenen satırda açık menü/bayat aria kalmasın
         const primary = this.#containerEl.querySelector('.library-primary-actions');
         const contextRow = this.#containerEl.querySelector('#library-selection-actions');
         if (primary) primary.hidden = hasSelection;

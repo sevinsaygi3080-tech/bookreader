@@ -558,7 +558,7 @@ async function waitForTarget() {
       `buton yazısı çerçeveye taşıyor: ${toolsState}`);
     assert(tools.closed.hidden && tools.closed.expanded === 'false' && tools.closed.focus === 'library-tools-btn',
       `Escape menüyü kapatıp odağı geri vermedi: ${toolsState}`);
-    console.log('ok  araçlar menüsü: aç/kapat, Escape, odak ve yatay taşma yok');
+    console.log('ok  araçlar menüsü: aç/kapat, Escape, odak ve taşma yok');
 
     // Toplu zenginleştirme düğmesi: stub çalışırsa aday yoksa uyarı yazar, çalışırken kapalıdır.
     const batchEnrichState = await evaluate(`(async () => {
@@ -3083,9 +3083,18 @@ async function waitForTarget() {
       const primary = document.querySelector('.library-primary-actions');
       const context = document.querySelector('#library-selection-actions');
       const box = document.querySelector('.book-select');
+      const toolsBtn = document.getElementById('library-tools-btn');
+      const menu = document.getElementById('library-tools-menu');
+      toolsBtn?.click(); // menüyü aç, seçimle kapandığını doğrula
+      await new Promise(r => setTimeout(r, 100));
       if (box) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); }
       await new Promise(r => setTimeout(r, 300));
-      const selected = { primaryHidden: primary?.hidden === true, contextHidden: context?.hidden === true };
+      const selected = {
+        primaryHidden: primary?.hidden === true,
+        contextHidden: context?.hidden === true,
+        menuHidden: menu?.hidden === true,
+        expanded: toolsBtn?.getAttribute('aria-expanded'),
+      };
       document.getElementById('library-clear-selection')?.click();
       await new Promise(r => setTimeout(r, 500));
       const cleared = { primaryHidden: primary?.hidden === true, contextHidden: context?.hidden === true };
@@ -3094,6 +3103,8 @@ async function waitForTarget() {
     const contextRow = JSON.parse(contextRowState);
     assert(contextRow.selected.primaryHidden && !contextRow.selected.contextHidden,
       `seçimde bağlam satırı görünmedi: ${contextRowState}`);
+    assert(contextRow.selected.menuHidden && contextRow.selected.expanded === 'false',
+      `seçim menüyü kapatmadı / aria bayat kaldı: ${contextRowState}`);
     assert(!contextRow.cleared.primaryHidden && contextRow.cleared.contextHidden,
       `seçim temizlenince birincil satır geri gelmedi: ${contextRowState}`);
     console.log('ok  kitaplık bağlam satırı: seçimde görünür, temizlenince gizli');

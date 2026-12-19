@@ -1599,6 +1599,7 @@
     padding: 10px 20px;
     line-height: 1.35;
     background: var(--color-accent) !important;
+    /* .danger kırmızısı accent zemininde kontrast ihlali verir; beyaz bilinçli. */
     color: #fff !important;
     border-radius: var(--border-radius-lg);
     font-weight: 500;
@@ -2689,7 +2690,8 @@ body.drop-active::after {
 .library-selection-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .library-primary-actions[hidden],
 .library-selection-actions[hidden] { display: none; }
-.library-selection-actions {
+/* Ayraç yalnızca iki satır birlikteyken anlamlı; tek satır kalınca çizgi kalmasın. */
+.library-primary-actions:not([hidden]) + .library-selection-actions {
     padding-top: 8px;
     border-top: 1px solid var(--color-border);
 }
@@ -2704,7 +2706,7 @@ body.drop-active::after {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    min-width: 280px;
+    min-width: min(280px, calc(100vw - 48px));
     max-height: 70vh;
     overflow-y: auto;
     padding: 8px;

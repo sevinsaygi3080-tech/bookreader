@@ -1,5 +1,18 @@
 # Değişiklikler
 
+## 4.1.111 (2026-12-19)
+
+### Araç çubuğu taze gözle inceleme
+
+- Araçlar menüsü artık tek kaynaktan kapatılıyor: seçim yapılınca gizlenen
+  satırda açık menü ve bayat `aria-expanded` kalmıyor; eylem/Escape sonrası
+  odak tetikleyici düğmeye dönüyor.
+- `stopPropagation` yerine hedef kontrolü kullanılıyor; diğer global click
+  işleyicileri (bağlam menüsü gibi) çalışmaya devam ediyor.
+- Tek satır kaldığında gereksiz üst ayraç kaldırıldı; menü genişliği dar
+  pencerelerde ekrana sığacak şekilde sınırlandı.
+- Duman testi seçimde menü kapanmasını da doğruluyor.
+
 ## 4.1.110 (2026-12-19)
 
 ### Buton metni çerçeve taşması düzeltmesi
