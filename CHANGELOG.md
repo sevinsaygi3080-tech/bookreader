@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.114 (2026-12-20)
+
+### Kitap yükleme denetleyicisi (iç taşıma)
+
+- Doğrudan dosya/buffer açılışı (`loadBookFromBuffer`), yinelenen kitap
+  taraması ve EPUB/PDF yükleme akışı `book-loader-controller.js` modülüne
+  taşındı; `app.js` cephesi üzerinden delege ediliyor. Yükleme sıra
+  tokenları ve `DUPLICATE_SCAN_LIMIT` de modüle taşındı. Davranış değişmedi.
+
 ## 4.1.113 (2026-12-19)
 
 ### Kitap içi arama paneli varsayılan kapalı

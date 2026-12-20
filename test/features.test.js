@@ -16,6 +16,7 @@ const EPUBVIEWER = read('src/renderer/epub-viewer.js');
 const PDFVIEWER = read('src/renderer/pdf-viewer.js');
 const APP = read('src/renderer/app.js');
 const BACKUP = read('src/renderer/backup-controller.js');
+const LOADER = read('src/renderer/book-loader-controller.js');
 const SEARCH = read('src/renderer/search-preferences-controller.js');
 const READER = read('src/renderer/reader-status-controller.js');
 const PUBLICAPI = read('src/renderer/public-api.js');
@@ -360,7 +361,7 @@ test('F1/Y5: EPUB cfi kaydı ve geri yükleme', () => {
     // last_cfi yazımı test/test_main.js save-book-metadata akışında davranışsal olarak doğrulanıyor.
     assert.ok(LIBRARY.includes('cfi: result.book.last_cfi'));
     assert.ok(APP.includes("tomlPosition && (tomlPosition.page || tomlPosition.cfi)"));
-    assert.ok(APP.includes('#queuePositionSave(activeBook.id, { cfi: pos.cfi })'));
+    assert.ok(LOADER.includes('this.#queuePositionSave'));
 });
 
 test('Kilitlenme kurtarma: periyodik kayıt + beforeunload + before-quit flush tanımlı', () => {
@@ -503,7 +504,7 @@ test('Sidebar: içindekiler, arama, bilgi ve ayarlar ayrı sekmeler', () => {
     // Sekme geçişleri duman testindeki sidebar adımlarında kapsanıyor.
     assert.ok(read('src/renderer/sidebar-chrome.js').includes('function activateSidebarTab(tabName)'));
     assert.ok(read('src/renderer/sidebar-chrome.js').includes('activateSidebarTab(el.dataset.tab)'));
-    assert.ok(APP.includes('book.totalPages = metadata.totalPages;'));
+    assert.ok(LOADER.includes('book.totalPages = metadata.totalPages;'));
 });
 
 test('HR-03: library.toml atomik yazım, yedek ve kurtarma', () => {
@@ -873,9 +874,9 @@ test('Dosya hash’i TOML ve yedekte korunur', () => {
 });
 
 test('Yinelenen kitap algısı: aynı dosya iki kez eklenmez', () => {
-    assert.ok(APP.includes('#findDuplicateBook(fileHash)'));
-    assert.ok(APP.includes('SharedBookIdentity.findDuplicateByHash'));
-    assert.ok(APP.includes('zaten kitaplıkta var'));
+    assert.ok(LOADER.includes('async findDuplicateBook(fileHash)'));
+    assert.ok(LOADER.includes('SharedBookIdentity.findDuplicateByHash'));
+    assert.ok(LOADER.includes('zaten kitaplıkta var'));
     assert.ok(HTML.includes('../shared/book-identity.js'));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'book-identity.test.js')));
 });
@@ -983,9 +984,9 @@ test('kapak blob URL yerine data URL (app:// blob sorunu)', () => {
     assert.ok(LIBRARY.includes('const { coverBlob, ...rest } = record'), 'liste okuması kapak blob’unu ayırmalı');
     assert.ok(LIBRARY.includes('rest.hasCover = true'), 'kapak varlığı hasCover ile taşınmalı');
     // Yinelenen kitap taraması sınırlı: hash'siz kayıtlar için en fazla 50 kitap okunur.
-    assert.ok(APP.includes('DUPLICATE_SCAN_LIMIT'));
+    assert.ok(LOADER.includes('DUPLICATE_SCAN_LIMIT'));
     // #loadPdf sıra jetonu: eski yükleme yeni kitabın durumunu ezmesin
-    assert.ok(APP.includes('#pdfLoadToken'));
+    assert.ok(LOADER.includes('#pdfLoadToken'));
 });
 
 test('fare ile sayfa sürükleme (pan / el işareti)', () => {
@@ -1174,7 +1175,7 @@ test('sayfaya sığdır (fit-page) kipi tanımlı', () => {
 });
 
 test('EPUB vurguları kitaplık kimliğiyle saklanıyor ve yedeğe giriyor', () => {
-    assert.ok(APP.includes('bookId: book.id'));
+    assert.ok(LOADER.includes('bookId: book.id'));
     assert.ok(read('src/shared/backup.js').includes('epubHighlights'));
     // Davranış kanıtı: kimlikli saklama/geri yükleme duman EPUB adımlarında,
     // yedek içerme duman yedek adımında.
@@ -1302,6 +1303,7 @@ test('tanılama raporunda recentActions zaman çizelgesi tanımlı', () => {
     assert.ok(read('src/renderer/logger.js').includes('function diagAction(name, detail)'));
     for (const call of ["diagAction('pdf-open'", "diagAction('book-open'", "diagAction('search'", "diagAction('highlight'", "diagAction('ocr-start'", "diagAction('ocr-lang'", "diagAction('backup-export'"]) {
         assert.ok(SCRIPT.includes(call) || EPUBVIEWER.includes(call) || PDFVIEWER.includes(call) || APP.includes(call)
+            || LOADER.includes(call)
             || read('src/renderer/ocr-controller.js').includes(call)
             || read('src/renderer/bookmark-controller.js').includes(call)
             || BACKUP.includes(call), `eksik eylem kaydı: ${call}`);

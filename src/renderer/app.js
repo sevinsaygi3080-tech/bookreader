@@ -1,12 +1,8 @@
 // Uygulama sınıfı (BookReaderApp): kitaplık/okuyucu orkestrasyonu, sekmeler,
 // oturum geri açma, güncelleme akışı. script.js'ten ayrıldı (#7 ayrıştırma);
 // window.BookReaderApp olarak dışa açılır.
-const DUPLICATE_SCAN_LIMIT = 50;
-
 window.BookReaderApp = class BookReaderApp {
     #library = null;
-    #pdfLoadToken = 0; // #loadPdf çağrıları arasında sıra: eski yükleme sonucu ezilmesin
-    #epubLoadToken = 0; // #loadEpub çağrıları arasında sıra (konum geri yükleme gecikmeli)
     #pdfViewer = null;
     #pdfToolbar = null;
     #ocr = null;
@@ -38,6 +34,20 @@ window.BookReaderApp = class BookReaderApp {
         });
         window.BackupController?.init({ getLibrary: () => this.#library });
         window.SearchPreferencesController?.init({ getCurrentBook: () => this.#currentBook });
+        window.BookLoaderController?.init({
+            getLibrary: () => this.#library,
+            getPdfViewer: () => this.#pdfViewer,
+            getPdfToolbar: () => this.#pdfToolbar,
+            getOcrLanguage: () => this.#ocrLanguage,
+            getCurrentBook: () => this.#currentBook,
+            setCurrent: (book, format) => { this.#currentBook = book; this.#currentFormat = format; },
+            showReader: () => this.#showReader(),
+            prepareSidebar: (tab) => this.prepareSidebar(tab),
+            openBookFromLibrary: (book) => this.#openBookFromLibrary(book),
+            updateReadingProgress: (percent) => this.#updateReadingProgress(percent),
+            queuePositionSave: (bookId, position) => this.#queuePositionSave(bookId, position),
+            updatePdfIndicator: (position) => this.#updatePdfIndicator(position),
+        });
         window.ReaderVisibilityController?.init({
             getSidebarOpen: () => SharedSidebarState.read(localStorage).open,
             setSidebarOpen: (open, persist) => setSidebarOpen(open, persist),
@@ -439,232 +449,19 @@ window.BookReaderApp = class BookReaderApp {
         }
     }
 
-    // Load book directly from buffer (used by file dialog)
-    // Yinelenen kitap taraması: önce kayıtlı fileHash'lere bakılır (ucuz). Hash'i olmayan
-    // eski kayıtlar için her kitabın verisi IndexedDB'den okunup SHA-256 hesaplanır; bu
-    // binlerce kitapta çok pahalıdır, bu yüzden yalnızca hiç hash yoksa çalışır ve
-    // en fazla DUPLICATE_SCAN_LIMIT kitap tarar (kalanı için hash'lere güvenilir).
-    async #findDuplicateBook(fileHash) {
-        const all = await this.#library.getAllBooks();
-        const direct = SharedBookIdentity.findDuplicateByHash(all, fileHash);
-        if (direct) return direct;
-        const withoutHash = all.filter(book => !book.fileHash);
-        if (!withoutHash.length) return null;
-        const limit = Math.min(withoutHash.length, DUPLICATE_SCAN_LIMIT);
-        for (const book of withoutHash.slice(0, limit)) {
-            const stored = await this.#library.getBook(book.id);
-            if (stored?.data && await window.BackupController?.sha256?.(stored.data) === fileHash) return book;
-        }
-        return null;
-    }
-
+    // Kitap yükleme akışı (yinelenen taraması dahil) BookLoaderController'da.
     async loadBookFromBuffer(buffer, fileName, format) {
-        const fileHash = await window.BackupController?.sha256?.(buffer);
-        const existing = await this.#findDuplicateBook(fileHash);
-        if (existing) {
-            alert(`"${existing.title || fileName}" zaten kitaplıkta var; mevcut kayıt açılıyor.`);
-            // getAllBooks meta döndürür (veri ayrı store'da); açmak için tam kayıt gerekir.
-            const fullBook = await this.#library.getBook(existing.id);
-            if (fullBook) await this.#openBookFromLibrary(fullBook);
-            return;
-        }
-        const book = {
-            id: 'file-' + Date.now(),
-            title: fileName.replace(/\.[^/.]+$/, ""),
-            author: '',
-            format: format,
-            data: buffer,
-            fileSize: buffer.byteLength,
-            fileHash,
-            addedAt: Date.now(), // D2: kitaplıkta listelenmesi için gerekli
-            lastReadAt: null,
-            lastPosition: format === 'pdf' ? { page: 1 } : null
-        };
-        
-        // Save to library
-        await this.#library.addBook(book);
-
-        // Doğrudan açılan dosyalarda (sürükle-bırak / komut satırı) da
-        // sidebar arama ve mod bağlantıları kurulmalı
-        this.#currentBook = book;
-        this.#currentFormat = format;
-        // Soğuk açılışta okuyucu görünümü gizli başlar: göstermek şart —
-        // aksi halde EPUB 0 boyutlu kapsayıcıya çizilir (PDF kendi yolunda gösterir).
-        this.#showReader();
-        window.ReaderTabs?.activate(book);
-        this.prepareSidebar(document.querySelector('.tab-list .item.active')?.dataset.tab);
-
-        // Load the book
-        if (format === 'epub') {
-            await this.#loadEpub(book);
-        } else if (format === 'pdf') {
-            await this.#loadPdf(book);
-        }
-        diagAction('book-open', { file: fileName, format });
-        // Doğrudan açılan kitapta da okuma istatistiği oturumu başlasın
-        // (kitaplık üzerinden açılışta #openBookFromLibrary başlatıyor).
-        window.ReadingStatsController?.start(book.id);
+        return window.BookLoaderController?.loadBookFromBuffer?.(buffer, fileName, format) ?? null;
     }
 
+    // EPUB/PDF yükleme BookLoaderController'da; kitaplık açılışı ve doğrudan
+    // dosya yolları bu cephe üzerinden geçer.
     async #loadEpub(book) {
-        const epubToken = ++this.#epubLoadToken;
-        window.BookTts?.stop(true);
-        // Y5: EPUB konum değişimini kaydet
-        const activeBook = book;
-        EpubViewer.onPositionChange = (pos) => {
-            if (!activeBook?.id || !pos?.cfi) return;
-            const percentage = Number(pos.percentage);
-            if (Number.isFinite(percentage) && percentage > 0) {
-                this.#updateReadingProgress(percentage <= 1 ? percentage * 100 : percentage);
-                this.#queuePositionSave(activeBook.id, { cfi: pos.cfi, percentage });
-            } else {
-                this.#queuePositionSave(activeBook.id, { cfi: pos.cfi });
-            }
-        };
-
-        // Set app mode class for CSS-based switching
-        const appEl = document.querySelector('.app');
-        appEl?.classList.remove('mode-pdf');
-        appEl?.classList.add('mode-epub');
-        
-        const emptyEl = document.getElementById('reader-empty');
-        if (emptyEl) emptyEl.style.display = 'none';
-
-        // Lazily create the EpubViewer when the reader view is visible.
-        if (!EpubViewer.instance && typeof ePub === 'function') {
-            const readerView = document.getElementById('reader-view');
-            if (readerView) {
-                EpubViewer.instance = new EpubViewer(readerView);
-                // Silme tek politika: EpubViewer silmez, BookReaderApp'in "Geri al" akışını çağırır.
-                EpubViewer.instance.setHighlightDeleteHandler((bookId, cfi) => window.EpubNotes?.deleteHighlight(bookId, cfi));
-            }
-        }
-        
-        // Clear PDF viewer if active
-        this.#pdfViewer?.destroy();
-
-        // Show EPUB controls, hide PDF-specific controls
-        const prevBtn = document.getElementById('reader-prev');
-        const nextBtn = document.getElementById('reader-next');
-        prevBtn?.classList.remove('hidden');
-        nextBtn?.classList.remove('hidden');
-
-        // EPUB'da araç çubuğu görünür, ama CSS yalnızca gezinme grubunu gösterir
-        this.#pdfToolbar?.show();
-
-        // Use existing EpubViewer
-        const bookContainer = document.getElementById('epub-container');
-        bookContainer.innerHTML = '';
-
-        if (EpubViewer.instance) {
-            const epubData = book.data instanceof ArrayBuffer
-                ? book.data.slice(0)
-                : new Uint8Array(book.data).slice().buffer;
-            await EpubViewer.instance.doBook(epubData, {
-                encoding: 'binary',
-                name: book.title,
-                bookId: book.id
-            });
-            if (epubToken !== this.#epubLoadToken) return; // arada başka EPUB açıldı
-
-            // Restore position if available
-            if (book.lastPosition && book.lastPosition.cfi) {
-                setTimeout(() => {
-                    if (epubToken !== this.#epubLoadToken) return; // eski kitabın CFI'dı yeni renditionsa gitmesin
-                    const inst = EpubViewer.instance;
-                    if (inst && inst.getRendition) {
-                        inst.getRendition()?.display(book.lastPosition.cfi);
-                    }
-                }, 500);
-            }
-        }
-
-        // EPUB Bilgi sekmesi: okuma süresi önbellekten ya da arka planda hesaplanır
-        window.InfoController?.resetEpubInfo();
-        window.InfoController?.populateEpubInfoDetails(book);
+        return window.BookLoaderController?.loadEpub?.(book) ?? null;
     }
 
     async #loadPdf(book) {
-        this.#pdfLoadToken = (this.#pdfLoadToken || 0) + 1;
-        const pdfToken = this.#pdfLoadToken;
-        window.BookTts?.stop(true);
-        this.#pdfViewer.setOcrLanguage(this.#ocrLanguage);
-        // Ensure reader view is actually visible (PDF rendering needs layout)
-        const libraryView = document.getElementById('library-view');
-        const readerView = document.getElementById('reader-view');
-        libraryView?.classList.add('hidden');
-        readerView?.classList.remove('hidden');
-
-        // Set app mode class for CSS-based switching
-        const appEl = document.querySelector('.app');
-        appEl?.classList.remove('mode-epub');
-        appEl?.classList.add('mode-pdf');
-
-        // STOP EPUB completely first - destroy and remove iframe
-        EpubViewer.instance?.doReset?.();
-        const epubContainer = document.getElementById('epub-container');
-        if (epubContainer) {
-            epubContainer.innerHTML = ''; // Removes iframe completely
-        }
-        // Nullify instance to prevent any further EPUB operations
-        EpubViewer.instance = null;
-        
-        const pdfContainer = document.getElementById('pdf-container');
-        if (!pdfContainer) {
-            console.error('[PDF] #pdf-container not found in DOM');
-            return;
-        }
-        pdfContainer.innerHTML = '';
-
-        const emptyEl = document.getElementById('reader-empty');
-        if (emptyEl) emptyEl.style.display = 'none';
-
-        // Show navigation buttons
-        const prevBtn = document.getElementById('reader-prev');
-        const nextBtn = document.getElementById('reader-next');
-        prevBtn?.classList.remove('hidden');
-        nextBtn?.classList.remove('hidden');
-
-        // Show modern PDF toolbar
-        this.#pdfToolbar?.show();
-        this.#pdfToolbar?.setPdfFileName(book.title);
-        this.#pdfViewer.setDocumentName(book.title);
-
-        // Load PDF
-        const startPage = book.lastPosition?.page || 1;
-        // IndexedDB'den gelen veriyi pdf.js detach etmesin diye kopya kullan.
-        const pdfData = book.data instanceof ArrayBuffer
-            ? book.data.slice(0)
-            : new Uint8Array(book.data).slice().buffer;
-        // Important: wait for container to be visible/layouted; otherwise getBoundingClientRect() returns 0.
-        // rAF gelmezse (arka plan sekmesi) zaman aşımı devralır — sınırsız bekleme
-        // yüklemeyi sonsuza asardı (soğuk açılışta worker hiç başlamıyordu).
-        await waitNextFrame();
-        await waitNextFrame();
-        const metadata = await this.#pdfViewer.loadBook(pdfData, book.id, startPage);
-        // Y15b: arada başka bir kitap açıldıysa bu yüklemenin devamı yazılmaz
-        // (eski yükleme artık yeni kitabın başlığını/sayfa sayısını ezmesin).
-        if (pdfToken !== this.#pdfLoadToken) return;
-
-        // Update page indicator directly after load (arrows not required)
-        if (metadata && metadata.totalPages > 0) {
-            this.#updatePdfIndicator({ page: startPage, totalPages: metadata.totalPages });
-            // Doğrudan açılan dosyalarda sayfa sayısı yüklenince belli olur; Bilgi sekmesini yenile
-            book.totalPages = metadata.totalPages;
-            if (this.#currentBook === book) {
-                this.prepareSidebar(document.querySelector('.tab-list .item.active')?.dataset.tab);
-                window.InfoController?.populatePdfInfoDetails(book);
-            }
-        }
-
-        // Update title bar
-        const titleEl = document.querySelector('.reader-bar .book-title');
-        const authorEl = document.querySelector('.reader-bar .book-author');
-        if (titleEl) titleEl.textContent = book.title;
-        if (authorEl) authorEl.textContent = book.author;
-
-        // Update zoom level display
-        this.#updateZoomLevel();
+        return window.BookLoaderController?.loadPdf?.(book) ?? null;
     }
 
     #updateZoomLevel() {

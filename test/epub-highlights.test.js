@@ -7,6 +7,7 @@ const H = require('../src/shared/epub-highlights.js');
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'script.js'), 'utf8');
 const APP = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
+const LOADER = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'book-loader-controller.js'), 'utf8');
 const LIBRARY = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'library.js'), 'utf8');
 
 function memStorage(initial = {}) {
@@ -181,7 +182,7 @@ const EPUBVIEWER = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'epub-view
     assert.ok(NOTES.includes('SharedEpubHighlights.remove(cur.list, cfi)'));
     // Silme tek politikada: EpubViewer silmez, BookReaderApp'in "Geri al" akışını çağırır.
     assert.ok(EPUBVIEWER.includes('if (!this.#highlightDeleteHandler?.(key, cfi)) return;'), 'silme kancası bağlı değil');
-    assert.ok(APP.includes('setHighlightDeleteHandler((bookId, cfi) => window.EpubNotes?.deleteHighlight(bookId, cfi))'), 'silme kancası kurulmuyor');
+    assert.ok(LOADER.includes('setHighlightDeleteHandler((bookId, cfi) => window.EpubNotes?.deleteHighlight(bookId, cfi))'), 'silme kancası kurulmuyor');
     // kitap silme: EPUB anahtarları da temizleniyor
     assert.ok(LIBRARY.includes('window.SharedEpubHighlights.purgeBook(window.localStorage, key)'), 'deleteBook EPUB temizliği yok');
 });

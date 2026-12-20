@@ -134,7 +134,6 @@
     "Not düzenlemesi geri alındı."
   ],
   "src/renderer/app.js": [
-    "\"${existing.title || fileName}\" zaten kitaplıkta var; mevcut kayıt açılıyor.",
     "Kopyalandı ✓",
     "[App] CFI hedefi açılamadı:"
   ],
@@ -221,5 +220,8 @@
   ],
   "src/renderer/reader-input-controller.js": [
     "[App] Sürükle-bırak hatası:"
+  ],
+  "src/renderer/book-loader-controller.js": [
+    "\"${existing.title || fileName}\" zaten kitaplıkta var; mevcut kayıt açılıyor."
   ]
 }
