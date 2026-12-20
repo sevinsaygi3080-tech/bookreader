@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.117 (2026-12-20)
+
+### CSS sözleşmesi testi
+
+- `test/css-contract.test.js` eklendi: `.app button` sıfırlaması,
+  `.app .library-add-btn` özgüllüğü, `[hidden]` görünürlük kuralları ve
+  `!important` envanteri (ratchet 52) sabitlendi. Daha önce iki kez
+  yaşanan padding-yutulması ve kontrast tuzaklarının tekrarı yakalanacak.
+
 ## 4.1.116 (2026-12-20)
 
 ### CI hata özeti

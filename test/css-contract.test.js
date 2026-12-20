@@ -1,0 +1,51 @@
+// CSS sözleşmesi: "taze gözle inceleme"de iki kez ısırılan tuzakları sabitler.
+// (1) `.app button` sıfırlaması daha özgül olduğu için `.library-add-btn` padding'i
+//     yutuldu; (2) `.danger` rengini !important'sız açmak kontrast ihlali verdi.
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const CSS = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'style.css'), 'utf8');
+
+const ruleBody = (selector) => {
+    const m = CSS.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([\\s\\S]*?)\\}`));
+    return m ? m[1] : null;
+};
+
+test('.app button sıfırlaması korunuyor', () => {
+    const body = ruleBody('.app button');
+    assert.ok(body, '.app button kuralı yok');
+    assert.match(body, /padding:\s*0\s*;/);
+    assert.match(body, /line-height:\s*1\s*;/);
+});
+
+test('kitaplık düğmeleri sıfırlamayı özgüllükle geçersiz kılıyor', () => {
+    // Regex'ler değerden hemen sonra ';' bekler: padding/line-height'e !important
+    // eklenirse bu iddia düşer. background/color'daki !important bilinçli (kontrast).
+    const body = ruleBody('.app .library-add-btn');
+    assert.ok(body, '.app .library-add-btn kuralı yok — padding yine yutulur');
+    assert.match(body, /padding:\s*10px 20px\s*;/);
+    assert.match(body, /line-height:\s*1\.35\s*;/);
+});
+
+test('panel/düğme [hidden] kuralları CSS display kuralını eziyor', () => {
+    // Bunlar olmadan hidden özelliğine rağmen boş şeritler/apanelar görünür kalıyor.
+    for (const selector of [
+        '.book-edit-panel[hidden]',
+        '.library-tools-menu[hidden]',
+        '.library-primary-actions[hidden]',
+        '.library-selection-actions[hidden]',
+        '.library-global-search[hidden]',
+    ]) {
+        assert.ok(CSS.includes(selector), `${selector} kuralı yok`);
+    }
+});
+
+test('!important envanteri büyümüyor (ratchet)', () => {
+    // Mevcut kullanımlar gerekçeli (gizleme, vurgu renkleri, odak modu).
+    // Yeni bir !important eklenirse gerekçesini yazıp MAX'i bilinçli güncelle.
+    const MAX = 52;
+    const count = (CSS.match(/!important/g) || []).length;
+    assert.ok(count <= MAX, `!important sayısı ${count} (max ${MAX})`);
+});
