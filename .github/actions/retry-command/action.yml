@@ -18,13 +18,27 @@ runs:
         RETRY_ATTEMPTS: ${{ inputs.attempts }}
       run: |
         set +e
+        set -o pipefail
+        LOG="$(mktemp)"
         for attempt in $(seq 1 "$RETRY_ATTEMPTS"); do
           echo "deneme $attempt/$RETRY_ATTEMPTS: $RETRY_COMMAND"
-          bash -c "$RETRY_COMMAND"
-          status=$?
-          if [ "$status" -eq 0 ]; then exit 0; fi
+          # Çıktı hem akışta hem dosyada: kalıcı hata durumunda son denemenin
+          # son satırları job özetine yazılır (log API'si admin yetkisi istiyor).
+          bash -c "$RETRY_COMMAND" 2>&1 | tee "$LOG"
+          status=${PIPESTATUS[0]}
+          if [ "$status" -eq 0 ]; then rm -f "$LOG"; exit 0; fi
           echo "::warning::komut $attempt. denemede başarısız oldu (exit $status)"
           sleep 10
         done
         echo "::error::komut $RETRY_ATTEMPTS denemede de başarısız oldu"
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          {
+            echo "### Başarısız komut: \`$RETRY_COMMAND\`"
+            echo
+            echo '```text'
+            tail -n 80 "$LOG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
+        rm -f "$LOG"
         exit 1

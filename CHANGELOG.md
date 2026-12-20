@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.116 (2026-12-20)
+
+### CI hata özeti
+
+- `retry-command` composite action'ı komut çıktısını yakalıyor; kalıcı hata
+  durumunda son denemenin son 80 satırı job özetine yazılıyor. Job log API'si
+  admin yetkisi istediğinden hata ayıklama artık Actions özetinden yapılabiliyor.
+
 ## 4.1.115 (2026-12-20)
 
 ### Linux masaüstü ilişkilendirmesi
