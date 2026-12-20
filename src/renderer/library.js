@@ -78,6 +78,7 @@ class BookLibrary {
     #metaCacheDirty = true; // liste değişti mi (ekleme/silme/güncelleme sonrası true)
     #booksWithCover = new Set(); // kapağı olan kitap kimlikleri
     #trashMode = false; // çöp kutusu görünümü açık mı
+    #viewsOpen = false; // görünüm çipleri satırı Araçlar menüsünden açılır (varsayılan kapalı)
     #trashPurgeChecked = false; // süresi dolan çöp kayıtları bu oturumda temizlendi mi
     #tomlToastAt = 0; // son TOML hata toast'ı zamanı (ardışık hataları bastırır)
     #renamingTag = null; // yeniden adlandırma panelinin açık olduğu etiket
@@ -188,6 +189,12 @@ class BookLibrary {
             if (toolsMenu) toolsMenu.hidden = !open;
             toolsBtn.setAttribute('aria-expanded', String(open));
             if (open) toolsMenu?.querySelector('input:not([hidden]), button')?.focus();
+        });
+        // Görünüm çipleri satırı varsayılan kapalı; Araçlar menüsünden açılır/kapanır.
+        this.#containerEl.querySelector('#library-views-toggle')?.addEventListener('click', (e) => {
+            this.#viewsOpen = !this.#viewsOpen;
+            e.currentTarget?.setAttribute('aria-expanded', String(this.#viewsOpen));
+            this.#renderLibraryViews();
         });
         toolsMenu?.addEventListener('click', (e) => {
             if (e.target.closest?.('button.library-add-btn')) this.#closeToolsMenu(true);
@@ -1737,7 +1744,7 @@ class BookLibrary {
         if (this.#trashMode) { bar.hidden = true; return; }
         const api = window.SharedLibraryViews;
         if (!api) { bar.hidden = true; return; }
-        bar.hidden = false;
+        bar.hidden = !this.#viewsOpen;
         const chips = this.#containerEl.querySelector('#library-views-chips');
         if (!chips) return;
         const views = api.load(this.#libraryViewStorage());

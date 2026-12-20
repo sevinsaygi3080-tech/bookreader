@@ -64,6 +64,10 @@
                                     <button class="library-add-btn" id="library-export-highlights-btn" data-i18n="lib.exportLibraryHighlights" data-i18n-title="lib.exportLibraryHighlights.title" title="Tüm kitaplardaki vurguları dışa aktar">Vurguları Dışa Aktar</button>
                                     <button class="library-add-btn" id="btn-export-diagnostics" title="Hata bildirimine eklemek için log + sürüm + kitaplık özeti JSON" data-i18n="lib.diagnostics" data-i18n-title="lib.diagnostics.title">Tanılama Raporu</button>
                                 </div>
+                                <div class="tools-group">
+                                    <div class="tools-group-title" data-i18n="lib.tools.views">Görünümler</div>
+                                    <button type="button" class="library-add-btn" id="library-views-toggle" aria-expanded="false" aria-controls="library-views" data-i18n="lib.views.toggle" data-i18n-title="lib.views.toggle.title" title="Kayıtlı görünüm çiplerini göster/gizle"><span data-i18n="lib.views.toggle">Görünüm Çipleri</span></button>
+                                </div>
                             </div>
                         </div>
                         <span id="library-enrich-batch-status" class="library-backup-status" aria-live="polite"></span>

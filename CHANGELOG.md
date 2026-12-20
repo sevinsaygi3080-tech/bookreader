@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.121 (2026-12-20)
+
+### Kitaplık dikey bölme sadeleştirmesi
+
+- Görünüm çipleri satırı (`library-views`) varsayılan kapalı; Araçlar
+  menüsündeki **Görünüm Çipleri** düğmesiyle açılıp kapanıyor (kitap içi
+  arama paneliyle aynı desen, `aria-expanded` eşitlenir). Ana pencerede
+  kalıcı bir dikey bölme daha azaldı; çipler ve kayıtlı görünümler
+  korundu. Duman testi toggle davranışını doğruluyor.
+
 ## 4.1.120 (2026-12-20)
 
 ### Duman testi kararlılığı

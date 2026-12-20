@@ -553,7 +553,22 @@ async function waitForTarget() {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
       await new Promise(r => setTimeout(r, 100));
       const closed = { hidden: menu?.hidden === true, expanded: btn?.getAttribute('aria-expanded'), focus: document.activeElement?.id };
-      return JSON.stringify({ initial, opened, enrichVisible, overflow, textOverflow, closed });
+      // Görünüm çipleri varsayılan kapalı; Araçlar menüsündeki toggle açıp kapatır.
+      const viewsBar = document.getElementById('library-views');
+      const viewsToggle = document.getElementById('library-views-toggle');
+      const viewsInitiallyHidden = viewsBar?.hidden === true;
+      btn?.click(); // menüyü yeniden aç (Escape ile kapanmıştı)
+      await new Promise(r => setTimeout(r, 100));
+      viewsToggle?.click();
+      await new Promise(r => setTimeout(r, 200));
+      const viewsOpened = viewsBar?.hidden !== true && viewsToggle?.getAttribute('aria-expanded') === 'true';
+      btn?.click(); // toggle menüyü kapattı; yeniden aç
+      await new Promise(r => setTimeout(r, 100));
+      viewsToggle?.click();
+      await new Promise(r => setTimeout(r, 200));
+      const viewsClosed = viewsBar?.hidden === true && viewsToggle?.getAttribute('aria-expanded') === 'false';
+      return JSON.stringify({ initial, opened, enrichVisible, overflow, textOverflow, closed,
+        views: { viewsInitiallyHidden, viewsOpened, viewsClosed } });
     })()`, true);
     const tools = JSON.parse(toolsState);
     assert(tools.initial.hidden && tools.initial.expanded === 'false', `araçlar menüsü başta kapalı olmalı: ${toolsState}`);
@@ -562,9 +577,11 @@ async function waitForTarget() {
     assert(tools.overflow === 0, `araç çubuğu yatay taşıyor (${tools.overflow}px): ${toolsState}`);
     assert(tools.textOverflow.every(v => v === 0),
       `buton yazısı çerçeveye taşıyor: ${toolsState}`);
+    assert(tools.views?.viewsInitiallyHidden && tools.views.viewsOpened && tools.views.viewsClosed,
+      `görünüm çipleri toggle'ı çalışmadı: ${toolsState}`);
     assert(tools.closed.hidden && tools.closed.expanded === 'false' && tools.closed.focus === 'library-tools-btn',
       `Escape menüyü kapatıp odağı geri vermedi: ${toolsState}`);
-    console.log('ok  araçlar menüsü: aç/kapat, Escape, odak ve taşma yok');
+    console.log('ok  araçlar menüsü: aç/kapat, Escape, odak, görünüm toggle'ı ve taşma yok');
 
     // Toplu zenginleştirme düğmesi: stub çalışırsa aday yoksa uyarı yazar, çalışırken kapalıdır.
     const batchEnrichState = await evaluate(`(async () => {
