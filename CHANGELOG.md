@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.122 (2026-12-20)
+
+### Duman testi sözdizimi düzeltmesi
+
+- 4.1.121 duman testindeki yeni log mesajında bir apostrof string'i
+  kırıyordu; CI'daki AppImage adımı bu yüzden düştü. Düzeltildi.
+- `npm run lint` artık `test/smoke-appimage.js` dosyasını da `node --check`
+  ile doğruluyor — bu dosya ne birim test glob'unda ne `eslint src`teydi.
+
 ## 4.1.121 (2026-12-20)
 
 ### Kitaplık dikey bölme sadeleştirmesi

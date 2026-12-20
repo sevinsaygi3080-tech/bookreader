@@ -581,7 +581,7 @@ async function waitForTarget() {
       `görünüm çipleri toggle'ı çalışmadı: ${toolsState}`);
     assert(tools.closed.hidden && tools.closed.expanded === 'false' && tools.closed.focus === 'library-tools-btn',
       `Escape menüyü kapatıp odağı geri vermedi: ${toolsState}`);
-    console.log('ok  araçlar menüsü: aç/kapat, Escape, odak, görünüm toggle'ı ve taşma yok');
+    console.log('ok  araçlar menüsü: aç/kapat, Escape, odak, görünüm aç/kapa ve taşma yok');
 
     // Toplu zenginleştirme düğmesi: stub çalışırsa aday yoksa uyarı yazar, çalışırken kapalıdır.
     const batchEnrichState = await evaluate(`(async () => {
