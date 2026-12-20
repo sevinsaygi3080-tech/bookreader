@@ -1625,6 +1625,14 @@ test('yedek dışa aktarma toplama planı shared modülde', () => {
     assert.ok(BACKUP.includes('SharedBackupImport.restoreBackup'), 'geri yükleme orkestratörü kullanılmıyor');
 });
 
+test('dosya özeti ve yinelenen kitap koruması', () => {
+    assert.ok(LIBRARY.includes('computeFileHash'), 'computeFileHash yok');
+    assert.ok(LIBRARY.includes('findBookByFileHash'), 'findBookByFileHash yok');
+    assert.ok(LIBRARY.includes("fileHash: fileHash || undefined"), 'fileHash kayda yazılmıyor');
+    assert.ok(LIBRARY.includes("lib.duplicate"), 'yinelenen kitap bildirimi yok');
+    assert.ok(LIBRARY.includes('meta.fileHash = hash'), 'attachBookFile hash doldurmuyor');
+});
+
 test('URL’den kitap ekleme: alan, düğme ve indirme yolu', () => {
     assert.ok(LIBRARY.includes('library-url-input'), 'URL alanı yok');
     assert.ok(LIBRARY.includes('library-url-add-btn'), 'URL düğmesi yok');

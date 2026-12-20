@@ -2092,6 +2092,14 @@
   (uzantı yoksa içerik türünden) türetilir. JS ile dosya sunan paylaşım sayfaları
   (örn. Drive sayfası) desteklenmez; doğrudan dosya bağlantısı gerekir.
 
+### Yinelenen kitap koruması (dosya özeti)
+
+- Kitap eklerken dosya içeriğinin SHA-256 özeti hesaplanıp kaydediliyor; aynı
+  içerik tekrar eklendiğinde yeni kopya oluşturulmuyor, mevcut kayıt açılıyor.
+  Yedekten geri yüklenen eksik-dosyalı kayıtta aynı dosya yeniden seçilirse dosya
+  yeniden bağlanıyor. Dosya eklendiğinde hesaplanan özet `library.toml`/yedek
+  alanıyla (`file_hash`) uyumlu.
+
 ### Akıllı listeler: Okunmadı ve Bu ay eklenenler
 
 - Görünüm çiplerinin yanına kural tabanlı akıllı liste çipleri geldi:

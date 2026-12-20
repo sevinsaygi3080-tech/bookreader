@@ -469,10 +469,34 @@ class BookLibrary {
         return this.#processAndSaveBookFromBuffer(buffer, file.name);
     }
 
+    // Dosya içeriğinin SHA-256 özeti (hex). Yinelenen eklemeyi ve bütünlük
+    // denetimini mümkün kılar; crypto.subtle yoksa boş döner (ekleme engellenmez).
+    static async computeFileHash(buffer) {
+        try {
+            if (!buffer) return '';
+            const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+            const subtle = globalThis.crypto?.subtle;
+            if (!subtle?.digest) return '';
+            const digest = await subtle.digest('SHA-256', bytes);
+            return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch {
+            return '';
+        }
+    }
+
+    // Aynı içerik özeti taşıyan, çöpte olmayan mevcut kitabı döndürür (yoksa null).
+    async findBookByFileHash(fileHash) {
+        const hash = String(fileHash || '').trim();
+        if (!hash) return null;
+        const books = await this.getAllBooks();
+        return books.find(b => b?.fileHash === hash) || null;
+    }
+
     async #processAndSaveBookFromBuffer(buffer, fileName) {
         // CRITICAL: Clone buffer immediately for IndexedDB storage
         // EPUB.js and PDF.js may detach the original buffer during metadata extraction
         const dataForStorage = buffer.slice(0);
+        const fileHash = await BookLibrary.computeFileHash(dataForStorage);
 
         const header = new Uint8Array(buffer.slice(0, 8));
         const magicBytes = Array.from(header.slice(0, 4)).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -494,6 +518,19 @@ class BookLibrary {
             throw new Error(this.#t('lib.unsupportedFormat'));
         }
 
+        const existing = await this.findBookByFileHash(fileHash);
+        if (existing) {
+            if (existing.needsFile) {
+                await this.attachBookFile(existing.id, dataForStorage);
+                const healed = await this.getBook(existing.id);
+                if (healed) await this.#saveMetadataToToml(healed);
+                window.showToast?.('success', this.#t('lib.needsFile.repaired', { title: existing.title || fileName }));
+                return existing.id;
+            }
+            window.showToast?.('info', this.#t('lib.duplicate', { title: existing.title || fileName }));
+            return existing.id;
+        }
+
         const book = {
             title: metadata.title || fileName.replace(/\.[^/.]+$/, ''),
             author: metadata.author || 'Bilinmeyen Yazar',
@@ -501,6 +538,7 @@ class BookLibrary {
             coverBlob: coverBlob,
             data: dataForStorage,
             fileSize: dataForStorage.byteLength,
+            fileHash: fileHash || undefined,
             addedAt: Date.now(),
             lastReadAt: null,
             lastPosition: null,
@@ -909,6 +947,13 @@ class BookLibrary {
         const meta = await this.#getBookMeta(key);
         if (meta) {
             delete meta.needsFile;
+            const raw = data instanceof Uint8Array ? data.buffer : data;
+            const isArrayBuffer = raw instanceof ArrayBuffer || Object.prototype.toString.call(raw) === '[object ArrayBuffer]';
+            if (isArrayBuffer && !meta.fileHash) {
+                const hash = await BookLibrary.computeFileHash(raw);
+                if (hash) meta.fileHash = hash;
+            }
+            if (isArrayBuffer && !meta.fileSize) meta.fileSize = raw.byteLength;
             await new Promise((resolve, reject) => {
                 const transaction = this.#db.transaction([STORE_NAME], 'readwrite');
                 transaction.objectStore(STORE_NAME).put(meta);

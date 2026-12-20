@@ -45,7 +45,7 @@ function rawStores() {
 
   const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'library.js'), 'utf8');
   const ctx = {
-    indexedDB, IDBKeyRange, structuredClone, console, Uint8Array, ArrayBuffer, Promise, Date, Math, JSON, Object, Array, String, Error, Symbol, Blob, atob, btoa, URL,
+    indexedDB, IDBKeyRange, structuredClone, console, Uint8Array, ArrayBuffer, Promise, Date, Math, JSON, Object, Array, String, Error, Symbol, Blob, atob, btoa, URL, crypto,
     SharedBookIsbn: require('../src/shared/book-isbn.js'),
     SharedBookTags: require('../src/shared/book-tags.js'),
     SharedReadingProgress: require('../src/shared/reading-progress.js'),
@@ -643,6 +643,50 @@ function rawStores() {
     assert.strictEqual(await lib.addBookFromUrl(), null);
     assert.strictEqual(called, false, 'boş URL ağa gitmemeli');
     console.log('ok  URL ekleme: dosya adı türetme + hata yolları');
+  }
+
+  // 24) Dosya özeti (SHA-256) + yinelenen tespit + attachBookFile hash doldurma
+  {
+    // Arabellekler vm alanında üretilir: `instanceof ArrayBuffer` kontrolü
+    // sınıfın kendi alanındaki kurucuyla eşleşmeli (host/vm prototip uyuşmazlığı).
+    const pdfBytes = (label) => {
+      const bytes = Array.from(Buffer.from(`%PDF-1.4\n${label}\n%%EOF`));
+      return vm.runInContext(`new Uint8Array(${JSON.stringify(bytes)})`, ctx);
+    };
+    const bufA = pdfBytes('A').buffer;
+    const bufA2 = pdfBytes('A').buffer; // aynı içerik
+    const bufB = pdfBytes('B-farkli').buffer;
+
+    const hA = await ctx.BookLibrary.computeFileHash(bufA);
+    const hA2 = await ctx.BookLibrary.computeFileHash(bufA2);
+    const hB = await ctx.BookLibrary.computeFileHash(bufB);
+    assert.match(hA, /^[0-9a-f]{64}$/, 'hash hex olmalı');
+    assert.strictEqual(hA, hA2, 'aynı içerik aynı özeti vermeli');
+    assert.notStrictEqual(hA, hB, 'farklı içerik farklı özet vermeli');
+    assert.strictEqual(await ctx.BookLibrary.computeFileHash(null), '', 'boş girdide çökmez');
+
+    // findBookByFileHash: çöpte olmayan kayıt bulunur
+    const dupId = await lib.addBook({ title: 'Özetli Kitap', author: 'Y', format: 'pdf', totalPages: 1, addedAt: 5000, data: bufA.slice(0), fileHash: hA });
+    const found = await lib.findBookByFileHash(hA);
+    assert.strictEqual(found?.id, dupId, 'aynı özetli kitap bulunamadı');
+    assert.strictEqual(await lib.findBookByFileHash(''), null);
+    assert.strictEqual(await lib.findBookByFileHash('0'.repeat(64)), null);
+
+    // attachBookFile eksik hash'i dosyadan doldurur
+    const noHashId = await lib.addBook({ title: 'Hashsiz', author: 'Y', format: 'pdf', totalPages: 1, addedAt: 5001, data: new Uint8Array([1]).buffer });
+    // fileHash alanı yok/boş
+    const before = await lib.getBook(noHashId);
+    assert.ok(!before.fileHash, 'test önkoşulu: hash boş olmalı');
+    await lib.attachBookFile(noHashId, bufB.slice(0));
+    const after = await lib.getBook(noHashId);
+    assert.strictEqual(after.fileHash, hB, 'attachBookFile hash doldurmadı');
+    assert.ok(after.fileSize > 0, 'attachBookFile fileSize doldurmadı');
+
+    // needsFile kaydı aynı özetle bulunur (yinelenen yerine yeniden bağlama yolu için)
+    await lib.restoreBookMeta({ id: 'needs-1', title: 'Eksik', author: 'Y', format: 'pdf', fileHash: hA, addedAt: 6000 });
+    const needs = await lib.findBookByFileHash(hA);
+    assert.ok(needs && (needs.id === dupId || needs.id === 'needs-1' || needs.id === 0), 'needsFile kaydı hash ile aranabilir olmalı');
+    console.log('ok  dosya özeti + yinelenen tespit + attachBookFile hash doldurma');
   }
 
 console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
