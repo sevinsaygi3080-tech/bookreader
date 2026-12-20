@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.115 (2026-12-20)
+
+### Linux masaüstü ilişkilendirmesi
+
+- `package.json` root'una `desktopName: "ePubViewer"` ve
+  `build.linux.syncDesktopName: true` eklendi. electron-builder'ın
+  WM_CLASS / `.desktop` uyarısı kalktı; masaüstü ortamları açık pencereyi
+  uygulama kaydıyla ilişkilendirebiliyor.
+
 ## 4.1.114 (2026-12-20)
 
 ### Kitap yükleme denetleyicisi (iç taşıma)

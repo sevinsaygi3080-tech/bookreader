@@ -1,6 +1,7 @@
 {
   "name": "epubviewer-desktop",
-  "version": "4.1.114",
+  "desktopName": "ePubViewer",
+  "version": "4.1.115",
   "description": "Modern EPUB Reader Desktop Application",
   "main": "src/main/main.js",
   "scripts": {
@@ -80,6 +81,7 @@
       ],
       "icon": "assets/icon.png",
       "category": "Office",
+      "syncDesktopName": true,
       "mimeTypes": [
         "application/epub+zip",
         "application/pdf"
