@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.118 (2026-12-20)
+
+### Kitaplık şablonu ayrı modüle
+
+- `library.js` içindeki 142 satırlık HTML şablonu `library-template.js`'e
+  taşındı (dosya 2884 → 2743 satır). ID'ler, i18n anahtarları ve davranış
+  korundu; test kabloları ve i18n baseline yeni modüle yönlendirildi.
+
 ## 4.1.117 (2026-12-20)
 
 ### CSS sözleşmesi testi

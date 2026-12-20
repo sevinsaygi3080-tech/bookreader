@@ -6,6 +6,7 @@ const Views = require('../src/shared/library-views.js');
 
 const ROOT = path.join(__dirname, '..');
 const LIBRARY = fs.readFileSync(path.join(ROOT, 'src/renderer/library.js'), 'utf8');
+const TEMPLATE = fs.readFileSync(path.join(ROOT, 'src/renderer/library-template.js'), 'utf8');
 const INDEX = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
 
 function fakeStorage(initial = {}) {
@@ -81,8 +82,8 @@ test('matchesRule: okunmadı + bu ay eklenenler kuralları', () => {
 
 test('library.js görünüm çiplerini ve kayıt panelini bağlar', () => {
     assert.ok(LIBRARY.includes('SharedLibraryViews'), 'görünüm modülü kullanılmıyor');
-    assert.ok(LIBRARY.includes('id="library-views-chips"'), 'çip alanı yok');
-    assert.ok(LIBRARY.includes('id="library-view-name"'), 'ad girişi yok');
+    assert.ok(TEMPLATE.includes('id="library-views-chips"'), 'çip alanı yok');
+    assert.ok(TEMPLATE.includes('id="library-view-name"'), 'ad girişi yok');
     const viewsIdx = INDEX.indexOf('shared/library-views.js');
     const libIdx = INDEX.indexOf('src="library.js"');
     assert.ok(viewsIdx > 0 && libIdx > viewsIdx, 'library-views.js library.js öncesi yüklenmiyor');

@@ -11,6 +11,7 @@ const HTML = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8')
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
 const BOOTSTRAP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/bootstrap.js'), 'utf8');
 const LIB = fs.readFileSync(path.join(ROOT, 'src/renderer/library.js'), 'utf8');
+const TEMPLATE = fs.readFileSync(path.join(ROOT, 'src/renderer/library-template.js'), 'utf8');
 
 // i18n.js'yi izole bir bağlamda yükle; localStorage ve window taklidi sağlar.
 function loadI18n(storageData = {}) {
@@ -164,7 +165,7 @@ test('i18n: kitaplık ekranı (library.js) sözlüğe bağlı — statik şablon
         'data-i18n="lib.edit.save"', 'data-i18n="lib.edit.cancel"',
         'data-i18n-placeholder="lib.edit.title.placeholder"', 'data-i18n-placeholder="lib.globalSearch.placeholder"',
     ]) {
-        assert.ok(LIB.includes(attr), `kitaplık şablonunda yok: ${attr}`);
+        assert.ok(TEMPLATE.includes(attr), `kitaplık şablonunda yok: ${attr}`);
     }
     // şablon kurulduktan sonra çeviri uygulanır
     assert.ok(LIB.includes('window.I18n?.applyDom(this.#containerEl)'), 'kitaplık applyDom çağrısı yok');

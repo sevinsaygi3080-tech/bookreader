@@ -9,6 +9,7 @@ const MAIN = fs.readFileSync(path.join(__dirname, '..', 'src/main/main.js'), 'ut
 const PRELOAD = fs.readFileSync(path.join(__dirname, '..', 'src/preload/preload.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
 const LIB = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/library.js'), 'utf8');
+const TEMPLATE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/library-template.js'), 'utf8');
 const BROWSER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/opds-browser.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/style.css'), 'utf8');
 const I18N = fs.readFileSync(path.join(__dirname, '..', 'src/shared/i18n.js'), 'utf8');
@@ -269,7 +270,7 @@ test("opds: kablo — IPC handler, preload, CSP, UI ve i18n tanımlı", () => {
     // renderer kablosu
     assert.ok(HTML.includes('../shared/opds.js'), 'shared/opds script etiketi yok');
     assert.ok(HTML.includes('opds-browser.js'), 'opds-browser script etiketi yok');
-    assert.ok(LIB.includes('id="opds-open-btn"'), 'kitaplık OPDS butonu yok');
+    assert.ok(TEMPLATE.includes('id="opds-open-btn"'), 'kitaplık OPDS butonu yok');
     assert.ok(BROWSER.includes("window.OpdsBrowser"), 'OpdsBrowser export yok');
     // Katalog ekle -> feed -> indir -> kitaplığa ekle akışı artık gerçek modül +
     // sahte opdsFetch ile koşturuluyor (test/opds-flow.test.js); kaynak-metin iddiaları kaldırıldı.

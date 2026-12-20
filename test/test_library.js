@@ -49,7 +49,7 @@ function rawStores() {
     SharedBookIsbn: require('../src/shared/book-isbn.js'),
     SharedBookTags: require('../src/shared/book-tags.js'),
     SharedReadingProgress: require('../src/shared/reading-progress.js'),
-    window: { electronAPI: undefined },
+    window: { electronAPI: undefined, LibraryTemplate: require('../src/renderer/library-template.js') },
     document: { querySelector: () => null, getElementById: () => null, addEventListener() {} },
     alert() {},
   };

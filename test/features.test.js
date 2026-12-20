@@ -12,6 +12,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const MAIN = read('src/main/main.js');
 const SCRIPT = read('src/renderer/script.js');
 const LIBRARY = read('src/renderer/library.js');
+const TEMPLATE = read('src/renderer/library-template.js');
 const EPUBVIEWER = read('src/renderer/epub-viewer.js');
 const PDFVIEWER = read('src/renderer/pdf-viewer.js');
 const APP = read('src/renderer/app.js');
@@ -715,7 +716,7 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(PRELOAD.includes('function base64ToArrayBuffer'));
     assert.ok(!PRELOAD.includes("require('../shared/base64.js')"),
         'sandboxed preload yerel modül require edemez');
-    assert.ok(LIBRARY.includes('backup-export-btn'));
+    assert.ok(TEMPLATE.includes('backup-export-btn'));
     assert.ok(BACKUP.includes('importBackupFile(file)')); // #exportBackup: test_main 7e + yeni toplama
     // Davranış kanıtı: OCR metin yedekleme/geri yükleme ve meta/dosya yazımı
     // test/backup-import.test.js + test/test_library.js + duman yedek adımlarında;
@@ -728,9 +729,9 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(BACKUP.includes('SharedBackupImport.restoreBackup'));
     assert.ok(HTML.includes('../shared/backup-import.js'));
     assert.ok(BACKUP.includes('kitap dosyası yedekte yok'));
-    assert.ok(LIBRARY.includes('id="backup-full-btn"'));
-    assert.ok(LIBRARY.includes('id="backup-encrypt-check"'));
-    assert.ok(LIBRARY.includes('id="backup-password"'));
+    assert.ok(TEMPLATE.includes('id="backup-full-btn"'));
+    assert.ok(TEMPLATE.includes('id="backup-encrypt-check"'));
+    assert.ok(TEMPLATE.includes('id="backup-password"'));
     assert.ok(BACKUP.includes('SharedBackupCrypto.encryptObject'));
     assert.ok(BACKUP.includes('SharedBackupCrypto.decryptEnvelope'));
     assert.ok(HTML.includes('../shared/backup-crypto.js'));
@@ -888,7 +889,7 @@ test('Kitap kartı kimlikleri metin id ile de açılır', () => {
 });
 
 test('Kitaplıkta etiketler ve etiketle filtreleme', () => {
-    assert.ok(LIBRARY.includes('id="book-edit-tags"'));
+    assert.ok(TEMPLATE.includes('id="book-edit-tags"'));
     assert.ok(LIBRARY.includes('SharedBookTags.parseTags'));
     // Etiket filtresi normalize edilmiş etiketlerle çalışır (davranış: test/book-tags.test.js)
     assert.ok(LIBRARY.includes('SharedBookTags.normalizeTag'));
@@ -897,7 +898,7 @@ test('Kitaplıkta etiketler ve etiketle filtreleme', () => {
 });
 
 test('Kitaplıkta başlık/yazar düzenleme', () => {
-    assert.ok(LIBRARY.includes('id="book-edit-panel"'));
+    assert.ok(TEMPLATE.includes('id="book-edit-panel"'));
     assert.ok(LIBRARY.includes('async updateBookMetadata'));
     assert.ok(LIBRARY.includes('class="book-edit"'));
     assert.ok(STYLE.includes('.book-edit-panel'));
@@ -941,8 +942,8 @@ test('PDF outline: içindekiler destekleniyor', () => {
 
 test('kütüphane arama ve sıralama', () => {
     // Arama/sıralama UI'si library.js tarafından dinamik üretiliyor
-    assert.ok(LIBRARY.includes('id="library-search"'));
-    assert.ok(LIBRARY.includes('id="library-sort"'));
+    assert.ok(TEMPLATE.includes('id="library-search"'));
+    assert.ok(TEMPLATE.includes('id="library-sort"'));
     // Arama/sıralama artık indeks dostu normalize alanlarla çalışır (libNormalizeText)
     assert.ok(LIBRARY.includes('function libNormalizeText'));
     // libNormalizeText + normalize alanları test/test_library.js v4 migration bloğunda
@@ -1046,7 +1047,7 @@ test('kitaplık geneli metin araması tanımlı', () => {
     assert.ok(read('src/shared/library-search.js').includes("if (err?.name === 'AbortError') throw err;"));
     assert.ok(read('src/shared/library-search.js').includes('function withTimeout(promise, ms, label)'));
     assert.ok(HTML.includes('../shared/library-search.js'));
-    assert.ok(LIBRARY.includes('id="library-global-search-btn"'));
+    assert.ok(TEMPLATE.includes('id="library-global-search-btn"'));
     assert.ok(LIBRARY.includes('SharedLibrarySearch.searchLibrary'));
     assert.ok(LIBRARY.includes('getTotalPages: async (book)'));
     assert.ok(LIBRARY.includes('getPageText: async (book, pageNum)'));
@@ -1160,7 +1161,7 @@ test('EPUB vurguları Notlar sekmesinde listeleniyor', () => {
 
 test('kitaplıkta toplu silme: seçim kutusu, sayaç ve düğme tanımlı', () => {
     assert.ok(LIBRARY.includes('class="book-select"'));
-    assert.ok(LIBRARY.includes('id="library-delete-selected"'));
+    assert.ok(TEMPLATE.includes('id="library-delete-selected"'));
     // Seçim sayacı duman testindeki toplu seçim adımında kapsanıyor.
     assert.ok(LIBRARY.includes("this.deleteBook(id)"));
     assert.ok(STYLE.includes('.book-select'));
@@ -1222,7 +1223,7 @@ test('içindekiler (TOC) filtre kutusu tanımlı', () => {
 // (aria-current + scrollIntoView sayacı); kaynak iddiası kaldırıldı.
 
 test('kitaplıkta biçim filtresi (PDF/EPUB) tanımlı', () => {
-    assert.ok(LIBRARY.includes('id="library-format-filter"'));
+    assert.ok(TEMPLATE.includes('id="library-format-filter"'));
     assert.ok(LIBRARY.includes("b.format === formatFilter"));
     assert.ok(LIBRARY.includes("querySelector('#library-format-filter')?.addEventListener('change'"));
 });
@@ -1285,8 +1286,8 @@ test('tanılama raporu dışa aktarma: modül, IPC, arayüz ve bağlantılar tan
     assert.ok(diag.includes('function createLogCollector'));
     assert.ok(diag.includes('function installGlobalCapture'));
     assert.ok(HTML.includes('../shared/diagnostics.js'));
-    assert.ok(LIBRARY.includes('id="btn-export-diagnostics"'));
-    assert.ok(LIBRARY.includes('id="diagnostics-status"'));
+    assert.ok(TEMPLATE.includes('id="btn-export-diagnostics"'));
+    assert.ok(TEMPLATE.includes('id="diagnostics-status"'));
     // Tanılama toplama duman testindeki tanılama adımında kapsanıyor.
     assert.ok(REPORT.includes('async exportDiagnostics({ save } = {})'));
     assert.ok(REPORT.includes("getElementById('btn-export-diagnostics')"));
@@ -1385,7 +1386,7 @@ test('OCR sayfa durumu modülü bağlı', () => {
 
 test('toplu ISBN zenginleştirme bağlı', () => {
     assert.ok(LIBRARY.includes('enrichMissingBooks'));
-    assert.ok(LIBRARY.includes('lib.enrichBatch.button'));
+    assert.ok(TEMPLATE.includes('lib.enrichBatch.button'));
 });
 
 test('okuma sekmeleri bağlı', () => {
@@ -1607,7 +1608,7 @@ test('ISBN zenginleştirmesi boş-alan politikasıyla yazar', () => {
 
 test('etiket UX: datalist, çipler ve yeniden adlandırma paneli', () => {
     assert.ok(LIBRARY.includes('book-edit-tags-list'), 'etiket datalist yok');
-    assert.ok(LIBRARY.includes('id="library-tags"'), 'etiket çipleri alanı yok');
+    assert.ok(TEMPLATE.includes('id="library-tags"'), 'etiket çipleri alanı yok');
     assert.ok(LIBRARY.includes('tag-rename-panel'), 'yeniden adlandırma paneli yok');
     assert.ok(LIBRARY.includes('renameBookTag'), 'renameBookTag API yok');
 });
@@ -1638,6 +1639,6 @@ test('EPUB bölüm çentikleri konum yüzdesi kullanır (yedek spine)', () => {
 
 test('kayıtlı görünümler: çipler ve ad paneli var', () => {
     assert.ok(LIBRARY.includes('SharedLibraryViews'), 'görünüm modülü kullanılmıyor');
-    assert.ok(LIBRARY.includes('id="library-views"'), 'görünüm çubuğu yok');
-    assert.ok(LIBRARY.includes('library-view-name'), 'görünüm ad girişi yok');
+    assert.ok(TEMPLATE.includes('id="library-views"'), 'görünüm çubuğu yok');
+    assert.ok(TEMPLATE.includes('library-view-name'), 'görünüm ad girişi yok');
 });
