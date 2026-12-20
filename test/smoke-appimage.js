@@ -2459,11 +2459,13 @@ async function waitForTarget() {
       await new Promise(r => setTimeout(r, 600));
       const itemCount = document.querySelectorAll('.bookmark-item').length;
       document.querySelector('.bookmark-item .bookmark-label')?.click();
+      // settle() sayfanın değişMEMESİNİ bekler — burada değişmesini beklemeliyiz.
+      await window.__wf(() => viewer.getCurrentPage() === p1, 15000).catch(() => {});
       await settle();
       const backAtFirst = viewer.getCurrentPage() === p1;
-      // Silme: kalan yer iminin sil dugmesi listeyi bosaltmali
+      // Silme: kalan yer iminin sil dugmesi listeyi bosaltmali (sabit 500ms yerine durum)
       document.querySelector('.bookmark-item .bookmark-delete')?.click();
-      await new Promise(r => setTimeout(r, 500));
+      await window.__wf(async () => (await pagesOf()).length === 0, 15000).catch(() => {});
       const afterDelete = await pagesOf();
       // Sidebar'i kapat: sonraki adimlar (toast hit-test) acik kenar menusunden etkilenmesin
       if (!document.querySelector('.sidebar-wrapper')?.classList.contains('out')) {

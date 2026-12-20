@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.120 (2026-12-20)
+
+### Duman testi kararlılığı
+
+- Yer imi adımındaki "listeden gitme" ve "silme" kısımları sabit bekleme
+  yerine durum tabanlı `__wf` kullanıyor. `settle()` sayfanın değişMEMESİNİ
+  beklediği için tıklama gecikince yanlış sonuç yakalanıyordu; kararsızlık
+  giderildi (ardışık iki AppImage koşusu geçti).
+
 ## 4.1.119 (2026-12-20)
 
 ### Denetleyici deseni tutarlılığı
