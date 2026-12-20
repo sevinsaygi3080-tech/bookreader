@@ -2,9 +2,11 @@
 // bookreader-reader-input-controller module.
 class ReaderInputController {
     #epubLocationHandler = null;
+    #loadBookFromBuffer = null;
 
-    init({ epubLocationHandler } = {}) {
+    init({ epubLocationHandler, loadBookFromBuffer } = {}) {
         this.#epubLocationHandler = epubLocationHandler || null;
+        this.#loadBookFromBuffer = loadBookFromBuffer || null;
     }
 
     // Sürükle-bırak: .pdf/.epub dosyaları pencereye bırakılınca kitaplıkta açılır.
@@ -29,11 +31,8 @@ class ReaderInputController {
                 try {
                     const buffer = await file.arrayBuffer();
                     const format = /\.epub$/i.test(file.name) ? 'epub' : 'pdf';
-                    // BookReaderApp örneği üzerinden loadBookFromBuffer çağr
-                    const app = window.bookReaderApp;
-                    if (typeof app?.loadBookFromBuffer === 'function') {
-                        await app.loadBookFromBuffer(buffer, file.name, format);
-                    }
+                    // app.js cephesi üzerinden (init parametresi) — diğer denetleyicilerle aynı desen
+                    await this.#loadBookFromBuffer?.(buffer, file.name, format);
                 } catch (err) {
                     console.error('[App] Sürükle-bırak hatası:', err);
                 }

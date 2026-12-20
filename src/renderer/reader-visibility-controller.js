@@ -16,6 +16,13 @@ class ReaderVisibilityController {
         document.getElementById('reader-view')?.classList.remove('hidden');
         this.#setSidebarOpen?.(this.#getSidebarOpen?.() ?? false, false);
     }
+
+    // Okuma görünümünü gizle, kitaplık görünümünü göster. Kenar menüsü tercihine
+    // dokunmaz (kitaplığa dönüş oturum bazlı tercihleri korumalı).
+    showLibrary() {
+        document.getElementById('library-view')?.classList.remove('hidden');
+        document.getElementById('reader-view')?.classList.add('hidden');
+    }
 }
 
 window.ReaderVisibilityController = new ReaderVisibilityController();

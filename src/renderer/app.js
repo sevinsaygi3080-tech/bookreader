@@ -66,6 +66,7 @@ window.BookReaderApp = class BookReaderApp {
                         Number.isFinite(percentage) ? { cfi, percentage } : { cfi });
                 }
             },
+            loadBookFromBuffer: (buffer, name, format) => this.loadBookFromBuffer(buffer, name, format),
         });
         window.ReaderStatusController?.init({
             getPdfViewer: () => this.#pdfViewer,
@@ -706,12 +707,8 @@ window.BookReaderApp = class BookReaderApp {
         this.#currentBook = null;
         this.#currentFormat = null;
 
-        // Hide reader, show library
-        const libraryView = document.getElementById('library-view');
-        const readerView = document.getElementById('reader-view');
-
-        libraryView?.classList.remove('hidden');
-        readerView?.classList.add('hidden');
+        // Hide reader, show library — görünürlük ReaderVisibilityController'da
+        window.ReaderVisibilityController?.showLibrary?.();
 
         // Refresh library
         this.#library?.renderLibrary();

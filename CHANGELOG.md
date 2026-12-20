@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.119 (2026-12-20)
+
+### Denetleyici deseni tutarlılığı
+
+- `ReaderInputController` dosya bırakma akışında `window.bookReaderApp`'e
+  doğrudan erişmek yerine `init({ loadBookFromBuffer })` parametresini
+  kullanıyor — diğer denetleyicilerle aynı desen.
+- `#showLibrary`'nin görünürlük kısmı `ReaderVisibilityController.showLibrary()`
+  içine taşındı; kenar menüsü tercihine dokunmuyor. Davranış değişmedi.
+
 ## 4.1.118 (2026-12-20)
 
 ### Kitaplık şablonu ayrı modüle

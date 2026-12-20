@@ -70,6 +70,16 @@ test('showReader tercih Yoksa varsayılan kapalı uygular', () => {
     assert.deepStrictEqual(applied, [[false, false]]);
 });
 
+test('showLibrary okuyucuyu gizler, kenar menüsü tercihine dokunmaz', () => {
+    const { ctx, library, reader } = makeEnv();
+    const applied = [];
+    initController(ctx, applied);
+    ctx.window.ReaderVisibilityController.showLibrary();
+    assert(!library.classes.has('hidden'), 'kitaplık görünür olmalı');
+    assert(reader.classes.has('hidden'), 'okuyucu gizlenmeli');
+    assert.deepStrictEqual(applied, [], 'kitaplığa dönüş sidebar tercihini değiştirmemeli');
+});
+
 test('app.js denetleyiciyi doğru bağımlılıklarla kuruyor', () => {
     assert.ok(APP.includes('ReaderVisibilityController?.init({'), 'init çağrısı yok');
     assert.ok(APP.includes('getSidebarOpen: () => SharedSidebarState.read(localStorage).open'),
