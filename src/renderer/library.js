@@ -501,23 +501,13 @@ class BookLibrary {
         const header = new Uint8Array(buffer.slice(0, 8));
         const magicBytes = Array.from(header.slice(0, 4)).map(b => b.toString(16).padStart(2, '0')).join('');
 
-        let format, metadata, coverBlob;
+        // Biçim önce (ucuz); desteklenmeyen dosya yinelenen sayılmaz.
+        let format;
+        if (magicBytes.startsWith('504b')) format = 'epub';
+        else if (magicBytes.startsWith('25504446')) format = 'pdf';
+        else throw new Error(this.#t('lib.unsupportedFormat'));
 
-        // Detect format by magic bytes
-        if (magicBytes.startsWith('504b')) {
-            format = 'epub';
-            const result = await this.#extractEpubMetadata(buffer);
-            metadata = result.metadata;
-            coverBlob = result.coverBlob;
-        } else if (magicBytes.startsWith('25504446')) {
-            format = 'pdf';
-            const result = await this.#extractPdfMetadata(buffer);
-            metadata = result.metadata;
-            coverBlob = result.coverBlob;
-        } else {
-            throw new Error(this.#t('lib.unsupportedFormat'));
-        }
-
+        // Yinelenen denetimi pahalı metadata/kapak çıkarımından önce.
         const existing = await this.findBookByFileHash(fileHash);
         if (existing) {
             if (existing.needsFile) {
@@ -529,6 +519,17 @@ class BookLibrary {
             }
             window.showToast?.('info', this.#t('lib.duplicate', { title: existing.title || fileName }));
             return existing.id;
+        }
+
+        let metadata, coverBlob;
+        if (format === 'epub') {
+            const result = await this.#extractEpubMetadata(buffer);
+            metadata = result.metadata;
+            coverBlob = result.coverBlob;
+        } else {
+            const result = await this.#extractPdfMetadata(buffer);
+            metadata = result.metadata;
+            coverBlob = result.coverBlob;
         }
 
         const book = {
