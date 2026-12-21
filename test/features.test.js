@@ -228,8 +228,9 @@ test('Yerel fontlar, lisans bildirimleri ve CSP ağ kısıtı', () => {
     assert.ok(verifyAction.includes('verify:assets'));
     assert.ok(PKG.scripts['tts:check']);
     assert.ok(CI.includes('tts:check'));
+    const I18N = read('src/shared/i18n.js');
+    assert.ok(I18N.includes('Sistemde konuşma sesi yok'));
     const TTSC = read('src/renderer/tts-controller.js');
-    assert.ok(TTSC.includes('Sistemde konuşma sesi yok'));
     assert.ok(TTSC.includes('voiceschanged'));
     assert.ok(TTSC.includes('pending'));
     assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'integrity.sha256')));

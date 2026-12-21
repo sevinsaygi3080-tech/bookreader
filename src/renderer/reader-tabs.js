@@ -55,7 +55,7 @@
             // Kitap değiştirici düğmeler gerçek tab/tabpanel deseni değildir (kapatma
             // düğmesi de taşır); grup rolü + aria-current doğru semantiği verir.
             strip.setAttribute('role', 'group');
-            strip.setAttribute('aria-label', window.I18n?.t?.('reader.tabs.aria') || 'Açık kitaplar');
+            strip.setAttribute('aria-label', window.I18n?.t?.('reader.tabs.aria') || 'reader.tabs.aria');
         } else {
             strip.removeAttribute('role');
             strip.removeAttribute('aria-label');

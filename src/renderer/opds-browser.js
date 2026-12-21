@@ -149,7 +149,7 @@
         }
         if (els.passInput) els.passInput.value = '';
         const res = O().addCatalog(catalogs, '', url, username);
-        if (!res.added) { setStatus(t(res.error === 'Bu katalog zaten kayıtlı' ? 'opds.alreadyAdded' : 'opds.invalidUrl')); return; }
+        if (!res.added) { setStatus(t(res.error === window.I18n?.t?.('opds.alreadyAdded') ? 'opds.alreadyAdded' : 'opds.invalidUrl')); return; }
         saveCatalogs(res.list);
         input.value = '';
         if (els.userInput) els.userInput.value = '';
@@ -296,7 +296,7 @@
         }
         const ct = String(res.contentType || '').toLowerCase();
         if (ct.includes('text/html') || ct.includes('application/xhtml+xml')) {
-            setStatus(`${t('opds.error')}: ${t('lib.url.notBook') || 'HTML yanıtı'}`);
+            setStatus(`${t('opds.error')}: ${t('lib.url.notBook')}`);
             return;
         }
         try {

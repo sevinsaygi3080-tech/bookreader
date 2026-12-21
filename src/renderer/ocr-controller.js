@@ -65,10 +65,12 @@
     function updateOcrProgress(info) {
         const el = document.querySelector('#ocr-progress');
         if (!el) return;
+        const t = (key, fallback) => ((window.I18n?.t?.(key) || fallback || key)
+            .replace('{page}', String(info.page)));
         el.hidden = false;
-        if (info.status === 'done') el.textContent = `Sayfa ${info.page} tanındı`;
-        else if (info.status === 'running') el.textContent = `Sayfa ${info.page} tanınıyor...`;
-        else if (info.status === 'cached') el.textContent = `Sayfa ${info.page} önbellekten alındı`;
+        if (info.status === 'done') el.textContent = t('ocr.page.recognized');
+        else if (info.status === 'running') el.textContent = t('ocr.page.running');
+        else if (info.status === 'cached') el.textContent = t('ocr.page.cached');
     }
 
     function startOcr() {
@@ -85,7 +87,7 @@
         const el = document.querySelector('#ocr-progress');
         // I18n.t(key, lang) imzalıdır; değişkenler burada alt edilir (aksi halde {done} yer tutucuları ham kalır).
         const t = (key, fallback, vars) => {
-            let s = window.I18n?.t?.(key) || fallback;
+            let s = window.I18n?.t?.(key) || fallback || key;
             if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
             return s;
         };
@@ -112,14 +114,12 @@
         });
         batchCancel = null;
         if (!result || result.busy) {
-            setProgress(t('ocr.batch.busy', 'OCR zaten çalışıyor'));
+            setProgress(t('ocr.batch.busy'));
             return result;
         }
         const summary = result.cancelled
-            ? t('ocr.batch.cancelled', `OCR iptal edildi (${result.processed} sayfa tanındı)`,
-                { done: result.processed })
-            : t('ocr.batch.done', `OCR bitti: ${result.processed} sayfa tanındı, ${result.skipped} önbellekten`,
-                { done: result.processed, skipped: result.skipped });
+            ? t('ocr.batch.cancelled', null, { done: result.processed })
+            : t('ocr.batch.done', null, { done: result.processed, skipped: result.skipped });
         setProgress(summary);
         setTimeout(() => { if (el && el.textContent === summary) setProgress(''); }, 6000);
         return result;
@@ -172,16 +172,16 @@
             overlay.id = 'ocr-edit-modal';
             overlay.className = 'ocr-edit-modal';
             overlay.innerHTML =
-                '<div class="ocr-edit-modal__panel" role="dialog" aria-modal="true" aria-label="' + escOcrHtml(t('ocr.edit.title', 'OCR metnini düzenle')) + '">' +
+                '<div class="ocr-edit-modal__panel" role="dialog" aria-modal="true" aria-label="' + escOcrHtml(t('ocr.edit.title')) + '">' +
                     '<div class="ocr-edit-modal__header">' +
-                        '<h2 class="ocr-edit-modal__title">' + escOcrHtml(t('ocr.edit.title', 'OCR metnini düzenle')) + ' — ' + escOcrHtml(String(page)) + '</h2>' +
-                        '<button type="button" class="ocr-edit-modal__close" aria-label="' + escOcrHtml(t('ocr.edit.close', 'Kapat')) + '">×</button>' +
+                        '<h2 class="ocr-edit-modal__title">' + escOcrHtml(t('ocr.edit.title')) + ' — ' + escOcrHtml(String(page)) + '</h2>' +
+                        '<button type="button" class="ocr-edit-modal__close" aria-label="' + escOcrHtml(t('ocr.edit.close')) + '">×</button>' +
                     '</div>' +
-                    '<p class="ocr-edit-modal__hint">' + escOcrHtml(t('ocr.edit.hint', 'Tanınan metni düzeltin. Kaydedilen metin aramada kullanılır.')) + '</p>' +
+                    '<p class="ocr-edit-modal__hint">' + escOcrHtml(t('ocr.edit.hint')) + '</p>' +
                     '<textarea class="ocr-edit-modal__text" rows="14" spellcheck="false"></textarea>' +
                     '<div class="ocr-edit-modal__actions">' +
-                        '<button type="button" class="ocr-edit-modal__btn ocr-edit-modal__btn--secondary" data-action="cancel">' + escOcrHtml(t('ocr.edit.cancel', 'Vazgeç')) + '</button>' +
-                        '<button type="button" class="ocr-edit-modal__btn ocr-edit-modal__btn--primary" data-action="save">' + escOcrHtml(t('ocr.edit.save', 'Kaydet')) + '</button>' +
+                        '<button type="button" class="ocr-edit-modal__btn ocr-edit-modal__btn--secondary" data-action="cancel">' + escOcrHtml(t('ocr.edit.cancel')) + '</button>' +
+                        '<button type="button" class="ocr-edit-modal__btn ocr-edit-modal__btn--primary" data-action="save">' + escOcrHtml(t('ocr.edit.save')) + '</button>' +
                     '</div>' +
                 '</div>';
             const textarea = overlay.querySelector('.ocr-edit-modal__text');
@@ -214,7 +214,7 @@
         const hasText = typeof result?.text === 'string';
         const hasWords = Array.isArray(result?.words) && result.words.length > 0;
         if (!hasText && !hasWords) {
-            window.showToast?.('error', window.I18n?.t?.('ocr.edit.empty') || 'Bu sayfa için OCR sonucu yok. Önce OCR çalıştırın.');
+            window.showToast?.('error', window.I18n?.t?.('ocr.edit.empty'));
             return;
         }
         const currentText = hasText

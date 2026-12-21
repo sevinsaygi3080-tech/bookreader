@@ -12,7 +12,7 @@
             const checksum = isChecksumFailure(info);
             if (status) {
                 status.textContent = checksum
-                    ? toastText('settings.updateStatus.checksumFailed', null, 'Güncelleme alınamadı: paket bütünlük denetiminden geçemedi; kurulum iptal edildi.')
+                    ? toastText('settings.updateStatus.checksumFailed')
                     : `Hata: ${info?.error || ''}`;
             }
             if (checksum) {
@@ -26,7 +26,7 @@
             lastUpdateErrorKey = key;
             lastUpdateErrorAt = now;
             const message = checksum
-                ? toastText('notify.update.checksumFailed', null, 'Güncelleme paketi bozuk görünüyor; bütünlük denetimi başarısız olduğu için kurulum iptal edildi.')
+                ? toastText('notify.update.checksumFailed')
                 : toastText('notify.error', { error: info?.error || '' });
             window.showToast?.('error', message, checksum ? { ttlMs: 0 } : undefined);
         };
@@ -34,7 +34,7 @@
         const doInstall = async () => {
             const r = await window.electronAPI?.installUpdate?.().catch(() => null);
             if (r?.pending) {
-                window.showToast?.('info', toastText('notify.update.downloading', null, 'Güncelleme indiriliyor…'));
+                window.showToast?.('info', toastText('notify.update.downloading'));
             } else if (r && !r.success) {
                 showUpdateError(r);
             }
@@ -58,7 +58,7 @@
             const wanted = channelSelect.value === 'beta' ? 'beta' : 'stable';
             try {
                 const result = await window.electronAPI?.setUpdateChannel?.(wanted);
-                if (!result?.success) throw new Error(result?.error || 'kanal değiştirilemedi');
+                if (!result?.success) throw new Error(result?.error || window.I18n?.t?.('settings.updateStatus.default'));
                 if (channelSelect) channelSelect.value = result.channel;
                 await runCheck();
             } catch (err) {
@@ -77,25 +77,25 @@
                 const result = await window.electronAPI.checkForUpdates();
                 if (seq !== updateCheckSeq) return;
                 if (!result.configured) {
-                    if (status) status.textContent = result.reason || 'Güncelleme kanalı yapılandırılmadı.';
+                    if (status) status.textContent = result.reason || toastText('settings.updateStatus.default');
                     if (install) install.hidden = true;
                 } else if (result.error) {
                     if (install) install.hidden = true; // önceki sonuçtan kalan Yükle eylemi bayat olabilir
                     showUpdateError(result, { toast: !silent });
                 } else if (result.available) {
                     const channelSuffix = result.channel === 'beta'
-                        ? toastText('settings.updateChannel.betaSuffix', null, ' (beta kanalı)')
+                        ? toastText('settings.updateChannel.betaSuffix')
                         : '';
-                    if (status) status.textContent = `Sürüm ${result.version} hazır${channelSuffix}.`;
+                    if (status) status.textContent = toastText('settings.updateStatus.available', { version: result.version, suffix: channelSuffix });
                     if (install) install.hidden = false;
-                    window.showToast?.('info', toastText('notify.update.available', { version: result.version }, `Yeni sürüm hazır: ${result.version}`), {
-                        action: { label: toastText('notify.update.install', null, 'Yükle'), fn: () => doInstall() },
+                    window.showToast?.('info', toastText('notify.update.available', { version: result.version }), {
+                        action: { label: toastText('notify.update.install'), fn: () => doInstall() },
                         ttlMs: 0,
                     });
                 } else {
-                    if (status) status.textContent = 'Güncel sürümdesiniz.';
+                    if (status) status.textContent = toastText('notify.update.upToDate');
                     if (install) install.hidden = true; // önceki kullanılabilir sonuçtan kalan eylemi temizle
-                    if (!silent) window.showToast?.('success', toastText('notify.update.upToDate', null, 'Güncel sürümdesiniz.'));
+                    if (!silent) window.showToast?.('success', toastText('notify.update.upToDate'));
                 }
             } catch (err) {
                 if (seq !== updateCheckSeq) return;
@@ -107,15 +107,15 @@
         install?.addEventListener('click', () => { doInstall(); });
         window.electronAPI?.onUpdateAvailable?.((info) => {
             if (install) install.hidden = false;
-            window.showToast?.('info', toastText('notify.update.available', { version: info?.version || '' }, 'Yeni sürüm hazır.'), {
-                action: { label: toastText('notify.update.install', null, 'Yükle'), fn: () => doInstall() },
+            window.showToast?.('info', toastText('notify.update.available', { version: info?.version || '' }), {
+                action: { label: toastText('notify.update.install'), fn: () => doInstall() },
                 ttlMs: 0,
             });
         });
         window.electronAPI?.onUpdateDownloaded?.((info) => {
             if (install) install.hidden = false;
-            window.showToast?.('success', toastText('notify.update.downloaded', { version: info?.version || '' }, 'Güncelleme yüklendi.'), {
-                action: { label: toastText('notify.update.restart', null, 'Şimdi yeniden başlat'), fn: () => doInstall() },
+            window.showToast?.('success', toastText('notify.update.downloaded', { version: info?.version || '' }), {
+                action: { label: toastText('notify.update.restart'), fn: () => doInstall() },
                 ttlMs: 0,
             });
         });

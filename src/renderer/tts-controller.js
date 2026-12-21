@@ -11,6 +11,7 @@
 
     const getFormat = () => facade?.getFormat?.() || null;
     const getViewer = () => facade?.getPdfViewer?.() || null;
+    const tr = (key) => window.I18n?.t?.(key) || key;
 
     function setStatus(text) {
         const el = document.querySelector('.tts-status');
@@ -25,8 +26,8 @@
         if (play) {
             play.setAttribute('aria-pressed', btnState.pressed ? 'true' : 'false');
             play.setAttribute('aria-label', state === 'playing'
-                ? 'Sesli okumayı duraklat'
-                : 'Sesli okumayı başlat veya sürdür');
+                ? tr('tts.pause')
+                : tr('tts.resume'));
             play.querySelector('i').textContent = btnState.icon;
         }
         if (stop) stop.disabled = btnState.stopDisabled;
@@ -54,33 +55,33 @@
             ? (state === 'playing' ? 'pause' : state === 'paused' ? 'resume' : (voices.length ? 'start' : 'wait-voices'))
             : 'unsupported');
         if (plan === 'unsupported') {
-            setStatus('Desteklenmiyor');
+            setStatus(tr('tts.unsupported'));
             return;
         }
         if (plan === 'pause') {
             synth.pause();
             state = 'paused';
             updateButtons();
-            setStatus('Duraklatıldı');
+            setStatus(tr('tts.paused'));
             return;
         }
         if (plan === 'resume') {
             synth.resume();
             state = 'playing';
             updateButtons();
-            setStatus('Okunuyor');
+            setStatus(tr('tts.reading'));
             return;
         }
         if (plan === 'wait-voices') {
             // Chrome sesleri asenkron yükleyebilir: voiceschanged ile tekrar dene,
             // gelmezse kullanıcıya açık mesaj ver.
             pending = true;
-            setStatus('Sesler yükleniyor...');
+            setStatus(tr('tts.loadingVoices'));
             bindVoiceLoad();
             setTimeout(() => {
                 if (window.SharedTtsState?.pendingVoiceTimeout?.({ pending }) === 'fail-no-voice') {
                     pending = false;
-                    setStatus('Sistemde konuşma sesi yok');
+                    setStatus(tr('tts.noVoice'));
                 }
             }, 1500);
             return;
@@ -88,7 +89,7 @@
 
         const text = SharedTts.sanitizeText(await currentTtsText());
         if (!text) {
-            setStatus('Okunacak metin yok');
+            setStatus(tr('tts.noText'));
             return;
         }
         speakText(text);
@@ -136,24 +137,24 @@
                 state = 'idle';
                 utterances = [];
                 updateButtons();
-                setStatus(kind === 'no-voice' ? 'Sistemde konuşma sesi yok' : 'Okuma hatası');
+                setStatus(kind === 'no-voice' ? tr('tts.noVoice') : tr('tts.error'));
             };
             try {
                 synth.speak(utterance);
                 utterances.push(utterance);
             } catch (err) {
                 state = 'idle';
-                setStatus('Okuma başlatılamadı');
+                setStatus(tr('tts.startFailed'));
                 return;
             }
         }
         if (!chunks.length) {
-            setStatus('Okunacak metin yok');
+            setStatus(tr('tts.noText'));
             return;
         }
         state = 'playing';
         updateButtons();
-        setStatus('Okunuyor');
+        setStatus(tr('tts.reading'));
     }
 
     // Sürekli okuma açıksa sayfa bitince sonraki sayfaya geçer.
@@ -181,7 +182,7 @@
         state = 'idle';
         utterances = [];
         updateButtons();
-        setStatus('Tamamlandı');
+        setStatus(tr('tts.done'));
     }
 
     function stopTts(quiet = false) {
@@ -196,7 +197,7 @@
         updateButtons();
         getViewer()?.clearSearchHighlights?.();
         clearEpubSpoken(); // EPUB TTS vurgularını temizle
-        if (!quiet) setStatus('Durduruldu');
+        if (!quiet) setStatus(tr('tts.stopped'));
     }
 
     // EPUB iframe dokümanı (mevcut sayfa)

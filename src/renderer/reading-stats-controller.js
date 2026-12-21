@@ -44,7 +44,7 @@
                     const gp = SharedReadingStats.goalProgress(st?.days?.[todayK] || 0, goalMin);
                     if (gp.met) {
                         Storage.set(flagKey, '1');
-                        window.showToast?.('success', toastText('notify.goalMet', { minutes: goalMin }, `Günlük hedefe ulaştınız (${goalMin} dk)!`));
+                        window.showToast?.('success', toastText('notify.goalMet', { minutes: goalMin }));
                     }
                 }
                 // Haftalık hedef + seri kilometre taşları (aynı özet üzerinden; bayraklar bağımsız)
@@ -58,7 +58,7 @@
                             const gpWeek = SharedReadingStats.goalProgress(sum.weekSeconds || 0, goalMin * 7);
                             if (gpWeek.met) {
                                 Storage.set(weekFlagKey, '1');
-                                window.showToast?.('success', toastText('notify.goalWeekMet', { minutes: goalMin * 7 }, `Haftalık hedefe ulaştınız (${goalMin * 7} dk)!`));
+                                window.showToast?.('success', toastText('notify.goalWeekMet', { minutes: goalMin * 7 }));
                             }
                         }
                         // Aylık hedef ilk kez aşılırsa bildir (ayda bir kez)
@@ -67,7 +67,7 @@
                             const gpMonth = SharedReadingStats.goalProgress(sum.monthSeconds || 0, goalMin * 30);
                             if (gpMonth.met) {
                                 Storage.set(monthFlagKey, '1');
-                                window.showToast?.('success', toastText('notify.goalMonthMet', { minutes: goalMin * 30 }, `Aylık hedefe ulaştınız (${goalMin * 30} dk)!`));
+                                window.showToast?.('success', toastText('notify.goalMonthMet', { minutes: goalMin * 30 }));
                             }
                         }
                         // Okuma serisi kilometre taşları (7/30 gün): aynı seride bir kez bildirilir
@@ -79,7 +79,7 @@
                             const sFlag = `streak-toast-${ms}-${SharedReadingStats.dayKey(startDate)}`;
                             if (!Storage.get(sFlag, '')) {
                                 Storage.set(sFlag, '1');
-                                window.showToast?.('success', toastText('notify.streakMet', { days: ms }, 'Harika! {days} günlük okuma serisine ulaştınız.'));
+                                window.showToast?.('success', toastText('notify.streakMet', { days: ms }));
                             }
                         }
                     } catch { /* yoksay */ }
@@ -197,7 +197,7 @@
             frag.appendChild(row(t('stats.highlights'), String(totalHl)));
             frag.appendChild(row(t('stats.bookmarks'), String(totalBm)));
         } catch (e) {
-            console.warn('[App] İstatistikler yüklenemedi:', e);
+            console.warn('[App] Stats failed to load:', e);
         }
 
         // Depolama bölümü (meta kayıtlarındaki fileSize üzerinden)

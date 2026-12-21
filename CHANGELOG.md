@@ -1,5 +1,25 @@
 # Değişiklikler
 
+## 4.1.128 (2026-12-21)
+
+### i18n denetimi
+
+- TTS kontrolöründe sabit Türkçe metinler taşındı: `tr()` yardımcısı eklenerek
+  tüm durum mesajları (duraklatıldı, okunuyor, sesler yükleniyor, vb.)
+  `tts.*` anahtarlarına geçirildi.
+- OCR kontrolöründe sabit Türkçe metinler taşındı: `ocr.page.*` anahtarları
+  (sayfa tanındı, tanınıyor, önbellekten alındı) ve OCR edit modalı
+  başlık/buton metinleri i18n dosyasına taşındı.
+- Güncelleme UI'sinde sabit Türkçe metinler taşındı:
+  `settings.updateStatus.available`, `notify.update.checksumFailed`,
+  `notify.update.downloading`, `notify.update.install`,
+  `settings.updateChannel.betaSuffix` anahtarları eklindi ve fallback'ler
+  kaldırıldı.
+- OPDS tarayıcısında karşılaştırma metni ve `opds.alreadyAdded` kontrolü
+  i18n'e taşındı.
+- Okuma sekmeleri ve istatistik bildirimleri değil, güncel sürüm mesajları
+  ve hata iletişimleri yeni anahtarlarla işaretlendi.
+
 ## 4.1.127 (2026-12-21)
 
 ### Bağımlılık güvenlik taraması
