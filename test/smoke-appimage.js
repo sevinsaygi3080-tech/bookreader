@@ -550,6 +550,9 @@ async function waitForTarget() {
       const textOverflow = [...document.querySelectorAll('.library-controls .library-add-btn')]
         .filter(b => b.getBoundingClientRect().height > 0)
         .map(b => Math.max(0, b.scrollHeight - b.clientHeight));
+      // Menü açıkken de axe denetimi: gizli öğeler analiz dışı kaldığı için
+      // açık hal ayrıca doğrulanmalı.
+      const menuViolations = JSON.parse(await window.__axeReaderReport());
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
       await new Promise(r => setTimeout(r, 100));
       const closed = { hidden: menu?.hidden === true, expanded: btn?.getAttribute('aria-expanded'), focus: document.activeElement?.id };
@@ -567,7 +570,7 @@ async function waitForTarget() {
       viewsToggle?.click();
       await new Promise(r => setTimeout(r, 200));
       const viewsClosed = viewsBar?.hidden === true && viewsToggle?.getAttribute('aria-expanded') === 'false';
-      return JSON.stringify({ initial, opened, enrichVisible, overflow, textOverflow, closed,
+      return JSON.stringify({ initial, opened, enrichVisible, overflow, textOverflow, menuViolations, closed,
         views: { viewsInitiallyHidden, viewsOpened, viewsClosed } });
     })()`, true);
     const tools = JSON.parse(toolsState);
@@ -577,11 +580,13 @@ async function waitForTarget() {
     assert(tools.overflow === 0, `araç çubuğu yatay taşıyor (${tools.overflow}px): ${toolsState}`);
     assert(tools.textOverflow.every(v => v === 0),
       `buton yazısı çerçeveye taşıyor: ${toolsState}`);
+    assert(tools.menuViolations.length === 0,
+      `menü açıkken a11y ihlalleri: ${toolsState}`);
     assert(tools.views?.viewsInitiallyHidden && tools.views.viewsOpened && tools.views.viewsClosed,
       `görünüm çipleri toggle'ı çalışmadı: ${toolsState}`);
     assert(tools.closed.hidden && tools.closed.expanded === 'false' && tools.closed.focus === 'library-tools-btn',
       `Escape menüyü kapatıp odağı geri vermedi: ${toolsState}`);
-    console.log('ok  araçlar menüsü: aç/kapat, Escape, odak, görünüm aç/kapa ve taşma yok');
+    console.log('ok  araçlar menüsü: aç/kapat, Escape, odak, görünüm aç/kapa, taşma ve açıkken axe yok');
 
     // Toplu zenginleştirme düğmesi: stub çalışırsa aday yoksa uyarı yazar, çalışırken kapalıdır.
     const batchEnrichState = await evaluate(`(async () => {

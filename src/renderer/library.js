@@ -1946,7 +1946,7 @@ class BookLibrary {
         const activeTag = query.startsWith('#') ? SharedBookTags.normalizeTag(query.slice(1)) : '';
         wrap.innerHTML = counts.map(({ tag, count }) =>
             `<span class="tag-chip${tag === activeTag ? ' active' : ''}">` +
-            `<button type="button" class="tag-chip-filter" data-tag-filter="${libEscapeHtml(tag)}" aria-label="${libEscapeHtml(this.#t('lib.tags.filter', { tag }))}" aria-pressed="${tag === activeTag ? 'true' : 'false'}" title="#${libEscapeHtml(tag)}">${libEscapeHtml(tag)} <span class="tag-chip-count">${count}</span></button>` +
+            `<button type="button" class="tag-chip-filter" data-tag-filter="${libEscapeHtml(tag)}" aria-label="${libEscapeHtml(tag)} ${count} — ${libEscapeHtml(this.#t('lib.tags.filter', { tag }))}" aria-pressed="${tag === activeTag ? 'true' : 'false'}" title="#${libEscapeHtml(tag)}">${libEscapeHtml(tag)} <span class="tag-chip-count">${count}</span></button>` +
             `<button type="button" class="tag-chip-rename" data-tag-rename="${libEscapeHtml(tag)}" aria-label="${libEscapeHtml(this.#t('lib.tags.rename'))}" title="${libEscapeHtml(this.#t('lib.tags.rename'))}">✎</button>` +
             `</span>`).join('');
         const list = this.#containerEl.querySelector('#book-edit-tags-list');

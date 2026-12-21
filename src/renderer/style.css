@@ -2107,7 +2107,8 @@ body.focus-mode #focus-actions { display: flex; }
 
 .book-meta {
     font-size: 11px;
-    color: #999;
+    /* #999 beyazda ~2.85:1 ile kontrastı geçemiyordu; #767676 ≈4.54:1 (açık) ve koyuda da geçer */
+    color: #767676;
     margin-top: 4px;
 }
 

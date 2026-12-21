@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.126 (2026-12-21)
+
+### Erişilebilirlik denetimi genişletildi
+
+- Duman testi artık Araçlar menüsü **açıkken** de axe denetimi koşuyor
+  (gizli öğeler analiz dışı kaldığı için açık hal ayrıca doğrulanmalı).
+- Bulunan iki ihlal düzeltildi: kart meta metni rengi kontrastı
+  (#999 → #767676) ve etiket çipinin erişilebilir adının görünür metni
+  içermesi. Denetim üç okuyucu görünümünde de sıfır ihlal veriyor.
+
 ## 4.1.125 (2026-12-21)
 
 ### CI performans bütçeleri
