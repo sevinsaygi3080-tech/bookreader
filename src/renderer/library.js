@@ -146,10 +146,13 @@ class BookLibrary {
         let books;
         try { books = await this.getAllBooks(); } catch { books = []; }
         let report = BookLibrary.scanLibraryHealth(books);
+        let repairedHashes = 0;
         if (report.missingHash.length) {
+            const before = report.missingHash.length;
             try { await this.backfillFileHashes({ force: true }); } catch {}
             try { books = await this.getAllBooks(); } catch {}
             report = BookLibrary.scanLibraryHealth(books);
+            repairedHashes = Math.max(0, before - report.missingHash.length);
         }
         const parts = [];
         if (report.needsFile.length) parts.push(this.#t('lib.health.needsFile', { count: report.needsFile.length }));
@@ -157,9 +160,13 @@ class BookLibrary {
         if (report.missingHash.length) parts.push(this.#t('lib.health.missingHash', { count: report.missingHash.length }));
         if (report.missingTitle.length) parts.push(this.#t('lib.health.missingTitle', { count: report.missingTitle.length }));
         if (report.duplicateHashes.length) parts.push(this.#t('lib.health.duplicates', { count: report.duplicateHashes.length }));
-        window.showToast?.(parts.length ? 'info' : 'success', parts.length
-            ? this.#t('lib.health.problems', { summary: parts.join(', ') })
-            : this.#t('lib.health.ok', { total: report.total }));
+        if (!parts.length) {
+            window.showToast?.('success', repairedHashes
+                ? this.#t('lib.health.okRepaired', { total: report.total, count: repairedHashes })
+                : this.#t('lib.health.ok', { total: report.total }));
+        } else {
+            window.showToast?.('info', this.#t('lib.health.problems', { summary: parts.join(', ') }));
+        }
         return report;
     }
 
