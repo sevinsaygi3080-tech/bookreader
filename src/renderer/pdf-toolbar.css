@@ -22,12 +22,12 @@
   --pdf-toolbar-bg: #f5f5f5;
   --pdf-toolbar-border: #e0e0e0;
   --pdf-toolbar-button-hover: #e0e0e0;
-  --pdf-toolbar-button-active: #1976d2;
+  --pdf-toolbar-button-active: #1565c0;
   --pdf-toolbar-button-text: #333333;
   --pdf-toolbar-button-bg: #fff;
   --pdf-toolbar-input-bg: #fff;
   --pdf-toolbar-counter-text: #666;
-  --pdf-toolbar-accent: #1976d2;
+  --pdf-toolbar-accent: #1565c0;
   --pdf-toolbar-icon-size: 20px;
 }
 
