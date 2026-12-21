@@ -83,7 +83,7 @@ class BookLibrary {
     #trashPurgeChecked = false; // süresi dolan çöp kayıtları bu oturumda temizlendi mi
     #tomlToastAt = 0; // son TOML hata toast'ı zamanı (ardışık hataları bastırır)
     #renamingTag = null; // yeniden adlandırma panelinin açık olduğu etiket
-    #smartList = null; // seçili akıllı liste kuralı (oturumluk; kayıtlı görünümlerden bağımsız)
+    #smartList = null; // seçili akıllı liste kuralı (görünüm durumu ile kaydedilir/geri yüklenir)
     #hashBackfillStarted = false; // eksik fileHash geri doldurma tamamlandı/başladı mı
     #hashBackfillScheduled = false; // geri doldurma boşta çalıştırma kuyruğa alındı mı
 
@@ -1852,17 +1852,18 @@ class BookLibrary {
         try { return window.localStorage; } catch { return null; }
     }
 
-    // Anlık kitaplık durumu (arama/biçim/sıralama): kayıtlı görünümün içeriği budur.
+    // Anlık kitaplık durumu (arama/biçim/sıralama/kural): kayıtlı görünümün içeriği budur.
     #captureViewState() {
         const q = (sel) => this.#containerEl?.querySelector?.(sel);
         return {
             query: q('#library-search')?.value || '',
             format: q('#library-format-filter')?.value || 'all',
             sort: q('#library-sort')?.value || 'added',
+            rule: this.#smartList || '',
         };
     }
 
-    // Akıllı liste kuralını seçer ya da kapatır (oturumluk; kayıtlı görünüm durumuna girmez).
+    // Akıllı liste kuralını seçer ya da kapatır (kayıtlı görünüme dahil edilir).
     setSmartList(rule) {
         this.#smartList = (rule === 'unread' || rule === 'added-month') ? rule : null;
         this.renderLibrary();
@@ -1875,6 +1876,7 @@ class BookLibrary {
         if (format) format.value = view.format || 'all';
         const sort = this.#containerEl?.querySelector?.('#library-sort');
         if (sort) sort.value = view.sort || 'added';
+        this.#smartList = (view.rule === 'unread' || view.rule === 'added-month') ? view.rule : null;
         this.renderLibrary();
     }
 

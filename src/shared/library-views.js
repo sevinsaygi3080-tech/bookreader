@@ -13,6 +13,7 @@
     const QUERY_MAX = 120;
     const FORMATS = ['all', 'pdf', 'epub'];
     const SORTS = ['added', 'recent', 'title'];
+    const RULES = ['unread', 'added-month'];
 
     const sameName = (a, b) => String(a).toLocaleLowerCase('tr') === String(b).toLocaleLowerCase('tr');
 
@@ -25,6 +26,7 @@
             query: String(input?.query ?? '').slice(0, QUERY_MAX),
             format: FORMATS.includes(input?.format) ? input.format : 'all',
             sort: SORTS.includes(input?.sort) ? input.sort : 'added',
+            rule: RULES.includes(input?.rule) ? input.rule : '',
         };
     }
 
@@ -72,8 +74,6 @@
         return (Array.isArray(views) ? views : []).find((v) => sameName(v?.name, name)) || null;
     }
 
-    const RULES = ['unread', 'added-month'];
-
     // Akıllı liste kuralı: kitap kurala uyuyor mu? Tanınmayan kural filtrelemez
     // (her kitap geçer), kitapsız girdi geçmez. 'unread': hiç okunmamış;
     // 'added-month': now ile aynı yıl/ayda eklenmiş.
@@ -91,8 +91,9 @@
         return !!a && !!b
             && String(a.query ?? '') === String(b.query ?? '')
             && String(a.format ?? 'all') === String(b.format ?? 'all')
-            && String(a.sort ?? 'added') === String(b.sort ?? 'added');
+            && String(a.sort ?? 'added') === String(b.sort ?? 'added')
+            && String(a.rule ?? '') === String(b.rule ?? '');
     }
 
-    return { KEY, MAX_VIEWS, normalizeView, load, save, upsert, removeView, findView, sameState, matchesRule };
+    return { KEY, MAX_VIEWS, RULES, normalizeView, load, save, upsert, removeView, findView, sameState, matchesRule };
 });

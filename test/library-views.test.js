@@ -21,13 +21,17 @@ function fakeStorage(initial = {}) {
 test('normalizeView: ad zorunlu, biçim/sıralama kümeye düşürülür', () => {
     assert.deepStrictEqual(
         Views.normalizeView({ name: '  Deneme  ', query: '#kanıt', format: 'pdf', sort: 'title' }),
-        { name: 'Deneme', query: '#kanıt', format: 'pdf', sort: 'title' });
+        { name: 'Deneme', query: '#kanıt', format: 'pdf', sort: 'title', rule: '' });
     assert.strictEqual(Views.normalizeView({ name: '   ' }), null);
     assert.strictEqual(Views.normalizeView(null), null);
     assert.deepStrictEqual(
         Views.normalizeView({ name: 'X', format: 'mobi', sort: 'ağırlık' }),
-        { name: 'X', query: '', format: 'all', sort: 'added' });
+        { name: 'X', query: '', format: 'all', sort: 'added', rule: '' });
     assert.strictEqual(Views.normalizeView({ name: 'a'.repeat(60) }).name.length, 40);
+    // Akıllı liste kuralı görünüm durumuna dahildir; bilinmeyen kural boş sayılır.
+    assert.strictEqual(Views.normalizeView({ name: 'A', rule: 'unread' }).rule, 'unread');
+    assert.strictEqual(Views.normalizeView({ name: 'A', rule: 'added-month' }).rule, 'added-month');
+    assert.strictEqual(Views.normalizeView({ name: 'A', rule: 'nope' }).rule, '');
 });
 
 test('load/save: bozuk veri boş liste, kayıt geri yüklenir', () => {
@@ -37,8 +41,11 @@ test('load/save: bozuk veri boş liste, kayıt geri yüklenir', () => {
     const storage = fakeStorage();
     const views = [{ name: 'A', query: 'soru', format: 'epub', sort: 'recent' }];
     assert.strictEqual(Views.save(storage, views), true);
-    assert.deepStrictEqual(Views.load(storage), views);
+    assert.deepStrictEqual(Views.load(storage), [{ name: 'A', query: 'soru', format: 'epub', sort: 'recent', rule: '' }]);
     assert.strictEqual(Views.save({ setItem() { throw new Error('kota'); } }, views), false);
+    // Eski kayıtlar (rule yok) yüklenirken boş kurala normalize edilir.
+    const legacy = fakeStorage({ [Views.KEY]: JSON.stringify([{ name: 'Eski', query: '', format: 'all', sort: 'added' }]) });
+    assert.strictEqual(Views.load(legacy)[0].rule, '');
 });
 
 test('upsert: aynı ad (küçük/büyük duyarsız) yerinde güncellenir', () => {
@@ -46,7 +53,7 @@ test('upsert: aynı ad (küçük/büyük duyarsız) yerinde güncellenir', () =>
     views = Views.upsert(views, { name: 'İki', query: 'b' });
     views = Views.upsert(views, { name: 'bir', query: 'yeni-a', format: 'pdf' });
     assert.strictEqual(views.length, 2);
-    assert.deepStrictEqual(views[0], { name: 'bir', query: 'yeni-a', format: 'pdf', sort: 'added' });
+    assert.deepStrictEqual(views[0], { name: 'bir', query: 'yeni-a', format: 'pdf', sort: 'added', rule: '' });
     assert.strictEqual(Views.findView(views, 'İKİ').query, 'b');
     assert.deepStrictEqual(Views.removeView(views, 'BİR').map((v) => v.name), ['İki']);
     assert.strictEqual(Views.findView(views, 'yok'), null);
@@ -64,6 +71,9 @@ test('sameState: varsayılanlar denk sayılır', () => {
     assert.strictEqual(Views.sameState({ name: 'A' }, { query: '', format: 'all', sort: 'added' }), true);
     assert.strictEqual(Views.sameState({ query: '#x' }, { query: '', format: 'all', sort: 'added' }), false);
     assert.strictEqual(Views.sameState(null, {}), false);
+    // Akıllı liste kuralı da durumun parçasıdır.
+    assert.strictEqual(Views.sameState({ rule: 'unread' }, { query: '', format: 'all', sort: 'added', rule: 'unread' }), true);
+    assert.strictEqual(Views.sameState({ rule: 'unread' }, { query: '', format: 'all', sort: 'added', rule: '' }), false);
 });
 
 test('matchesRule: okunmadı + bu ay eklenenler kuralları', () => {
@@ -87,4 +97,7 @@ test('library.js görünüm çiplerini ve kayıt panelini bağlar', () => {
     const viewsIdx = INDEX.indexOf('shared/library-views.js');
     const libIdx = INDEX.indexOf('src="library.js"');
     assert.ok(viewsIdx > 0 && libIdx > viewsIdx, 'library-views.js library.js öncesi yüklenmiyor');
+    // Akıllı liste kuralı görünüm durumuna taşınır (yakala/uygula).
+    assert.ok(LIBRARY.includes('rule: this.#smartList'));
+    assert.ok(LIBRARY.includes('view.rule'));
 });
