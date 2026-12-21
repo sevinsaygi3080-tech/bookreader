@@ -261,7 +261,7 @@ class BackupController {
                 if (!plan.ids.includes(String(id))) throw new Error(`Yedekteki dosya kimliği geçersiz: ${id}`);
                 const buffer = SharedBase64.base64ToArrayBuffer(encoded);
                 totalBytes += buffer.byteLength;
-                const expected = plan.fileHashes[id];
+                const expected = SharedBackup.expectedFileHash(plan, id);
                 if (expected && await this.sha256(buffer) !== expected) {
                     throw new Error(`Kitap dosyası bozuk (${id}): SHA-256 uyuşmadı`);
                 }

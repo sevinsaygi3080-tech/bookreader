@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, prepareImport, AUTO_BACKUP_PREFIX, AUTO_BACKUP_INTERVAL_MS, AUTO_BACKUP_KEEP, AUTO_BACKUP_MAX_TOTAL_BYTES, autoBackupName, isAutoBackupDue, planAutoBackupPrune } = require('../src/shared/backup.js');
+const { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, prepareImport, expectedFileHash, AUTO_BACKUP_PREFIX, AUTO_BACKUP_INTERVAL_MS, AUTO_BACKUP_KEEP, AUTO_BACKUP_MAX_TOTAL_BYTES, autoBackupName, isAutoBackupDue, planAutoBackupPrune } = require('../src/shared/backup.js');
 
 const backup = createBackup({
     books: [{ id: 'b1', title: 'Kitap' }],
@@ -233,3 +233,20 @@ assert.throws(() => prepareImport({ format: FORMAT, version: 0, books: [] }), /s
 assert.throws(() => prepareImport({ format: FORMAT, version: '1', books: [] }), /sürüm/);
 assert.throws(() => prepareImport({ format: FORMAT, books: [] }), /sürüm/);
 console.log('ok  yedek şema migrasyonu: eski v1 biçimleri, bilinmeyen alanlar ve sürüm korumaları');
+
+// expectedFileHash: fileHashes öncelikli, yoksa metadata fileHash kullanılır.
+const hashPlan = prepareImport({
+    format: FORMAT, version: VERSION,
+    books: [{ id: 'b1', file_hash: 'meta-hash' }, { id: 'b2', file_hash: '' }],
+    fileHashes: { b1: 'direct-hash' },
+});
+assert.strictEqual(expectedFileHash(hashPlan, 'b1'), 'direct-hash');
+assert.strictEqual(expectedFileHash(hashPlan, 'b2'), '');
+assert.strictEqual(expectedFileHash(hashPlan, 'missing'), '');
+const hashFallback = prepareImport({
+    format: FORMAT, version: VERSION,
+    books: [{ id: 'b1', file_hash: 'meta-only' }],
+});
+assert.strictEqual(expectedFileHash(hashFallback, 'b1'), 'meta-only');
+console.log('ok  expectedFileHash: fileHashes öncelikli, yoksa metadata fileHash');
+

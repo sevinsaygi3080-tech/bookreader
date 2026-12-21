@@ -137,6 +137,15 @@
         };
     }
 
+    // Tam yedekteki dosya için beklenen SHA-256: önce fileHashes, yoksa kitap metadatası.
+    function expectedFileHash(plan, id) {
+        const key = String(id);
+        const direct = plan?.fileHashes?.[key] || plan?.fileHashes?.[id];
+        if (direct) return String(direct);
+        const meta = (plan?.metas || []).find((m) => String(m?.id) === key);
+        return String(meta?.fileHash || '');
+    }
+
     function normalizeBackup(data) {
         if (!data || typeof data !== 'object') throw new Error('Geçersiz yedek dosyası');
         if (data.format !== FORMAT) throw new Error('Bu dosya BookReader yedeği değil');
@@ -207,5 +216,5 @@
         return [...all].reverse().filter((entry) => remove.has(entry.name)).map((entry) => entry.name);
     }
 
-    return { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, AUTO_BACKUP_PREFIX, AUTO_BACKUP_INTERVAL_MS, AUTO_BACKUP_KEEP, AUTO_BACKUP_MAX_TOTAL_BYTES, autoBackupName, isAutoBackupDue, planAutoBackupPrune, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, toTomlBook, prepareImport };
+    return { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, AUTO_BACKUP_PREFIX, AUTO_BACKUP_INTERVAL_MS, AUTO_BACKUP_KEEP, AUTO_BACKUP_MAX_TOTAL_BYTES, autoBackupName, isAutoBackupDue, planAutoBackupPrune, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, toTomlBook, prepareImport, expectedFileHash };
 });

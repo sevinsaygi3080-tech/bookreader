@@ -739,6 +739,7 @@ test('Yedek alma ve geri yükleme akışı', () => {
     assert.ok(BACKUP.includes('async sha256(buffer)'));
     assert.ok(BACKUP.includes('arrayBufferToBase64(buffer)'));
     assert.ok(BACKUP.includes('SHA-256 uyuşmadı'));
+    assert.ok(BACKUP.includes('expectedFileHash'));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'backup-large.test.js')));
     assert.ok(HTML.includes('../shared/backup.js'));
     // Otomatik yedek (sıra 2): açılış tetiği + diyalogsuz kanal + ortak toplama yolu
