@@ -33,7 +33,9 @@
         if (String(lang).toLowerCase() === 'en') {
             return `https://en.wiktionary.org/wiki/${encodeURIComponent(w)}`;
         }
-        return `https://sozluk.gov.tr/?kelime=${encodeURIComponent(w)}`;
+        // TDK SPA'sı /kelime/<kelime> yolunu kullanır; ?kelime=... eski biçimi
+        // sayfa içi replace ile yönlendirip bazı ortamlarda boş sayfaya düşebiliyor.
+        return `https://sozluk.gov.tr/kelime/${encodeURIComponent(w)}`;
     }
 
     // Sözlük penceresi izin listesi: yalnızca üretilen kökler (TDK/Wiktionary)

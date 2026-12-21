@@ -30,7 +30,7 @@ test('dictionary: isValidWord sınırları', () => {
 
 test('dictionary: dictionaryUrl tr -> TDK, en -> Wiktionary', () => {
     const tr = D.dictionaryUrl('kitap', 'tr');
-    assert.ok(tr.startsWith('https://sozluk.gov.tr/?kelime='), `TDK URL: ${tr}`);
+    assert.ok(tr.startsWith('https://sozluk.gov.tr/kelime/'), `TDK URL: ${tr}`);
     assert.ok(tr.includes(encodeURIComponent('kitap')));
 
     const en = D.dictionaryUrl('book', 'en');

@@ -980,11 +980,11 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(dictRejected.success, false, 'izin dışı sözlük adresi kabul edildi');
     assert.strictEqual(BrowserWindow.instances.length, dictBefore, 'reddedilen URL pencere açmamalı');
 
-    const dictOpened = await call('open-dictionary-window', 'https://sozluk.gov.tr/?kelime=elma');
+    const dictOpened = await call('open-dictionary-window', 'https://sozluk.gov.tr/kelime/elma');
     assert.strictEqual(dictOpened.success, true);
     assert.strictEqual(BrowserWindow.instances.length, dictBefore + 1, 'sözlük penceresi kurulmadı');
     const dictWin = BrowserWindow.instances.at(-1);
-    assert.deepEqual(dictWin.loadedUrls, ['https://sozluk.gov.tr/?kelime=elma']);
+    assert.deepEqual(dictWin.loadedUrls, ['https://sozluk.gov.tr/kelime/elma']);
     assert.strictEqual(dictWin.opts.webPreferences.sandbox, true, 'sözlük penceresi sandbox olmalı');
     assert.strictEqual(dictWin.opts.webPreferences.nodeIntegration, false);
     assert.strictEqual(dictWin.opts.webPreferences.contextIsolation, true);
@@ -1009,7 +1009,7 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
 
     // Kapanış tek örneği sıfırlar: sonraki çağrı yeni pencere kurar.
     dictWin._handlers.closed[0]();
-    const dictReopened = await call('open-dictionary-window', 'https://sozluk.gov.tr/?kelime=armut');
+    const dictReopened = await call('open-dictionary-window', 'https://sozluk.gov.tr/kelime/armut');
     assert.strictEqual(dictReopened.success, true);
     assert.strictEqual(BrowserWindow.instances.length, dictBefore + 2, 'kapanış sonrası yeni pencere kurulmalı');
     console.log('ok  sözlük penceresi: izin listesi, tek örnek, popup/gezinme reddi, kapanışta sıfırlama');

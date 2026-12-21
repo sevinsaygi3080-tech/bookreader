@@ -2504,7 +2504,7 @@ body.sidebar-pdf-mode .tab[data-tab="settings"] {
 /* Make selection visible */
 .textLayer ::selection {
     background: rgba(0, 100, 255, 0.5) !important;
-    color: black !important;
+    color: transparent !important;
 }
 
 .pdf-loading {
