@@ -1,5 +1,21 @@
 # Değişiklikler
 
+## 4.1.123 (2026-12-21)
+
+- Yinelenen kitap koruması: dosya özeti hesaplanıp aynı içerik yeniden
+  eklenmeden önce engelleniyor; eski kayıtlarda eksik özet boşta dolduruluyor.
+- URL/OPDS indirmelerinde dosya adı ve içerik türü sertleştirildi.
+- Kitap yükleyici, kitaplığın içe aktarma yoluna birleştirildi.
+- Yedek akışı: tam yedekte tepe belleği düşürüldü; içe aktarmada dosya özeti
+  metadata ile de doğrulanıyor.
+- Kitaplık denetimi: eksik dosya/hash/başlık, yinelenen özet ve eksik kaynak
+  dosya yolu taranıyor; yalnızca sorunlu kategoriler raporlanıp onarılan
+  özet sayısı bildiriliyor.
+- Kayıtlı görünümler akıllı liste kuralını da saklayıp geri yüklüyor; filtre
+  çipleri seçim durumunu `aria-pressed` ile bildiriyor.
+- DOCX içe aktarma otomatik PDF dönüşümü + OCR metin düzenleme desteği.
+- PDF araç çubuğu yakınlaştırma göstergesi kontrastı iyileştirildi.
+
 ## 4.1.122 (2026-12-20)
 
 ### Duman testi sözdizimi düzeltmesi
