@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 4.1.132 (2026-12-21)
+
+### DOCX içe aktarma
+
+- Kitaplık dosya seçicisinde `.docx` seçimi kabul ediliyor (sürükle-bırak/OS diyaloğu zaten destekliyordu).
+
 ## 4.1.131 (2026-12-21)
 
 ### Service Worker ve Offline
@@ -15,7 +21,7 @@
 
 - `test/bundle-size.test.js` oluşturuldu: AppImage 150MB sınırında kontrol
 
-## 4.1.131 (2026-12-21)
+## 4.1.128 (2026-12-21)
 
 ### i18n denetimi
 
