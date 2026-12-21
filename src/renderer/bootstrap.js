@@ -100,10 +100,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             // did-finish-load, kitaplığın IndexedDB init'i bitmeden gelebilir
             await window.bookReaderApp?.ready;
             const fileName = filePath.split(/[\\/]/).pop();
-            const ext = fileName.toLowerCase().split('.').pop();
+            const ext = String(fileName || '').toLowerCase().split('.').pop();
             const buffer = await window.electronAPI.readFile(filePath);
-            if (ext === 'pdf') {
-                return window.bookReaderApp?.loadBookFromBuffer(buffer, fileName, 'pdf');
+            if (ext === 'pdf' || ext === 'docx') {
+                return window.bookReaderApp?.loadBookFromBuffer(buffer, fileName, ext);
             } else if (ext === 'epub') {
                 // EPUB doğrudan kitaplığa eklenip açılır
                 const inst = EpubViewer.instance;

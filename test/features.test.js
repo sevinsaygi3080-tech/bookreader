@@ -170,7 +170,10 @@ test('K3: webSecurity açık, sandbox açık, app:// şeması', () => {
     assert.ok(MAIN.includes("protocol.registerSchemesAsPrivileged"));
     assert.ok(MAIN.includes("protocol.handle('app'"));
     assert.ok(MAIN.includes('loadURL(RENDERER_URL)'));
-    assert.ok(!MAIN.includes('loadFile('));
+    // DOCX->PDF için geçici HTML yalnızca sandbox'lı gizli pencerede yüklenir.
+    const loadFiles = (MAIN.match(/loadFile\(/g) || []).length;
+    assert.equal(loadFiles, 1);
+    assert.match(MAIN, /loadFile\(tmpPath\)/);
 });
 
 test('K3: read-file yalnızca izin verilen yolları okuyor', () => {
@@ -1261,7 +1264,7 @@ test('sürükle-bırak: dinleyiciler ve geri bildirim tanımlı', () => {
     assert.ok(INPUT.includes("window.addEventListener('dragover'"));
     assert.ok(INPUT.includes("window.addEventListener('drop'"));
     // Sürükle-bırak bağlaması duman testindeki bırakma adımlarında kapsanıyor.
-    assert.ok(INPUT.includes('/\\.(pdf|epub)$/i'));
+    assert.ok(INPUT.includes('/\\.(pdf|epub|docx)$/i'));
     assert.ok(STYLE.includes('body.drop-active::after'));
 });
 

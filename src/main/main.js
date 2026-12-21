@@ -451,9 +451,10 @@ ipcMain.handle('open-book-dialog', async () => {
             title: 'Kitap Dosyası Seç',
             defaultPath: app.getPath('documents'),
             filters: [
-                { name: 'Kitap Dosyaları', extensions: ['epub', 'pdf'] },
+                { name: 'Kitap Dosyaları', extensions: ['epub', 'pdf', 'docx'] },
                 { name: 'EPUB Dosyaları', extensions: ['epub'] },
                 { name: 'PDF Dosyaları', extensions: ['pdf'] },
+                { name: 'Word Belgeleri (DOCX)', extensions: ['docx'] },
                 { name: 'Tüm Dosyalar', extensions: ['*'] }
             ],
             properties: ['openFile', 'multiSelections']
@@ -500,6 +501,68 @@ ipcMain.handle('check-file-paths', async (_event, paths) => {
         }
     }
     return { success: true, existing };
+});
+
+// DOCX -> PDF: içerik mammoth ile HTML'e çevrilir, gizli pencerede PDF'e basılır (yerel, çevrimdışı).
+ipcMain.handle('convert-docx-to-pdf', async (_event, { data, fileName } = {}) => {
+    let tmpPath = '';
+    try {
+        const buf = Buffer.from(String(data || ''), 'base64');
+        if (!buf.length) return { success: false, error: 'Boş DOCX verisi' };
+        const mammoth = require('mammoth');
+        const converted = await mammoth.convertToHtml(
+            { buffer: buf },
+            {
+                convertImage: mammoth.images.imgElement((image) =>
+                    image.read('base64').then((imageBuffer) => ({
+                        src: `data:${image.contentType};base64,${imageBuffer}`,
+                    }))),
+            },
+        );
+        const title = String(fileName || 'Belge').replace(/[<>&"]/g, '');
+        const html = `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
+<style>
+  @page { size: A4; margin: 20mm 16mm; }
+  body { font-family: "DejaVu Sans", "Noto Sans", Arial, sans-serif; font-size: 11pt; line-height: 1.55; color: #111; margin: 0; }
+  img { max-width: 100%; height: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
+  td, th { border: 1px solid #999; padding: 4px 6px; vertical-align: top; }
+  h1,h2,h3,h4 { line-height: 1.25; margin: 0.9em 0 0.4em; }
+  p { margin: 0 0 0.7em; }
+  pre { white-space: pre-wrap; word-break: break-word; }
+</style></head><body>${converted.value || ''}</body></html>`;
+        tmpPath = path.join(os.tmpdir(), `bookreader-docx-${nodeCrypto.randomUUID()}.html`);
+        fs.writeFileSync(tmpPath, html, 'utf8');
+        const win = new BrowserWindow({
+            show: false,
+            webPreferences: {
+                sandbox: true,
+                contextIsolation: true,
+                nodeIntegration: false,
+                javascript: false,
+            },
+        });
+        try {
+            await win.loadFile(tmpPath);
+            const pdf = await win.webContents.printToPDF({
+                printBackground: true,
+                preferCSSPageSize: false,
+                pageSize: 'A4',
+            });
+            return {
+                success: true,
+                data: Buffer.from(pdf).toString('base64'),
+                size: pdf.length,
+                warnings: (converted.messages || []).map((m) => String(m?.message || m)).slice(0, 20),
+            };
+        } finally {
+            if (!win.isDestroyed()) win.destroy();
+        }
+    } catch (err) {
+        return { success: false, error: err?.message || String(err) };
+    } finally {
+        try { if (tmpPath && fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch {}
+    }
 });
 
 ipcMain.handle('get-app-version', () => {
@@ -783,7 +846,7 @@ if (process.defaultApp) {
 
 // Y2: pencere hazır değilse açılış dosyaları kuyrukta bekler
 const pendingOpenFiles = [];
-const isBookPath = (p) => ['.epub', '.pdf'].includes(path.extname(String(p)).toLowerCase());
+const isBookPath = (p) => ['.epub', '.pdf', '.docx'].includes(path.extname(String(p)).toLowerCase());
 
 function flushPendingOpenFiles() {
     if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -886,7 +949,7 @@ process.argv.forEach((arg) => {
         return;
     }
     const ext = path.extname(arg).toLowerCase();
-    if ((ext === '.epub' || ext === '.pdf') && fs.existsSync(arg)) {
+    if ((ext === '.epub' || ext === '.pdf' || ext === '.docx') && fs.existsSync(arg)) {
         grantReadAccess([arg]);
         handleOpenFile(arg);
     }

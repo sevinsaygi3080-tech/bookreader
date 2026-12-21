@@ -9,10 +9,10 @@ class ReaderInputController {
         this.#loadBookFromBuffer = loadBookFromBuffer || null;
     }
 
-    // Sürükle-bırak: .pdf/.epub dosyaları pencereye bırakılınca kitaplıkta açılır.
+    // Sürükle-bırak: .pdf/.epub/.docx dosyaları pencereye bırakılınca kitaplıkta açılır.
     // BookReaderApp örneği 'book-reader-app' etiketi ile ilgili pencerede olmalı.
     bindDropZone() {
-        const accepted = (name) => /\.(pdf|epub)$/i.test(String(name || ''));
+        const accepted = (name) => /\.(pdf|epub|docx)$/i.test(String(name || ''));
         window.addEventListener('dragover', (e) => {
             e.preventDefault();
             if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
@@ -30,7 +30,8 @@ class ReaderInputController {
             for (const file of files) {
                 try {
                     const buffer = await file.arrayBuffer();
-                    const format = /\.epub$/i.test(file.name) ? 'epub' : 'pdf';
+                    const lname = String(file.name || '').toLowerCase();
+                    const format = lname.endsWith('.epub') ? 'epub' : (lname.endsWith('.docx') ? 'docx' : 'pdf');
                     // app.js cephesi üzerinden (init parametresi) — diğer denetleyicilerle aynı desen
                     await this.#loadBookFromBuffer?.(buffer, file.name, format);
                 } catch (err) {

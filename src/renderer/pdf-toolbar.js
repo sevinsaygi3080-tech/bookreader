@@ -155,6 +155,9 @@ class PDFToolbar {
         <button class="pdf-toolbar__btn" data-action="ocr-book" title="Kitabı OCR ile tara (tüm taranmış sayfalar)">
           <span class="material-icons-outlined">document_scanner</span>
         </button>
+        <button class="pdf-toolbar__btn" data-action="ocr-edit" title="OCR metnini düzenle">
+          <span class="material-icons-outlined">edit_note</span>
+        </button>
         <button class="pdf-toolbar__btn" data-action="ocr-cancel" title="Süren toplu OCR'ı durdur" hidden>
           <span class="material-icons-outlined">cancel</span>
         </button>
@@ -333,6 +336,7 @@ class PDFToolbar {
       },
       'ocr-page': () => this.#pdfViewer.recognizeCurrentPage?.(),
       'ocr-book': () => window.bookReaderApp?.startOcrBatch?.('missing-text'),
+      'ocr-edit': () => window.bookReaderApp?.editOcrPage?.(),
       'ocr-cancel': () => window.bookReaderApp?.cancelOcr?.(),
       'night-mode': () => this.#pdfViewer.toggleNightMode?.(),
       'pan-mode': () => this.#pdfViewer.togglePanMode?.(),

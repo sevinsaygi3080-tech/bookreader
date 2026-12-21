@@ -16,6 +16,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     openBookDialog: () => ipcRenderer.invoke('open-book-dialog'),
     readFile: (filePath) => ipcRenderer.invoke('read-file', filePath).then(result => base64ToArrayBuffer(result.data)),
     checkFilePaths: (paths) => ipcRenderer.invoke('check-file-paths', paths),
+    // DOCX -> PDF (yerel dönüşüm; ana süreçte yapılır)
+    convertDocxToPdf: (payload) => ipcRenderer.invoke('convert-docx-to-pdf', payload).then(result => {
+        if (result && result.success && result.data) {
+            return { ...result, buffer: base64ToArrayBuffer(result.data) };
+        }
+        return result;
+    }),
     
     // App info
     getAppVersion: () => ipcRenderer.invoke('get-app-version'),

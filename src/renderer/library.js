@@ -474,9 +474,9 @@ class BookLibrary {
         });
         document.getElementById('book-enrich-btn')?.addEventListener('click', () => this.#enrichBook());
 
-        // F6: sürükle-bırak ile kitap ekleme (EPUB ve PDF)
+        // F6: sürükle-bırak ile kitap ekleme (EPUB, PDF ve DOCX)
         const root = this.#containerEl;
-        const isBookFile = (f) => /\.(epub|pdf)$/i.test(f.name);
+        const isBookFile = (f) => /\.(epub|pdf|docx)$/i.test(f.name);
 
         root.addEventListener('dragover', (e) => {
             e.preventDefault();
@@ -626,52 +626,123 @@ class BookLibrary {
         return books.find(b => b?.fileHash === hash) || null;
     }
 
+    // Bayt imzası + dosya adı/ipucu ile biçim tespiti (pdf/epub/docx).
+    static detectBookFormat(buffer, fileName = '') {
+        try {
+            const header = new Uint8Array(buffer.slice(0, 8));
+            const magic = Array.from(header.slice(0, 4)).map((b) => b.toString(16).padStart(2, '0')).join('');
+            if (magic.startsWith('25504446')) return 'pdf';
+            if (magic.startsWith('504b')) {
+                const name = String(fileName || '').toLowerCase();
+                if (name.endsWith('.docx')) return 'docx';
+                if (name.endsWith('.epub')) return 'epub';
+                // İçerik kokusu: DOCX merkez dizininde word/ bulunur; EPUB'da container/mimetype vardır.
+                const len = buffer.byteLength || buffer.length || 0;
+                const sniff = (start, end) => {
+                    let s = '';
+                    const bytes = new Uint8Array(buffer.slice(start, end));
+                    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+                    return s;
+                };
+                const head = sniff(0, Math.min(len, 65536));
+                const tail = sniff(Math.max(0, len - 65536), len);
+                const hay = head + tail;
+                if (hay.includes('word/document.xml')) return 'docx';
+                if (hay.includes('META-INF/container.xml') || hay.includes('mimetypeapplication/epub+zip')) return 'epub';
+                return 'epub';
+            }
+        } catch {}
+        return '';
+    }
+
+    static docxToPdfName(fileName = '') {
+        const name = String(fileName || 'Belge.docx');
+        const replaced = name.replace(/\.docx$/i, '.pdf');
+        return replaced !== name ? replaced : (name + '.pdf');
+    }
+
+    async #handleDuplicateImport(existing, fileName, dataForStorage) {
+        if (existing.needsFile) {
+            await this.attachBookFile(existing.id, dataForStorage);
+            const healed = await this.getBook(existing.id);
+            if (healed) await this.#saveMetadataToToml(healed);
+            window.showToast?.('success', this.#t('lib.needsFile.repaired', { title: existing.title || fileName }));
+            return { id: existing.id, duplicate: true, repaired: true };
+        }
+        window.showToast?.('info', this.#t('lib.duplicate', { title: existing.title || fileName }));
+        return { id: existing.id, duplicate: true, repaired: false };
+    }
+
+    async #convertDocxToPdfBuffer(buffer, fileName) {
+        const api = window.electronAPI;
+        if (!api?.convertDocxToPdf) throw new Error(this.#t('lib.docx.unsupported'));
+        window.showToast?.('info', this.#t('lib.docx.converting', { title: String(fileName || 'DOCX') }));
+        const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        const data = btoa(binary);
+        const res = await api.convertDocxToPdf({ data, fileName: String(fileName || 'Belge.docx') });
+        if (!res?.success) throw new Error(res?.error || this.#t('lib.docx.failed'));
+        const out = res.buffer instanceof ArrayBuffer ? res.buffer
+            : (res.data ? (() => { const bin = atob(String(res.data)); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; })() : null);
+        if (!out || !(out.byteLength > 0)) throw new Error(this.#t('lib.docx.failed'));
+        return out;
+    }
+
     // Dosyadan kitap ekler (yinelenen/needsFile onarımı + metadata/kapak + TOML).
     // Sonuç: { id, duplicate, repaired }
     async importBookFromBuffer(buffer, fileName) {
         // CRITICAL: Clone buffer immediately for IndexedDB storage
         // EPUB.js and PDF.js may detach the original buffer during metadata extraction
-        const dataForStorage = buffer.slice(0);
-        const fileHash = await BookLibrary.computeFileHash(dataForStorage);
+        const originalData = buffer.slice(0);
+        let detectedFormat = BookLibrary.detectBookFormat(buffer, fileName);
+        if (!detectedFormat) throw new Error(this.#t('lib.unsupportedFormat'));
 
-        const header = new Uint8Array(buffer.slice(0, 8));
-        const magicBytes = Array.from(header.slice(0, 4)).map(b => b.toString(16).padStart(2, '0')).join('');
+        let workingBuffer = buffer;
+        let workingName = fileName;
+        let dataForStorage = originalData;
+        let fileHash;
 
-        // Biçim önce (ucuz); desteklenmeyen dosya yinelenen sayılmaz.
-        let format;
-        if (magicBytes.startsWith('504b')) format = 'epub';
-        else if (magicBytes.startsWith('25504446')) format = 'pdf';
-        else throw new Error(this.#t('lib.unsupportedFormat'));
-
-        // Yinelenen denetimi pahalı metadata/kapak çıkarımından önce.
-        const existing = await this.findBookByFileHash(fileHash);
-        if (existing) {
-            if (existing.needsFile) {
-                await this.attachBookFile(existing.id, dataForStorage);
-                const healed = await this.getBook(existing.id);
-                if (healed) await this.#saveMetadataToToml(healed);
-                window.showToast?.('success', this.#t('lib.needsFile.repaired', { title: existing.title || fileName }));
-                return { id: existing.id, duplicate: true, repaired: true };
+        if (detectedFormat === 'docx') {
+            // DOCX özeti kararlıdır; PDF çıktısı çalıştırmalar arası değişebildiği için yinelenen denetimi özgün DOCX üzerinden yapılır.
+            fileHash = await BookLibrary.computeFileHash(originalData);
+            const existing = await this.findBookByFileHash(fileHash);
+            if (existing) {
+                if (existing.needsFile) {
+                    const converted = await this.#convertDocxToPdfBuffer(originalData, fileName);
+                    return this.#handleDuplicateImport(existing, fileName, converted);
+                }
+                return this.#handleDuplicateImport(existing, fileName, originalData);
             }
-            window.showToast?.('info', this.#t('lib.duplicate', { title: existing.title || fileName }));
-            return { id: existing.id, duplicate: true, repaired: false };
+            const converted = await this.#convertDocxToPdfBuffer(originalData, fileName);
+            workingBuffer = converted;
+            dataForStorage = converted.slice(0);
+            workingName = BookLibrary.docxToPdfName(fileName);
+            detectedFormat = 'pdf';
+        } else {
+            fileHash = await BookLibrary.computeFileHash(originalData);
+            const existing = await this.findBookByFileHash(fileHash);
+            if (existing) return this.#handleDuplicateImport(existing, fileName, originalData);
         }
 
         let metadata, coverBlob;
-        if (format === 'epub') {
-            const result = await this.#extractEpubMetadata(buffer);
+        if (detectedFormat === 'epub') {
+            const result = await this.#extractEpubMetadata(workingBuffer);
             metadata = result.metadata;
             coverBlob = result.coverBlob;
         } else {
-            const result = await this.#extractPdfMetadata(buffer);
+            const result = await this.#extractPdfMetadata(workingBuffer);
             metadata = result.metadata;
             coverBlob = result.coverBlob;
         }
 
         const book = {
-            title: metadata.title || fileName.replace(/\.[^/.]+$/, ''),
+            title: metadata.title || workingName.replace(/\.[^/.]+$/, ''),
             author: metadata.author || 'Bilinmeyen Yazar',
-            format: format,
+            format: detectedFormat,
             coverBlob: coverBlob,
             data: dataForStorage,
             fileSize: dataForStorage.byteLength,

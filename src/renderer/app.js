@@ -823,6 +823,10 @@ window.BookReaderApp = class BookReaderApp {
         window.OcrController?.cancelOcr();
     }
 
+    async editOcrPage() {
+        return window.OcrController?.editOcrPage?.();
+    }
+
     // Kullanıcı sözlüğüne özel adlar ekler; sonraki OCR'larda kullanılır
     addOcrWords(words) {
         return window.OcrController?.addOcrWords(words) || [];
