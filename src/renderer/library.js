@@ -61,6 +61,7 @@ class BookLibrary {
         this.#setupLibraryUI();
         await this.reconcileTomlMetadata();
         await this.renderLibrary();
+        this.#scheduleHashBackfill();
     }
 
     #coverObserver = null; // kitaplık kapakları için IntersectionObserver
@@ -83,6 +84,61 @@ class BookLibrary {
     #tomlToastAt = 0; // son TOML hata toast'ı zamanı (ardışık hataları bastırır)
     #renamingTag = null; // yeniden adlandırma panelinin açık olduğu etiket
     #smartList = null; // seçili akıllı liste kuralı (oturumluk; kayıtlı görünümlerden bağımsız)
+    #hashBackfillStarted = false; // eksik fileHash geri doldurma tamamlandı/başladı mı
+    #hashBackfillScheduled = false; // geri doldurma boşta çalıştırma kuyruğa alındı mı
+
+    // Eksik fileHash kayıtlarını boşta, küçük parçalar halinde doldurur (bir kez/oturum).
+    #scheduleHashBackfill() {
+        if (this.#hashBackfillStarted || this.#hashBackfillScheduled) return;
+        const run = () => { this.backfillFileHashes().catch(() => {}); };
+        if (typeof requestIdleCallback === 'function') {
+            this.#hashBackfillScheduled = true;
+            requestIdleCallback(() => run(), { timeout: 4000 });
+        } else if (typeof setTimeout === 'function') {
+            this.#hashBackfillScheduled = true;
+            setTimeout(run, 1500);
+        }
+        // Zamanlayıcı yoksa (kısıtlı ortam) otomatik çalıştırma atlanır; elle çağrılabilir.
+    }
+
+    async backfillFileHashes({ budget = 200, signal = null, force = false } = {}) {
+        if (this.#hashBackfillStarted && !force) return { scanned: 0, filled: 0, skipped: 0 };
+        this.#hashBackfillStarted = true;
+        if (!globalThis.crypto?.subtle?.digest) return { scanned: 0, filled: 0, skipped: 0 };
+        let books;
+        try { books = await this.getAllBooks(); } catch { return { scanned: 0, filled: 0, skipped: 0 }; }
+        const known = new Set(books.map(b => b?.fileHash).filter(Boolean));
+        const candidates = books.filter(b => b && !b.fileHash && !b.needsFile);
+        let scanned = 0, filled = 0, skipped = 0;
+        for (let i = 0; i < candidates.length; i++) {
+            if (signal?.aborted) { this.#hashBackfillStarted = false; break; } // iptal: sonraki oturum/çağrı tekrar deneyebilir
+            const meta = candidates[i];
+            scanned++;
+            try {
+                const file = await this.#getBookFile(meta.id);
+                const raw = file?.data instanceof Uint8Array ? file.data.buffer : file?.data;
+                const isBuf = raw instanceof ArrayBuffer || Object.prototype.toString.call(raw) === '[object ArrayBuffer]';
+                if (!isBuf) { skipped++; continue; }
+                const hash = await BookLibrary.computeFileHash(raw);
+                if (!hash) { skipped++; continue; }
+                if (known.has(hash)) { skipped++; continue; } // çakışma: veri silinmez
+                const fresh = await this.#getBookMeta(meta.id);
+                if (!fresh || fresh.fileHash || fresh.needsFile) { skipped++; continue; }
+                fresh.fileHash = hash;
+                if (!fresh.fileSize) fresh.fileSize = raw.byteLength;
+                await this.#putBookMeta(fresh);
+                known.add(hash);
+                filled++;
+            } catch {
+                skipped++;
+            }
+            if ((i + 1) % budget === 0) {
+                await new Promise(r => setTimeout(r, 0));
+            }
+        }
+        if (filled) this.#metaCacheDirty = true;
+        return { scanned, filled, skipped };
+    }
 
     #openDB() {
         return new Promise((resolve, reject) => {

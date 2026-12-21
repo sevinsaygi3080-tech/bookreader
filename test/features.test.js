@@ -1631,6 +1631,8 @@ test('dosya özeti ve yinelenen kitap koruması', () => {
     assert.ok(LIBRARY.includes("fileHash: fileHash || undefined"), 'fileHash kayda yazılmıyor');
     assert.ok(LIBRARY.includes("lib.duplicate"), 'yinelenen kitap bildirimi yok');
     assert.ok(LIBRARY.includes('meta.fileHash = hash'), 'attachBookFile hash doldurmuyor');
+    assert.ok(LIBRARY.includes('backfillFileHashes'), 'eski kayıt hash backfill yok');
+    assert.ok(LIBRARY.includes('this.#scheduleHashBackfill()'), 'init backfill zamanlaması yok');
 });
 
 test('URL’den kitap ekleme: alan, düğme ve indirme yolu', () => {

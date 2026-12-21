@@ -689,5 +689,49 @@ function rawStores() {
     console.log('ok  dosya özeti + yinelenen tespit + attachBookFile hash doldurma');
   }
 
+  // 25) backfillFileHashes: eski hash'siz kayıt doldurulur, çakışma/veri silinmez
+  {
+    const pdfBytes = (label) => {
+      const bytes = Array.from(Buffer.from(`%PDF-1.4\n${label}\n%%EOF`));
+      return vm.runInContext(`new Uint8Array(${JSON.stringify(bytes)})`, ctx);
+    };
+    const bufX = pdfBytes('X-backfill').buffer;
+    const hx = await ctx.BookLibrary.computeFileHash(bufX);
+
+    // Hash'siz normal kayıt -> doldurulmalı
+    const idNoHash = await lib.addBook({ title: 'Eski Kayıt', author: 'A', format: 'pdf', totalPages: 1, addedAt: 7000, data: bufX.slice(0) });
+    const before = await lib.getBook(idNoHash);
+    assert.ok(!before.fileHash, 'test önkoşulu: hash boş olmalı');
+
+    // Aynı içeriğin ikinci hash'siz kaydı -> çakışma: atlanmalı, veri silinmemeli
+    const idDup = await lib.addBook({ title: 'Eski Kopya', author: 'A', format: 'pdf', totalPages: 1, addedAt: 7001, data: bufX.slice(0) });
+
+    // needsFile kaydı -> dokunulmamalı
+    await lib.restoreBookMeta({ id: 'needs-backfill', title: 'Eksik BF', author: 'A', format: 'pdf', addedAt: 7002 });
+
+    const r = await lib.backfillFileHashes({ force: true });
+    assert.ok(r.filled >= 1, 'en az bir kayıt doldurulmalı');
+    assert.ok(r.scanned >= 2, 'adaylar taranmalı');
+
+    const after = await lib.getBook(idNoHash);
+    assert.strictEqual(after.fileHash, hx, 'hash geri doldurulmadı');
+    assert.ok(after.fileSize > 0, 'fileSize geri doldurulmadı');
+
+    // Çakışan kayıt: hash yazılmadı ama veri yerinde
+    const dupAfter = await lib.getBook(idDup);
+    assert.ok(!dupAfter.fileHash, 'çakışan kayda hash yazılmamalı (veri silinmez)');
+    assert.ok(dupAfter.data, 'çakışan kaydın verisi silinmemeli');
+
+    // needsFile kaydı olduğu gibi kaldı
+    const needsAfter = await lib.getBook('needs-backfill');
+    assert.ok(needsAfter.needsFile, 'needsFile kayıt backfill tarafından bozulmamalı');
+    assert.ok(!needsAfter.fileHash, 'needsFile kayda uydurma hash yazılmamalı');
+
+    // İkinci çalıştırma (force olmadan) no-op
+    const r2 = await lib.backfillFileHashes();
+    assert.strictEqual(r2.scanned, 0, 'ikinci çalıştırma no-op olmalı');
+    console.log('ok  backfillFileHashes: eksik hash doldurma + çakışma güvenli');
+  }
+
 console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });
