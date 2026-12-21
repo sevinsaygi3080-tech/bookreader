@@ -610,18 +610,44 @@ class BookLibrary {
         return bookId;
     }
 
-    // URL'den dosya adı türetme (saf): yolun son segmenti; uzantı yoksa içerik
-    // türünden (.pdf ya da varsayılan .epub) tamamlanır. Biçim yine de bayt
-    // imzasıyla doğrulanır (#processAndSaveBookFromBuffer), bu ad başlık yedeğidir.
-    static bookFileNameFromUrl(url, contentType = '') {
-        let name;
-        try {
-            name = decodeURIComponent(new URL(String(url || '')).pathname.split('/').filter(Boolean).pop() || '');
-        } catch { name = ''; }
-        name = name.replace(/[/\\:*?"<>|]/g, '-').trim();
+    // URL/üstbilgilerden dosya adı türetme (saf): Content-Disposition > URL yolu;
+    // uzantı yoksa içerik türünden (.pdf/.epub) tamamlanır. Biçim yine de bayt
+    // imzasıyla doğrulanır (#processAndSaveBookFromBuffer); bu ad yalnızca başlık yedeğidir.
+    static bookFileNameFromUrl(url, contentType = '', contentDisposition = '') {
+        const opts = (contentType && typeof contentType === 'object') ? contentType : { contentType, contentDisposition };
+        const cd = String(opts.contentDisposition || '');
+        const ct = String(opts.contentType || '');
+        const forced = String(opts.format || '');
+        const sanitize = (s) => {
+            let n = String(s || '').split(/[/\\]/).pop() || '';
+            n = n.replace(/[\x00-\x1f\x7f:*?"<>|]/g, '-').trim().replace(/^\.+/, '').slice(0, 160);
+            return n;
+        };
+        const fromCd = (header) => {
+            const raw = String(header || '');
+            if (!raw) return '';
+            const pick = (m) => {
+                if (!m) return '';
+                let v = m[1].trim().replace(/^"(.*)"$/, '$1');
+                const star = v.match(/^(?:[\w-]+)?''(.*)$/i);
+                if (star) { try { v = decodeURIComponent(star[1]); } catch { v = star[1]; } }
+                else { try { v = decodeURIComponent(v); } catch {} }
+                return sanitize(v);
+            };
+            return pick(raw.match(/filename\*\s*=\s*([^;]+)/i)) || pick(raw.match(/filename\s*=\s*([^;]+)/i));
+        };
+        let name = fromCd(cd);
+        if (!name) {
+            try { name = decodeURIComponent(new URL(String(url || '')).pathname.split('/').filter(Boolean).pop() || ''); }
+            catch { name = ''; }
+            name = sanitize(name);
+        }
+        if (!name) name = 'kitap';
         if (!/\.(epub|pdf)$/i.test(name)) {
-            const ext = /pdf/i.test(String(contentType)) ? 'pdf' : 'epub';
+            const ext = forced || (/pdf/i.test(ct) ? 'pdf' : (/epub/i.test(ct) ? 'epub' : '')) || 'epub';
             name = `${name.replace(/\.[^/.]+$/, '') || 'kitap'}.${ext}`;
+        } else if (forced && !new RegExp(`\\.${forced}$`, 'i').test(name)) {
+            name = name.replace(/\.(epub|pdf)$/i, '') + '.' + forced;
         }
         return name;
     }
@@ -642,7 +668,22 @@ class BookLibrary {
         try {
             const res = await window.electronAPI.opdsFetch({ url, responseType: 'arraybuffer' });
             if (!res?.success || !res.buffer) throw new Error(res?.error || this.#t('lib.url.unavailable'));
-            const fileName = BookLibrary.bookFileNameFromUrl(res.finalUrl || url, res.contentType);
+            const ct = String(res.contentType || '').toLowerCase();
+            if (ct.includes('text/html') || ct.includes('application/xhtml+xml')) {
+                throw new Error(this.#t('lib.url.notBook'));
+            }
+            // Uzantı/ipucu belirsizse (octet-stream, uzantısız URL) bayt imzasıyla biçimi doğrula.
+            let sniffed = '';
+            try {
+                const magic = Array.from(new Uint8Array(res.buffer.slice(0, 4))).map(b => b.toString(16).padStart(2, '0')).join('');
+                if (magic.startsWith('25504446')) sniffed = 'pdf';
+                else if (magic.startsWith('504b')) sniffed = 'epub';
+            } catch {}
+            const fileName = BookLibrary.bookFileNameFromUrl(res.finalUrl || url, {
+                contentType: res.contentType,
+                contentDisposition: res.contentDisposition,
+                format: sniffed || undefined,
+            });
             const id = await this.#processAndSaveBookFromBuffer(res.buffer, fileName);
             input.value = '';
             await this.renderLibrary();

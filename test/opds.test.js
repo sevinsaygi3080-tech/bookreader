@@ -118,6 +118,17 @@ test('opds: fileNameFromUrl', () => {
     assert.strictEqual(O.fileNameFromUrl('https://x.com/books/doc.pdf'), 'doc.pdf');
     assert.strictEqual(O.fileNameFromUrl('https://x.com/download?id=5', 'kitap'), 'kitap-download');
     assert.strictEqual(O.fileNameFromUrl('', 'kitap'), 'kitap');
+    // Biçim/tür ipucu uzantısız adları tamamlar
+    assert.strictEqual(O.fileNameFromUrl('https://x.com/download?id=5', 'kitap', { format: 'pdf' }), 'download.pdf');
+    assert.strictEqual(O.fileNameFromUrl('https://x.com/download?id=5', 'kitap', { contentType: 'application/epub+zip' }), 'download.epub');
+    // Content-Disposition öncelikli ve güvenli
+    assert.strictEqual(O.fileNameFromUrl('https://x.com/download?id=5', 'kitap', { contentDisposition: 'attachment; filename="Rapor.PDF"' }), 'Rapor.PDF');
+    assert.strictEqual(O.fileNameFromUrl('https://x.com/download?id=5', 'kitap', { contentDisposition: "attachment; filename*=UTF-8''T%C3%BCrk%C3%A7e.epub" }), 'Türkçe.epub');
+    assert.strictEqual(O.fileNameFromUrl('https://x.com/download?id=5', 'kitap', { contentDisposition: 'attachment; filename="../../etc/passwd.pdf"' }), 'passwd.pdf');
+    // CD'de uzantı yoksa tür ipucuyla tamamlanır
+    assert.strictEqual(O.fileNameFromUrl('https://x.com/download?id=5', 'kitap', { contentDisposition: 'attachment; filename="belge"', contentType: 'application/pdf' }), 'belge.pdf');
+    // Bilinen biçim (bayt imzası) uzantıyla çelişiyorsa düzeltilir
+    assert.strictEqual(O.fileNameFromUrl('https://x.com/a.epub', 'kitap', { contentDisposition: 'attachment; filename="yanlis.epub"', format: 'pdf' }), 'yanlis.pdf');
 });
 
 test('opds: nextAction — feed için browse, kitap için download, desteklenmeyen için unsupported/none', () => {
@@ -150,10 +161,13 @@ test('opds: nextAction — feed için browse, kitap için download, desteklenmey
     assert.strictEqual(extOnly.action, 'download');
     assert.strictEqual(extOnly.format, 'pdf');
     assert.strictEqual(extOnly.fileName, 'book.pdf');
-    // başlık boşsa dosya adı fallback 'kitap'
+    // başlık boşsa ama URL segmenti + biçim biliniyorsa anlamlı ad+uzantı üretilir
     const noName = O.nextAction({ title: '', links: [{ rel: 'http://opds-spec.org/acquisition', href: 'https://x.com/get?id=9', type: 'application/epub+zip' }] });
     assert.strictEqual(noName.action, 'download');
-    assert.ok(noName.fileName.startsWith('kitap'));
+    assert.match(noName.fileName, /\.epub$/i);
+    // tamamen adsız URL + boş başlık -> güvenli fallback
+    const noName2 = O.nextAction({ title: '', links: [{ rel: 'http://opds-spec.org/acquisition', href: 'https://x.com/', type: 'application/epub+zip' }] });
+    assert.strictEqual(noName2.fileName, 'kitap.epub');
     // feed entry'de atom link'i yoksa (örn. yalnızca html link) none
     assert.strictEqual(O.nextAction({ title: 'Boş', links: [{ rel: 'self', href: 'https://x.com/page', type: 'text/html' }] }).action, 'none');
 });

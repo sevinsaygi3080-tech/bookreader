@@ -292,16 +292,75 @@
         return null;
     }
 
-    function fileNameFromUrl(url, fallback = 'kitap') {
-        try {
-            const u = new URL(String(url || ''));
-            const last = u.pathname.split('/').filter(Boolean).pop() || '';
-            const name = decodeURIComponent(last);
-            if (/\.(epub|pdf)$/i.test(name)) return name;
-            return fallback + (name ? '-' + name.replace(/\.[^.]*$/, '') : '');
-        } catch (e) {
-            return fallback;
+    function sanitizeDownloadName(name) {
+        let n = String(name || '').split(/[/\\]/).pop() || '';
+        n = n.replace(/[\x00-\x1f\x7f:*?"<>|]/g, '-').trim();
+        n = n.replace(/^\.+/, '').slice(0, 160);
+        return n;
+    }
+
+    // Content-Disposition'dan güvenli dosya adı çıkarır (RFC 5987 filename* öncelikli).
+    function fileNameFromContentDisposition(header) {
+        const raw = String(header || '');
+        if (!raw) return '';
+        const star = raw.match(/filename\*\s*=\s*([^;]+)/i);
+        if (star) {
+            let v = star[1].trim().replace(/^"(.*)"$/, '$1');
+            const m = v.match(/^(?:[\w-]+)?''(.*)$/i); // charset''value
+            if (m) { try { v = decodeURIComponent(m[1]); } catch { v = m[1]; } }
+            else { try { v = decodeURIComponent(v); } catch {} }
+            v = sanitizeDownloadName(v);
+            if (v) return v;
         }
+        const plain = raw.match(/filename\s*=\s*([^;]+)/i);
+        if (plain) {
+            let v = plain[1].trim().replace(/^"(.*)"$/, '$1');
+            try { v = decodeURIComponent(v); } catch {}
+            v = sanitizeDownloadName(v);
+            if (v) return v;
+        }
+        return '';
+    }
+
+    function extFromContentType(contentType) {
+        const ct = String(contentType || '').toLowerCase();
+        if (ct.includes('pdf')) return 'pdf';
+        if (ct.includes('epub')) return 'epub';
+        return '';
+    }
+
+    // URL + (opsiyonel) üstbilgilerden güvenli dosya adı türetir.
+    // contentDisposition varsa önceliklidir; uzantı yoksa contentType/format ile tamamlanır.
+    function fileNameFromUrl(url, fallback = 'kitap', opts = {}) {
+        const cd = opts?.contentDisposition || '';
+        const ct = opts?.contentType || '';
+        const forcedFormat = opts?.format || '';
+        const fb = sanitizeDownloadName(fallback) || 'kitap';
+        let name = fileNameFromContentDisposition(cd);
+        if (!name) {
+            try {
+                const u = new URL(String(url || ''));
+                name = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '');
+            } catch (e) { name = ''; }
+            name = sanitizeDownloadName(name);
+        }
+        if (!name) {
+            const ext = forcedFormat || extFromContentType(ct) || '';
+            return ext ? `${fb}.${ext}` : fb;
+        }
+        if (!/\.(epub|pdf)$/i.test(name)) {
+            const ext = forcedFormat || extFromContentType(ct) || '';
+            if (ext) {
+                name = `${name.replace(/\.[^/.]+$/, '') || fb}.${ext}`;
+            } else {
+                // Eski uyum: tür ipucu yoksa fallback-name (uzantısız) döndür.
+                return fb + '-' + name.replace(/\.[^.]*$/, '');
+            }
+        } else if (forcedFormat && !new RegExp(`\\.${forcedFormat}$`, 'i').test(name)) {
+            // Bayt imzası / bilinen biçim uzantıyla çelişiyorsa uzantıyı düzelt.
+            name = name.replace(/\.(epub|pdf)$/i, '') + '.' + forcedFormat;
+        }
+        return name;
     }
 
     // Entry için sıradaki eylem kararı (saf, davranış testi): 'browse' | 'download' | 'unsupported' | 'none'
@@ -322,7 +381,7 @@
         }
         if (!format) return { action: 'unsupported', url: link.href };
         const fallback = String(entry.title || '').replace(/\s+/g, '-').slice(0, 40) || 'kitap';
-        return { action: 'download', url: link.href, format, fileName: fileNameFromUrl(link.href, fallback) };
+        return { action: 'download', url: link.href, format, fileName: fileNameFromUrl(link.href, fallback, { format }) };
     }
 
     // ---------- kayıtlı katalog listesi ----------
@@ -370,7 +429,8 @@
         MAX_CATALOGS, MAX_FEED_BYTES, MAX_BOOK_BYTES,
         decodeEntities, parseXml, localName, children, childText,
         resolveUrl, normalizeIPv4, isBlockedHost, validateFetchUrl,
-        parseFeed, entryKind, acquisitionLink, feedLink, formatFromLink, fileNameFromUrl, nextAction,
+        parseFeed, entryKind, acquisitionLink, feedLink, formatFromLink,
+        fileNameFromUrl, fileNameFromContentDisposition, sanitizeDownloadName, nextAction,
         sanitizeCatalog, parseCatalogs, addCatalog, removeCatalog,
     };
 });

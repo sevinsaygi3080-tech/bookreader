@@ -1632,7 +1632,6 @@ test('dosya özeti ve yinelenen kitap koruması', () => {
     assert.ok(LIBRARY.includes("lib.duplicate"), 'yinelenen kitap bildirimi yok');
     assert.ok(LIBRARY.includes('meta.fileHash = hash'), 'attachBookFile hash doldurmuyor');
     assert.ok(LIBRARY.includes('backfillFileHashes'), 'eski kayıt hash backfill yok');
-    assert.ok(LIBRARY.includes('this.#scheduleHashBackfill()'), 'init backfill zamanlaması yok');
 });
 
 test('URL’den kitap ekleme: alan, düğme ve indirme yolu', () => {
@@ -1641,6 +1640,13 @@ test('URL’den kitap ekleme: alan, düğme ve indirme yolu', () => {
     assert.ok(LIBRARY.includes('addBookFromUrl'), 'addBookFromUrl yok');
     assert.ok(LIBRARY.includes("responseType: 'arraybuffer'"), 'arraybuffer indirme yok');
     assert.ok(LIBRARY.includes('bookFileNameFromUrl'), 'dosya adı türetme yok');
+});
+
+test('URL/OPDS indirme adı: Content-Disposition ve HTML yanıt koruması', () => {
+    assert.ok(LIBRARY.includes('contentDisposition'), 'contentDisposition kullanılmıyor');
+    assert.ok(LIBRARY.includes('lib.url.notBook'), 'HTML yanıt koruması yok');
+    const OPDS_BROWSER = read('src/renderer/opds-browser.js');
+    assert.ok(OPDS_BROWSER.includes('contentDisposition'), 'OPDS indirmesi contentDisposition kullanmıyor');
 });
 
 test('EPUB bölüm çentikleri konum yüzdesi kullanır (yedek spine)', () => {

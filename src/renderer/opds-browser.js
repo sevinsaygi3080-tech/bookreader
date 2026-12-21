@@ -294,8 +294,27 @@
             setStatus(`${t('opds.error')}: ${res?.error || 'bilinmeyen hata'}`);
             return;
         }
+        const ct = String(res.contentType || '').toLowerCase();
+        if (ct.includes('text/html') || ct.includes('application/xhtml+xml')) {
+            setStatus(`${t('opds.error')}: ${t('lib.url.notBook') || 'HTML yanıtı'}`);
+            return;
+        }
         try {
-            await window.bookReaderApp?.loadBookFromBuffer(res.buffer, fileName, format);
+            let sniffed = '';
+            try {
+                const magic = Array.from(new Uint8Array(res.buffer.slice(0, 4))).map(b => b.toString(16).padStart(2, '0')).join('');
+                if (magic.startsWith('25504446')) sniffed = 'pdf';
+                else if (magic.startsWith('504b')) sniffed = 'epub';
+            } catch {}
+            const actualFormat = sniffed || format;
+            const betterName = O().fileNameFromUrl
+                ? O().fileNameFromUrl(res.finalUrl || url, entry.title || 'kitap', {
+                    contentType: res.contentType,
+                    contentDisposition: res.contentDisposition,
+                    format: actualFormat,
+                })
+                : fileName;
+            await window.bookReaderApp?.loadBookFromBuffer(res.buffer, betterName, actualFormat);
             setStatus(t('opds.added'));
             window.diagAction?.('opds-download', { title: entry.title, bytes: res.bytes, format });
         } catch (e) {

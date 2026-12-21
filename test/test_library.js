@@ -609,6 +609,12 @@ function rawStores() {
     assert.strictEqual(f('https://ornek.com/%C3%87%C3%B6z%C3%BCm%20Kitab%C4%B1.pdf'), 'Çözüm Kitabı.pdf');
     assert.strictEqual(f('https://ornek.com/'), 'kitap.epub');
     assert.strictEqual(f('bozuk-url', 'application/pdf'), 'kitap.pdf');
+    // Content-Disposition öncelikli ve güvenli sanitize edilir
+    assert.strictEqual(f('https://ornek.com/download?id=1', 'application/octet-stream', 'attachment; filename="rapor.pdf"'), 'rapor.pdf');
+    assert.strictEqual(f('https://ornek.com/download?id=1', 'application/octet-stream', "attachment; filename*=UTF-8''T%C3%BCrk%C3%A7e%20Kitap.epub"), 'Türkçe Kitap.epub');
+    assert.strictEqual(f('https://ornek.com/download?id=1', 'application/pdf', 'attachment; filename="../../x.pdf"'), 'x.pdf');
+    // Uzantısız URL + octet-stream ama Content-Disposition'tan ad
+    assert.strictEqual(f('https://ornek.com/download?id=99', 'application/octet-stream', 'attachment; filename=kitap.epub'), 'kitap.epub');
 
     const els = {};
     const fakeEl = () => ({ value: '', hidden: true, disabled: false, textContent: '', focus() {}, addEventListener() {} });

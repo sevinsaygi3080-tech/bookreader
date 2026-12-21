@@ -514,14 +514,15 @@ ipcMain.handle('opds-fetch', async (event, { url, responseType = 'text', maxByte
         if (!finalCheck.ok) return { success: false, error: `Yönlendirme engellenen adrese gitti (${finalCheck.error})` };
         if (!res.ok) return { success: false, error: `HTTP ${res.status} ${res.statusText || ''}`.trim() };
         const contentType = res.headers.get('content-type') || '';
+        const contentDisposition = res.headers.get('content-disposition') || '';
         if (binary) {
             const buf = Buffer.from(await res.arrayBuffer());
             if (buf.length > cap) return { success: false, error: `Yanıt çok büyük (${buf.length} bayt, sınır ${cap})` };
-            return { success: true, status: res.status, finalUrl: res.url || validation.url, contentType, bytes: buf.length, data: buf.toString('base64') };
+            return { success: true, status: res.status, finalUrl: res.url || validation.url, contentType, contentDisposition, bytes: buf.length, data: buf.toString('base64') };
         }
         const text = await res.text();
         if (text.length > cap) return { success: false, error: `Yanıt çok büyük (${text.length} karakter, sınır ${cap})` };
-        return { success: true, status: res.status, finalUrl: res.url || validation.url, contentType, text };
+        return { success: true, status: res.status, finalUrl: res.url || validation.url, contentType, contentDisposition, text };
     } catch (error) {
         const msg = error?.name === 'AbortError' ? 'Zaman aşımı (30 sn)' : String(error?.message || error);
         return { success: false, error: msg };
