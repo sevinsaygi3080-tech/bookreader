@@ -543,7 +543,7 @@ class BookLibrary {
         // Fallback to HTML file input for web
         const input = document.createElement('input');
         input.type = 'file';
-        input.accept = '.epub,.pdf,application/epub+zip,application/pdf';
+        input.accept = '.epub,.pdf,.docx,application/epub+zip,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
         input.multiple = true;
 
         input.onchange = async () => {
