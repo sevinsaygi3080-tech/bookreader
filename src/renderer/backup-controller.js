@@ -182,7 +182,7 @@ class BackupController {
             const fileHashes = {};
             let missingFiles = 0;
             if (full) {
-                const buffers = {};
+                // Tek geçiş: ham tamponu yalnızca o kitap için tut (aynı anda tüm kitaplar + base64 yok).
                 let totalBytes = 0;
                 for (const book of books) {
                     const stored = await this.#getLibrary?.()?.getBook?.(book.id);
@@ -193,13 +193,10 @@ class BackupController {
                     const buffer = stored.data instanceof ArrayBuffer
                         ? stored.data
                         : new Uint8Array(stored.data).slice().buffer;
-                    buffers[book.id] = buffer;
                     totalBytes += buffer.byteLength;
-                }
-                SharedBackup.validateBackupSize(totalBytes);
-                for (const [id, buffer] of Object.entries(buffers)) {
-                    files[id] = SharedBase64.arrayBufferToBase64(buffer);
-                    fileHashes[id] = await this.sha256(buffer);
+                    SharedBackup.validateBackupSize(totalBytes);
+                    files[book.id] = SharedBase64.arrayBufferToBase64(buffer);
+                    fileHashes[book.id] = await this.sha256(buffer);
                 }
             }
             const backup = SharedBackup.assembleExport({ books, rawHighlights, rawEpubHighlights, bookmarks, stats: readingStats, ocrTexts, files, fileHashes });
