@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // File operations
     openBookDialog: () => ipcRenderer.invoke('open-book-dialog'),
     readFile: (filePath) => ipcRenderer.invoke('read-file', filePath).then(result => base64ToArrayBuffer(result.data)),
+    checkFilePaths: (paths) => ipcRenderer.invoke('check-file-paths', paths),
     
     // App info
     getAppVersion: () => ipcRenderer.invoke('get-app-version'),

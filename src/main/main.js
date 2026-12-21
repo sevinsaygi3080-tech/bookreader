@@ -487,6 +487,21 @@ ipcMain.handle('read-file', async (event, filePath) => {
     }
 });
 
+// Kitaplık denetimi: yalnızca varlık kontrolü (içerik okunmaz, izinli yol şartı aranmaz).
+ipcMain.handle('check-file-paths', async (_event, paths) => {
+    const list = Array.isArray(paths) ? paths.slice(0, 5000) : [];
+    const existing = {};
+    for (const p of list) {
+        if (typeof p !== 'string' || !p || !path.isAbsolute(p)) continue;
+        try {
+            existing[p] = fs.existsSync(path.resolve(p));
+        } catch {
+            existing[p] = false;
+        }
+    }
+    return { success: true, existing };
+});
+
 ipcMain.handle('get-app-version', () => {
     return app.getVersion();
 });

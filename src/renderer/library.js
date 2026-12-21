@@ -141,7 +141,7 @@ class BookLibrary {
         return { scanned, filled, skipped };
     }
 
-    // Kitaplık sağlık denetimi: tarar, eksik özetleri sessizce doldurmayı dener ve özet döndürür.
+    // Kitaplık sağlık denetimi: tarar, eksik özetleri doldurmayı dener, disk varlığını doğrular ve özet döndürür.
     async checkLibraryHealth() {
         let books;
         try { books = await this.getAllBooks(); } catch { books = []; }
@@ -153,6 +153,21 @@ class BookLibrary {
             try { books = await this.getAllBooks(); } catch {}
             report = BookLibrary.scanLibraryHealth(books);
             repairedHashes = Math.max(0, before - report.missingHash.length);
+        }
+        // Orijinal kaynak dosyanın diskte hâlâ durup durmadığını kontrol et (yalnızca varlık; içerik okunmaz).
+        const pathsToCheck = (Array.isArray(books) ? books : [])
+            .filter((b) => b && !b.deleted && !b.needsFile && typeof b.filePath === 'string' && b.filePath)
+            .map((b) => b.filePath);
+        if (pathsToCheck.length && typeof window.electronAPI?.checkFilePaths === 'function') {
+            try {
+                const res = await window.electronAPI.checkFilePaths(pathsToCheck);
+                const existing = res?.existing && typeof res.existing === 'object' ? res.existing : null;
+                if (existing) {
+                    // Yalnızca main'in açıkça "yok" dediği yolları eksik say; bilinmeyen/atlanmış yolları koru.
+                    const existingPaths = new Set(pathsToCheck.filter((p) => existing[p] !== false));
+                    report = BookLibrary.scanLibraryHealth(books, { existingPaths });
+                }
+            } catch { /* varlık kontrolü isteğe bağlı; başarısızsa raporu bloklamaz */ }
         }
         const parts = [];
         if (report.needsFile.length) parts.push(this.#t('lib.health.needsFile', { count: report.needsFile.length }));
@@ -588,7 +603,8 @@ class BookLibrary {
             const id = String(b.id || '');
             if (!String(b.title || '').trim()) missingTitle.push(id);
             if (b.needsFile) needsFile.push(id);
-            if (!b.needsFile && b.filePath && hasPathSet && !existingPaths.has(String(b.filePath))) missingFile.push(id);
+            const fp = typeof b.filePath === 'string' ? b.filePath : '';
+            if (fp && !b.needsFile && hasPathSet && !existingPaths.has(fp)) missingFile.push(id);
             // needsFile değil ama özet yoksa: IDB verisinden geri doldurulabilir.
             if (!b.needsFile && !b.fileHash) missingHash.push(id);
             const hash = String(b.fileHash || '').trim();

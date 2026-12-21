@@ -1672,4 +1672,7 @@ test('kitaplık denetimi: düğme ve sağlık taraması bağlı', () => {
     assert.ok(TEMPLATE.includes('library-health-btn'), 'denetim düğmesi yok');
     assert.ok(LIBRARY.includes('checkLibraryHealth'), 'sağlık taraması işleyicisi yok');
     assert.ok(LIBRARY.includes('scanLibraryHealth'), 'sağlık taraması çekirdeği yok');
+    assert.ok(LIBRARY.includes('checkFilePaths'), 'dosya varlık denetimi yok');
+    assert.ok(PRELOAD.includes('checkFilePaths'), 'preload dosya varlık köprüsü yok');
+    assert.ok(MAIN.includes('check-file-paths'), 'main dosya varlık denetimi yok');
 });

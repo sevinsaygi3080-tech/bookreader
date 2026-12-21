@@ -748,14 +748,15 @@ function rawStores() {
       { id: 4, title: 'Eksik', author: 'A', format: 'pdf', needsFile: true },
       { id: 5, title: 'Kopya', author: 'A', format: 'pdf', filePath: '/e.pdf', fileHash: 'h1' },
       { id: 6, title: 'Çöpte', author: 'A', format: 'pdf', deleted: true },
+      { id: 7, title: 'EksikYol', author: 'A', format: 'pdf', needsFile: true, filePath: '/gone.pdf' },
     ];
     const r = ctx.BookLibrary.scanLibraryHealth(books, { existingPaths: new Set(['/a.pdf', '/b.pdf', '/e.pdf']) });
-    assert.strictEqual(r.total, 5, 'çöp sayılmamalı');
+    assert.strictEqual(r.total, 6, 'çöp sayılmamalı');
     // vm alanında üretilen diziler ana alanın Array prototipini taşımaz: içeriği metne çevirerek karşılaştır.
     assert.strictEqual(r.missingHash.join(','), '2');
     assert.strictEqual(r.missingTitle.join(','), '3');
-    assert.strictEqual(r.needsFile.join(','), '4');
-    assert.strictEqual(r.missingFile.join(','), '3'); // /c.pdf mevcut yol kümesinde yok
+    assert.strictEqual(r.needsFile.join(','), '4,7');
+    assert.strictEqual(r.missingFile.join(','), '3'); // /c.pdf mevcut yol kümesinde yok; needsFile yol kaybı burada çift sayılmaz
     assert.strictEqual(r.duplicateHashes.length, 1);
     assert.strictEqual([...r.duplicateHashes[0]].sort().join(','), '1,5');
 
