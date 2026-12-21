@@ -1799,7 +1799,7 @@ class BookLibrary {
         const activeTag = query.startsWith('#') ? SharedBookTags.normalizeTag(query.slice(1)) : '';
         wrap.innerHTML = counts.map(({ tag, count }) =>
             `<span class="tag-chip${tag === activeTag ? ' active' : ''}">` +
-            `<button type="button" class="tag-chip-filter" data-tag-filter="${libEscapeHtml(tag)}" aria-label="${libEscapeHtml(this.#t('lib.tags.filter', { tag }))}" title="#${libEscapeHtml(tag)}">${libEscapeHtml(tag)} <span class="tag-chip-count">${count}</span></button>` +
+            `<button type="button" class="tag-chip-filter" data-tag-filter="${libEscapeHtml(tag)}" aria-label="${libEscapeHtml(this.#t('lib.tags.filter', { tag }))}" aria-pressed="${tag === activeTag ? 'true' : 'false'}" title="#${libEscapeHtml(tag)}">${libEscapeHtml(tag)} <span class="tag-chip-count">${count}</span></button>` +
             `<button type="button" class="tag-chip-rename" data-tag-rename="${libEscapeHtml(tag)}" aria-label="${libEscapeHtml(this.#t('lib.tags.rename'))}" title="${libEscapeHtml(this.#t('lib.tags.rename'))}">✎</button>` +
             `</span>`).join('');
         const list = this.#containerEl.querySelector('#book-edit-tags-list');
@@ -1898,10 +1898,10 @@ class BookLibrary {
         const views = api.load(this.#libraryViewStorage());
         const current = this.#captureViewState();
         const smartHtml = [['unread', 'lib.smart.unread'], ['added-month', 'lib.smart.addedMonth']]
-            .map(([rule, key]) => `<span class="view-chip${this.#smartList === rule ? ' active' : ''}"><button type="button" class="view-chip-apply" data-smart-rule="${rule}">${libEscapeHtml(this.#t(key))}</button></span>`).join('');
+            .map(([rule, key]) => `<span class="view-chip${this.#smartList === rule ? ' active' : ''}"><button type="button" class="view-chip-apply" data-smart-rule="${rule}" aria-pressed="${this.#smartList === rule ? 'true' : 'false'}">${libEscapeHtml(this.#t(key))}</button></span>`).join('');
         chips.innerHTML = smartHtml + views.map((view) =>
             `<span class="view-chip${api.sameState(view, current) ? ' active' : ''}">` +
-            `<button type="button" class="view-chip-apply" data-view-name="${libEscapeHtml(view.name)}" aria-label="${libEscapeHtml(this.#t('lib.views.apply', { name: view.name }))}">${libEscapeHtml(view.name)}</button>` +
+            `<button type="button" class="view-chip-apply" data-view-name="${libEscapeHtml(view.name)}" aria-label="${libEscapeHtml(this.#t('lib.views.apply', { name: view.name }))}" aria-pressed="${api.sameState(view, current) ? 'true' : 'false'}">${libEscapeHtml(view.name)}</button>` +
             `<button type="button" class="view-chip-remove" data-view-remove="${libEscapeHtml(view.name)}" aria-label="${libEscapeHtml(this.#t('lib.views.remove'))}" title="${libEscapeHtml(this.#t('lib.views.remove'))}">×</button>` +
             `</span>`).join('');
     }

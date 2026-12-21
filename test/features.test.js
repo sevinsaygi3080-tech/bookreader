@@ -901,6 +901,11 @@ test('Kitaplıkta etiketler ve etiketle filtreleme', () => {
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'book-tags.test.js')));
 });
 
+test('Kitaplık filtre çipleri seçim durumunu bildirir', () => {
+    // Etiket/akıllı liste/görünüm çipleri toggle durumunu aria-pressed ile taşır.
+    assert.ok(LIBRARY.includes('aria-pressed'));
+});
+
 test('Kitaplıkta başlık/yazar düzenleme', () => {
     assert.ok(TEMPLATE.includes('id="book-edit-panel"'));
     assert.ok(LIBRARY.includes('async updateBookMetadata'));
