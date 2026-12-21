@@ -559,6 +559,23 @@ test('CSP: satır içi betik kalmadı; stil inline EPUB için kasıtlı (#11)', 
     assert.ok(STYLE.includes('#pdf-container { overflow-y: auto; }'));
 });
 
+test('CSP: yeni modüllerde inline handler / javascript: URL yok', () => {
+    // #7 taşımaları ve Araçlar menüsü sonrası eklenen dosyalar CSP'yi zorlamamalı.
+    const sources = [
+        read('src/renderer/book-loader-controller.js'),
+        read('src/renderer/library-template.js'),
+        read('src/renderer/reader-visibility-controller.js'),
+        read('src/renderer/reader-input-controller.js'),
+        read('src/renderer/context-menu.js'),
+    ];
+    const inlineHandler = /\son(?:click|error|load|change|input|keydown|mouseover|submit)\s*=/i;
+    for (const [i, src] of sources.entries()) {
+        assert.ok(!inlineHandler.test(src), `modül ${i}: inline event handler CSP'yi ihlal eder`);
+        assert.ok(!/javascript:/i.test(src), `modül ${i}: javascript: URL CSP'yi ihlal eder`);
+        assert.ok(!/<script\b|<style\b/i.test(src), `modül ${i}: inline script/style etiketi var`);
+    }
+});
+
 test('Arama sonuçlarını MD/CSV dışa aktarma', () => {
     assert.ok(MAIN.includes("ipcMain.handle('export-search-results'"));
     assert.ok(PRELOAD.includes('exportSearchResults:'));

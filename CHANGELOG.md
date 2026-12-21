@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.124 (2026-12-21)
+
+### CSP denetimi
+
+- `test/features.test.js`: #7 taşımaları ve Araçlar menüsü sonrası eklenen
+  modüllerin (kitap yükleyici, kitaplık şablonu, okuyucu görünürlüğü/girdileri,
+  bağlam menüsü) inline event handler, `javascript:` URL ve inline script/style
+  etiketi içermediği doğrulanıyor. Mevcut CSP politikası ve srcdoc istisnası
+  değişmedi.
+
 ## 4.1.123 (2026-12-21)
 
 - Yinelenen kitap koruması: dosya özeti hesaplanıp aynı içerik yeniden
