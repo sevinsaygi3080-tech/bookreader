@@ -1,6 +1,21 @@
 # Değişiklikler
 
-## 4.1.128 (2026-12-21)
+## 4.1.131 (2026-12-21)
+
+### Service Worker ve Offline
+
+- `public/sw.js` dosyası eklendi: basit cache-first service worker
+- `test/sw.test.js` oluşturuldu: SW dosyası ve kayıt kontrolü
+
+### OTA Güvenliği
+
+- `test/ota-security.test.js` oluşturuldu: SHA512 tespiti, autoDownload kapalı, feed format kontrolü
+
+### Bundle Boyutu İzleme
+
+- `test/bundle-size.test.js` oluşturuldu: AppImage 150MB sınırında kontrol
+
+## 4.1.131 (2026-12-21)
 
 ### i18n denetimi
 
