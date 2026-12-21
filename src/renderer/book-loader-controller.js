@@ -1,7 +1,5 @@
 // Kitap yükleme: dosya tamponundan kitaplık kaydı (yinelenen taraması dahil) ve
-// EPUB/PDF görüntüleyici yükleme. bookreader-book-loader-controller module.
-const DUPLICATE_SCAN_LIMIT = 50;
-
+// EPUB/PDF görüntüleyici yükleme. Tek doğruluk kaynağı BookLibrary.importBookFromBuffer'dır.
 class BookLoaderController {
     // Yükleme çağrıları arasında sıra: eski (iptal edilen) yüklemenin sonucu
     // yeni kitabın başlığını/sayfa sayısını/konumunu ezmesin.
@@ -41,71 +39,89 @@ class BookLoaderController {
         this.#updatePdfIndicator = updatePdfIndicator || null;
     }
 
-    // Yinelenen kitap taraması: önce kayıtlı fileHash'lere bakılır (ucuz). Hash'i olmayan
-    // eski kayıtlar için her kitabın verisi IndexedDB'den okunup SHA-256 hesaplanır; bu
-    // binlerce kitapta çok pahalıdır, bu yüzden yalnızca hiç hash yoksa çalışır ve
-    // en fazla DUPLICATE_SCAN_LIMIT kitap tarar (kalanı için hash'lere güvenilir).
+    async #computeHash(buffer) {
+        if (typeof globalThis.BookLibrary !== 'undefined' && globalThis.BookLibrary.computeFileHash) {
+            return globalThis.BookLibrary.computeFileHash(buffer);
+        }
+        return window.BackupController?.sha256?.(buffer) || '';
+    }
+
+    // Yinelenen kitap taraması: kitaplığın hash indeksine (ve varsa eski-kayıt taramasına) delege eder.
     async findDuplicateBook(fileHash) {
         const library = this.#getLibrary?.();
+        if (!library || !fileHash) return null;
+        if (typeof library.findBookByFileHash === 'function') {
+            return library.findBookByFileHash(fileHash);
+        }
         const all = await library.getAllBooks();
-        const direct = SharedBookIdentity.findDuplicateByHash(all, fileHash);
+        const direct = window.SharedBookIdentity?.findDuplicateByHash?.(all, fileHash);
         if (direct) return direct;
-        const withoutHash = all.filter(book => !book.fileHash);
-        if (!withoutHash.length) return null;
-        const limit = Math.min(withoutHash.length, DUPLICATE_SCAN_LIMIT);
-        for (const book of withoutHash.slice(0, limit)) {
+        for (const book of all.filter(b => !b?.fileHash).slice(0, 50)) {
             const stored = await library.getBook(book.id);
-            if (stored?.data && await window.BackupController?.sha256?.(stored.data) === fileHash) return book;
+            if (stored?.data && await this.#computeHash(stored.data) === fileHash) return book;
         }
         return null;
     }
 
-    // Load book directly from buffer (used by file dialog)
+    // Dosya tamponundan kitap açar: yinelenen/needsFile kararı ve kayıt BookLibrary'ye aittir.
     async loadBookFromBuffer(buffer, fileName, format) {
-        const fileHash = await window.BackupController?.sha256?.(buffer);
-        const existing = await this.findDuplicateBook(fileHash);
-        if (existing) {
-            alert(`"${existing.title || fileName}" zaten kitaplıkta var; mevcut kayıt açılıyor.`);
-            // getAllBooks meta döndürür (veri ayrı store'da); açmak için tam kayıt gerekir.
-            const fullBook = await this.#getLibrary?.().getBook(existing.id);
-            if (fullBook) await this.#openBookFromLibrary?.(fullBook);
+        const library = this.#getLibrary?.();
+        if (!library) throw new Error('Library not ready');
+
+        let bookId;
+        let duplicate = false;
+        if (typeof library.importBookFromBuffer === 'function') {
+            const res = await library.importBookFromBuffer(buffer, fileName);
+            bookId = res?.id ?? res;
+            duplicate = !!res?.duplicate;
+        } else {
+            // Eski/yalın kitaplık yüzeyi için geriye uyumlu yol.
+            const fileHash = await this.#computeHash(buffer);
+            const existing = await this.findDuplicateBook(fileHash);
+            if (existing) {
+                bookId = existing.id;
+                duplicate = true;
+                window.showToast?.('info', `"${existing.title || fileName}" zaten kitaplıkta var.`);
+            } else {
+                const book = {
+                    id: 'file-' + Date.now(),
+                    title: String(fileName || '').replace(/\.[^/.]+$/, ''),
+                    author: '',
+                    format,
+                    data: buffer,
+                    fileSize: buffer?.byteLength,
+                    fileHash,
+                    addedAt: Date.now(),
+                    lastReadAt: null,
+                    lastPosition: format === 'pdf' ? { page: 1 } : null
+                };
+                bookId = await library.addBook(book);
+            }
+        }
+
+        const fullBook = await library.getBook(bookId);
+        if (!fullBook) return;
+
+        if (duplicate) {
+            // Zengin yol zaten toast gösterdi; burada yalnızca mevcut kaydı aç.
+            await this.#openBookFromLibrary?.(fullBook);
             return;
         }
-        const book = {
-            id: 'file-' + Date.now(),
-            title: fileName.replace(/\.[^/.]+$/, ""),
-            author: '',
-            format: format,
-            data: buffer,
-            fileSize: buffer.byteLength,
-            fileHash,
-            addedAt: Date.now(), // D2: kitaplıkta listelenmesi için gerekli
-            lastReadAt: null,
-            lastPosition: format === 'pdf' ? { page: 1 } : null
-        };
 
-        // Save to library
-        await this.#getLibrary?.().addBook(book);
-
-        // Doğrudan açılan dosyalarda (sürükle-bırak / komut satırı) da
-        // sidebar arama ve mod bağlantıları kurulmalı
-        this.#setCurrent?.(book, format);
-        // Soğuk açılışta okuyucu görünümü gizli başlar: göstermek şart —
-        // aksi halde EPUB 0 boyutlu kapsayıcıya çizilir (PDF kendi yolunda gösterir).
+        // Yeni kayıt: okuyucuda aç.
+        this.#setCurrent?.(fullBook, fullBook.format || format);
         this.#showReader?.();
-        window.ReaderTabs?.activate(book);
+        window.ReaderTabs?.activate(fullBook);
         this.#prepareSidebar?.(document.querySelector('.tab-list .item.active')?.dataset.tab);
 
-        // Load the book
-        if (format === 'epub') {
-            await this.loadEpub(book);
-        } else if (format === 'pdf') {
-            await this.loadPdf(book);
+        const actualFormat = fullBook.format || format;
+        if (actualFormat === 'epub') {
+            await this.loadEpub(fullBook);
+        } else if (actualFormat === 'pdf') {
+            await this.loadPdf(fullBook);
         }
-        diagAction('book-open', { file: fileName, format });
-        // Doğrudan açılan kitapta da okuma istatistiği oturumu başlasın
-        // (kitaplık üzerinden açılışta openBookFromLibrary başlatıyor).
-        window.ReadingStatsController?.start(book.id);
+        diagAction('book-open', { file: fileName, format: actualFormat });
+        window.ReadingStatsController?.start(fullBook.id);
     }
 
     async loadEpub(book) {

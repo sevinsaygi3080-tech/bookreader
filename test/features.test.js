@@ -875,9 +875,12 @@ test('Dosya hash’i TOML ve yedekte korunur', () => {
 });
 
 test('Yinelenen kitap algısı: aynı dosya iki kez eklenmez', () => {
+    // Tek doğruluk kaynağı kitaplık: denetleyici yinelenen/needsFile kararını oraya devreder.
     assert.ok(LOADER.includes('async findDuplicateBook(fileHash)'));
-    assert.ok(LOADER.includes('SharedBookIdentity.findDuplicateByHash'));
-    assert.ok(LOADER.includes('zaten kitaplıkta var'));
+    assert.ok(LOADER.includes('library.importBookFromBuffer'));
+    assert.ok(LOADER.includes('library.findBookByFileHash'));
+    assert.ok(LIBRARY.includes('async findBookByFileHash(fileHash)'));
+    assert.ok(LIBRARY.includes("lib.duplicate"));
     assert.ok(HTML.includes('../shared/book-identity.js'));
     assert.ok(fs.existsSync(path.join(ROOT, 'test', 'book-identity.test.js')));
 });
@@ -984,8 +987,8 @@ test('kapak blob URL yerine data URL (app:// blob sorunu)', () => {
     assert.ok(LIBRARY.includes('this.#getBookCoverBlob(book.id)'), 'kapak istek üzerine okunmalı');
     assert.ok(LIBRARY.includes('const { coverBlob, ...rest } = record'), 'liste okuması kapak blob’unu ayırmalı');
     assert.ok(LIBRARY.includes('rest.hasCover = true'), 'kapak varlığı hasCover ile taşınmalı');
-    // Yinelenen kitap taraması sınırlı: hash'siz kayıtlar için en fazla 50 kitap okunur.
-    assert.ok(LOADER.includes('DUPLICATE_SCAN_LIMIT'));
+    // Yinelenen kitap taraması kitaplığın hash indeksinde: denetleyici oraya delege eder.
+    assert.ok(LOADER.includes('library.findBookByFileHash'));
     // #loadPdf sıra jetonu: eski yükleme yeni kitabın durumunu ezmesin
     assert.ok(LOADER.includes('#pdfLoadToken'));
 });

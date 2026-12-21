@@ -478,7 +478,8 @@ class BookLibrary {
                     try {
                         const buffer = await window.electronAPI.readFile(filePath);
                         const fileName = filePath.split(/[\\/]/).pop();
-                        const id = await this.#processAndSaveBookFromBuffer(buffer, fileName);
+                        const res = await this.importBookFromBuffer(buffer, fileName);
+                        const id = res?.id ?? res;
                         if (id != null) addedIds.push(id);
                     } catch (err) {
                         console.error('Error processing book:', filePath, err);
@@ -522,7 +523,8 @@ class BookLibrary {
 
     async #processAndSaveBook(file) {
         const buffer = await file.arrayBuffer();
-        return this.#processAndSaveBookFromBuffer(buffer, file.name);
+        const res = await this.importBookFromBuffer(buffer, file.name);
+        return res?.id ?? res;
     }
 
     // Dosya içeriğinin SHA-256 özeti (hex). Yinelenen eklemeyi ve bütünlük
@@ -548,7 +550,9 @@ class BookLibrary {
         return books.find(b => b?.fileHash === hash) || null;
     }
 
-    async #processAndSaveBookFromBuffer(buffer, fileName) {
+    // Dosyadan kitap ekler (yinelenen/needsFile onarımı + metadata/kapak + TOML).
+    // Sonuç: { id, duplicate, repaired }
+    async importBookFromBuffer(buffer, fileName) {
         // CRITICAL: Clone buffer immediately for IndexedDB storage
         // EPUB.js and PDF.js may detach the original buffer during metadata extraction
         const dataForStorage = buffer.slice(0);
@@ -571,10 +575,10 @@ class BookLibrary {
                 const healed = await this.getBook(existing.id);
                 if (healed) await this.#saveMetadataToToml(healed);
                 window.showToast?.('success', this.#t('lib.needsFile.repaired', { title: existing.title || fileName }));
-                return existing.id;
+                return { id: existing.id, duplicate: true, repaired: true };
             }
             window.showToast?.('info', this.#t('lib.duplicate', { title: existing.title || fileName }));
-            return existing.id;
+            return { id: existing.id, duplicate: true, repaired: false };
         }
 
         let metadata, coverBlob;
@@ -607,12 +611,12 @@ class BookLibrary {
 
         // Save metadata to TOML
         await this.#saveMetadataToToml(book);
-        return bookId;
+        return { id: bookId, duplicate: false, repaired: false };
     }
 
     // URL/üstbilgilerden dosya adı türetme (saf): Content-Disposition > URL yolu;
     // uzantı yoksa içerik türünden (.pdf/.epub) tamamlanır. Biçim yine de bayt
-    // imzasıyla doğrulanır (#processAndSaveBookFromBuffer); bu ad yalnızca başlık yedeğidir.
+    // imzasıyla doğrulanır (importBookFromBuffer); bu ad yalnızca başlık yedeğidir.
     static bookFileNameFromUrl(url, contentType = '', contentDisposition = '') {
         const opts = (contentType && typeof contentType === 'object') ? contentType : { contentType, contentDisposition };
         const cd = String(opts.contentDisposition || '');
@@ -684,7 +688,8 @@ class BookLibrary {
                 contentDisposition: res.contentDisposition,
                 format: sniffed || undefined,
             });
-            const id = await this.#processAndSaveBookFromBuffer(res.buffer, fileName);
+            const imported = await this.importBookFromBuffer(res.buffer, fileName);
+            const id = imported?.id ?? imported;
             input.value = '';
             await this.renderLibrary();
             if (id != null) await this.openBookEditById(id);
