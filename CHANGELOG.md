@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.125 (2026-12-21)
+
+### CI performans bütçeleri
+
+- Bellek profili ve büyük PDF benchmark'ı artık bütçe kapısına sahip
+  (soğuk başlangıçta olduğu gibi): CI'da bellek büyümesi 50 MB,
+  benchmark 30 sn bütçesini aşarsa iş kırmızıya düşüyor. Yerelde env
+  verilmezse yalnızca uyarı veriyor; davranış değişmedi.
+
 ## 4.1.124 (2026-12-21)
 
 ### CSP denetimi

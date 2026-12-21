@@ -38,8 +38,12 @@ jobs:
         run: node test/perf-large-pdf-appimage.js dist/ePubViewer-$(node -p "require('./package.json').version").AppImage
       - name: Büyük PDF benchmark (220 sayfa)
         run: npm run benchmark
+        env:
+          BENCHMARK_BUDGET_MS: '30000'
       - name: Uzun oturum bellek profili
         run: npm run memory:profile
+        env:
+          MEMORY_GROWTH_BUDGET_MB: '50'
       - name: Soğuk başlangıç profili (hazır olma + ilk render)
         run: npm run startup:profile
         env:

@@ -205,6 +205,12 @@ async function makePdf(tag = 'ilk') {
     if (growthMB > 50 && growthRatio > 2) {
       console.warn('UYARI: uzun oturumda belirgin bellek büyümesi var');
     }
+    // Performans bütçesi kapısı (CI): env ile verilirse aşım çıkış kodunu kırmızı yapar.
+    const memoryBudgetMB = Number(process.env.MEMORY_GROWTH_BUDGET_MB || 0);
+    if (memoryBudgetMB > 0 && growthMB > memoryBudgetMB) {
+      console.error(`BELLEK BÜTÇESİ AŞILDI: +${growthMB} MB > ${memoryBudgetMB} MB`);
+      process.exitCode = 1;
+    }
     ws.close();
   } catch (err) {
     console.error('BELLEK PROFİLİ BAŞARISIZ:', err.message);

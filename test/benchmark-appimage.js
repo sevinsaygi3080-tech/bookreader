@@ -136,6 +136,12 @@ async function makePdf() {
     console.log(`benchmark: ${report.pages} sayfa, ${report.results} sonuç, ${report.elapsedMs} ms`);
     console.log(`rapor: ${OUTPUT}`);
     if (report.elapsedMs > 30000) console.warn('UYARI: arama 30 saniyeyi aştı');
+    // Performans bütçesi kapısı (CI): env ile verilirse aşım çıkış kodunu kırmızı yapar.
+    const benchmarkBudgetMs = Number(process.env.BENCHMARK_BUDGET_MS || 0);
+    if (benchmarkBudgetMs > 0 && report.elapsedMs > benchmarkBudgetMs) {
+      console.error(`BENCHMARK BÜTÇESİ AŞILDI: ${report.elapsedMs} ms > ${benchmarkBudgetMs} ms`);
+      process.exitCode = 1;
+    }
     ws.close();
   } catch (err) {
     console.error('BENCHMARK BAŞARISIZ:', err.message);
