@@ -116,7 +116,8 @@ class BookLibrary {
             scanned++;
             try {
                 const file = await this.#getBookFile(meta.id);
-                const raw = file?.data instanceof Uint8Array ? file.data.buffer : file?.data;
+                let raw = file?.data;
+                if (ArrayBuffer.isView(raw)) raw = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
                 const isBuf = raw instanceof ArrayBuffer || Object.prototype.toString.call(raw) === '[object ArrayBuffer]';
                 if (!isBuf) { skipped++; continue; }
                 const hash = await BookLibrary.computeFileHash(raw);
@@ -138,6 +139,32 @@ class BookLibrary {
         }
         if (filled) this.#metaCacheDirty = true;
         return { scanned, filled, skipped };
+    }
+
+    // Kitaplık sağlık denetimi: tarar, eksik özetleri sessizce doldurmayı dener ve özet döndürür.
+    async checkLibraryHealth() {
+        let books;
+        try { books = await this.getAllBooks(); } catch { books = []; }
+        let report = BookLibrary.scanLibraryHealth(books);
+        if (report.missingHash.length) {
+            try { await this.backfillFileHashes({ force: true }); } catch {}
+            try { books = await this.getAllBooks(); } catch {}
+            report = BookLibrary.scanLibraryHealth(books);
+        }
+        const problems = report.missingFile.length + report.needsFile.length + report.missingHash.length
+            + report.missingTitle.length + report.duplicateHashes.length;
+        const vars = {
+            total: report.total,
+            missingFile: report.missingFile.length,
+            needsFile: report.needsFile.length,
+            missingHash: report.missingHash.length,
+            missingTitle: report.missingTitle.length,
+            duplicates: report.duplicateHashes.length,
+        };
+        window.showToast?.(problems ? 'info' : 'success', problems
+            ? this.#t('lib.health.problems', vars)
+            : this.#t('lib.health.ok', vars));
+        return report;
     }
 
     #openDB() {
@@ -413,6 +440,7 @@ class BookLibrary {
             await this.renderLibrary();
         });
         this.#containerEl.querySelector('#library-enrich-batch-btn')?.addEventListener('click', () => this.enrichMissingBooks());
+        this.#containerEl.querySelector('#library-health-btn')?.addEventListener('click', () => this.checkLibraryHealth());
 
         // Başlık/yazar düzenleme paneli
         document.getElementById('book-edit-save')?.addEventListener('click', () => this.#saveBookEdit());
@@ -540,6 +568,35 @@ class BookLibrary {
         } catch {
             return '';
         }
+    }
+
+    // Kitaplık bütünlük taraması (saf): needsFile/eksik kaynak yolu/eksik hash/boş başlık/yinelenen özet.
+    // existingPaths: diskte varlığı doğrulanmış filePath kümesi (null ise dosya-varlık kontrolü atlanır).
+    static scanLibraryHealth(books, { existingPaths = null } = {}) {
+        const list = Array.isArray(books) ? books : [];
+        const active = list.filter((b) => b && !b.deleted);
+        const missingFile = [];
+        const needsFile = [];
+        const missingHash = [];
+        const missingTitle = [];
+        const hashToIds = new Map();
+        const hasPathSet = existingPaths && typeof existingPaths.has === 'function';
+        for (const b of active) {
+            const id = String(b.id || '');
+            if (!String(b.title || '').trim()) missingTitle.push(id);
+            if (b.needsFile) needsFile.push(id);
+            if (!b.needsFile && b.filePath && hasPathSet && !existingPaths.has(String(b.filePath))) missingFile.push(id);
+            // needsFile değil ama özet yoksa: IDB verisinden geri doldurulabilir.
+            if (!b.needsFile && !b.fileHash) missingHash.push(id);
+            const hash = String(b.fileHash || '').trim();
+            if (hash) {
+                const arr = hashToIds.get(hash) || [];
+                arr.push(id);
+                hashToIds.set(hash, arr);
+            }
+        }
+        const duplicateHashes = [...hashToIds.values()].filter((ids) => ids.length > 1);
+        return { total: active.length, missingFile, needsFile, missingHash, missingTitle, duplicateHashes };
     }
 
     // Aynı içerik özeti taşıyan, çöpte olmayan mevcut kitabı döndürür (yoksa null).

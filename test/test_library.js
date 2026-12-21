@@ -739,5 +739,49 @@ function rawStores() {
     console.log('ok  backfillFileHashes: eksik hash doldurma + çakışma güvenli');
   }
 
+  // 26) scanLibraryHealth: eksik dosya/hash/başlık ve yinelenen özet raporu
+  {
+    const books = [
+      { id: 1, title: 'Sağlam', author: 'A', format: 'pdf', filePath: '/a.pdf', fileHash: 'h1' },
+      { id: 2, title: 'Hashsiz', author: 'A', format: 'pdf', filePath: '/b.pdf' },
+      { id: 3, title: ' ', author: 'A', format: 'pdf', filePath: '/c.pdf', fileHash: 'h3' },
+      { id: 4, title: 'Eksik', author: 'A', format: 'pdf', needsFile: true },
+      { id: 5, title: 'Kopya', author: 'A', format: 'pdf', filePath: '/e.pdf', fileHash: 'h1' },
+      { id: 6, title: 'Çöpte', author: 'A', format: 'pdf', deleted: true },
+    ];
+    const r = ctx.BookLibrary.scanLibraryHealth(books, { existingPaths: new Set(['/a.pdf', '/b.pdf', '/e.pdf']) });
+    assert.strictEqual(r.total, 5, 'çöp sayılmamalı');
+    // vm alanında üretilen diziler ana alanın Array prototipini taşımaz: içeriği metne çevirerek karşılaştır.
+    assert.strictEqual(r.missingHash.join(','), '2');
+    assert.strictEqual(r.missingTitle.join(','), '3');
+    assert.strictEqual(r.needsFile.join(','), '4');
+    assert.strictEqual(r.missingFile.join(','), '3'); // /c.pdf mevcut yol kümesinde yok
+    assert.strictEqual(r.duplicateHashes.length, 1);
+    assert.strictEqual([...r.duplicateHashes[0]].sort().join(','), '1,5');
+
+    // existingPaths verilince disk yolu kayıp olan raporlanır
+    const r2 = ctx.BookLibrary.scanLibraryHealth(books, { existingPaths: new Set(['/a.pdf']) });
+    assert.strictEqual([...r2.missingFile].sort().join(','), '2,3,5');
+
+    // checkLibraryHealth: eksik özeti doldurur ve rapor döndürür
+    const pdfBytes = (label) => {
+      const bytes = Array.from(Buffer.from(`%PDF-1.4\n${label}\n%%EOF`));
+      return vm.runInContext(`new Uint8Array(${JSON.stringify(bytes)})`, ctx);
+    };
+    const idH = await lib.addBook({ title: 'Denetim', author: 'A', format: 'pdf', totalPages: 1, addedAt: 8000, data: pdfBytes('health').buffer });
+    const before = await lib.getBook(idH);
+    assert.ok(!before.fileHash, 'test önkoşulu: hash boş olmalı');
+    const toasts = [];
+    const prevToast = ctx.window.showToast;
+    ctx.window.showToast = (level, msg) => toasts.push({ level, msg });
+    const report = await lib.checkLibraryHealth();
+    ctx.window.showToast = prevToast;
+    assert.ok(report && typeof report.total === 'number');
+    const after = await lib.getBook(idH);
+    assert.ok(after.fileHash, 'checkLibraryHealth eksik özeti doldurmalı');
+    assert.ok(toasts.length >= 1, 'toast gösterilmeli');
+    console.log('ok  scanLibraryHealth + checkLibraryHealth: tarama ve onarım');
+  }
+
 console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });

@@ -1667,3 +1667,9 @@ test('kayıtlı görünümler: çipler ve ad paneli var', () => {
     assert.ok(TEMPLATE.includes('id="library-views"'), 'görünüm çubuğu yok');
     assert.ok(TEMPLATE.includes('library-view-name'), 'görünüm ad girişi yok');
 });
+
+test('kitaplık denetimi: düğme ve sağlık taraması bağlı', () => {
+    assert.ok(TEMPLATE.includes('library-health-btn'), 'denetim düğmesi yok');
+    assert.ok(LIBRARY.includes('checkLibraryHealth'), 'sağlık taraması işleyicisi yok');
+    assert.ok(LIBRARY.includes('scanLibraryHealth'), 'sağlık taraması çekirdeği yok');
+});
