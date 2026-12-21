@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.127 (2026-12-21)
+
+### Bağımlılık güvenlik taraması
+
+- `npm audit fix` ile kritik bulgu (cross-spawn) ve yüksek bulguların
+  çoğu giderildi (19 → 16; kalanlar derleme aracı zincirinde, major
+  yükseltme gerektiriyor).
+- Ortak doğrulama adımına `npm audit --audit-level=critical` kapısı
+  eklendi: yeni bir kritik bulgu gelirse CI/Release kırmızıya düşer.
+
 ## 4.1.126 (2026-12-21)
 
 ### Erişilebilirlik denetimi genişletildi

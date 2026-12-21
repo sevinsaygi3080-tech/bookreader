@@ -15,6 +15,11 @@ runs:
     - name: Varlık bütünlüğü (SHA-256)
       shell: bash
       run: npm run verify:assets
+    - name: Bağımlılık güvenlik taraması (kritik bulgular kapı)
+      shell: bash
+      # Kritik seviye kapı: mevcut orta/yüksek bulgular derleme aracı zincirinde;
+      # yeni bir kritik bulgu gelirse iş kırmızıya düşer.
+      run: npm audit --audit-level=critical
     - name: Lint
       shell: bash
       run: npm run lint
