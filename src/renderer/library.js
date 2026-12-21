@@ -151,19 +151,15 @@ class BookLibrary {
             try { books = await this.getAllBooks(); } catch {}
             report = BookLibrary.scanLibraryHealth(books);
         }
-        const problems = report.missingFile.length + report.needsFile.length + report.missingHash.length
-            + report.missingTitle.length + report.duplicateHashes.length;
-        const vars = {
-            total: report.total,
-            missingFile: report.missingFile.length,
-            needsFile: report.needsFile.length,
-            missingHash: report.missingHash.length,
-            missingTitle: report.missingTitle.length,
-            duplicates: report.duplicateHashes.length,
-        };
-        window.showToast?.(problems ? 'info' : 'success', problems
-            ? this.#t('lib.health.problems', vars)
-            : this.#t('lib.health.ok', vars));
+        const parts = [];
+        if (report.needsFile.length) parts.push(this.#t('lib.health.needsFile', { count: report.needsFile.length }));
+        if (report.missingFile.length) parts.push(this.#t('lib.health.missingPath', { count: report.missingFile.length }));
+        if (report.missingHash.length) parts.push(this.#t('lib.health.missingHash', { count: report.missingHash.length }));
+        if (report.missingTitle.length) parts.push(this.#t('lib.health.missingTitle', { count: report.missingTitle.length }));
+        if (report.duplicateHashes.length) parts.push(this.#t('lib.health.duplicates', { count: report.duplicateHashes.length }));
+        window.showToast?.(parts.length ? 'info' : 'success', parts.length
+            ? this.#t('lib.health.problems', { summary: parts.join(', ') })
+            : this.#t('lib.health.ok', { total: report.total }));
         return report;
     }
 
