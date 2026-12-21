@@ -784,5 +784,33 @@ function rawStores() {
     console.log('ok  scanLibraryHealth + checkLibraryHealth: tarama ve onarım');
   }
 
+  // 27) detectBookFormat + docxToPdfName: biçim algılama ve ad dönüşümü
+  {
+    const mk = (bytes) => vm.runInContext(`new Uint8Array(${JSON.stringify(Array.from(bytes))}).buffer`, ctx);
+    const pdf = mk(Buffer.from('%PDF-1.4\nhello\n%%EOF'));
+    assert.strictEqual(ctx.BookLibrary.detectBookFormat(pdf, 'a.pdf'), 'pdf');
+
+    const zip = [0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0];
+    assert.strictEqual(ctx.BookLibrary.detectBookFormat(mk(zip), 'a.docx'), 'docx');
+    assert.strictEqual(ctx.BookLibrary.detectBookFormat(mk(zip), 'a.epub'), 'epub');
+
+    // İçerik kokusu: ad uzantısı olmasa da DOCX/EPUB ayırt edilir
+    const docxSniff = mk(Buffer.from('PK\x03\x04....word/document.xml....', 'latin1'));
+    assert.strictEqual(ctx.BookLibrary.detectBookFormat(docxSniff, 'upload.bin'), 'docx');
+    const epubSniff = mk(Buffer.from('PK\x03\x04....META-INF/container.xml....', 'latin1'));
+    assert.strictEqual(ctx.BookLibrary.detectBookFormat(epubSniff, 'upload.bin'), 'epub');
+
+    // Tanınmayan PK içeriği EPUB'a düşer (mevcut uyumluluk), PK olmayan bilinmeyen boş döner
+    const bareZip = mk(Buffer.from('PK\x03\x04randomzipcontent', 'latin1'));
+    assert.strictEqual(ctx.BookLibrary.detectBookFormat(bareZip, 'upload.bin'), 'epub');
+    assert.strictEqual(ctx.BookLibrary.detectBookFormat(mk([0, 1, 2, 3]), 'x.bin'), '');
+
+    assert.strictEqual(ctx.BookLibrary.docxToPdfName('Rapor.DOCX'), 'Rapor.pdf');
+    assert.strictEqual(ctx.BookLibrary.docxToPdfName('Rapor.docx'), 'Rapor.pdf');
+    assert.strictEqual(ctx.BookLibrary.docxToPdfName('Rapor'), 'Rapor.pdf');
+    assert.strictEqual(ctx.BookLibrary.docxToPdfName(''), 'Belge.pdf');
+    console.log('ok  detectBookFormat + docxToPdfName');
+  }
+
 console.log('\nKÜTÜPHANE TESTLERİ GEÇTİ');
 })().catch(e => { console.error('BAŞARISIZ:', e.stack || e.message); process.exit(1); });
