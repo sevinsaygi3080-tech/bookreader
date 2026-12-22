@@ -169,6 +169,22 @@ class BookLibrary {
                 }
             } catch { /* varlık kontrolü isteğe bağlı; başarısızsa raporu bloklamaz */ }
         }
+        // Eksik dosya yollarını kullanıcı onayıyla needsFile olarak işaretleyerek arama/vurgu
+        // tarafını güvenli biçimde devre dışı bırak (yalnızca etkileşimli ortamda).
+        if (report.missingFile.length && typeof window?.confirm === 'function') {
+            const ok = window.confirm(this.#t('lib.health.repairPrompt', { count: report.missingFile.length }));
+            if (ok) {
+                for (const id of report.missingFile) {
+                    try {
+                        const meta = await this.#getBookMeta(id);
+                        if (meta) { meta.needsFile = true; await this.#putBookMeta(meta); }
+                    } catch { /* tek kayıt hatası akışı durdurmaz */ }
+                }
+                this.#metaCacheDirty = true;
+                try { books = await this.getAllBooks(); } catch {}
+                report = BookLibrary.scanLibraryHealth(books, { existingPaths: new Set() });
+            }
+        }
         const parts = [];
         if (report.needsFile.length) parts.push(this.#t('lib.health.needsFile', { count: report.needsFile.length }));
         if (report.missingFile.length) parts.push(this.#t('lib.health.missingPath', { count: report.missingFile.length }));
