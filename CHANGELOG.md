@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.140 (2026-12-22)
+
+### Sözlük popup'ı kararlılığı
+
+- Çift tıklama sözlük aramasında 200 ms debounce eklendi: PDF metin
+  katmanındaki hızlı çift tetiklenmeler popup'ın kelimeyi iki kez
+  göstermesini engellendi.
+
 ## 4.1.139 (2026-12-22)
 
 ### Smoke testi kararlılığı

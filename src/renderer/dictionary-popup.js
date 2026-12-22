@@ -31,6 +31,10 @@
 
         doc.addEventListener('dblclick', (e) => {
             // Sadece okuma alanında çift tıklama: PDF text layer veya EPUB iframe içeriği
+            // Debounce: aynı anda birden fazla tetiklenme olmaz
+            if (doc.__dictPopupActive) return;
+            doc.__dictPopupActive = true;
+            setTimeout(() => { doc.__dictPopupActive = false; }, 200);
             const sel = doc.getSelection?.();
             const text = sel ? sel.toString().trim() : '';
             const lang = window.I18n?.current?.() || 'tr';
