@@ -702,6 +702,9 @@ class BookLibrary {
         const data = btoa(binary);
         const res = await api.convertDocxToPdf({ data, fileName: String(fileName || 'Belge.docx') });
         if (!res?.success) throw new Error(res?.error || this.#t('lib.docx.failed'));
+        if (Array.isArray(res.warnings) && res.warnings.length) {
+            window.showToast?.('info', this.#t('lib.docx.convertedWithWarnings', { count: res.warnings.length }));
+        }
         const out = res.buffer instanceof ArrayBuffer ? res.buffer
             : (res.data ? (() => { const bin = atob(String(res.data)); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; })() : null);
         if (!out || !(out.byteLength > 0)) throw new Error(this.#t('lib.docx.failed'));
