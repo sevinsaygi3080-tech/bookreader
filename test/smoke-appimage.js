@@ -312,6 +312,7 @@ async function waitForTarget() {
     const axeViolations = JSON.parse(axeState);
     assert(!axeViolations.error, `axe çalışmadı: ${axeState}`);
     assert(axeViolations.length === 0, `a11y ihlalleri: ${axeState}`);
+    console.log('ok  a11y: axe WCAG2 A/AA ihlal yok (genişletilmiş smoke)');
     console.log('ok  erişilebilirlik otomatik denetimi (axe): ihlal yok');
 
     // RTL yerleşim: İbranice seçimde html dir=rtl, kenar menüsü sola taşınır; tr'ye dönüş ltr.
@@ -2541,6 +2542,7 @@ async function waitForTarget() {
       if (!dictTarget) await sleep(500);
     }
     assert(dictTarget, 'sözlük penceresi açılmadı (yeni CDP hedefi yok)');
+    assert(dictTarget.title && String(dictTarget.title).trim().length > 0, 'sözlük penceresi boş/adsız açıldı');
     console.log(`ok  sözlük: çift tıklama popup + uygulama içi pencere (${dictTarget.url})`);
     // İzin listesi: sözlük kökü olmayan veya https olmayan adresler ağa çıkmadan reddedilir.
     const dictRejectState = await evaluate(`(async () => {
