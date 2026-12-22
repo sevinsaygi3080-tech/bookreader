@@ -93,15 +93,11 @@
       "maintainer": "sevinsaygi3080-tech <sevinsaygi3080@gmail.com>"
     },
     "win": {
-      "target": [
-        "nsis"
-      ],
+      "target": "nsis",
       "icon": "assets/icon.png"
     },
     "mac": {
-      "target": [
-        "dmg"
-      ],
+      "target": "dmg",
       "icon": "assets/icon.png",
       "category": "public.app-category.productivity"
     }

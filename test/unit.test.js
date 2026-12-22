@@ -151,7 +151,7 @@ test('package.json has required scripts and build config', () => {
     assert.equal(PKG.scripts.dist, 'electron-builder');
     assert.ok(PKG.build);
     assert.equal(PKG.build.appId, 'com.epubviewer.desktop');
-    assert.deepEqual(PKG.build.linux.target, ['AppImage']);
+    assert.deepEqual(PKG.build.linux.target, ['AppImage', 'deb', 'rpm', 'pacman']);
 });
 
 test('index.html does not reference missing polyfill files', () => {
