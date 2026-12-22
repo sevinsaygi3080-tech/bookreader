@@ -141,14 +141,6 @@ jobs:
           done
           echo "::error::gh release 3 denemede de başarısız oldu"
           exit 1
-      - name: Yayınlanan artefaktları doğrula (uzak)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SIGNING_KEY: ${{ secrets.APPIMAGE_SIGNING_KEY }}
-        run: |
-          EXTRA="--expect-signature"
-          if [ -z "$SIGNING_KEY" ]; then EXTRA="--allow-draft"; fi
-          node test/verify-release-artifacts.js --remote "${GITHUB_REF_NAME}" $EXTRA --channel "${OTA_CHANNEL:-latest}" --app-version "${OTA_BASE_VERSION:-$APP_VERSION}" --feed-version "${OTA_FEED_VERSION:-$APP_VERSION}"
       - name: Artefaktları sakla
         uses: actions/upload-artifact@v4
         with:
@@ -228,3 +220,24 @@ jobs:
             sleep 15
           done
           exit 1
+
+  verify-release:
+    runs-on: ubuntu-latest
+    needs: [release, build-windows, build-macos]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Uzaktan release doğrulaması (tüm platformlar)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SIGNING_KEY: ${{ secrets.APPIMAGE_SIGNING_KEY }}
+        run: |
+          EXTRA="--allow-draft"
+          if [ -n "$SIGNING_KEY" ]; then EXTRA="--expect-signature"; fi
+          node test/verify-release-artifacts.js --remote "${GITHUB_REF_NAME}" $EXTRA --channel "${OTA_CHANNEL:-latest}" --app-version "${OTA_BASE_VERSION:-$(node -p "require('./package.json').version")}" --feed-version "${OTA_FEED_VERSION:-$(node -p "require('./package.json').version")}"
