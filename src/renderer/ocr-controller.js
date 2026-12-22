@@ -224,7 +224,8 @@
         if (edited == null) return;
         const next = { ...(result || {}), text: edited, editedAt: new Date().toISOString() };
         await lib.setOcrText(cacheBookId, page, next);
-        window.showToast?.('success', window.I18n?.t?.('ocr.edit.saved') || 'OCR metni kaydedildi');
+        const hint = window.I18n?.t?.('ocr.edit.savedHint');
+        window.showToast?.('success', `${window.I18n?.t?.('ocr.edit.saved') || 'OCR metni kaydedildi'}${hint ? ' ' + hint : ''}`);
     }
 
     window.OcrController = {

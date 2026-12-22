@@ -396,6 +396,7 @@
             'ocr.edit.cancel': 'Vazgeç',
             'ocr.edit.close': 'Kapat',
             'ocr.edit.saved': 'OCR metni kaydedildi',
+            'ocr.edit.savedHint': 'Not: kelime konumları değişmedi; gerekirse sayfayı yeniden OCR ile tarayın.',
             'ocr.edit.empty': 'Bu sayfa için OCR sonucu yok. Önce OCR çalıştırın.',
         },
         en: {
@@ -789,6 +790,7 @@
             'ocr.edit.cancel': 'Cancel',
             'ocr.edit.close': 'Close',
             'ocr.edit.saved': 'OCR text saved',
+            'ocr.edit.savedHint': 'Note: word boxes were not updated; re-run OCR for this page if needed.',
             'ocr.edit.empty': 'No OCR result for this page. Run OCR first.',
         },
         // RTL dilleri: temel krom çevirileri; kalan anahtarlar İngilizceye düşer.
