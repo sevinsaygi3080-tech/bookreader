@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## 4.1.134 (2026-12-22)
+
+### Çoklu platform paketleri
+
+- Linux: AppImage yanında `.deb`, `.rpm`, `.pacman` paketleri üretiliyor.
+- Windows: NSIS `.exe` kurulum paketi.
+- macOS: `.dmg` imajı.
+- Release iş akışı bu artefaktları GitHub Release'e yüklüyor.
+
 ## 4.1.133 (2026-12-22)
 
 ### TDK sözlük penceresi
