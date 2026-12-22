@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.136 (2026-12-22)
+
+### Çoklu platform OTA feed düzeltmesi
+
+- Windows/macOS feed yükleme adımlarında olmayan beta dosyaları kaldırıldı.
+- Uzaktan release doğrulaması çoklu platform artefaktlarını kontrol ediyor.
+
 ## 4.1.135 (2026-12-22)
 
 ### Test ve yapılandırma düzeltmeleri
