@@ -89,7 +89,8 @@
       "mimeTypes": [
         "application/epub+zip",
         "application/pdf"
-      ]
+      ],
+      "maintainer": "sevinsaygi3080-tech <sevinsaygi3080@gmail.com>"
     },
     "win": {
       "target": [
