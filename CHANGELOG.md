@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.135 (2026-12-22)
+
+### Test ve yapılandırma düzeltmeleri
+
+- Çoklu platform hedefleri (deb/rpm/pacman/nsis/dmg) için test beklentileri güncellendi.
+- Eksik `it` importları tamamlandı.
+
 ## 4.1.134 (2026-12-22)
 
 ### Çoklu platform paketleri
