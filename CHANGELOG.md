@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 4.1.137 (2026-12-22)
+
+### Uzaktan doğrulama sıralaması
+
+- Çoklu platform uzaktan doğrulama tüm platform job'ları tamamlandıktan sonra koşuyor.
+
 ## 4.1.136 (2026-12-22)
 
 ### Çoklu platform OTA feed düzeltmesi
