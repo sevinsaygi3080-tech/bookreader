@@ -111,13 +111,13 @@ function taggedTextContent() {
     };
 }
 
-async function renderRealTextLayer() {
+async function renderRealTextLayer(rotation = 0) {
     const pdfjs = await loadPdfjs();
     const container = document.createElement('div');
     container.className = 'textLayer';
     document.body.appendChild(container);
     const viewport = {
-        width: 600, height: 800, scale: 1, rotation: 0,
+        width: 600, height: 800, scale: 1, rotation,
         transform: [1, 0, 0, 1, 0, 0],
         rawDims: { pageWidth: 600, pageHeight: 800, pageX: 0, pageY: 0 },
         clone: () => viewport,
@@ -197,4 +197,13 @@ test('vurgu span\'ları markedContent içinde de statik kalıyor', async () => {
 test('seçimde çift metin örtüşmesini önlemek için ::selection rengi şeffaf', () => {
     const css = fs.readFileSync(CSS_PATH, 'utf8');
     assert.match(css, /\.textLayer ::selection \{[^}]*color:\s*transparent\s*!important/, 'seçim rengi transparent olmalı');
+});
+
+
+test('döndürülmüş sayfada textLayer data-main-rotation taşıyor', async () => {
+    const layer = await renderRealTextLayer(90);
+    assert.strictEqual(layer.getAttribute('data-main-rotation'), '90', '90° için data-main-rotation olmalı');
+    const dom = domWithAppCss(layer);
+    const cs = dom.window.getComputedStyle(dom.window.document.querySelector('.textLayer'));
+    assert.ok(String(cs.transform).includes('matrix') || cs.transform !== 'none', 'katman döndürülmüş olmalı');
 });
