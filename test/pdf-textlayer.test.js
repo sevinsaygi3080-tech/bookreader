@@ -193,3 +193,8 @@ test('vurgu span\'ları markedContent içinde de statik kalıyor', async () => {
     inner.appendChild(sh);
     assert.strictEqual(cs(sh).position, 'static', 'arama vurgusu static kalmalı');
 });
+
+test('seçimde çift metin örtüşmesini önlemek için ::selection rengi şeffaf', () => {
+    const css = fs.readFileSync(CSS_PATH, 'utf8');
+    assert.match(css, /\.textLayer ::selection \{[^}]*color:\s*transparent\s*!important/, 'seçim rengi transparent olmalı');
+});
