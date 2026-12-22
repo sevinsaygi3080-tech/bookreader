@@ -286,8 +286,18 @@ async function verifyRemoteRelease({ tag, repo, token = '', channel = 'latest', 
     const appName = `ePubViewer-${baseAppVersion}.AppImage`;
     const feedName = `${channel}-linux.yml`;
     const byName = new Map((release.assets || []).map((a) => [a.name, a]));
-    for (const required of [appName, feedName, 'SHA512SUMS']) {
-        if (!byName.has(required)) throw new Error(`release varlığı eksik: ${required}`);
+    const required = [appName, feedName, 'SHA512SUMS'];
+    // Çoklu platform artefaktları: en az birer Windows/macOS/Linux paketi ve feed'i olmalı.
+    const hasExt = (ext) => (release.assets || []).some((a) => String(a.name || '').toLowerCase().endsWith(ext));
+    if (!hasExt('.exe')) throw new Error('release varlığı eksik: *.exe (Windows)');
+    if (!hasExt('.dmg')) throw new Error('release varlığı eksik: *.dmg (macOS)');
+    if (!hasExt('.deb')) throw new Error('release varlığı eksik: *.deb (Linux)');
+    if (!hasExt('.rpm')) throw new Error('release varlığı eksik: *.rpm (Linux)');
+    if (!hasExt('.pacman')) throw new Error('release varlığı eksik: *.pacman (Linux)');
+    if (!byName.has('latest.yml') && !byName.has('beta.yml')) throw new Error('release varlığı eksik: latest.yml (Windows feed)');
+    if (!byName.has('latest-mac.yml') && !byName.has('beta-mac.yml')) throw new Error('release varlığı eksik: latest-mac.yml (macOS feed)');
+    for (const r of required) {
+        if (!byName.has(r)) throw new Error(`release varlığı eksik: ${r}`);
     }
     log(`ok  release bulundu (${tag}, draft=${!!release.draft}, ${release.assets.length} varlık)`);
 
