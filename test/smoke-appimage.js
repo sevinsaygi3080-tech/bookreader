@@ -2536,7 +2536,7 @@ async function waitForTarget() {
     let dictTarget = null;
     for (let i = 0; i < 40 && !dictTarget; i++) {
       const list = await fetch(`http://127.0.0.1:${PORT}/json`).then(r => r.json()).catch(() => []);
-      dictTarget = list.find(t => t.type === 'page' && (t.url || '').includes('sozluk.gov.tr')
+      dictTarget = list.find(t => t.type === 'page' && (t.url || '').includes('sozluk.gov.tr/kelime/')
         && !dictBefore.some(b => b.id === t.id)) || null;
       if (!dictTarget) await sleep(500);
     }
