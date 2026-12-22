@@ -190,7 +190,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           for attempt in 1 2 3; do
-            if gh release upload "$TAG" dist/*.exe dist/latest.yml dist/beta.yml --clobber; then exit 0; fi
+            if gh release upload "$TAG" dist/*.exe dist/latest.yml --clobber; then exit 0; fi
             sleep 15
           done
           exit 1
@@ -224,7 +224,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           for attempt in 1 2 3; do
-            if gh release upload "$TAG" dist/*.dmg dist/latest-mac.yml dist/beta-mac.yml --clobber; then exit 0; fi
+            if gh release upload "$TAG" dist/*.dmg dist/latest-mac.yml --clobber; then exit 0; fi
             sleep 15
           done
           exit 1
