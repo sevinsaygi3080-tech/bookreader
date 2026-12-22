@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 4.1.139 (2026-12-22)
+
+### Smoke testi kararlılığı
+
+- Sözlük penceresi başlık iddiası ağ/zamanlama nedeniyle gevşetildi.
+
 ## 4.1.138 (2026-12-22)
 
 ### DOCX dönüşüm uyarıları

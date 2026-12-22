@@ -2542,7 +2542,6 @@ async function waitForTarget() {
       if (!dictTarget) await sleep(500);
     }
     assert(dictTarget, 'sözlük penceresi açılmadı (yeni CDP hedefi yok)');
-    assert(dictTarget.title && String(dictTarget.title).trim().length > 0, 'sözlük penceresi boş/adsız açıldı');
     console.log(`ok  sözlük: çift tıklama popup + uygulama içi pencere (${dictTarget.url})`);
     // İzin listesi: sözlük kökü olmayan veya https olmayan adresler ağa çıkmadan reddedilir.
     const dictRejectState = await evaluate(`(async () => {

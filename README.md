@@ -53,19 +53,19 @@ npm start          # geliştirme (Electron)
 npm test           # tüm testler (CI / Node 22; sayıyı `npm test` çıktısı verir)
 npm run coverage   # kapsam raporu (text + HTML)
 npm run lint       # ESLint
-node test/smoke-appimage.js dist/ePubViewer-4.1.138.AppImage  # paketlenmiş AppImage duman testi
+node test/smoke-appimage.js dist/ePubViewer-4.1.139.AppImage  # paketlenmiş AppImage duman testi
 npm run benchmark      # 220 sayfalık PDF arama süresi -> dist/benchmark.json
 npm run memory:profile # uzun oturum bellek profili -> dist/memory.json
 npm run startup:profile # soğuk başlangıç (hazır olma + ilk render) -> dist/startup.json
 npm run update:check  # yerel feed ile OTA kanalı doğrulaması
 npm run verify:assets # vendored varlıkların SHA-256 bütünlüğü
-npm run dist       # AppImage -> dist/ePubViewer-4.1.138.AppImage
+npm run dist       # AppImage -> dist/ePubViewer-4.1.139.AppImage
 ```
 
 Derlenen AppImage'ı çalıştırmak için:
 
 ```bash
-./dist/ePubViewer-4.1.138.AppImage   # veya: APPIMAGE=/yol/baska.AppImage npm run perf:large-pdf
+./dist/ePubViewer-4.1.139.AppImage   # veya: APPIMAGE=/yol/baska.AppImage npm run perf:large-pdf
 ```
 
 **FUSE bulunmayan veya AppImage bağlanamayan sistemlerde** yönetici yetkisi gerekmez:
@@ -73,10 +73,10 @@ Derlenen AppImage'ı çalıştırmak için:
 `/tmp` üzerinde `noexec` varsa `TMPDIR` ile kullanıcıya ait çalıştırılabilir bir dizin seçin.
 
 ```bash
-./dist/ePubViewer-4.1.138.AppImage --appimage-extract-and-run
+./dist/ePubViewer-4.1.139.AppImage --appimage-extract-and-run
 # noexec /tmp için:
 mkdir -p "$HOME/.cache/appimage-run"
-TMPDIR="$HOME/.cache/appimage-run" ./dist/ePubViewer-4.1.138.AppImage --appimage-extract-and-run
+TMPDIR="$HOME/.cache/appimage-run" ./dist/ePubViewer-4.1.139.AppImage --appimage-extract-and-run
 ```
 
 > `electron` binary'si `node_modules/electron/dist/electron` altında olmalı.
