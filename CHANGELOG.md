@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 4.1.138 (2026-12-22)
+
+### DOCX dönüşüm uyarıları
+
+- DOCX dönüştürmede mammoth uyarıları varsa kullanıcı bilgilendiriliyor.
+
 ## 4.1.137 (2026-12-22)
 
 ### Uzaktan doğrulama sıralaması
