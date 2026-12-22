@@ -174,6 +174,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx electron-builder --win --publish never
+      - name: Windows update feed üret (latest.yml)
+        shell: bash
+        run: |
+          node test/make-update-feed.js dist/*.exe "$(node -p "require('./package.json').version")" dist --platform win --channel latest
       - name: Paketli uygulama dumanı (Windows)
         run: npm run desktop:smoke
         env:
@@ -186,7 +190,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           for attempt in 1 2 3; do
-            if gh release upload "$TAG" dist/*.exe --clobber; then exit 0; fi
+            if gh release upload "$TAG" dist/*.exe dist/latest.yml dist/beta.yml --clobber; then exit 0; fi
             sleep 15
           done
           exit 1
@@ -204,6 +208,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx electron-builder --mac --publish never
+      - name: macOS update feed üret (latest-mac.yml)
+        shell: bash
+        run: |
+          node test/make-update-feed.js dist/*.dmg "$(node -p "require('./package.json').version")" dist --platform mac --channel latest
       - name: Paketli uygulama dumanı (macOS)
         run: npm run desktop:smoke
         env:
@@ -216,7 +224,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           for attempt in 1 2 3; do
-            if gh release upload "$TAG" dist/*.dmg --clobber; then exit 0; fi
+            if gh release upload "$TAG" dist/*.dmg dist/latest-mac.yml dist/beta-mac.yml --clobber; then exit 0; fi
             sleep 15
           done
           exit 1

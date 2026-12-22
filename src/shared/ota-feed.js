@@ -48,5 +48,7 @@
             .join('\n') + '\n';
     }
 
-    return { parseVersionFromTag, buildLatestLinuxYml, buildSha512Sums, yamlQuote };
+    // Genel (Windows/macOS) feed: YAML biçimi Linux ile aynı; yalnızca çıktı dosya adı platforma göre değişir.
+    const buildLatestYml = buildLatestLinuxYml;
+    return { parseVersionFromTag, buildLatestLinuxYml, buildLatestYml, buildSha512Sums, yamlQuote };
 });
