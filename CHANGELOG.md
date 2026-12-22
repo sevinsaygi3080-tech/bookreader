@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 4.1.133 (2026-12-22)
+
+### TDK sözlük penceresi
+
+- TDK URL'si `/kelime/<kelime>` yoluna taşındı; boş sayfa sorunu giderildi.
+- Sözlük penceresinin yeni URL ile açıldığı smoke testte doğrulandı.
+
+### PDF metin katmanı
+
+- Seçim sırasında metin katmanının üst üste binmesini (ghosting) önlemek için `::selection` rengi şeffaf yapıldı.
+- Regresyon guard'ı eklendi.
+
 ## 4.1.132 (2026-12-21)
 
 ### DOCX içe aktarma
