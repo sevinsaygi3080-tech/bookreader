@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.141 (2026-12-23)
+
+### Bağımlılık güvenliği (Dependabot #1)
+
+- `mammoth` 1.11.0 → 1.12.3 yükseltildi: GHSA-fp33-4hh4-xjj5
+  (style-map tokenizer ReDoS, high / CVSS 7.5) giderildi. DOCX içe
+  aktarımında kötü niyetli belgeyle oluşabilecek hizmet reddi kapandı.
+
 ## 4.1.140 (2026-12-22)
 
 ### Sözlük popup'ı kararlılığı
