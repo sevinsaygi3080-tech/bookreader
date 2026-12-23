@@ -42,6 +42,26 @@ test('panel/düğme [hidden] kuralları CSS display kuralını eziyor', () => {
     }
 });
 
+test('kitap kartı köşe öğeleri üst üste binmiyor', () => {
+    // Kart kapağında dört ayrı köşe: seçim (sol-üst), düzenleme (sağ-üst),
+    // silme (sol-alt), belge türü etiketi (sağ-alt).
+    const corners = {
+        '.book-select': ['top', 'left'],
+        '.book-edit': ['top', 'right'],
+        '.book-delete': ['bottom', 'left'],
+        '.book-format-badge': ['bottom', 'right'],
+    };
+    const seen = new Set();
+    for (const [selector, keys] of Object.entries(corners)) {
+        const body = ruleBody(selector) || ruleBody(selector + ',\n.book-restore');
+        assert.ok(body, `${selector} kuralı yok`);
+        for (const key of keys) assert.match(body, new RegExp(`${key}:\\s*8px\\s*;`), `${selector} ${key} konumu`);
+        const corner = keys.join('-');
+        assert.ok(!seen.has(corner), `${corner} köşesi iki öğe tarafından paylaşılıyor`);
+        seen.add(corner);
+    }
+});
+
 test('!important envanteri büyümüyor (ratchet)', () => {
     // Mevcut kullanımlar gerekçeli (gizleme, vurgu renkleri, odak modu).
     // Yeni bir !important eklenirse gerekçesini yazıp MAX'i bilinçli güncelle.

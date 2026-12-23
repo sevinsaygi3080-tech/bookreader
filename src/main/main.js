@@ -609,37 +609,71 @@ ipcMain.handle('opds-fetch', async (event, { url, responseType = 'text', maxByte
     }
 });
 
-// ISBN üstveri zenginleştirme (opt-in): Open Library'den başlık/yazar/konu/kapak çeker.
+// Üstveri zenginleştirme (opt-in): ISBN için Open Library, DOI için DataCite/Crossref.
 // Ağ yalnızca kullanıcı düğmesine basınca çalışır; istekler opds-fetch ile aynı
 // doğrulama/boyut/zaman aşımı desenini izler (SSRF koruması SharedOpds üzerinden).
-ipcMain.handle('fetch-isbn-metadata', async (event, { isbn } = {}) => {
-    const SharedBookIsbn = require('../shared/book-isbn.js');
-    const normalized = SharedBookIsbn.normalizeIsbn(isbn);
-    if (!normalized) return { success: false, error: 'Geçersiz ISBN' };
-
-    const fetchLimited = async (url, { binary = false, cap, timeoutMs = 15000 } = {}) => {
-        const validation = SharedOpds.validateFetchUrl(url);
-        if (!validation.ok) throw new Error(validation.error);
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-            const res = await net.fetch(validation.url, { signal: controller.signal, redirect: 'follow' });
-            const finalCheck = SharedOpds.validateFetchUrl(res.url || validation.url);
-            if (!finalCheck.ok) throw new Error(`Yönlendirme engellenen adrese gitti (${finalCheck.error})`);
-            if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText || ''}`.trim());
-            const contentType = res.headers.get('content-type') || '';
-            if (binary) {
-                const buf = Buffer.from(await res.arrayBuffer());
-                if (buf.length > cap) throw new Error(`Yanıt çok büyük (${buf.length} bayt, sınır ${cap})`);
-                return { contentType, buf };
-            }
-            const text = await res.text();
-            if (text.length > cap) throw new Error(`Yanıt çok büyük (${text.length} karakter, sınır ${cap})`);
-            return { contentType, text };
-        } finally {
-            clearTimeout(timer);
+const fetchMetadataLimited = async (url, { binary = false, cap, timeoutMs = 15000 } = {}) => {
+    const validation = SharedOpds.validateFetchUrl(url);
+    if (!validation.ok) throw new Error(validation.error);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        const res = await net.fetch(validation.url, { signal: controller.signal, redirect: 'follow' });
+        const finalCheck = SharedOpds.validateFetchUrl(res.url || validation.url);
+        if (!finalCheck.ok) throw new Error(`Yönlendirme engellenen adrese gitti (${finalCheck.error})`);
+        if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText || ''}`.trim());
+        const contentType = res.headers.get('content-type') || '';
+        if (binary) {
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (buf.length > cap) throw new Error(`Yanıt çok büyük (${buf.length} bayt, sınır ${cap})`);
+            return { contentType, buf };
         }
-    };
+        const text = await res.text();
+        if (text.length > cap) throw new Error(`Yanıt çok büyük (${text.length} karakter, sınır ${cap})`);
+        return { contentType, text };
+    } finally {
+        clearTimeout(timer);
+    }
+};
+
+// DOI üstverisi: DataCite (Zenodo dahil), bulunamazsa Crossref yedeği.
+async function fetchDoiMetadata(doi) {
+    const SharedBookDoi = require('../shared/book-doi.js');
+    const encoded = encodeURIComponent(doi);
+    let lastError = null;
+    for (const [url, provider] of [
+        [`https://api.datacite.org/dois/${encoded}`, 'datacite'],
+        [`https://api.crossref.org/works/${encoded}`, 'crossref'],
+    ]) {
+        try {
+            const res = await fetchMetadataLimited(url, { cap: 512 * 1024 });
+            const info = SharedBookDoi.parseDoiResponse(JSON.parse(res.text), provider);
+            if (info && (info.title || info.author || info.subjects.length)) return { success: true, ...info, cover: null };
+        } catch (error) {
+            lastError = error;
+            if (!/HTTP 404/.test(String(error?.message || error))) throw error;
+        }
+    }
+    return lastError && /HTTP 404/.test(String(lastError.message || lastError))
+        ? { success: false, notFound: true, error: lastError.message }
+        : { success: false, error: String(lastError?.message || lastError || 'DOI kaydı bulunamadı') };
+}
+
+ipcMain.handle('fetch-isbn-metadata', async (event, { isbn, doi } = {}) => {
+    const SharedBookIsbn = require('../shared/book-isbn.js');
+    const SharedBookDoi = require('../shared/book-doi.js');
+    const normalizedDoi = SharedBookDoi.normalizeDoi(doi || (typeof isbn === 'string' ? isbn : null));
+    if (normalizedDoi) {
+        try { return await fetchDoiMetadata(normalizedDoi); }
+        catch (error) {
+            const msg = error?.name === 'AbortError' ? 'Zaman aşımı (15 sn)' : String(error?.message || error);
+            return { success: false, notFound: /HTTP 404/.test(msg), error: msg };
+        }
+    }
+    const normalized = SharedBookIsbn.normalizeIsbn(isbn);
+    if (!normalized) return { success: false, error: 'Geçersiz ISBN veya DOI' };
+
+    const fetchLimited = fetchMetadataLimited;
 
     try {
         const bookRes = await fetchLimited(`https://openlibrary.org/isbn/${normalized}.json`, { cap: 256 * 1024 });
@@ -1687,6 +1721,7 @@ ipcMain.handle('save-book-metadata', async (event, bookData) => {
             tomlContent += `last_read_at = "${book.last_read_at || ''}"\n`;
             if (book.file_hash) tomlContent += `file_hash = "${escapeTomlString(book.file_hash)}"\n`;
             if (book.isbn) tomlContent += `isbn = "${escapeTomlString(book.isbn)}"\n`;
+            if (book.doi) tomlContent += `doi = "${escapeTomlString(book.doi)}"\n`;
             const tagLine = tagsToString(book.tags);
             if (tagLine) tomlContent += `tags = "${escapeTomlString(tagLine)}"\n`;
             tomlContent += '\n';
@@ -1752,6 +1787,7 @@ ipcMain.handle('delete-book-metadata', async (event, bookId) => {
             out += `last_read_at = "${book.last_read_at || ''}"\n`;
             if (book.file_hash) out += `file_hash = "${escapeTomlString(book.file_hash)}"\n`;
             if (book.isbn) out += `isbn = "${escapeTomlString(book.isbn)}"\n`;
+            if (book.doi) out += `doi = "${escapeTomlString(book.doi)}"\n`;
             const tagLine = tagsToString(book.tags);
             if (tagLine) out += `tags = "${escapeTomlString(tagLine)}"\n`;
             out += '\n';

@@ -41,7 +41,7 @@ class BookLibrary {
     #globalSearchBooks = new Map();
     #globalSearchResults = []; // son kitaplık geneli arama sonuçları (dışa aktarma için)
     #globalSearchQuery = '';
-    #editingBookIsbn = null; // düzenleme panelindeki kitabın ISBN'i (zenginleştirme için)
+    #editingBookIdentifier = null; // düzenleme panelindeki kitabın ISBN/DOI'si (zenginleştirme için)
     #searchIndex = null; // lazy: SharedSearchIndex (kalıcı sayfa metni endeksi)
 
     constructor(containerSelector, onBookOpen) {
@@ -885,6 +885,7 @@ class BookLibrary {
             last_read_at: book.lastReadAt ? new Date(book.lastReadAt).toISOString() : '',
             file_hash: book.fileHash || '',
             isbn: book.isbn || '',
+            doi: book.doi || '',
             // Etiketler TOML'de virgüllü tek dizede saklanır (yedek ve geri yükleme de buradan okur).
             tags: SharedBookTags.parseTags(book.tags).join(', ')
         };
@@ -1714,7 +1715,7 @@ class BookLibrary {
         const panel = document.getElementById('book-edit-panel');
         if (panel) panel.hidden = true;
         this.#editingBookId = null;
-        this.#editingBookIsbn = null;
+        this.#editingBookIdentifier = null;
         this.#editingSnapshot = null;
         return true;
     }
@@ -1740,13 +1741,13 @@ class BookLibrary {
         };
         const panel = document.getElementById('book-edit-panel');
         if (panel) panel.hidden = false;
-        this.#editingBookIsbn = book.isbn || null;
+        this.#editingBookIdentifier = book.isbn || book.doi || null;
         const enrichBtn = document.getElementById('book-enrich-btn');
-        if (enrichBtn) enrichBtn.disabled = !this.#editingBookIsbn;
+        if (enrichBtn) enrichBtn.disabled = !this.#editingBookIdentifier;
         const enrichStatus = document.getElementById('book-enrich-status');
         if (enrichStatus) {
-            enrichStatus.textContent = this.#editingBookIsbn
-                ? `ISBN: ${this.#editingBookIsbn}`
+            enrichStatus.textContent = this.#editingBookIdentifier
+                ? `${book.isbn ? 'ISBN' : 'DOI'}: ${this.#editingBookIdentifier}`
                 : this.#t('lib.enrich.noIsbn');
         }
         titleInput?.focus();
@@ -1779,7 +1780,7 @@ class BookLibrary {
         const statusEl = document.getElementById('book-enrich-status');
         const setStatus = (t) => { if (statusEl) statusEl.textContent = t; };
         const book = id != null ? await this.getBook(id) : null;
-        if (!book?.isbn) {
+        if (!book?.isbn && !book?.doi) {
             setStatus(this.#t('lib.enrich.noIsbn'));
             return;
         }
@@ -1789,7 +1790,7 @@ class BookLibrary {
         }
         setStatus(this.#t('lib.enrich.working'));
         try {
-            const res = await window.electronAPI.fetchIsbnMetadata(book.isbn);
+            const res = await window.electronAPI.fetchIsbnMetadata(book.isbn, book.doi);
             if (!res?.success) {
                 setStatus(res?.notFound
                     ? this.#t('lib.enrich.noResult')
@@ -1819,7 +1820,7 @@ class BookLibrary {
     async getEnrichCandidates() {
         const blank = (v) => !String(v || '').trim() || v === 'Bilinmeyen' || v === 'Bilinmeyen Yazar';
         const books = await this.getAllBooks();
-        return books.filter((b) => b.isbn && (blank(b.author) || blank(b.title) || !b.hasCover));
+        return books.filter((b) => (b.isbn || b.doi) && (blank(b.author) || blank(b.title) || !b.hasCover));
     }
 
     // Toplu ISBN zenginleştirme (opt-in düğme): adayları sırayla çeker; enrichUpdates
@@ -1850,7 +1851,7 @@ class BookLibrary {
                 const book = candidates[i];
                 setStatus(this.#t('lib.enrichBatch.working', { done: i, total: candidates.length }));
                 try {
-                    const res = await window.electronAPI.fetchIsbnMetadata(book.isbn);
+                    const res = await window.electronAPI.fetchIsbnMetadata(book.isbn, book.doi);
                     if (!res?.success) { failed++; continue; }
                     const updates = BookLibrary.enrichUpdates(book, res);
                     let changed = false;
@@ -1897,7 +1898,7 @@ class BookLibrary {
     }
 
     // Başlık/yazar güncellemesi: IndexedDB ve TOML aynı anda güncellenir.
-    async updateBookMetadata(id, { title, author, tags, isbn } = {}) {
+    async updateBookMetadata(id, { title, author, tags, isbn, doi } = {}) {
         const meta = await this.#getBookMeta(id);
         if (!meta) throw new Error('Kitap bulunamadı');
         const nextTitle = String(title ?? '').trim();
@@ -1909,6 +1910,11 @@ class BookLibrary {
             const normalized = (window.SharedBookIsbn || globalThis.SharedBookIsbn)?.normalizeIsbn?.(isbn) || null;
             if (normalized) meta.isbn = normalized;
             else delete meta.isbn;
+        }
+        if (doi !== undefined) {
+            const normalized = (window.SharedBookDoi || globalThis.SharedBookDoi)?.normalizeDoi?.(doi) || null;
+            if (normalized) meta.doi = normalized;
+            else delete meta.doi;
         }
         meta.normalizeTitle = libNormalizeText(meta.title);
         meta.normalizeAuthor = libNormalizeText(meta.author);
@@ -2826,7 +2832,7 @@ class BookLibrary {
                     label: this.#t('ctx.edit'),
                     action: () => this.#openBookEdit(book),
                 });
-                if (book.isbn) {
+                if (book.isbn || book.doi) {
                     items.push({
                         label: this.#t('lib.enrich.button'),
                         action: async () => { this.#openBookEdit(book); await this.#enrichBook(); },

@@ -1,5 +1,28 @@
 # Değişiklikler
 
+## 4.1.142 (2026-12-23)
+
+### DOI ile üstveri zenginleştirme
+
+- `src/shared/book-doi.js` eklendi: `https://doi.org/10.5281/zenodo.25546885`
+  gibi tanımlayıcılar normalize edilip EPUB/PDF meta verisinden çıkarılıyor
+  ve `doi` alanı olarak TOML + yedek + IndexedDB katmanlarında saklanıyor.
+- Araçlar → **Eksik Üstverileri Tamamla (ISBN/DOI)** artık DOI'lu kitaplarda
+  da çalışıyor: DataCite (Zenodo dahil) birincil, Crossref yedek kaynak;
+  başlık, yazar ve konular yalnızca boş alanlara yazılıyor.
+- Zenginleştirme düğmesi ve durum metni ISBN/DOI ikilisini destekliyor.
+
+### Kitap kartı çakışma düzeltmesi
+
+- Kapak köşeleri ayrıldı: seçim (sol üst), düzenleme (sağ üst), silme
+  (sol alt), belge türü etiketi (sağ alt). Çöp kutusu düğmesi ile belge
+  türü/etiket üst üste binmiyor; `test/css-contract.test.js` ile korunuyor.
+
+### Release doğrulama dayanıklılığı
+
+- Linux deb/rpm/pacman doğrulaması ve paket araçları kurulumu
+  `retry-command` ile yeniden deniyor ve hata çıktısını job özetine yazıyor.
+
 ## 4.1.141 (2026-12-23)
 
 ### Bağımlılık güvenliği (Dependabot #1)

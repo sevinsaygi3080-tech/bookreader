@@ -1747,10 +1747,11 @@
     opacity: 0.55;
 }
 
-
+/* Kart köşeleri: sol-üst seçim, sağ-üst düzenleme, sol-alt silme, sağ-alt biçim.
+   Hover düğmeleri ile biçim etiketi/seçim kutusu üst üste binmesin. */
 .book-format-badge {
     position: absolute;
-    top: 8px;
+    bottom: 8px;
     right: 8px;
     padding: 4px 8px;
     background: rgba(0, 0, 0, 0.7);
@@ -1937,7 +1938,7 @@
 
 .book-delete {
     position: absolute;
-    top: 8px;
+    bottom: 8px;
     left: 8px;
     width: 32px;
     height: 32px;

@@ -17,7 +17,7 @@ function escapeTomlString(str) {
 // Bozuk library.toml'ı tespit etmek için sıkı doğrulama.
 // parseBooksToml bilinmeyen satırları atlar; kurtarma ve yazma işlemleri bu fonksiyonu kullanır.
 const BOOK_FIELDS = new Set([
-    'id', 'title', 'author', 'format', 'total_pages', 'last_page', 'last_cfi', 'added_at', 'last_read_at', 'file_hash', 'tags', 'isbn',
+    'id', 'title', 'author', 'format', 'total_pages', 'last_page', 'last_cfi', 'added_at', 'last_read_at', 'file_hash', 'tags', 'isbn', 'doi',
 ]);
 
 // Etiketler tek bir kaçışlı dizede virgülle saklanır (`tags = "kanit, deneme"`).
@@ -90,7 +90,8 @@ function parseBooksToml(content) {
         last_read_at: b.last_read_at ?? '',
         file_hash: b.file_hash ?? '',
         tags: bookTags.parseTags(b.tags ?? ''),
-        isbn: b.isbn ?? ''
+        isbn: b.isbn ?? '',
+        doi: b.doi ?? ''
     }));
 }
 

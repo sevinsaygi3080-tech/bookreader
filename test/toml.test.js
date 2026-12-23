@@ -104,3 +104,12 @@ test('isbn alanı TOML round-trip: yazılır, okunur, yoksa boş dize', () => {
     // eski dosyalar (isbn yok) bozulmadan okunur
     assert.equal(parseBooksToml('[[books]]\nid = "i2"\n')[0].isbn, '');
 });
+
+test('doi alanı TOML round-trip: yazılır, okunur, yoksa boş dize', () => {
+    const content = '[[books]]\nid = "i1"\ntitle = "Zenodo"\ndoi = "10.5281/zenodo.25546885"\n';
+    assert.equal(validateBooksToml(content), true);
+    assert.equal(parseBooksToml(content)[0].doi, '10.5281/zenodo.25546885');
+
+    // eski dosyalar (doi yok) bozulmadan okunur
+    assert.equal(parseBooksToml('[[books]]\nid = "i2"\n')[0].doi, '');
+});

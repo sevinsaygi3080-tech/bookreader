@@ -14,7 +14,7 @@ const MAIN = fs.readFileSync(path.join(__dirname, '..', 'src/main/main.js'), 'ut
 const LIBRARY = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/library.js'), 'utf8');
 
 // TOML tarafındaki kanonik alan kümesi (BOOK_FIELDS ile aynı olmalı).
-const TOML_FIELDS = ['added_at', 'author', 'file_hash', 'format', 'id', 'isbn', 'last_cfi',
+const TOML_FIELDS = ['added_at', 'author', 'doi', 'file_hash', 'format', 'id', 'isbn', 'last_cfi',
     'last_page', 'last_read_at', 'tags', 'title', 'total_pages'];
 
 const FULL_TOML = [
@@ -30,6 +30,7 @@ const FULL_TOML = [
     'last_read_at = "2026-01-02T00:00:00.000Z"',
     'file_hash = "abc123"',
     'isbn = "9789750712345"',
+    'doi = "10.5281/zenodo.25546885"',
     'tags = "kanıt, deneme"',
     '',
 ].join('\n');
@@ -39,6 +40,7 @@ test('parite/TOML: parseBooksToml kanonik alan kümesinin tamamını döner ve d
     const [book] = parseBooksToml(FULL_TOML);
     assert.deepStrictEqual(Object.keys(book).sort(), TOML_FIELDS);
     assert.equal(book.isbn, '9789750712345');
+    assert.equal(book.doi, '10.5281/zenodo.25546885');
     assert.deepStrictEqual(book.tags, ['kanıt', 'deneme']);
     assert.equal(book.file_hash, 'abc123');
     assert.equal(book.total_pages, 42);
@@ -48,6 +50,7 @@ test('parite/yedek: toTomlBook aynı alan kümesini üretir', () => {
     assert.deepStrictEqual(Object.keys(toTomlBook({})).sort(), TOML_FIELDS);
     const toml = toTomlBook(parseBooksToml(FULL_TOML)[0]);
     assert.equal(toml.isbn, '9789750712345');
+    assert.equal(toml.doi, '10.5281/zenodo.25546885');
     assert.equal(toml.tags, 'kanıt, deneme');
     assert.equal(toml.file_hash, 'abc123');
 });

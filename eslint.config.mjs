@@ -13,6 +13,7 @@ const browserGlobals = {
     SharedSidebarState: 'readonly',
     SharedHighlightMap: 'readonly',
     SharedBookIsbn: 'readonly',
+    SharedBookDoi: 'readonly',
     SharedPagination: 'readonly',
     SharedPdfView: 'readonly',
     SharedPrintRange: 'readonly',

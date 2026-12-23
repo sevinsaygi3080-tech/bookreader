@@ -30,24 +30,27 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Linux paket araçları (deb/rpm/pacman)
-        run: |
-          sudo apt-get update || true
-          sudo apt-get install -y rpm libarchive-tools
+        uses: ./.github/actions/retry-command
+        with:
+          command: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools
       - name: Ortak doğrulama (bundle/varlık/lint/belge/test)
         uses: ./.github/actions/verify
       - name: Build AppImage
         run: npm run dist -- --linux --publish never -c.directories.output=dist-release
 
       - name: Linux paketlerini doğrula (deb/rpm/pacman)
-        run: |
-          set -e
-          echo "== deb =="
-          dpkg-deb -I dist-release/*.deb
-          dpkg-deb -c dist-release/*.deb | head
-          echo "== rpm =="
-          rpm -qpl dist-release/*.rpm | head
-          echo "== pacman =="
-          bsdtar -tf dist-release/*.pacman | head
+        uses: ./.github/actions/retry-command
+        with:
+          command: |
+            set -e
+            ls -lh dist-release/
+            echo "== deb =="
+            dpkg-deb -I dist-release/*.deb
+            dpkg-deb -c dist-release/*.deb | head
+            echo "== rpm =="
+            rpm -qpl dist-release/*.rpm | head
+            echo "== pacman =="
+            bsdtar -tf dist-release/*.pacman | head
 
       - name: AppImage'ı GPG ile imzala (secret varsa)
         env:

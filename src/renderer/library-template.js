@@ -60,7 +60,7 @@
                                 </div>
                                 <div class="tools-group">
                                     <div class="tools-group-title" data-i18n="lib.tools.metadata">Üstveri ve dışa aktarma</div>
-                                    <button class="library-add-btn" id="library-enrich-batch-btn" data-i18n="lib.enrichBatch.button" data-i18n-title="lib.enrichBatch.title" title="ISBN kayıtlı kitaplardaki eksik bilgileri toplu tamamla">Eksik Üstverileri Tamamla (ISBN)</button>
+                                    <button class="library-add-btn" id="library-enrich-batch-btn" data-i18n="lib.enrichBatch.button" data-i18n-title="lib.enrichBatch.title" title="ISBN veya DOI kayıtlı kitaplardaki eksik bilgileri toplu tamamla">Eksik Üstverileri Tamamla (ISBN/DOI)</button>
                                     <button class="library-add-btn" id="library-export-highlights-btn" data-i18n="lib.exportLibraryHighlights" data-i18n-title="lib.exportLibraryHighlights.title" title="Tüm kitaplardaki vurguları dışa aktar">Vurguları Dışa Aktar</button>
                                     <button class="library-add-btn" id="btn-export-diagnostics" title="Hata bildirimine eklemek için log + sürüm + kitaplık özeti JSON" data-i18n="lib.diagnostics" data-i18n-title="lib.diagnostics.title">Tanılama Raporu</button>
                                     <button class="library-add-btn" id="library-health-btn" data-i18n="lib.health.button" data-i18n-title="lib.health.title" title="Eksik dosya, özet ve yinelenen kayıtları denetle">Kitaplık Denetimi</button>
@@ -140,7 +140,7 @@
                 <datalist id="book-edit-tags-list"></datalist>
                 <button type="button" class="library-add-btn" id="book-edit-save" data-i18n="lib.edit.save">Kaydet</button>
                 <button type="button" class="library-add-btn" id="book-edit-cancel" data-i18n="lib.edit.cancel">Vazgeç</button>
-                <button type="button" class="library-add-btn" id="book-enrich-btn" data-i18n="lib.enrich.button" data-i18n-title="lib.enrich.title" title="ISBN ile başlık/yazar/konu/kapak bilgisini doldur">Üstveriyi Zenginleştir (ISBN)</button>
+                <button type="button" class="library-add-btn" id="book-enrich-btn" data-i18n="lib.enrich.button" data-i18n-title="lib.enrich.title" title="ISBN veya DOI ile başlık/yazar/konu/kapak bilgisini doldur">Üstveriyi Zenginleştir (ISBN/DOI)</button>
                 <span id="book-enrich-status" class="library-backup-status" aria-live="polite"></span>
             </div>
             <div class="library-grid" id="library-grid"></div>

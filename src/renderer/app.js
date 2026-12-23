@@ -729,23 +729,33 @@ window.BookReaderApp = class BookReaderApp {
         return this.#pdfViewer;
     }
 
-    // ISBN çıkarımı (en iyi çaba): EPUB tanımlayıcıları / PDF XMP dc:identifier;
+    // ISBN/DOI çıkarımı (en iyi çaba): EPUB tanımlayıcıları / PDF XMP dc:identifier;
     // ilk açılışta bulunur, kayda işlenir. Hata olursa sessizce geçilir.
     async #extractAndStoreIsbn(book) {
         try {
-            if (!book?.id || book.isbn || !window.SharedBookIsbn) return;
-            let isbn = null;
-            if (book.format === 'epub') {
-                const md = EpubViewer.instance?.getBook?.()?.metadata;
-                isbn = SharedBookIsbn.isbnFromIdentifiers(md?.identifiers)
-                    || SharedBookIsbn.isbnFromDcIdentifiers(md?.dcIdentifiers);
-            } else if (book.format === 'pdf') {
-                const pdf = this.#pdfViewer?.getPdfDocument?.();
-                const meta = await pdf?.getMetadata?.().catch(() => null);
-                isbn = SharedBookIsbn.isbnFromDcIdentifiers(meta?.metadata?.get?.('dc:identifier'));
+            if (!book?.id || (book.isbn && book.doi) || !window.SharedBookIsbn) return;
+            let isbn = book.isbn || null;
+            let doi = book.doi || null;
+            if (!isbn && !doi) {
+                if (book.format === 'epub') {
+                    const md = EpubViewer.instance?.getBook?.()?.metadata;
+                    isbn = SharedBookIsbn.isbnFromIdentifiers(md?.identifiers)
+                        || SharedBookIsbn.isbnFromDcIdentifiers(md?.dcIdentifiers);
+                    doi = SharedBookDoi?.doiFromIdentifiers(md?.identifiers)
+                        || SharedBookDoi?.doiFromDcIdentifiers(md?.dcIdentifiers);
+                } else if (book.format === 'pdf') {
+                    const pdf = this.#pdfViewer?.getPdfDocument?.();
+                    const meta = await pdf?.getMetadata?.().catch(() => null);
+                    const dc = meta?.metadata?.get?.('dc:identifier');
+                    isbn = SharedBookIsbn.isbnFromDcIdentifiers(dc);
+                    doi = SharedBookDoi?.doiFromDcIdentifiers(dc);
+                }
             }
-            if (isbn) await this.#library.updateBookMetadata(book.id, { isbn });
-        } catch (e) { /* ISBN çıkarımı en iyi çaba */ }
+            const updates = {};
+            if (isbn && !book.isbn) updates.isbn = isbn;
+            if (doi && !book.doi) updates.doi = doi;
+            if (Object.keys(updates).length) await this.#library.updateBookMetadata(book.id, updates);
+        } catch (e) { /* ISBN/DOI çıkarımı en iyi çaba */ }
     }
 
     // Derin bağlantı için: kitap ID'siyle kitaplığı açıp hedef konuma gider.
