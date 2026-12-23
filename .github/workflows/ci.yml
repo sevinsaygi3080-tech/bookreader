@@ -23,7 +23,8 @@ jobs:
       - name: Ortak doğrulama (bundle/varlık/lint/belge/test)
         uses: ./.github/actions/verify
       - name: Build AppImage
-        run: npm run dist -- --linux --publish never
+        # CI yalnızca AppImage duman testi koşar; deb/rpm/pacman araçları burada kurulu değil.
+        run: npm run dist -- --linux --publish never -c.linux.target=AppImage
       - name: Install xvfb
         run: |
           sudo apt-get update || true
