@@ -600,6 +600,34 @@ function rawStores() {
     console.log('ok  toplu ISBN zenginleştirme: aday + doldur-only + onay reddi');
   }
 
+  // 18b) DOI'lu kitap: adaylık + fetchIsbnMetadata(null, doi) çağrı şekli + doldur-only
+  {
+    ctx.document.getElementById = () => null;
+    const calls = [];
+    ctx.window.electronAPI = {
+      fetchIsbnMetadata: async (isbn, doi) => {
+        calls.push({ isbn, doi });
+        return { success: true, title: 'DOI Başlık', author: 'DOI Yazar', subjects: [] };
+      },
+    };
+    ctx.confirm = () => true;
+    const zId = await lib.addBook({ title: 'Zenodo', author: '', format: 'pdf', totalPages: 1, addedAt: 3100, doi: '10.5281/zenodo.25546885', data: new Uint8Array([7]).buffer });
+    const ids = (await lib.getEnrichCandidates()).map(b => String(b.id));
+    assert.ok(ids.includes(String(zId)), `DOI'lu kitap aday değil: ${ids}`);
+    const summary = await lib.enrichMissingBooks();
+    assert.ok(summary.updated >= 1 && summary.failed === 0, JSON.stringify(summary));
+    const doiCall = calls.find(c => c.doi === '10.5281/zenodo.25546885');
+    assert.ok(doiCall, `DOI çağrısı yok: ${JSON.stringify(calls)}`);
+    assert.ok(doiCall.isbn == null, 'DOI çağrısına ISBN geçti');
+    const after = await lib.getBook(zId);
+    assert.strictEqual(after.author, 'DOI Yazar', 'DOI yazarı yazılmadı');
+    assert.strictEqual(after.title, 'Zenodo', 'dolu başlık ezildi');
+    assert.strictEqual(after.doi, '10.5281/zenodo.25546885', 'doi kaydı bozuldu');
+    ctx.window.electronAPI = undefined;
+    delete ctx.confirm;
+    console.log('ok  DOI zenginleştirme: adaylık + fetchIsbnMetadata(null, doi) + doldur-only');
+  }
+
   // 23) URL'den ekleme: dosya adı türetme (saf) + indirme hata yolları
   {
     const f = ctx.BookLibrary.bookFileNameFromUrl;
