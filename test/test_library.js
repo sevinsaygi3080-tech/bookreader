@@ -628,6 +628,45 @@ function rawStores() {
     console.log('ok  DOI zenginleştirme: adaylık + fetchIsbnMetadata(null, doi) + doldur-only');
   }
 
+  // 18c) Tekli zenginleştirme: girdiden persist + kayıttan çözümleme + notFound yolu
+  {
+    ctx.document.getElementById = () => null;
+    const calls = [];
+    ctx.window.electronAPI = {
+      fetchIsbnMetadata: async (isbn, doi) => {
+        calls.push({ isbn, doi });
+        return { success: true, title: 'DataCite Başlık', author: '', subjects: ['Konu A'] };
+      },
+    };
+    // a) Girdideki DOI kayda işlenir ve fetch'e gider
+    const mId = await lib.addBook({ title: 'Manuel DOI', author: '', format: 'pdf', totalPages: 1, addedAt: 3200, data: new Uint8Array([8]).buffer });
+    await lib.enrichBookById(mId, { identifierRaw: 'https://doi.org/10.5281/zenodo.25546885' });
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(calls)),
+      [{ isbn: null, doi: '10.5281/zenodo.25546885' }], 'girdiden DOI çağrısı farklı');
+    let after = await lib.getBook(mId);
+    assert.strictEqual(after.doi, '10.5281/zenodo.25546885', 'girdi DOI kayda yazılmadı');
+    assert.strictEqual(after.title, 'Manuel DOI', 'dolu başlık ezildi');
+    assert.ok((after.tags || []).includes('konu a'), `konular etikete eklenmeli: ${after.tags}`);
+
+    // b) Girdi yokken kayıttaki DOI kullanılır
+    calls.length = 0;
+    await lib.enrichBookById(mId);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(calls)),
+      [{ isbn: null, doi: '10.5281/zenodo.25546885' }], 'kayıttan DOI çözümlemedi');
+
+    // c) notFound: yazma yok, hata fırlatmaz
+    calls.length = 0;
+    ctx.window.electronAPI.fetchIsbnMetadata = async (isbn, doi) => { calls.push({ isbn, doi }); return { success: false, notFound: true }; };
+    const nId = await lib.addBook({ title: 'Bulunmayan', author: '', format: 'pdf', totalPages: 1, addedAt: 3201, doi: '10.9999/yok.1', data: new Uint8Array([9]).buffer });
+    await lib.enrichBookById(nId);
+    assert.strictEqual(calls.length, 1, 'notFound çağrı sayısı');
+    const nAfter = await lib.getBook(nId);
+    assert.strictEqual(nAfter.author, '', 'notFound yazar yazmamalı');
+    assert.strictEqual(nAfter.doi, '10.9999/yok.1', 'notFound doi sildi');
+    ctx.window.electronAPI = undefined;
+    console.log('ok  tekli zenginleştirme: girdiden persist + kayıttan çözümleme + notFound yazmasız');
+  }
+
   // 23) URL'den ekleme: dosya adı türetme (saf) + indirme hata yolları
   {
     const f = ctx.BookLibrary.bookFileNameFromUrl;

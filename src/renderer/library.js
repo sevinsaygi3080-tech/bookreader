@@ -1798,13 +1798,23 @@ class BookLibrary {
         return updates;
     }
 
-    async #enrichBook() {
-        const id = this.#editingBookId;
+    #enrichBook() {
+        // Düzenleme paneli düğmesinin ince sarmalayıcısı: girdi değeri okunur,
+        // akış test edilebilir kamusal yolda yürür.
+        return this.enrichBookById(this.#editingBookId, {
+            identifierRaw: document.getElementById('book-edit-doi')?.value,
+        });
+    }
+
+    // Tekli zenginleştirme: identifierRaw verilmezse kayıttaki DOI/ISBN kullanılır.
+    // Kullanıcının düzenleme alanına girdiği DOI/ISBN kayda işlenir ki toplu
+    // zenginleştirme ve sonraki açılışlar da aynı tanımlayıcıyı kullansın.
+    async enrichBookById(id, { identifierRaw } = {}) {
         const statusEl = document.getElementById('book-enrich-status');
         const setStatus = (t) => { if (statusEl) statusEl.textContent = t; };
         const book = id != null ? await this.getBook(id) : null;
         if (!book) return;
-        const parsed = BookLibrary.parseIdentifier(document.getElementById('book-edit-doi')?.value)
+        const parsed = BookLibrary.parseIdentifier(identifierRaw)
             || BookLibrary.parseIdentifier(book.doi || book.isbn);
         if (!parsed) {
             setStatus(this.#t('lib.enrich.noIsbn'));
