@@ -1,7 +1,7 @@
 {
   "name": "epubviewer-desktop",
   "desktopName": "ePubViewer",
-  "version": "4.1.144",
+  "version": "4.1.145",
   "description": "Modern EPUB Reader Desktop Application",
   "main": "src/main/main.js",
   "scripts": {
@@ -9,7 +9,7 @@
     "dist": "electron-builder",
     "build:assets": "sh assets/build-assets.sh libs/ocr",
     "test": "node --test test/*.test.js test/test_*.js",
-    "lint": "eslint src && node --check test/smoke-appimage.js",
+    "lint": "eslint src && node --check test/smoke-appimage.js && node --check scripts/audit-gate.js",
     "coverage": "c8 --reporter=text --reporter=html npm test",
     "coverage:check": "c8 --exclude src/renderer/script.js --check-coverage --lines 90 --statements 90 --branches 75 --functions 75 --reporter=text npm test",
     "benchmark": "node test/benchmark-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage} dist/benchmark.json",
@@ -101,5 +101,8 @@
       "icon": "assets/icon.png",
       "category": "public.app-category.productivity"
     }
+  },
+  "overrides": {
+    "tar": "^8.1.12"
   }
 }
