@@ -60,7 +60,8 @@ last_cfi = ""
 added_at = "..."
 last_read_at = "..."
 tags = "kanıt, deneme"   # isteğe bağlı; virgülle ayrılmış, normalize edilmiş etiketler
-isbn = "978..."   # isteğe bağlı; ISBN zenginleştirmesi için kalıcı tutulur
+isbn = "978..."   # isteğe bağlı; ISBN/DOI zenginleştirmesi için kalıcı tutulur
+doi = "10.5281/zenodo.25546885"   # isteğe bağlı; aynı amaçla tutulur
 ```
 
 Dosya `<userData>/user/library.toml` altındadır; satır tabanlı ayrıştırıcı kaçışları

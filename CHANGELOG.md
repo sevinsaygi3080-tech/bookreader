@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 4.1.144 (2026-12-23)
+
+### Taze gözden geçirme temizliği
+
+- ISBN/DOI çıkarım yöntemi sadeleştirildi: kayıtlı olan tanımlayıcı her yol
+  için ayrı değerlendiriliyor; çağrı yerindeki eski `#extractAndStoreIsbn`
+  ismi `#extractAndStoreIdentifier` olarak netleştirildi.
+- Dokümantasyon ISBN-only anlatımını ISBN/DOI'ya güncelledi (USER_GUIDE,
+  ARCHITECTURE, TAKİP_ISLERI); takip listesi DOI/kart/düzenleme girişi
+  kayıtlarıyla güncellendi.
+
+
 ## 4.1.143 (2026-12-23)
 
 ### Düzenleme panelinde elle DOI/ISBN girişi

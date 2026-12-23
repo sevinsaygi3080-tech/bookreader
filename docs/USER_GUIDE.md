@@ -32,9 +32,11 @@ yerine geçmez: üstteki **Kitap ara** başlık/yazara göre anında filtrelerke
 **Tüm kitaplarda ara** içeriklerde arar; kitap aramasında **Enter** aynı sorguyu
 içerik aramasına taşır. Okuyucuda üst bardaki odak düğmesi (veya **F** tuşu) kenar
 menüsünü ve barları gizler; **Esc** odak modundan çıkar. Kitap düzenleme
-panelindeki **Üstveriyi Zenginleştir (ISBN)** düğmesi, yalnızca basarsanız ISBN'i
-Open Library'ye gönderip başlık/yazar/konu/kapağı doldurur. Başlıktaki
-**Eksik Üstverileri Tamamla (ISBN)** düğmesi aynı işi ISBN'li ve eksiği olan
+panelindeki **DOI veya ISBN** alanına bir tanımlayıcı girdikten sonra
+**Üstveriyi Zenginleştir (ISBN/DOI)** düğmesi basıldığında Open Library (ISBN)
+veya DataCite/Crossref (DOI) üstverisini çekip başlık/yazar/konu/kapağı doldurur.
+Başlıktaki **Eksik Üstverileri Tamamla (ISBN/DOI)** düğmesi aynı işi ISBN/DOI
+kaydı olan ve eksiği olan
 kitapların tamamına uygular; dolu alanlar ezilmez, kapak yalnızca eksikse bağlanır.
 Son açılan ve henüz bitirilmemiş kitaplar kitaplık üstündeki şeritte ilerleme yüzdesiyle
 görünür; biten kitaplar şeritten düşer.
@@ -263,7 +265,7 @@ virgülle ayırın; kitaplık aramasında `#etiket` yazarak o etikete sahip kita
 etiketler yedek alıp geri yüklediğinizde de korunur. Panelde **Enter** kaydeder,
 **Esc** vazgeçer; kaydedilmemiş değişiklikte vazgeçme onay sorar, boş başlık kabul edilmez. Kitaplık üzerinden tek kitap
 eklediğinizde (Kitap Ekle düğmesi ya da kitaplık alanına bırakma) bu panel kendiliğinden
-açılır; toplu eklemede açılmaz. ISBN zenginleştirmesi yalnızca boş ya da yer-tutu
+açılır; toplu eklemede açılmaz. ISBN/DOI zenginleştirmesi yalnızca boş ya da yer-tutu
 başlık/yazarı doldurur; elle düzelttiğiniz değerleri ezmez, konuları etiketlerinize ekler. Kitaplık üstündeki etiket çipleri (kullanım
 sayılı) tıklamak `#etiket` filtresini uygular; çipteki kalem simgesi etiketi tüm
 kitaplarda yeniden adlandırır. Düzenleme panelinde etiket alanına yazarken mevcut

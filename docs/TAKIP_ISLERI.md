@@ -113,10 +113,11 @@ Smoke'ta axe-core adımı (paketli sayfada kitaplık görünümü); bulunan ihla
 çubuğu ve çıkış düğmesi kalır); **Esc** kapatır, kitaplık dönüşünde mod kapanır.
 Oturumluk durum; okuma istatistikleri çalışmaya devam eder.
 
-## 14. ISBN ile üstveri zenginleştirme (opt-in) — **TAMAMLANDI**
+## 14. ISBN/DOI ile üstveri zenginleştirme (opt-in) — **TAMAMLANDI**
 
-Açılışta tanımlayıcılardan ISBN çıkarılır; düzenleme panelinden kullanıcı eylemiyle
-Open Library üstverisi (başlık/yazar/konu/kapak) çekilir — 4.0.14'te yalnızca boş
+Açılışta tanımlayıcılardan ISBN/DOI çıkarılır; düzenleme panelindeki DOI/ISBN
+alanıyla kullanıcı eylemiyle Open Library (ISBN) veya DataCite/Crossref (DOI)
+üstverisi (başlık/yazar/konu/kapak) çekilir — 4.0.14'te yalnızca boş
 alanları dolduracak şekilde korundu (bkz. CHANGELOG). Başlıktaki toplu çalıştırma
 düğmesi adayları sırayla tamamlar (dolu alan ezilmez). Test: book-isbn, test_main,
 test_library.
@@ -297,6 +298,9 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | OTA kanal seçimi | Tamamlandı — kalıcı stable/beta seçimi; beta `beta-linux.yml`, stable `latest-linux.yml`; kanal değişiminde indirilmiş güncelleme sıfırlanır, prerelease yayın beta feed üretir |
 | FUSE'suz AppImage dokümanı | Tamamlandı — kurulum ve kullanım kılavuzunda extract-and-run + noexec /tmp için TMPDIR örneği ve veri konumu notu |
 | RTL arayüz desteği | Tamamlandı — ar/he kısmi sözlük + İngilizce fallback, `dir` yönetimi ve RTL yerleşim (kenar menüsü/minyatürler); paketli dumanla doğrulandı |
+| DOI üstveri zenginleştirmesi (DataCite/Crossref) | Tamamlandı — `book-doi.js` normalize/çıkarım (EPUB dc:identifier, PDF XMP), `doi` alanı TOML/yedek/IndexedDB'de; düzenleme panelinde elle DOI/ISBN girişi; Araçlar → Eksik Üstverileri Tamamla (ISBN/DOI) toplu çalıştırıyor |
+| Kart kapağı köşe çakışması | Tamamlandı — seçim (sol üst), düzenleme (sağ üst), silme (sol alt), belge türü etiketi (sağ alt); `test/css-contract.test.js` ile kilitli |
+| Elle DOI/ISBN girişi (düzenleme paneli) | Tamamlandı — girdi anında zenginleştirme açar; geçersiz girdi reddedilir; boşaltma kayıtlı tanımlayıcıyı kaldırır; birim + duman testiyle doğrulandı |
 | Sayfalı metaveri okuma | Tamamlandı — toplu yol da 500'lük imleç sayfalarıyla okur; sayfalı/toplu yollar kapaksız + normalize-dolu aynı listeyi verir |
 
 ## Özet sıralama
@@ -316,7 +320,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | 11 | Kitaplık geneli arama/vurgu dışa aktarma | P3 | tamamlandı |
 | 12 | Erişilebilirlik otomatik denetimi | P3 | tamamlandı |
 | 13 | Okuma oturumu (odak) modu | P3 | tamamlandı (4.0.11) |
-| 14 | ISBN ile isteğe bağlı üstveri | P4 | tamamlandı (opt-in) |
+| 14 | ISBN/DOI ile isteğe bağlı üstveri | P4 | tamamlandı (opt-in) |
 | 15 | Kayıtlı akıllı listeler/raflar | P4 | tamamlandı |
 | 16 | CI/yayın adımları ve test listesi tekilleştirme | P4 | tamamlandı |
 | 17 | Yedek orkestrasyonunu tek modülde toplama | P3 | tamamlandı |
