@@ -1,5 +1,19 @@
 # Değişiklikler
 
+## 4.1.143 (2026-12-23)
+
+### Düzenleme panelinde elle DOI/ISBN girişi
+
+- Kitap düzenleme paneline **DOI veya ISBN** giriş alanı eklendi
+  (`https://doi.org/10.5281/zenodo.25546885`, `doi:10.x/...`, çıplak DOI
+  veya ISBN kabul edilir).
+- Geçerli bir tanımlayıcı girildiğinde *Üstveriyi Zenginleştir (ISBN/DOI)*
+  düğmesi anında açılır; zenginleştirme sonucu tanımlayıcı kitap kaydına
+  işlenir (sonraki toplu tamamlamada da kullanılır).
+- Kaydetme sırasında geçersiz tanımlayıcı uyarı verir; alan boşaltılırsa
+  kayıtlı tanımlayıcı kaldırılır. Sağ tık menüsündeki zenginleştirme
+  eylemi artık tanımlayıcısız kitaplarda da görünür.
+
 ## 4.1.142 (2026-12-23)
 
 ### DOI ile üstveri zenginleştirme

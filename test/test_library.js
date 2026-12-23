@@ -47,6 +47,7 @@ function rawStores() {
   const ctx = {
     indexedDB, IDBKeyRange, structuredClone, console, Uint8Array, ArrayBuffer, Promise, Date, Math, JSON, Object, Array, String, Error, Symbol, Blob, atob, btoa, URL, crypto,
     SharedBookIsbn: require('../src/shared/book-isbn.js'),
+    SharedBookDoi: require('../src/shared/book-doi.js'),
     SharedBookTags: require('../src/shared/book-tags.js'),
     SharedReadingProgress: require('../src/shared/reading-progress.js'),
     window: { electronAPI: undefined, LibraryTemplate: require('../src/renderer/library-template.js') },

@@ -479,6 +479,7 @@ class BookLibrary {
         // Başlık/yazar düzenleme paneli
         document.getElementById('book-edit-save')?.addEventListener('click', () => this.#saveBookEdit());
         document.getElementById('book-edit-cancel')?.addEventListener('click', () => this.#closeBookEdit());
+        document.getElementById('book-edit-doi')?.addEventListener('input', () => this.#refreshEnrichState());
         // Panelde Enter kaydeder, Esc vazgeçer (kirli ise onay sorulur).
         document.getElementById('book-edit-panel')?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
@@ -1700,6 +1701,7 @@ class BookLibrary {
             title: document.getElementById?.('book-edit-title')?.value || '',
             author: document.getElementById?.('book-edit-author')?.value || '',
             tags: document.getElementById?.('book-edit-tags')?.value || '',
+            identifier: document.getElementById?.('book-edit-doi')?.value || '',
         };
     }
 
@@ -1734,22 +1736,19 @@ class BookLibrary {
         if (authorInput) authorInput.value = book.author || '';
         const tagsInput = document.getElementById('book-edit-tags');
         if (tagsInput) tagsInput.value = (book.tags || []).join(', ');
+        const identifierInput = document.getElementById('book-edit-doi');
+        const identifier = book.doi || book.isbn || '';
+        if (identifierInput) identifierInput.value = identifier;
         this.#editingSnapshot = {
             title: book.title || '',
             author: book.author || '',
             tags: (book.tags || []).join(', '),
+            identifier,
         };
         const panel = document.getElementById('book-edit-panel');
         if (panel) panel.hidden = false;
-        this.#editingBookIdentifier = book.isbn || book.doi || null;
-        const enrichBtn = document.getElementById('book-enrich-btn');
-        if (enrichBtn) enrichBtn.disabled = !this.#editingBookIdentifier;
-        const enrichStatus = document.getElementById('book-enrich-status');
-        if (enrichStatus) {
-            enrichStatus.textContent = this.#editingBookIdentifier
-                ? `${book.isbn ? 'ISBN' : 'DOI'}: ${this.#editingBookIdentifier}`
-                : this.#t('lib.enrich.noIsbn');
-        }
+        this.#editingBookIdentifier = identifier || null;
+        this.#refreshEnrichState();
         titleInput?.focus();
     }
 
@@ -1760,7 +1759,31 @@ class BookLibrary {
         return book || null;
     }
 
-    // ISBN ile üstveri zenginleştirme (opt-in): Open Library'den başlık/yazar/konu/kapak
+    // Düzenleme alanındaki DOI/ISBN girdisini normalize eder ({ type, value } | null).
+    static parseIdentifier(raw) {
+        const text = String(raw || '').trim();
+        if (!text) return null;
+        const doi = (window.SharedBookDoi || globalThis.SharedBookDoi)?.normalizeDoi?.(text) || null;
+        if (doi) return { type: 'doi', value: doi };
+        const isbn = (window.SharedBookIsbn || globalThis.SharedBookIsbn)?.normalizeIsbn?.(text) || null;
+        if (isbn) return { type: 'isbn', value: isbn };
+        return null;
+    }
+
+    #refreshEnrichState() {
+        const parsed = BookLibrary.parseIdentifier(document.getElementById('book-edit-doi')?.value)
+            || BookLibrary.parseIdentifier(this.#editingBookIdentifier);
+        const btn = document.getElementById('book-enrich-btn');
+        if (btn) btn.disabled = !parsed;
+        const statusEl = document.getElementById('book-enrich-status');
+        if (statusEl) {
+            statusEl.textContent = parsed
+                ? `${parsed.type.toUpperCase()}: ${parsed.value}`
+                : this.#t('lib.enrich.noIsbn');
+        }
+    }
+
+    // ISBN/DOI ile üstveri zenginleştirme (opt-in): Open Library / DataCite'tan
     // çeker ve yalnızca dolu alanları yazar; kapak ayrıca bağlanır.
     // Zenginleştirme yazma planı (saf): başlık/yazar yalnızca boş ya da yer-tutu ise
     // doldurulur (elle düzeltmeler ezilmez); konular mevcut etiketlere eklenir.
@@ -1780,7 +1803,10 @@ class BookLibrary {
         const statusEl = document.getElementById('book-enrich-status');
         const setStatus = (t) => { if (statusEl) statusEl.textContent = t; };
         const book = id != null ? await this.getBook(id) : null;
-        if (!book?.isbn && !book?.doi) {
+        if (!book) return;
+        const parsed = BookLibrary.parseIdentifier(document.getElementById('book-edit-doi')?.value)
+            || BookLibrary.parseIdentifier(book.doi || book.isbn);
+        if (!parsed) {
             setStatus(this.#t('lib.enrich.noIsbn'));
             return;
         }
@@ -1788,9 +1814,15 @@ class BookLibrary {
             setStatus(this.#t('lib.enrich.error', { error: 'API yok' }));
             return;
         }
+        // Kullanıcının düzenleme alanına girdiği DOI/ISBN kayda işlenir ki toplu
+        // zenginleştirme ve sonraki açılışlar da aynı tanımlayıcıyı kullansın.
+        if (parsed.type === 'doi' && book.doi !== parsed.value) await this.updateBookMetadata(id, { doi: parsed.value });
+        if (parsed.type === 'isbn' && book.isbn !== parsed.value) await this.updateBookMetadata(id, { isbn: parsed.value });
         setStatus(this.#t('lib.enrich.working'));
         try {
-            const res = await window.electronAPI.fetchIsbnMetadata(book.isbn, book.doi);
+            const res = parsed.type === 'doi'
+                ? await window.electronAPI.fetchIsbnMetadata(null, parsed.value)
+                : await window.electronAPI.fetchIsbnMetadata(parsed.value);
             if (!res?.success) {
                 setStatus(res?.notFound
                     ? this.#t('lib.enrich.noResult')
@@ -1888,8 +1920,21 @@ class BookLibrary {
         }
         const author = document.getElementById('book-edit-author')?.value || '';
         const tags = SharedBookTags.parseTags(document.getElementById('book-edit-tags')?.value || '');
+        const identifierRaw = (document.getElementById('book-edit-doi')?.value || '').trim();
+        let identifierUpdate = {};
+        if (identifierRaw) {
+            const parsed = BookLibrary.parseIdentifier(identifierRaw);
+            if (!parsed) {
+                window.showToast?.('error', this.#t('lib.edit.identifier.invalid'));
+                document.getElementById('book-edit-doi')?.focus();
+                return;
+            }
+            identifierUpdate = { [parsed.type]: parsed.value };
+        } else if (this.#editingBookIdentifier) {
+            identifierUpdate = { isbn: '', doi: '' };
+        }
         try {
-            await this.updateBookMetadata(id, { title, author, tags });
+            await this.updateBookMetadata(id, { title, author, tags, ...identifierUpdate });
             this.#closeBookEdit(true);
             await this.renderLibrary();
         } catch (err) {
@@ -2832,12 +2877,10 @@ class BookLibrary {
                     label: this.#t('ctx.edit'),
                     action: () => this.#openBookEdit(book),
                 });
-                if (book.isbn || book.doi) {
-                    items.push({
-                        label: this.#t('lib.enrich.button'),
-                        action: async () => { this.#openBookEdit(book); await this.#enrichBook(); },
-                    });
-                }
+                items.push({
+                    label: this.#t('lib.enrich.button'),
+                    action: async () => { this.#openBookEdit(book); await this.#enrichBook(); },
+                });
             }
             items.push({ label: this.#t('ctx.copyLink'), action: () => this.#copyBookLink(id) });
             items.push('separator');

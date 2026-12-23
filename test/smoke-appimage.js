@@ -469,21 +469,28 @@ async function waitForTarget() {
       document.querySelector('.book-card .book-edit')?.click();
       await new Promise(r => setTimeout(r, 600));
       const btn = document.getElementById('book-enrich-btn');
+      const initialDisabled = !!btn?.disabled;
       const status = document.getElementById('book-enrich-status')?.textContent || '';
       const panel = document.getElementById('book-edit-panel');
       const panelOpen = !panel?.hidden;
       const openDisplay = panel ? getComputedStyle(panel).display : '';
+      const doiInput = document.getElementById('book-edit-doi');
+      doiInput.value = 'https://doi.org/10.5281/zenodo.25546885';
+      doiInput.dispatchEvent(new Event('input', { bubbles: true }));
+      const afterDoi = { disabled: !!btn?.disabled, status: document.getElementById('book-enrich-status')?.textContent || '' };
       document.getElementById('book-edit-cancel')?.click();
       await new Promise(r => setTimeout(r, 150));
       const closedDisplay = panel ? getComputedStyle(panel).display : '';
-      return JSON.stringify({ exists: !!btn, disabled: !!btn?.disabled, status, panelOpen, openDisplay, closedDisplay });
+      return JSON.stringify({ exists: !!btn, disabled: initialDisabled, status, panelOpen, openDisplay, closedDisplay, doiInput: !!doiInput, afterDoi });
     })()`, true);
     const enrich = JSON.parse(enrichState);
-    assert(enrich.panelOpen && enrich.exists, `düzenleme paneli/zenginleştir düğmesi yok: ${enrichState}`);
+    assert(enrich.panelOpen && enrich.exists && enrich.doiInput, `düzenleme paneli/DOI girişi/zenginleştir düğmesi yok: ${enrichState}`);
     assert(enrich.disabled && enrich.status.includes('ISBN'), `ISBN'siz kitapta düğme kapalı olmalı: ${enrichState}`);
+    assert(!enrich.afterDoi.disabled && enrich.afterDoi.status.includes('10.5281/zenodo.25546885'),
+      `DOI girilince zenginleştirme açılmalı: ${enrichState}`);
     assert(enrich.openDisplay !== 'none' && enrich.closedDisplay === 'none',
       `düzenleme paneli kapandığında görünür kalıyor: ${enrichState}`);
-    console.log('ok  ISBN zenginleştirme: düğme panelde, kapanınca görünmez');
+    console.log('ok  ISBN/DOI zenginleştirme: DOI girişiyle düğme açılıyor, kapanınca görünmez');
 
     // Okuma sekmeleri: iki kitap açılır, sekme geçişi ve aktif sekmeyi kapatma komşuya geçer.
     const tabsState = await evaluate(`(async () => {

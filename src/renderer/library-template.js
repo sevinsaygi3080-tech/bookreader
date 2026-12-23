@@ -138,6 +138,7 @@
                 <input type="text" id="book-edit-author" class="book-edit-input" placeholder="Yazar" aria-label="Yazar" autocomplete="off" data-i18n-placeholder="lib.edit.author.placeholder" data-i18n-aria="lib.edit.author.aria">
                 <input type="text" id="book-edit-tags" class="book-edit-input" placeholder="Etiketler (virgülle)" aria-label="Etiketler" autocomplete="off" list="book-edit-tags-list" data-i18n-placeholder="lib.edit.tags.placeholder" data-i18n-aria="lib.edit.tags.aria">
                 <datalist id="book-edit-tags-list"></datalist>
+                <input type="text" id="book-edit-doi" class="book-edit-input" placeholder="DOI veya ISBN (ör. https://doi.org/10.5281/zenodo.25546885)" aria-label="DOI veya ISBN" autocomplete="off" spellcheck="false" data-i18n-placeholder="lib.edit.identifier.placeholder" data-i18n-aria="lib.edit.identifier.aria">
                 <button type="button" class="library-add-btn" id="book-edit-save" data-i18n="lib.edit.save">Kaydet</button>
                 <button type="button" class="library-add-btn" id="book-edit-cancel" data-i18n="lib.edit.cancel">Vazgeç</button>
                 <button type="button" class="library-add-btn" id="book-enrich-btn" data-i18n="lib.enrich.button" data-i18n-title="lib.enrich.title" title="ISBN veya DOI ile başlık/yazar/konu/kapak bilgisini doldur">Üstveriyi Zenginleştir (ISBN/DOI)</button>
