@@ -1514,7 +1514,7 @@ test('GitHub bağlantıları kaldırıldı', () => {
 test('appimage build yapılandırması geçerli', () => {
     assert.ok(PKG.build.appId);
     assert.equal(PKG.build.productName, 'ePubViewer');
-    assert.equal(PKG.build.linux.target, 'AppImage');
+    assert.deepEqual(PKG.build.linux.target, ['AppImage', 'deb', 'rpm', 'pacman']);
 });
 
 test('CI publish girişimi kapalı ve macOS simgesi yeterli', () => {

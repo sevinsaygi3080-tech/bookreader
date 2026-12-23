@@ -77,7 +77,12 @@
       }
     ],
     "linux": {
-      "target": "AppImage",
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm",
+        "pacman"
+      ],
       "icon": "assets/icon.png",
       "category": "Office",
       "syncDesktopName": true,
