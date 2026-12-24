@@ -18,6 +18,13 @@ const os = require('os');
 const nodeCrypto = require('crypto');
 
 // D6: geçersiz/etkisiz dil ayarları kaldırıldı; Electron yerel locale'i kullanır
+// Ana süreç metinleri: IPC yerine app.getLocale() ile paylaşımlı sözlükten seçilir.
+const SharedI18n = require('../shared/i18n.js');
+const mt = (key, vars) => {
+    let text = SharedI18n.t(key, SharedI18n.normalize(String(app.getLocale() || '').split('-')[0]));
+    if (vars) for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, String(v));
+    return text;
+};
 
 // K3: uygulama dosyaları file:// yerine app:// şemasıyla yüklenir
 const APP_ROOT = app.getAppPath();
@@ -96,7 +103,7 @@ function safeReadBooksToml(filePath) {
     // (yarım/korrupt dosya tüm kitaplığı sessizce silmesin).
     validateBooksToml(content);
     const books = parseBooksToml(content);
-    if (!Array.isArray(books)) throw new Error('Beklenmeyen TOML yapısı');
+    if (!Array.isArray(books)) throw new Error(mt('main.error.unexpectedToml'));
     return { books, content };
 }
 
@@ -160,7 +167,7 @@ function openDictionaryWindowSafe(url) {
         width: 520,
         height: 680,
         parent: mainWindow || undefined,
-        title: 'Sözlük',
+        title: mt('main.dict.title'),
         autoHideMenuBar: true,
         webPreferences: {
             nodeIntegration: false,
@@ -296,7 +303,7 @@ function createMenu() {
             label: 'Dosya',
             submenu: [
                 {
-                    label: 'Kitap Aç...',
+                    label: mt('main.menu.open'),
                     accelerator: 'CmdOrCtrl+O',
                     click: () => {
                         openBookDialog();
@@ -304,7 +311,7 @@ function createMenu() {
                 },
                 { type: 'separator' },
                 {
-                    label: 'Çıkış',
+                    label: mt('main.menu.quit'),
                     accelerator: process.platform === 'darwin' ? 'Cmd+Q' : 'Ctrl+Q',
                     click: () => {
                         app.quit();
@@ -313,7 +320,7 @@ function createMenu() {
             ]
         },
         {
-            label: 'Düzen',
+            label: mt('main.menu.edit'),
             submenu: [
                 {
                     label: 'Kes',
@@ -326,19 +333,19 @@ function createMenu() {
                     accelerator: 'CmdOrCtrl+C'
                 },
                 {
-                    label: 'Yapıştır',
+                    label: mt('main.menu.paste'),
                     role: 'paste',
                     accelerator: 'CmdOrCtrl+V'
                 },
                 {
-                    label: 'Tümünü Seç',
+                    label: mt('main.menu.selectAll'),
                     role: 'selectAll',
                     accelerator: 'CmdOrCtrl+A'
                 }
             ]
         },
         {
-            label: 'Görünüm',
+            label: mt('main.menu.view'),
             submenu: [
                 {
                     label: 'Tam Ekran',
@@ -350,7 +357,7 @@ function createMenu() {
                     }
                 },
                 {
-                    label: 'Geliştirici Araçları',
+                    label: mt('main.menu.devTools'),
                     accelerator: 'F12',
                     click: () => {
                         if (mainWindow) {
@@ -360,7 +367,7 @@ function createMenu() {
                 },
                 { type: 'separator' },
                 {
-                    label: 'Yeniden Boyutlandır',
+                    label: mt('main.menu.resize'),
                     submenu: [
                         {
                             label: '800x600',
@@ -391,14 +398,14 @@ function createMenu() {
             ]
         },
         {
-            label: 'Yardım',
+            label: mt('main.menu.help'),
             submenu: [
                 {
-                    label: 'Hakkında',
+                    label: mt('main.menu.about'),
                     click: () => {
                         dialog.showMessageBox(mainWindow, {
                             type: 'info',
-                            title: 'BookReader Hakkında',
+                            title: mt('main.about.title'),
                             message: `BookReader v${app.getVersion()}`,
                             detail: 'Modern EPUB & PDF Okuyucu\n\nDesteklenen formatlar:\n• EPUB 2.0, 3.0, 3.3\n• PDF',
                             buttons: ['Tamam']
@@ -417,13 +424,13 @@ function openBookDialog() {
     if (!mainWindow) return;
 
     dialog.showOpenDialog(mainWindow, {
-        title: 'Kitap Dosyası Seç',
+        title: mt('main.dialog.bookSelect'),
         defaultPath: app.getPath('documents'),
         filters: [
-            { name: 'Kitap Dosyaları', extensions: ['epub', 'pdf'] },
-            { name: 'EPUB Dosyaları', extensions: ['epub'] },
-            { name: 'PDF Dosyaları', extensions: ['pdf'] },
-            { name: 'Tüm Dosyalar', extensions: ['*'] }
+            { name: mt('main.filter.books'), extensions: ['epub', 'pdf'] },
+            { name: mt('main.filter.epub'), extensions: ['epub'] },
+            { name: mt('main.filter.pdf'), extensions: ['pdf'] },
+            { name: mt('main.filter.all'), extensions: ['*'] }
         ],
         properties: ['openFile', 'multiSelections']
     }).then(result => {
@@ -448,14 +455,14 @@ ipcMain.handle('open-book-dialog', async () => {
         }
 
         dialog.showOpenDialog(mainWindow, {
-            title: 'Kitap Dosyası Seç',
+            title: mt('main.dialog.bookSelect'),
             defaultPath: app.getPath('documents'),
             filters: [
-                { name: 'Kitap Dosyaları', extensions: ['epub', 'pdf', 'docx'] },
-                { name: 'EPUB Dosyaları', extensions: ['epub'] },
-                { name: 'PDF Dosyaları', extensions: ['pdf'] },
+                { name: mt('main.filter.books'), extensions: ['epub', 'pdf', 'docx'] },
+                { name: mt('main.filter.epub'), extensions: ['epub'] },
+                { name: mt('main.filter.pdf'), extensions: ['pdf'] },
                 { name: 'Word Belgeleri (DOCX)', extensions: ['docx'] },
-                { name: 'Tüm Dosyalar', extensions: ['*'] }
+                { name: mt('main.filter.all'), extensions: ['*'] }
             ],
             properties: ['openFile', 'multiSelections']
         }).then(result => {
@@ -474,7 +481,7 @@ ipcMain.handle('read-file', async (event, filePath) => {
         // #12: realpath karşılaştırması — symlink ile izinli kaynağın dışına çıkılamaz.
         const resolvedPath = fs.realpathSync(path.resolve(String(filePath)));
         if (!allowedReadPaths.has(resolvedPath)) {
-            throw new Error('Bu dosyanın okunmasına izin verilmiyor');
+            throw new Error(mt('main.error.denied'));
         }
         const buffer = fs.readFileSync(resolvedPath);
         // Convert to Base64 for safe IPC transfer
@@ -484,7 +491,7 @@ ipcMain.handle('read-file', async (event, filePath) => {
             size: buffer.length
         };
     } catch (error) {
-        throw new Error(`Dosya okunamadı: ${error.message}`);
+        throw new Error(mt('main.error.readFailed', { error: error.message }));
     }
 });
 
@@ -508,7 +515,7 @@ ipcMain.handle('convert-docx-to-pdf', async (_event, { data, fileName } = {}) =>
     let tmpPath = '';
     try {
         const buf = Buffer.from(String(data || ''), 'base64');
-        if (!buf.length) return { success: false, error: 'Boş DOCX verisi' };
+        if (!buf.length) return { success: false, error: mt('main.error.emptyDocx') };
         const mammoth = require('mammoth');
         const converted = await mammoth.convertToHtml(
             { buffer: buf },
@@ -589,20 +596,20 @@ ipcMain.handle('opds-fetch', async (event, { url, responseType = 'text', maxByte
         const res = await net.fetch(validation.url, { signal: controller.signal, redirect: 'follow', headers: authHeaders });
         // Yönlendirme sonrası son URL de engelli adrese gidiyor mu kontrolü (redirect atlatması)
         const finalCheck = SharedOpds.validateFetchUrl(res.url || validation.url);
-        if (!finalCheck.ok) return { success: false, error: `Yönlendirme engellenen adrese gitti (${finalCheck.error})` };
+        if (!finalCheck.ok) return { success: false, error: mt('main.error.badRedirect', { error: finalCheck.error }) };
         if (!res.ok) return { success: false, error: `HTTP ${res.status} ${res.statusText || ''}`.trim() };
         const contentType = res.headers.get('content-type') || '';
         const contentDisposition = res.headers.get('content-disposition') || '';
         if (binary) {
             const buf = Buffer.from(await res.arrayBuffer());
-            if (buf.length > cap) return { success: false, error: `Yanıt çok büyük (${buf.length} bayt, sınır ${cap})` };
+            if (buf.length > cap) return { success: false, error: mt('main.error.tooLargeBytes', { size: buf.length, cap }) };
             return { success: true, status: res.status, finalUrl: res.url || validation.url, contentType, contentDisposition, bytes: buf.length, data: buf.toString('base64') };
         }
         const text = await res.text();
-        if (text.length > cap) return { success: false, error: `Yanıt çok büyük (${text.length} karakter, sınır ${cap})` };
+        if (text.length > cap) return { success: false, error: mt('main.error.tooLargeChars', { size: text.length, cap }) };
         return { success: true, status: res.status, finalUrl: res.url || validation.url, contentType, contentDisposition, text };
     } catch (error) {
-        const msg = error?.name === 'AbortError' ? 'Zaman aşımı (30 sn)' : String(error?.message || error);
+        const msg = error?.name === 'AbortError' ? mt('main.error.timeout30') : String(error?.message || error);
         return { success: false, error: msg };
     } finally {
         clearTimeout(timer);
@@ -620,16 +627,16 @@ const fetchMetadataLimited = async (url, { binary = false, cap, timeoutMs = 1500
     try {
         const res = await net.fetch(validation.url, { signal: controller.signal, redirect: 'follow' });
         const finalCheck = SharedOpds.validateFetchUrl(res.url || validation.url);
-        if (!finalCheck.ok) throw new Error(`Yönlendirme engellenen adrese gitti (${finalCheck.error})`);
+        if (!finalCheck.ok) throw new Error(mt('main.error.badRedirect', { error: finalCheck.error }));
         if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText || ''}`.trim());
         const contentType = res.headers.get('content-type') || '';
         if (binary) {
             const buf = Buffer.from(await res.arrayBuffer());
-            if (buf.length > cap) throw new Error(`Yanıt çok büyük (${buf.length} bayt, sınır ${cap})`);
+            if (buf.length > cap) throw new Error(mt('main.error.tooLargeBytes', { size: buf.length, cap }));
             return { contentType, buf };
         }
         const text = await res.text();
-        if (text.length > cap) throw new Error(`Yanıt çok büyük (${text.length} karakter, sınır ${cap})`);
+        if (text.length > cap) throw new Error(mt('main.error.tooLargeChars', { size: text.length, cap }));
         return { contentType, text };
     } finally {
         clearTimeout(timer);
@@ -656,7 +663,7 @@ async function fetchDoiMetadata(doi) {
     }
     return lastError && /HTTP 404/.test(String(lastError.message || lastError))
         ? { success: false, notFound: true, error: lastError.message }
-        : { success: false, error: String(lastError?.message || lastError || 'DOI kaydı bulunamadı') };
+        : { success: false, error: String(lastError?.message || lastError || mt('main.error.doiNotFound')) };
 }
 
 ipcMain.handle('fetch-isbn-metadata', async (event, { isbn, doi } = {}) => {
@@ -666,19 +673,19 @@ ipcMain.handle('fetch-isbn-metadata', async (event, { isbn, doi } = {}) => {
     if (normalizedDoi) {
         try { return await fetchDoiMetadata(normalizedDoi); }
         catch (error) {
-            const msg = error?.name === 'AbortError' ? 'Zaman aşımı (15 sn)' : String(error?.message || error);
+            const msg = error?.name === 'AbortError' ? mt('main.error.timeout15') : String(error?.message || error);
             return { success: false, notFound: /HTTP 404/.test(msg), error: msg };
         }
     }
     const normalized = SharedBookIsbn.normalizeIsbn(isbn);
-    if (!normalized) return { success: false, error: 'Geçersiz ISBN veya DOI' };
+    if (!normalized) return { success: false, error: mt('main.error.invalidIdentifier') };
 
     const fetchLimited = fetchMetadataLimited;
 
     try {
         const bookRes = await fetchLimited(`https://openlibrary.org/isbn/${normalized}.json`, { cap: 256 * 1024 });
         let book;
-        try { book = JSON.parse(bookRes.text); } catch (e) { return { success: false, error: 'Open Library yanıtı ayrıştırılamadı' }; }
+        try { book = JSON.parse(bookRes.text); } catch (e) { return { success: false, error: mt('main.error.openLibraryParse') }; }
         const authorNames = [];
         for (const a of (Array.isArray(book.authors) ? book.authors.slice(0, 3) : [])) {
             const key = String(a?.key || '');
@@ -707,7 +714,7 @@ ipcMain.handle('fetch-isbn-metadata', async (event, { isbn, doi } = {}) => {
             cover,
         };
     } catch (error) {
-        const msg = error?.name === 'AbortError' ? 'Zaman aşımı (15 sn)' : String(error?.message || error);
+        const msg = error?.name === 'AbortError' ? mt('main.error.timeout15') : String(error?.message || error);
         return { success: false, notFound: /HTTP 404/.test(msg), error: msg };
     }
 });
@@ -744,7 +751,7 @@ ipcMain.handle('toggle-fullscreen', () => {
 ipcMain.handle('print-page-to-pdf', async (event, { savePath, defaultName } = {}) => {
     try {
         if (!mainWindow || mainWindow.isDestroyed()) {
-            return { success: false, error: 'Pencere mevcut değil' };
+            return { success: false, error: mt('main.error.noWindow') };
         }
         const data = await mainWindow.webContents.printToPDF({ printBackground: true, pageSize: 'A4' });
         if (savePath) {
@@ -752,7 +759,7 @@ ipcMain.handle('print-page-to-pdf', async (event, { savePath, defaultName } = {}
             return { success: true, bytes: data.length, filePath: savePath };
         }
         const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
-            title: 'Görünümü PDF olarak kaydet',
+            title: mt('main.dialog.savePrint'),
             defaultPath: defaultName || 'gorunum.pdf',
             filters: [{ name: 'PDF', extensions: ['pdf'] }],
         });
@@ -767,7 +774,7 @@ ipcMain.handle('print-page-to-pdf', async (event, { savePath, defaultName } = {}
 ipcMain.handle('print-pdf', async (_event, options) => {
     try {
         if (!mainWindow || mainWindow.isDestroyed()) {
-            return { success: false, error: 'Pencere mevcut değil' };
+            return { success: false, error: mt('main.error.noWindow') };
         }
         // Sayfa aralığı (1 tabanlı, inclusive): [{ from: 1, to: 3 }, ...]
         const printOptions = { printBackground: true };
@@ -1382,7 +1389,7 @@ ipcMain.handle('backup-auto-decrypt', async (event, { content } = {}) => {
 ipcMain.handle('backup-save', async (event, { content, defaultName } = {}) => {
     try {
         const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
-            title: 'Yedek dosyasını kaydet',
+            title: mt('main.dialog.saveBackup'),
             defaultPath: defaultName || 'bookreader-backup.json',
             filters: [{ name: 'JSON', extensions: ['json'] }],
         });
@@ -1397,7 +1404,7 @@ ipcMain.handle('backup-save', async (event, { content, defaultName } = {}) => {
 ipcMain.handle('backup-open', async () => {
     try {
         const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
-            title: 'Yedek dosyasını seç',
+            title: mt('main.dialog.openBackup'),
             properties: ['openFile'],
             filters: [{ name: 'JSON', extensions: ['json'] }],
         });
@@ -1414,7 +1421,7 @@ ipcMain.handle('export-search-results', async (event, { content, defaultName } =
     try {
         const isCsv = String(defaultName || '').toLowerCase().endsWith('.csv');
         const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
-            title: 'Arama sonuçlarını kaydet',
+            title: mt('main.dialog.saveSearch'),
             defaultPath: defaultName || 'arama-sonuclari.md',
             filters: [{ name: isCsv ? 'CSV' : 'Markdown', extensions: [isCsv ? 'csv' : 'md'] }],
         });
@@ -1435,7 +1442,7 @@ ipcMain.handle('export-highlights', async (event, { content, defaultName } = {})
         const ext = String(defaultName || '').toLowerCase().split('.').pop() || 'md';
         const names = { md: 'Markdown', csv: 'CSV', json: 'JSON' };
         const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
-            title: 'Vurguları kaydet',
+            title: mt('main.dialog.saveHighlights'),
             defaultPath: defaultName || 'vurgular.md',
             filters: [{ name: names[ext] || 'Metin', extensions: [ext] }],
         });
@@ -1451,7 +1458,7 @@ ipcMain.handle('export-highlights', async (event, { content, defaultName } = {})
 ipcMain.handle('export-diagnostics', async (event, { content, defaultName } = {}) => {
     try {
         const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
-            title: 'Tanılama raporunu kaydet',
+            title: mt('main.dialog.saveReport'),
             defaultPath: defaultName || `bookreader-tanilama-${new Date().toISOString().slice(0, 10)}.json`,
             filters: [{ name: 'JSON', extensions: ['json'] }],
         });
@@ -1473,7 +1480,7 @@ ipcMain.handle('report-diagnostics', async (event, { title, filePath } = {}) => 
             // Yapılandırılmamış: hiçbir dış adres açılmaz; renderer panoya kopyalar.
             return { success: true, skipped: true, reason: 'BOOKREADER_ISSUE_URL ayarlı değil' };
         }
-        const body = `**BookReader Hata Raporu**\n\nTanılama raporu dosyası: \`${filePath || ''}\`\n\nLütfen bu hatayı yeniden üretmek için adımları belirtin.`;
+        const body = mt('main.report.header', { filePath: filePath || '' });
         const candidate = template
             .replaceAll('{title}', encodeURIComponent(String(title || 'BookReader Hata Bildirimi')))
             .replaceAll('{body}', encodeURIComponent(body));
@@ -1503,7 +1510,7 @@ ipcMain.handle('export-annotated-pdf', async (event, { data, fileName, annotatio
             .trim()
             .slice(0, 80) || 'belge';
         const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
-            title: 'Vurgulanmış PDF kaydet',
+            title: mt('main.dialog.saveAnnotatedPdf'),
             defaultPath: `${base} - vurgulu.pdf`,
             filters: [{ name: 'PDF', extensions: ['pdf'] }],
         });
@@ -1622,7 +1629,7 @@ ipcMain.handle('check-for-updates', async () => {
     const url = process.env.UPDATE_FEED_URL;
     const updateFile = path.join(process.resourcesPath || '', 'app-update.yml');
     const configured = !!url || fs.existsSync(updateFile);
-    if (!configured) return { available: false, configured: false, reason: 'Güncelleme kanalı yapılandırılmadı' };
+    if (!configured) return { available: false, configured: false, reason: mt('main.error.updateNotConfigured') };
     try {
         const { autoUpdater } = require('electron-updater');
         // Denetim bilgi toplar; paket yalnızca kullanıcı Yükle dediğinde indirilir.
@@ -1656,7 +1663,7 @@ ipcMain.handle('install-update', async () => {
             await autoUpdater.downloadUpdate();
         }
         if (!downloadedUpdateInfo) {
-            return { success: false, pending: true, error: 'Güncelleme henüz indirilmedi' };
+            return { success: false, pending: true, error: mt('main.error.updatePending') };
         }
         const verification = await verifyDownloadedUpdateFile(downloadedUpdateInfo);
         if (verification.checked && !verification.ok) {

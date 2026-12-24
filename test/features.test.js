@@ -938,7 +938,9 @@ test('D1/D2/D11: silme tutarlılığı, addedAt, ürün adı', () => {
     assert.ok(MAIN.includes("ipcMain.handle('delete-book-metadata'"));
     assert.ok(LIBRARY.includes('deleteBookMetadata(String(key))'));
     // addedAt varsayılanı kitaplık ekleme testlerinde kapsanıyor.
-    assert.ok(MAIN.includes('BookReader Hakkında'));
+    const MainI18n = require('../src/shared/i18n.js');
+    assert.ok(MAIN.includes("mt('main.about.title')"));
+    assert.ok(MainI18n.t('main.about.title', 'tr').includes('BookReader'));
     assert.ok(HTML.includes('<strong id="app-version">BookReader</strong>'));
     // getAppVersion sürümü smoke tanılama adımında (dg.version === PKG_VERSION) doğrulanıyor.
 });

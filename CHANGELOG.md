@@ -1,5 +1,17 @@
 # Değişiklikler
 
+## 4.1.146 (2026-12-24)
+
+### Main süreç i18n'leştirme
+
+- Uygulama menüsü, dosya diyalogları/filtreleri, pencere başlıkları ve hata
+  mesajları artık `app.getLocale()` ile paylaşımlı sözlükten seçiliyor (40
+  `main.*` anahtarı, tr/en); IPC gerektirmiyor.
+- `shared/i18n.js` diğer paylaşımlı modüller gibi `module.exports` de veriyor.
+- Yalnızca `[Main]` iç günlükleri ve `BOOKREADER_ISSUE_URL` ortam uyarısı
+  Türkçe sabit olarak baseline kapsamında kalıyor.
+
+
 ## 4.1.145 (2026-12-23)
 
 ### Güvenlik kapısı high seviyeye yükseltildi

@@ -248,7 +248,9 @@ test('GitHub links removed from About sections', () => {
 });
 
 test('Düzen menu with copy role exists', () => {
-    assert.ok(MAIN.includes("label: 'Düzen'"));
+    const I18n = require('../src/shared/i18n.js');
+    assert.ok(MAIN.includes("mt('main.menu.edit')"));
+    assert.equal(I18n.t('main.menu.edit', 'tr'), 'Düzen');
     assert.ok(MAIN.includes("role: 'copy'"));
 });
 

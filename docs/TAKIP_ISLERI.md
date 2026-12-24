@@ -144,15 +144,14 @@ toplama kuralları da `shared/backup.js` `assembleExport` saf planına taşınd�
 ham okuma + şifreleme + kaydetme yürütür. Test: backup, backup-import, features.
 
 
-## 19. Main süreç i18n'leştirme (menü/diyalog/filtreler) — **BEKLEMEDE (P3)**
+## 19. Main süreç i18n'leştirme (menü/diyalog/filtreler) — **TAMAMLANDI (4.1.146)**
 
-`src/main` içindeki kullanıcıya görünür sabit metinler (uygulama menüsü, dosya
-diyalog filtreleri, pencere başlıkları) dil bağımsız değil; uygulama dili
-İngilizceyken diyaloglar Türkçe kalır. Ana süreç renderer'ın localStorage'ını
-okuyamadığı için dil tercihinin IPC ile iletilmesi ya da ayar dosyasından
-okunması gerekir. Sabit metinler `docs:check` baseline'ına kilitlendi
-(`toml.js`, `recovery.js`, `annotated-pdf.js` dahil) — sessiz büyüme kapanmıştır.
-Değer: ar/he/en kullanıcıları için tutarlı arayüz; emek: orta (IPC + sözlük bağı).
+`app.getLocale()` + paylaşımlı `shared/i18n.js` ile IPC gerektirmeden çözüldü:
+40 kullanıcıya görünür main süreç metni (menü, dosya diyalogları/filtreleri,
+pencere başlıkları, hata mesajları, hata raporu gövdesi) `main.*` anahtarlarına
+taşındı ve `mt()` yardımcısıyla yerel dile göre üretiliyor. Yalnızca `[Main]`
+iç günlükleri ve `BOOKREADER_ISSUE_URL` ortam uyarısı Türkçe sabit olarak kaldı
+(bilinçli baseline kapsamı). Test: test_main, unit, features + docs:check.
 
 ## 18. Prettier kararı — **TAMAMLANDI (karar: kaldırıldı)**
 
@@ -312,6 +311,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | DOI üstveri zenginleştirmesi (DataCite/Crossref) | Tamamlandı — `book-doi.js` normalize/çıkarım (EPUB dc:identifier, PDF XMP), `doi` alanı TOML/yedek/IndexedDB'de; düzenleme panelinde elle DOI/ISBN girişi; Araçlar → Eksik Üstverileri Tamamla (ISBN/DOI) toplu çalıştırıyor |
 | Kart kapağı köşe çakışması | Tamamlandı — seçim (sol üst), düzenleme (sağ üst), silme (sol alt), belge türü etiketi (sağ alt); `test/css-contract.test.js` ile kilitli |
 | Elle DOI/ISBN girişi (düzenleme paneli) | Tamamlandı — girdi anında zenginleştirme açar; geçersiz girdi reddedilir; boşaltma kayıtlı tanımlayıcıyı kaldırır; birim + duman testiyle doğrulandı |
+| Main süreç i18n'leştirme | Tamamlandı — `app.getLocale()` + `shared/i18n.js` (`module.exports` eklendi) ile 40 kullanıcı metni `main.*` anahtarlarına taşındı; `[Main]` günlükleri bilinçli baseline'da |
 | Bundle boyut trendi raporu | Tamamlandı — `npm run bundle:report` AppImage + Linux paket boyutlarını `dist/bundle.json`'a yazar, önceki rapora göre MB farkını bildirir (`test/bundle-size-report.js`); 150 MB kapısı `test/bundle-size.test.js`'te |
 | Düzenleme paneli açıkken a11y (axe) | Tamamlandı — smoke'ta panel açıkken (DOI girilmiş, düğme etkin) axe denetimi koşuyor; gizli öğeler analiz dışı kaldığından açık hal ayrıca doğrulanıyor |
 | Service worker davranış testi | Tamamlandı — `public/sw.js` vm sandbox'ında sahte self/caches ile install/offline fetch/activate temizliği doğrulanıyor (`test/sw-behavior.test.js`); cache versiyonlama (v2) + skipWaiting/clients.claim eklendi |
