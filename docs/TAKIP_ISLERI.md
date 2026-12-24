@@ -312,6 +312,7 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | DOI üstveri zenginleştirmesi (DataCite/Crossref) | Tamamlandı — `book-doi.js` normalize/çıkarım (EPUB dc:identifier, PDF XMP), `doi` alanı TOML/yedek/IndexedDB'de; düzenleme panelinde elle DOI/ISBN girişi; Araçlar → Eksik Üstverileri Tamamla (ISBN/DOI) toplu çalıştırıyor |
 | Kart kapağı köşe çakışması | Tamamlandı — seçim (sol üst), düzenleme (sağ üst), silme (sol alt), belge türü etiketi (sağ alt); `test/css-contract.test.js` ile kilitli |
 | Elle DOI/ISBN girişi (düzenleme paneli) | Tamamlandı — girdi anında zenginleştirme açar; geçersiz girdi reddedilir; boşaltma kayıtlı tanımlayıcıyı kaldırır; birim + duman testiyle doğrulandı |
+| Düzenleme paneli açıkken a11y (axe) | Tamamlandı — smoke'ta panel açıkken (DOI girilmiş, düğme etkin) axe denetimi koşuyor; gizli öğeler analiz dışı kaldığından açık hal ayrıca doğrulanıyor |
 | Service worker davranış testi | Tamamlandı — `public/sw.js` vm sandbox'ında sahte self/caches ile install/offline fetch/activate temizliği doğrulanıyor (`test/sw-behavior.test.js`); cache versiyonlama (v2) + skipWaiting/clients.claim eklendi |
 | Main süreç sabit metin ratchet'i | Tamamlandı — `docs:check` baseline'ına `main/toml.js`, `main/recovery.js`, `main/annotated-pdf.js` eklendi; yeni sabit Türkçe metin bilinçli güncelleme olmadan geçemez (41 → 44 iddia) |
 | Sayfalı metaveri okuma | Tamamlandı — toplu yol da 500'lük imleç sayfalarıyla okur; sayfalı/toplu yollar kapaksız + normalize-dolu aynı listeyi verir |
