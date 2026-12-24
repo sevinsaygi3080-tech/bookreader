@@ -854,9 +854,7 @@ window.EpubViewer = class EpubViewer {
                     this.#bindEpubSelection(contents);
                     // Sözlük popup'ı EPUB iframe içinde de çalışır (çift tıkla kelime ara)
                     // Belge dili Tureng çevirisi yönünü belirler: TR→EN veya EN→TR
-                    const docLang = window.SharedDictionary?.isValidWord 
-                        ? this.#bookMetadata?.language 
-                        : null;
+                    const docLang = this.#bookMetadata?.language;
                     if (contents?.document) window.setupDictionaryPopup?.(contents.document, docLang);
                     // TTS senkron vurgusu için stil her yeni EPUB sayfasında enjekte edilir
                     if (contents?.document && window.SharedTtsSync) SharedTtsSync.ensureStyle(contents.document);

@@ -44,8 +44,6 @@
             setTimeout(() => { doc.__dictPopupActive = false; }, 200);
             const sel = doc.getSelection?.();
             const text = sel ? sel.toString().trim() : '';
-            // Belge dili öncelikli: Tureng çevirisi belgenin diline göre yön alır
-            // UI dil (lang) yalnızca buton metinleri için kullanılır
             const lang = window.I18n?.current?.() || 'tr';
             const documentLang = docLang || lang;
             const result = window.SharedDictionary.lookup(text, lang);
