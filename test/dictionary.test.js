@@ -61,25 +61,53 @@ test('dictionary: lookup seçim + dilden sorgu nesnesi', () => {
 });
 
 test('dictionary: çeviri sözlüğü Tureng URL’leri (TR→EN / EN→TR)', () => {
-    assert.strictEqual(D.translationUrl('kitap', 'tr'),
+    assert.strictEqual(D.translationUrl('kitap', 'tr', 'en'),
         'https://tureng.com/tr/turkce-ingilizce/kitap');
-    assert.strictEqual(D.translationUrl('book', 'en'),
+    assert.strictEqual(D.translationUrl('book', 'en', 'tr'),
         'https://tureng.com/en/english-turkish/book');
-    assert.ok(D.translationUrl('şeker', 'tr').includes(encodeURIComponent('şeker')));
-    assert.strictEqual(D.translationUrl('', 'tr'), null);
-    assert.strictEqual(D.translationUrl('123', 'tr'), null);
+    assert.ok(D.translationUrl('şeker', 'tr', 'en').includes(encodeURIComponent('şeker')));
+    assert.strictEqual(D.translationUrl('', 'tr', 'en'), null);
+    assert.strictEqual(D.translationUrl('123', 'tr', 'en'), null);
 
-    const r = D.translationLookup('"kitap," raf', 'tr');
+    const r = D.translationLookup('"kitap," raf', 'tr', 'en');
     assert.strictEqual(r.word, 'kitap');
     assert.ok(r.valid && r.url.includes('tureng.com/tr/turkce-ingilizce/'));
-    assert.strictEqual(D.translationLookup('', 'tr').url, null);
+    assert.strictEqual(D.translationLookup('', 'tr', 'en').url, null);
+});
+
+test('dictionary: web çeviri URL’si diğer dil çiftleri için (Google Translate)', () => {
+    // Almanca kitap, Türkçe arayüz → Google Translate DE→TR
+    const deTr = D.translationUrl('buch', 'de', 'tr');
+    assert.ok(deTr.startsWith('https://translate.google.com/'));
+    assert.ok(deTr.includes('sl=de'));
+    assert.ok(deTr.includes('tl=tr'));
+    assert.ok(deTr.includes(encodeURIComponent('buch')));
+
+    // Fransızca kitap, İngilizce arayüz → Google Translate FR→EN
+    const frEn = D.translationUrl('livre', 'fr', 'en');
+    assert.ok(frEn.startsWith('https://translate.google.com/'));
+    assert.ok(frEn.includes('sl=fr'));
+    assert.ok(frEn.includes('tl=en'));
+
+    // Kaynak dil bilinmiyorsa auto kullanılır
+    const auto = D.translationUrl('hola', null, 'tr');
+    assert.ok(auto.includes('sl=auto'));
+
+    // Geçersiz kelime null
+    assert.strictEqual(D.translationUrl('', 'de', 'tr'), null);
+    assert.strictEqual(D.translationUrl('123', 'de', 'tr'), null);
+
+    const r = D.translationLookup('"buch," tisch', 'de', 'tr');
+    assert.strictEqual(r.word, 'buch');
+    assert.ok(r.valid && r.url.startsWith('https://translate.google.com/'));
+    assert.strictEqual(D.translationLookup('', 'de', 'tr').url, null);
 });
 
 test('dictionary: izin listesi üretilen sözlük URL’lerini kabul eder', () => {
     assert.ok(D.isAllowedDictionaryUrl(D.dictionaryUrl('kitap', 'tr')));
     assert.ok(D.isAllowedDictionaryUrl(D.dictionaryUrl('book', 'en')));
-    assert.ok(D.isAllowedDictionaryUrl(D.translationUrl('kitap', 'tr')));
-    assert.ok(D.isAllowedDictionaryUrl(D.translationUrl('book', 'en')));
+    assert.ok(D.isAllowedDictionaryUrl(D.translationUrl('kitap', 'tr', 'en')));
+    assert.ok(D.isAllowedDictionaryUrl(D.translationUrl('book', 'en', 'tr')));
     assert.ok(D.isAllowedDictionaryUrl('https://www.tureng.com/tr/turkce-ingilizce/kitap'), 'alt alan kabul edilmeli');
     assert.ok(D.isAllowedDictionaryUrl(D.lookup('merhaba dünya', 'tr').url));
     assert.ok(D.isAllowedDictionaryUrl('https://www.sozluk.gov.tr/?kelime=x'), 'alt alan kabul edilmeli');

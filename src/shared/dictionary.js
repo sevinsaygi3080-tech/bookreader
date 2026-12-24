@@ -38,10 +38,17 @@
         return `https://sozluk.gov.tr/kelime/${encodeURIComponent(w)}`;
     }
 
-    // Sözlük penceresi izin listesi: yalnızca üretilen kökler (TDK/Wiktionary)
-    // ve yalnızca https. Alt alan adları kök üzerinden kabul edilir; kimlik
-    // bilgisi taşıyan veya köke benzer sahte adresler reddedilir.
-    const DICTIONARY_ROOT_HOSTS = ['sozluk.gov.tr', 'wiktionary.org', 'tureng.com'];
+    // Sözlük penceresi izin listesi: yalnızca üretilen kökler (TDK/Wiktionary, Tureng)
+    // ve web çeviri hizmetleri (Google Translate, Deepl). Yalnızca https.
+    // Alt alan adları kök üzerinden kabul edilir; kimlik bilgisi taşıyan veya
+    // köke benzer sahte adresler reddedilir.
+    const DICTIONARY_ROOT_HOSTS = [
+        'sozluk.gov.tr',
+        'wiktionary.org',
+        'tureng.com',
+        'translate.google.com',
+        'www.deepl.com',
+    ];
 
     function isAllowedDictionaryUrl(url) {
         try {
@@ -55,14 +62,27 @@
         }
     }
 
-    // Çeviri sözlüğü (Tureng): Türkçe arayüzde TR→EN, İngilizce arayüzde EN→TR.
-    function translationUrl(word, lang) {
-        const w = String(word || '');
-        if (!isValidWord(w)) return null;
-        return String(lang).toLowerCase() === 'en'
-            ? `https://tureng.com/en/english-turkish/${encodeURIComponent(w)}`
-            : `https://tureng.com/tr/turkce-ingilizce/${encodeURIComponent(w)}`;
+    // Çeviri sözlüğü: sourceLang → targetLang yönünde çeviri.
+    // TR↔EN için Tureng (kapsamlı çift yönlü sözlük), diğer diller için
+    // web çeviri hizmeti (Google Translate) URL'si üretir.
+    // sourceLang: belgenin dili (kaynak), targetLang: UI dili (hedef).
+function translationUrl(word, sourceLang, targetLang) {
+    const w = String(word || '');
+    if (!isValidWord(w)) return null;
+
+    const source = String(sourceLang || '').toLowerCase();
+    const target = String(targetLang || 'tr').toLowerCase();
+
+    // Tureng yalnızca Türkçe↔İngilizce çiftini destekler
+    if ((source === 'tr' && target === 'en') || (source === 'en' && target === 'tr')) {
+        return source === 'tr'
+            ? `https://tureng.com/tr/turkce-ingilizce/${encodeURIComponent(w)}`
+            : `https://tureng.com/en/english-turkish/${encodeURIComponent(w)}`;
     }
+
+    // Diğer dil çiftleri için Google Translate web URL'si
+    return `https://translate.google.com/?sl=${source || 'auto'}&tl=${target}&text=${encodeURIComponent(w)}&op=translate`;
+}
 
     // Seçim + dilden hazır sorgu nesnesi: { word, url, valid }
     function lookup(selectionText, lang) {
@@ -71,10 +91,10 @@
         return { word, url: valid ? dictionaryUrl(word, lang) : null, valid };
     }
 
-    function translationLookup(selectionText, lang) {
+    function translationLookup(selectionText, sourceLang, targetLang) {
         const word = extractWord(selectionText);
         const valid = isValidWord(word);
-        return { word, url: valid ? translationUrl(word, lang) : null, valid };
+        return { word, url: valid ? translationUrl(word, sourceLang, targetLang) : null, valid };
     }
 
     return { extractWord, isValidWord, dictionaryUrl, translationUrl, lookup, translationLookup, isAllowedDictionaryUrl };

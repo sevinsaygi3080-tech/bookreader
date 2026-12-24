@@ -49,7 +49,7 @@
             const result = window.SharedDictionary.lookup(text, lang);
             if (!result.valid) { hide(); return; }
             // Tureng çevirisi: UI dil değil, belge diline göre yönü belirle
-            const translation = window.SharedDictionary.translationLookup(text, documentLang);
+            const translation = window.SharedDictionary.translationLookup(text, documentLang, lang);
             currentUrl = result.url;
             currentTranslateUrl = translation.url;
             wordEl.textContent = result.word;
