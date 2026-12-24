@@ -315,6 +315,14 @@
                             </div>
                         </div>
                         <div class="setting">
+                            <div class="setting-label" data-i18n="settings.sync">Okuma Konumu Senkronizasyonu</div>
+                            <div class="setting-content">
+                                <button type="button" class="link-button" id="sync-export" data-i18n="settings.sync.export">Konumları dışa aktar (JSON)</button>
+                                <button type="button" class="link-button" id="sync-import" data-i18n="settings.sync.import">Konumları içeri aktar (JSON)</button>
+                                <br /><small id="sync-status" data-i18n="settings.sync.status">Senkonize edilmedi</small>
+                            </div>
+                        </div>
+                        <div class="setting">
                             <div class="setting-label" data-i18n="settings.reset">Reset</div>
                             <div class="setting-content">
                                 <button type="button" class="link-button danger" id="btn-reset" data-i18n="settings.reset.btn">Tüm Ayarları Sıfırla</button>
@@ -574,6 +582,9 @@
 
     <!-- Konum kaydı / kilitlenme kurtarma -->
     <script src="position-controller.js"></script>
+
+    <!-- Konum senkronizasyonu (dışa/içeri aktarım) -->
+    <script src="sync-controller.js"></script>
 
     <!-- Arama tercihleri -->
     <script src="search-preferences-controller.js"></script>

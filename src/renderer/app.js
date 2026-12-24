@@ -99,6 +99,7 @@ window.BookReaderApp = class BookReaderApp {
         bindSidebarTabs();
         this.#bindSearchLogSettings();
         this.#bindBackupButtons();
+        this.#bindSyncButtons();
         this.#bindUpdateButtons();
         this.#bindProgressMarkerClick();
         this.#bindContextMenus();
@@ -674,6 +675,56 @@ window.BookReaderApp = class BookReaderApp {
 
     #bindBackupButtons() {
         window.BackupController?.bindButtons?.();
+    }
+
+    #bindSyncButtons() {
+        const exportBtn = document.getElementById('sync-export');
+        const importBtn = document.getElementById('sync-import');
+        const statusEl = document.getElementById('sync-status');
+
+        if (!exportBtn || !importBtn) return;
+
+        exportBtn.addEventListener('click', async () => {
+            try {
+                const url = await window.SharedSyncController.exportPositions(
+                    () => this.#library.getAllBooks({ includeTrashed: false })
+                );
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `bookreader-positions-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                statusEl.textContent = window.I18n?.t?.('settings.sync.status') || 'Dışa aktarıldı';
+            } catch (err) {
+                console.error('[Sync] Export error:', err);
+                statusEl.textContent = 'Dışa aktarma hatası';
+            }
+        });
+
+        importBtn.addEventListener('click', async () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                try {
+                    const result = await window.SharedSyncController.importPositions(
+                        file,
+                        () => this.#library.getAllBooks({ includeTrashed: false }),
+                        (id, pos) => this.#library.updateBookPosition(id, pos)
+                    );
+                    statusEl.textContent = `İçeri aktarıldı: ${result.imported} kitap, atlandı: ${result.skipped}`;
+                    if (result.errors.length) {
+                        console.warn('[Sync] Import errors:', result.errors);
+                    }
+                } catch (err) {
+                    console.error('[Sync] Import error:', err);
+                    statusEl.textContent = 'İçe aktarma hatası';
+                }
+            };
+            input.click();
+        });
     }
 
     async #bindSearchLogSettings() {
