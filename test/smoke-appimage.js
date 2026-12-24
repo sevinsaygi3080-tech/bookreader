@@ -474,7 +474,6 @@ async function waitForTarget() {
       const panel = document.getElementById('book-edit-panel');
       const panelOpen = !panel?.hidden;
       const openDisplay = panel ? getComputedStyle(panel).display : '';
-      const focusAfterOpen = document.activeElement?.id || '(rapor: ortam-bağımlı)';
       const doiInput = document.getElementById('book-edit-doi');
       doiInput.value = 'https://doi.org/10.5281/zenodo.25546885';
       doiInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -485,7 +484,7 @@ async function waitForTarget() {
       document.getElementById('book-edit-cancel')?.click();
       await new Promise(r => setTimeout(r, 150));
       const closedDisplay = panel ? getComputedStyle(panel).display : '';
-      return JSON.stringify({ exists: !!btn, disabled: initialDisabled, status, panelOpen, openDisplay, closedDisplay, doiInput: !!doiInput, afterDoi, focusAfterOpen, editViolations });
+      return JSON.stringify({ exists: !!btn, disabled: initialDisabled, status, panelOpen, openDisplay, closedDisplay, doiInput: !!doiInput, afterDoi, editViolations });
     })()`, true);
     const enrich = JSON.parse(enrichState);
     assert(enrich.panelOpen && enrich.exists && enrich.doiInput, `düzenleme paneli/DOI girişi/zenginleştir düğmesi yok: ${enrichState}`);

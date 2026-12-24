@@ -18,7 +18,6 @@ function createCacheStub() {
         return {
             addAll: async (urls) => { for (const u of urls) store.set(u, { url: u, cached: true }); },
             match: async (req) => store.get(new URL(req.url).pathname) || store.get(req.url) || undefined,
-            put: async (req, res) => { store.set(new URL(req.url).pathname, res); },
         };
     };
     return {

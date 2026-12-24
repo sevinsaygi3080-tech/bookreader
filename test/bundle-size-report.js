@@ -8,16 +8,12 @@ const APP = path.resolve(process.argv[2] || `dist/ePubViewer-${require('../packa
 const OUTPUT = path.resolve(process.argv[3] || 'dist/bundle.json');
 const MB = 1024 * 1024;
 
-function sizeOf(file) {
-  try { return { name: path.basename(file), bytes: fs.statSync(file).size }; } catch { return null; }
-}
-
-const app = sizeOf(APP);
-if (!app) {
+if (!fs.existsSync(APP)) {
   console.error(`AppImage bulunamadı: ${APP} (önce npm run dist -- --linux AppImage --publish never)`);
   process.exit(1);
 }
-// glob benzeri eşleşme: deb/rpm/pacman adları sürümlü olduğu için dizinde ara
+const appBytes = fs.statSync(APP).size;
+// deb/rpm/pacman adları sürümlü olduğu için dizinde ara
 const dir = path.dirname(APP);
 const others = fs.readdirSync(dir)
   .filter((f) => /\.(deb|rpm|pacman)$/.test(f))
@@ -29,11 +25,11 @@ try { previous = JSON.parse(fs.readFileSync(OUTPUT, 'utf8')); } catch { /* ilk r
 const entry = {
   date: new Date().toISOString(),
   version: require('../package.json').version,
-  appImage: { name: app.name, bytes: app.bytes, mb: +(app.bytes / MB).toFixed(2) },
+  appImage: { name: path.basename(APP), bytes: appBytes, mb: +(appBytes / MB).toFixed(2) },
   packages: others.map((p) => ({ ...p, mb: +(p.bytes / MB).toFixed(2) })),
 };
 if (previous?.appImage?.bytes) {
-  entry.deltaMB = +((app.bytes - previous.appImage.bytes) / MB).toFixed(2);
+  entry.deltaMB = +((appBytes - previous.appImage.bytes) / MB).toFixed(2);
   entry.previousVersion = previous.version || null;
   entry.previousDate = previous.date || null;
 }
@@ -41,7 +37,7 @@ if (previous?.appImage?.bytes) {
 fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
 fs.writeFileSync(OUTPUT, JSON.stringify(entry, null, 2) + '\n');
 
-console.log(`AppImage: ${entry.appImage.mb} MB (${app.name})`);
+console.log(`AppImage: ${entry.appImage.mb} MB (${path.basename(APP)})`);
 for (const p of entry.packages) console.log(`${p.name}: ${p.mb} MB`);
 if (entry.deltaMB !== undefined) {
   const sign = entry.deltaMB >= 0 ? '+' : '';

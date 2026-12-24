@@ -19,7 +19,7 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Sürüüm değişince eski adlı cache'leri temizle ve hemen denetimi al.
+// Sürüm değişince eski adlı cache'leri temizle ve hemen denetimi al.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
