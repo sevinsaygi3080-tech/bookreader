@@ -853,7 +853,11 @@ window.EpubViewer = class EpubViewer {
                     this.#applyIframeA11y();
                     this.#bindEpubSelection(contents);
                     // Sözlük popup'ı EPUB iframe içinde de çalışır (çift tıkla kelime ara)
-                    if (contents?.document) window.setupDictionaryPopup?.(contents.document);
+                    // Belge dili Tureng çevirisi yönünü belirler: TR→EN veya EN→TR
+                    const docLang = window.SharedDictionary?.isValidWord 
+                        ? this.#bookMetadata?.language 
+                        : null;
+                    if (contents?.document) window.setupDictionaryPopup?.(contents.document, docLang);
                     // TTS senkron vurgusu için stil her yeni EPUB sayfasında enjekte edilir
                     if (contents?.document && window.SharedTtsSync) SharedTtsSync.ensureStyle(contents.document);
                 });

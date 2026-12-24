@@ -4,7 +4,8 @@
 (function () {
     // Sözlük popup'ı: çift tıklayınca seçili kelimeyi gösterir, "Sözlükte ara" dış sözlükte açar.
     // Hem ana belge (PDF) hem EPUB iframe içinde çalışır (epub-viewer.js window üzerinden çağırır).
-    function setupDictionaryPopup(doc = document) {
+    // docLang: hesaplanmış belge dili (UI dilinden bağımsız çeviri yönü için)
+    function setupDictionaryPopup(doc = document, docLang = null) {
         if (!window.SharedDictionary || doc.__dictPopupBound) return;
         doc.__dictPopupBound = true;
 
@@ -43,10 +44,14 @@
             setTimeout(() => { doc.__dictPopupActive = false; }, 200);
             const sel = doc.getSelection?.();
             const text = sel ? sel.toString().trim() : '';
+            // Belge dili öncelikli: Tureng çevirisi belgenin diline göre yön alır
+            // UI dil (lang) yalnızca buton metinleri için kullanılır
             const lang = window.I18n?.current?.() || 'tr';
+            const documentLang = docLang || lang;
             const result = window.SharedDictionary.lookup(text, lang);
             if (!result.valid) { hide(); return; }
-            const translation = window.SharedDictionary.translationLookup(text, lang);
+            // Tureng çevirisi: UI dil değil, belge diline göre yönü belirle
+            const translation = window.SharedDictionary.translationLookup(text, documentLang);
             currentUrl = result.url;
             currentTranslateUrl = translation.url;
             wordEl.textContent = result.word;
@@ -60,7 +65,7 @@
             wrapper.style.left = `${Math.max(8, x)}px`;
             wrapper.style.top = `${Math.max(8, y)}px`;
             wrapper.classList.remove('hidden');
-            diagAction('dictionary-lookup', { word: result.word, lang });
+            diagAction('dictionary-lookup', { word: result.word, lang, documentLang });
         });
 
         // Döküman dışı tıklama popup'ı kapatır

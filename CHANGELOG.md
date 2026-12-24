@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.148 (2026-12-24)
+
+### Tureng çevirisi yönü düzeltildi
+
+- Sözlük popup'ındaki Tureng çevirisi, **belge diline** göre yön alıyor.
+  - Türkçe EPUB'de Tureng'de Türkçe→İngilizce çeviri
+  - İngilizce EPUB'de Tureng'de İngilizce→Türkçe çeviri
+- PDF'de hala UI dil (Türkçe/İngilizce) kullanılıyor çünkü PDF metadata'sında
+  belge dili bulunmamaktadır.
+
 ## 4.1.147 (2026-12-24)
 
 ### Sözlükte çeviri sözlüğü seçeneği (Tureng)
