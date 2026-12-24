@@ -25,7 +25,8 @@
     "ocr:check-real": "node test/ocr-real-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage}",
     "perf:large-pdf": "node test/perf-large-pdf-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage}",
     "docs:check": "node test/docs-check.js",
-    "verify:release": "node test/verify-release-artifacts.js"
+    "verify:release": "node test/verify-release-artifacts.js",
+    "bundle:report": "node test/bundle-size-report.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage} dist/bundle.json"
   },
   "homepage": "./",
   "author": "ePubViewer Team",
