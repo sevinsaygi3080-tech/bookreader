@@ -1132,6 +1132,27 @@ window.EpubViewer = class EpubViewer {
         if (descEl && metadata.description) {
             descEl.innerHTML = sanitizeEpubHtml(metadata.description);
         }
+
+        // Detailed metadata in info panel
+        const setInfoField = (cls, value, labelKey) => {
+            const el = this.#getEl(`.info .${cls}`);
+            if (!el) return;
+            if (value && String(value).trim() !== "") {
+                el.textContent = String(value).trim();
+                el.classList.remove("hidden");
+            } else {
+                el.classList.add("hidden");
+                // Hide corresponding label if value is empty
+                const dt = el.previousElementSibling;
+                if (dt && dt.tagName === "DT") dt.classList.add("hidden");
+            }
+        };
+
+        setInfoField("info-publisher", metadata.publisher);
+        setInfoField("info-published", metadata.date || metadata.published);
+        setInfoField("info-isbn", metadata.identifier || metadata.isbn);
+        setInfoField("info-language", metadata.language);
+        setInfoField("info-rights", metadata.rights);
     }
 
     onBookCoverLoaded(url) {
