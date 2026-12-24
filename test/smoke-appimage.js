@@ -2555,6 +2555,36 @@ async function waitForTarget() {
     }
     assert(dictTarget, 'sözlük penceresi açılmadı (yeni CDP hedefi yok)');
     console.log(`ok  sözlük: çift tıklama popup + uygulama içi pencere (${dictTarget.url})`);
+    // Aynı popup'taki çeviri sözlüğü seçeneği (TR→EN Tureng): uygulama içi pencerede açılır.
+    const dictTranslateState = await evaluate(`(async () => {
+      const span = [...document.querySelectorAll('.pdf-page-container[data-page="1"] .textLayer > span')]
+        .find(s => (s.textContent || '').trim().length > 3);
+      if (!span) return JSON.stringify({ error: 'span yok' });
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+      await window.__wf(() => !document.querySelector('.dictionary-wrapper')?.classList.contains('hidden'), 15000);
+      const label = document.querySelector('.dictionary-translate-btn')?.textContent || '';
+      document.querySelector('.dictionary-translate-btn')?.click();
+      await new Promise(r => setTimeout(r, 800));
+      sel.removeAllRanges();
+      return JSON.stringify({ label });
+    })()`, true);
+    const dictTranslate = JSON.parse(dictTranslateState);
+    assert(!dictTranslate.error && dictTranslate.label.includes('Tureng'),
+      `çeviri sözlüğü düğmesi yok: ${dictTranslateState}`);
+    let turengTarget = null;
+    for (let i = 0; i < 40 && !turengTarget; i++) {
+      const list = await fetch(`http://127.0.0.1:${PORT}/json`).then(r => r.json()).catch(() => []);
+      turengTarget = list.find(t => t.type === 'page' && (t.url || '').includes('tureng.com/tr/turkce-ingilizce/')
+        && !dictBefore.some(b => b.id === t.id)) || null;
+      if (!turengTarget) await sleep(500);
+    }
+    assert(turengTarget, `Tureng penceresi açılmadı: ${JSON.stringify(dictTranslate)}`);
+    console.log(`ok  sözlük: TR→EN Tureng seçeneği uygulama içi pencerede (${turengTarget.url})`);
     // İzin listesi: sözlük kökü olmayan veya https olmayan adresler ağa çıkmadan reddedilir.
     const dictRejectState = await evaluate(`(async () => {
       const bad = [];

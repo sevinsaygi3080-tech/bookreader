@@ -60,9 +60,27 @@ test('dictionary: lookup seçim + dilden sorgu nesnesi', () => {
     assert.strictEqual(r3.url, null);
 });
 
+test('dictionary: çeviri sözlüğü Tureng URL’leri (TR→EN / EN→TR)', () => {
+    assert.strictEqual(D.translationUrl('kitap', 'tr'),
+        'https://tureng.com/tr/turkce-ingilizce/kitap');
+    assert.strictEqual(D.translationUrl('book', 'en'),
+        'https://tureng.com/en/english-turkish/book');
+    assert.ok(D.translationUrl('şeker', 'tr').includes(encodeURIComponent('şeker')));
+    assert.strictEqual(D.translationUrl('', 'tr'), null);
+    assert.strictEqual(D.translationUrl('123', 'tr'), null);
+
+    const r = D.translationLookup('"kitap," raf', 'tr');
+    assert.strictEqual(r.word, 'kitap');
+    assert.ok(r.valid && r.url.includes('tureng.com/tr/turkce-ingilizce/'));
+    assert.strictEqual(D.translationLookup('', 'tr').url, null);
+});
+
 test('dictionary: izin listesi üretilen sözlük URL’lerini kabul eder', () => {
     assert.ok(D.isAllowedDictionaryUrl(D.dictionaryUrl('kitap', 'tr')));
     assert.ok(D.isAllowedDictionaryUrl(D.dictionaryUrl('book', 'en')));
+    assert.ok(D.isAllowedDictionaryUrl(D.translationUrl('kitap', 'tr')));
+    assert.ok(D.isAllowedDictionaryUrl(D.translationUrl('book', 'en')));
+    assert.ok(D.isAllowedDictionaryUrl('https://www.tureng.com/tr/turkce-ingilizce/kitap'), 'alt alan kabul edilmeli');
     assert.ok(D.isAllowedDictionaryUrl(D.lookup('merhaba dünya', 'tr').url));
     assert.ok(D.isAllowedDictionaryUrl('https://www.sozluk.gov.tr/?kelime=x'), 'alt alan kabul edilmeli');
     assert.ok(D.isAllowedDictionaryUrl('https://tr.wiktionary.org/wiki/kitap'), 'diğer dil alt alanı kabul edilmeli');
@@ -74,6 +92,8 @@ test('dictionary: izin listesi http, yabancı ve sahte kökleri reddeder', () =>
         'https://example.com/kitap',
         'https://evilsozluk.gov.tr/kitap',
         'https://sozluk.gov.tr.evil.example/kitap',
+        'https://tureng.com.evil.example/kitap',
+        'http://tureng.com/tr/turkce-ingilizce/kitap',
         'https://sozluk.gov.tr@evil.example/kitap',
         'https://user:pass@sozluk.gov.tr/kitap',
         'javascript:alert(1)',
@@ -92,10 +112,12 @@ test('dictionary: izin listesi http, yabancı ve sahte kökleri reddeder', () =>
 test("dictionary: kablo — script etiketi, popup HTML, dblclick bağlama tanımlı", () => {
     assert.ok(HTML.includes('../shared/dictionary.js'), 'index.html script etiketi yok');
     assert.ok(HTML.includes('dictionary-lookup-btn'), 'popup lookup düğmesi yok');
+    assert.ok(HTML.includes('dictionary-translate-btn'), 'popup çeviri düğmesi yok');
     assert.ok(HTML.includes('dictionary-word'), 'popup kelime alanı yok');
     assert.ok(POPUP.includes('setupDictionaryPopup'), 'popup kurulum fonksiyonu yok');
     assert.ok(POPUP.includes("addEventListener('dblclick'"), 'dblclick handler yok');
     assert.ok(POPUP.includes('SharedDictionary.lookup'), 'lookup çağrısı yok');
+    assert.ok(POPUP.includes('SharedDictionary.translationLookup'), 'çeviri lookup çağrısı yok');
     assert.ok(fs.readFileSync(path.join(__dirname, '..', 'src/renderer/epub-viewer.js'), 'utf8').includes("window.setupDictionaryPopup?.(contents.document)"), 'EPUB iframe bağlama yok');
     assert.ok(POPUP.includes("diagAction('dictionary-lookup'"), 'log kaydı yok');
     assert.ok(STYLE.includes('.dictionary-word'), 'popup CSS yok');

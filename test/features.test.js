@@ -97,6 +97,7 @@ test('isAllowedDictionaryUrl: yalnızca https + sözlük kökleri sözlük pence
     const { isAllowedDictionaryUrl } = require('../src/shared/dictionary.js');
     assert.strictEqual(isAllowedDictionaryUrl('https://sozluk.gov.tr/?kelime=elma'), true);
     assert.strictEqual(isAllowedDictionaryUrl('https://en.wiktionary.org/wiki/test'), true);
+    assert.strictEqual(isAllowedDictionaryUrl('https://tureng.com/tr/turkce-ingilizce/kitap'), true);
     assert.strictEqual(isAllowedDictionaryUrl('http://sozluk.gov.tr/?kelime=elma'), false);
     assert.strictEqual(isAllowedDictionaryUrl('https://example.com'), false);
     assert.strictEqual(isAllowedDictionaryUrl('file:///etc/passwd'), false);

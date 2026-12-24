@@ -41,7 +41,7 @@
     // Sözlük penceresi izin listesi: yalnızca üretilen kökler (TDK/Wiktionary)
     // ve yalnızca https. Alt alan adları kök üzerinden kabul edilir; kimlik
     // bilgisi taşıyan veya köke benzer sahte adresler reddedilir.
-    const DICTIONARY_ROOT_HOSTS = ['sozluk.gov.tr', 'wiktionary.org'];
+    const DICTIONARY_ROOT_HOSTS = ['sozluk.gov.tr', 'wiktionary.org', 'tureng.com'];
 
     function isAllowedDictionaryUrl(url) {
         try {
@@ -55,6 +55,15 @@
         }
     }
 
+    // Çeviri sözlüğü (Tureng): Türkçe arayüzde TR→EN, İngilizce arayüzde EN→TR.
+    function translationUrl(word, lang) {
+        const w = String(word || '');
+        if (!isValidWord(w)) return null;
+        return String(lang).toLowerCase() === 'en'
+            ? `https://tureng.com/en/english-turkish/${encodeURIComponent(w)}`
+            : `https://tureng.com/tr/turkce-ingilizce/${encodeURIComponent(w)}`;
+    }
+
     // Seçim + dilden hazır sorgu nesnesi: { word, url, valid }
     function lookup(selectionText, lang) {
         const word = extractWord(selectionText);
@@ -62,5 +71,11 @@
         return { word, url: valid ? dictionaryUrl(word, lang) : null, valid };
     }
 
-    return { extractWord, isValidWord, dictionaryUrl, lookup, isAllowedDictionaryUrl };
+    function translationLookup(selectionText, lang) {
+        const word = extractWord(selectionText);
+        const valid = isValidWord(word);
+        return { word, url: valid ? translationUrl(word, lang) : null, valid };
+    }
+
+    return { extractWord, isValidWord, dictionaryUrl, translationUrl, lookup, translationLookup, isAllowedDictionaryUrl };
 });

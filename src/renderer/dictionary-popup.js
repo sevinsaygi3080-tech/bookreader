@@ -12,22 +12,28 @@
         const dictEl = document.querySelector('.dictionary');
         const wordEl = dictEl?.querySelector('.dictionary-word');
         const lookupBtn = dictEl?.querySelector('.dictionary-lookup-btn');
+        const translateBtn = dictEl?.querySelector('.dictionary-translate-btn');
         const closeBtn = dictEl?.querySelector('.dictionary-close-btn');
-        if (!wrapper || !dictEl || !wordEl || !lookupBtn) return;
+        if (!wrapper || !dictEl || !wordEl || !lookupBtn || !translateBtn) return;
 
         let currentUrl = null;
+        let currentTranslateUrl = null;
 
-        const hide = () => { wrapper.classList.add('hidden'); currentUrl = null; };
+        const hide = () => {
+            wrapper.classList.add('hidden');
+            currentUrl = null;
+            currentTranslateUrl = null;
+        };
         closeBtn?.addEventListener('click', hide);
 
-        lookupBtn.addEventListener('click', () => {
-            if (currentUrl) {
-                // Önce uygulama içi sözlük penceresi; yoksa sistem tarayıcısına düş
-                if (window.electronAPI?.openDictionaryWindow) window.electronAPI.openDictionaryWindow(currentUrl);
-                else window.electronAPI?.openExternal?.(currentUrl);
-            }
-            hide();
-        });
+        // Önce uygulama içi sözlük penceresi; yoksa sistem tarayıcısına düş
+        const openUrl = (url) => {
+            if (!url) return;
+            if (window.electronAPI?.openDictionaryWindow) window.electronAPI.openDictionaryWindow(url);
+            else window.electronAPI?.openExternal?.(url);
+        };
+        lookupBtn.addEventListener('click', () => { openUrl(currentUrl); hide(); });
+        translateBtn.addEventListener('click', () => { openUrl(currentTranslateUrl); hide(); });
 
         doc.addEventListener('dblclick', (e) => {
             // Sadece okuma alanında çift tıklama: PDF text layer veya EPUB iframe içeriği
@@ -40,12 +46,17 @@
             const lang = window.I18n?.current?.() || 'tr';
             const result = window.SharedDictionary.lookup(text, lang);
             if (!result.valid) { hide(); return; }
+            const translation = window.SharedDictionary.translationLookup(text, lang);
             currentUrl = result.url;
+            currentTranslateUrl = translation.url;
             wordEl.textContent = result.word;
             lookupBtn.textContent = lang === 'en' ? 'Look up in Wiktionary' : 'Sözlükte ara (TDK)';
+            translateBtn.textContent = lang === 'en'
+                ? (window.I18n?.t?.('dictionary.translate.enTr') || 'dictionary.translate.enTr')
+                : (window.I18n?.t?.('dictionary.translate.trEn') || 'dictionary.translate.trEn');
             // popup'ı tıklama noktasına konumlandır
-            const x = Math.min(e.clientX || 0, (window.innerWidth || 800) - 350);
-            const y = Math.min(e.clientY || 0, (window.innerHeight || 600) - 80);
+            const x = Math.min(e.clientX || 0, (window.innerWidth || 800) - 380);
+            const y = Math.min(e.clientY || 0, (window.innerHeight || 600) - 110);
             wrapper.style.left = `${Math.max(8, x)}px`;
             wrapper.style.top = `${Math.max(8, y)}px`;
             wrapper.classList.remove('hidden');

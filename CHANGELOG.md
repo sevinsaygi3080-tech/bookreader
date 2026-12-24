@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## 4.1.147 (2026-12-24)
+
+### Sözlükte çeviri sözlüğü seçeneği (Tureng)
+
+- Çift tıklamayla açılan sözlük popup'ına ana düğmenin altına ikinci düğme
+  eklendi: Türkçe arayüzde "Türkçe → İngilizce (Tureng)", İngilizce arayüzde
+  "English → Turkish (Tureng)".
+- Ana düğmeyle aynı uygulama içi sözlük penceresinde açılır (`tureng.com`
+  allowlist'e eklendi; `https` + kök/alt alan kuralları geçerli).
+
 ## 4.1.146 (2026-12-24)
 
 ### Main süreç i18n'leştirme
