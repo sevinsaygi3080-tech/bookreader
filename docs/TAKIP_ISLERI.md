@@ -143,6 +143,17 @@ toplama kuralları da `shared/backup.js` `assembleExport` saf planına taşınd�
 (ayrıştırma yedekleri, yer imi/istatistik dahil etme kuralları); renderer yalnızca
 ham okuma + şifreleme + kaydetme yürütür. Test: backup, backup-import, features.
 
+
+## 19. Main süreç i18n'leştirme (menü/diyalog/filtreler) — **BEKLEMEDE (P3)**
+
+`src/main` içindeki kullanıcıya görünür sabit metinler (uygulama menüsü, dosya
+diyalog filtreleri, pencere başlıkları) dil bağımsız değil; uygulama dili
+İngilizceyken diyaloglar Türkçe kalır. Ana süreç renderer'ın localStorage'ını
+okuyamadığı için dil tercihinin IPC ile iletilmesi ya da ayar dosyasından
+okunması gerekir. Sabit metinler `docs:check` baseline'ına kilitlendi
+(`toml.js`, `recovery.js`, `annotated-pdf.js` dahil) — sessiz büyüme kapanmıştır.
+Değer: ar/he/en kullanıcıları için tutarlı arayüz; emek: orta (IPC + sözlük bağı).
+
 ## 18. Prettier kararı — **TAMAMLANDI (karar: kaldırıldı)**
 
 Seçenek (c) uygulandı: prettier bağımlılığı, `format` scripti ve `.prettierrc.json`
@@ -301,6 +312,8 @@ dosyada ilgisiz bölge churn'ü yaratırdı. Biçim kapısı yok; ESLint kalite 
 | DOI üstveri zenginleştirmesi (DataCite/Crossref) | Tamamlandı — `book-doi.js` normalize/çıkarım (EPUB dc:identifier, PDF XMP), `doi` alanı TOML/yedek/IndexedDB'de; düzenleme panelinde elle DOI/ISBN girişi; Araçlar → Eksik Üstverileri Tamamla (ISBN/DOI) toplu çalıştırıyor |
 | Kart kapağı köşe çakışması | Tamamlandı — seçim (sol üst), düzenleme (sağ üst), silme (sol alt), belge türü etiketi (sağ alt); `test/css-contract.test.js` ile kilitli |
 | Elle DOI/ISBN girişi (düzenleme paneli) | Tamamlandı — girdi anında zenginleştirme açar; geçersiz girdi reddedilir; boşaltma kayıtlı tanımlayıcıyı kaldırır; birim + duman testiyle doğrulandı |
+| Service worker davranış testi | Tamamlandı — `public/sw.js` vm sandbox'ında sahte self/caches ile install/offline fetch/activate temizliği doğrulanıyor (`test/sw-behavior.test.js`); cache versiyonlama (v2) + skipWaiting/clients.claim eklendi |
+| Main süreç sabit metin ratchet'i | Tamamlandı — `docs:check` baseline'ına `main/toml.js`, `main/recovery.js`, `main/annotated-pdf.js` eklendi; yeni sabit Türkçe metin bilinçli güncelleme olmadan geçemez (41 → 44 iddia) |
 | Sayfalı metaveri okuma | Tamamlandı — toplu yol da 500'lük imleç sayfalarıyla okur; sayfalı/toplu yollar kapaksız + normalize-dolu aynı listeyi verir |
 
 ## Özet sıralama
