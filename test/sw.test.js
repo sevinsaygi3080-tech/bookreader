@@ -17,6 +17,8 @@ describe('Service Worker', () => {
         assert.ok(content.includes('addEventListener'), 'SW event listenerları olmalı');
         assert.ok(content.includes('install'), 'SW install eventi olmalı');
         assert.ok(content.includes('fetch'), 'SW fetch eventi olmalı');
+        assert.ok(content.includes('activate'), 'SW activate eventi olmalı (cache temizliği)');
+        assert.ok(content.includes('skipWaiting'), 'SW skipWaiting olmalı (hemen devralma)');
     });
 
     it('service-worker.js SW kaydı yapıyor', () => {
