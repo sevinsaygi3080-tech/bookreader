@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 4.1.153 (2026-12-25)
+
+- Test kapsamı artırıldı (search-pages, search-scroll)
+- signal abort testi düzeltildi
+
 ## 4.1.152 (2026-12-25)
 
 - Test kapsamı artırıldı (base64, text, search-pages, search-scroll, highlight-restore)
