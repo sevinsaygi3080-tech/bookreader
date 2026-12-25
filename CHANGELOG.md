@@ -1,5 +1,20 @@
 # Değişiklikler
 
+## 4.1.149 (2026-12-25)
+
+### Çoklu özellik geliştirmesi (4.1.149)
+
+- Tureng çeviri yönü belge diline göre düzeltildi (TR→EN / EN→TR)
+- Web çeviri desteği tüm dil çiftleri için (Tureng TR↔EN, diğerleri Google Translate)
+- EPUB meta veri paneli genişletildi (yayınevi, yayın tarihi, ISBN, dil, telif hakkı)
+- Okuma konumu JSON dışa/içeri aktarma (senkronizasyon)
+- EPUB ön yükleme ile hızlı kitap açılış (fare üzerine gelindiğinde ön hazırlık)
+- Gelişmiş okuma istatistikleri ve eğitim analitiği (okuma hızı, tahmini bitiş, haftalık dağılım, ısı haritası, CSV dışa aktar)
+- Dokunmatik çizim ve vurgulama modu (kalem, rengarenk kalem, silgi, tablet/stylus dostu)
+- Kitap kapak renginden otomatik tema oluşturma (arkaplan, metin, akcent renkleri)
+- Progressive Web App (PWA) desteği (manifest, service worker, yükleme ipucu)
+- Kod sadeliklemesi ve hata düzeltmeleri (EPUB ön yükleme render hatası, CSS !important kısıtı, özel alan erişimi)
+
 ## 4.1.148 (2026-12-24)
 
 ### Tureng çevirisi yönü düzeltildi
