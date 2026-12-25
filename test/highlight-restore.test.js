@@ -18,9 +18,7 @@ test('highlight-restore: highlightTextContent notepad rozetini kaldırır', () =
 });
 
 test('highlight-restore: boundaryCompactIndex metin düğümü', () => {
-    const { doc, page, layer, NodeFilter } = setup('merhaba dünya');
-    const textNode = layer.childNodes[0]; // span containing 'merhaba dünya'
-    // Actually layer has span children; let's find the text node
+    const { doc, layer, NodeFilter } = setup('merhaba dünya');
     const span = layer.childNodes[0];
     const textNode = span.childNodes[0];
     const idx = H.boundaryCompactIndex(layer, textNode, 3, doc, NodeFilter);
@@ -30,8 +28,8 @@ test('highlight-restore: boundaryCompactIndex metin düğümü', () => {
 test('highlight-restore: boundaryCompactIndex boşlukları atlar', () => {
     const { doc, layer, NodeFilter } = setup('a b c');
     const span = layer.childNodes[0];
-    const textNode = span.childNodes[0];
-    const idx = H.boundaryCompactIndex(layer, textNode, 4, doc, NodeFilter);
+    const textNode2 = span.childNodes[0];
+    const idx = H.boundaryCompactIndex(layer, textNode2, 4, doc, NodeFilter);
     // 'a b ' -> non-space: a, b = 2; offset 4 is the space after b
     assert.strictEqual(idx, 2);
 });
@@ -54,7 +52,7 @@ test('highlight-restore: applyStoredHighlights boş container', () => {
 });
 
 test('highlight-restore: applyStoredHighlights eşleşme yok', () => {
-    const { doc, container, page, layer, NodeFilter } = setup('merhaba dünya');
+    const { doc, container, layer, NodeFilter } = setup('merhaba dünya');
     const result = H.applyStoredHighlights(
         { container, highlights: [{ groupId: 'g1', text: 'yoksa', page: 1 }], doc, NodeFilter },
         1

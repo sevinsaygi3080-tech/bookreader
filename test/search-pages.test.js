@@ -46,7 +46,7 @@ test('search-pages: metin önbelleğini kullanır (getPageText bir kez çağrıl
 });
 
 test('search-pages: signal iptalı → hata fırlatır', async () => {
-    const signal = { aborted: false };
+    const signal = { aborted: true };
     const getPageText = async () => 'merhaba';
     const findMatches = (text) => [{ text: 'merhaba', index: 0 }];
     let threw = false;
@@ -82,9 +82,8 @@ test('search-pages: validateFn ile filtreleme', async () => {
         return [{ text: 'merhaba', index: 0 }];
     };
     const r = await P.searchPages(
-        { totalPages: 2, getPageText, findMatches },
-        'merhaba',
-        { validateFn: (t, q, pn) => pn === 1 }
+        { totalPages: 2, getPageText, findMatches, validateFn: (t, q, pn) => pn === 1 },
+        'merhaba'
     );
     assert.strictEqual(r.length, 1);
     assert.strictEqual(r[0].page, 1);
