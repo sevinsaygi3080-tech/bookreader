@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## 4.1.154 (2026-12-25)
+
+- Kapanış onayı artık alınıyor; uygulama süren konum kaydını bekleyip çıkıyor
+- Güvenlik: OPDS filtresinde IPv6 yerel adres açığı kapatıldı; yönlendirme hedefi istek gönderilmeden denetleniyor
+- OPDS indirmesi boyut sınırı aşılınca kesiliyor
+- `print-page-to-pdf` artık renderer'dan gelen yola diyalogsuz yazmıyor
+- `electron-updater` altındaki `semver` güvenlik uyarısı giderildi
+
 ## 4.1.153 (2026-12-25)
 
 - Test kapsamı artırıldı (search-pages, search-scroll)

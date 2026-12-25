@@ -1,7 +1,7 @@
 {
   "name": "epubviewer-desktop",
   "desktopName": "ePubViewer",
-  "version": "4.1.153",
+  "version": "4.1.154",
   "description": "Modern EPUB Reader Desktop Application",
   "main": "src/main/main.js",
   "scripts": {
@@ -105,6 +105,9 @@
     }
   },
   "overrides": {
-    "tar": "^8.1.12"
+    "tar": "^8.1.12",
+    "electron-updater": {
+      "semver": "^7.8.6"
+    }
   }
 }
