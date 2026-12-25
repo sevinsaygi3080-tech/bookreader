@@ -49,12 +49,16 @@
             const result = window.SharedDictionary.lookup(text, lang);
             if (!result.valid) { hide(); return; }
             // Tureng çevirisi: UI dil değil, belge diline göre yönü belirle
-            const translation = window.SharedDictionary.translationLookup(text, documentLang, lang);
+            // Hedef, kaynağın karşıtıdır (tr↔en); arayüz dili hedef alınırsa tr→tr oluşur.
+            const source = String(documentLang).slice(0, 2).toLowerCase();
+            const target = source === 'tr' ? 'en' : (source === 'en' ? 'tr' : lang);
+            const translation = window.SharedDictionary.translationLookup(text, source, target);
             currentUrl = result.url;
             currentTranslateUrl = translation.url;
             wordEl.textContent = result.word;
             lookupBtn.textContent = lang === 'en' ? 'Look up in Wiktionary' : 'Sözlükte ara (TDK)';
-            translateBtn.textContent = lang === 'en'
+            // Etiket, açılacak çeviri yönüyle aynı olmalı.
+            translateBtn.textContent = (source === 'en' || (source !== 'tr' && lang === 'en'))
                 ? (window.I18n?.t?.('dictionary.translate.enTr') || 'dictionary.translate.enTr')
                 : (window.I18n?.t?.('dictionary.translate.trEn') || 'dictionary.translate.trEn');
             // popup'ı tıklama noktasına konumlandır

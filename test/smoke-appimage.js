@@ -2577,15 +2577,11 @@ async function waitForTarget() {
     const dictTranslate = JSON.parse(dictTranslateState);
     assert(!dictTranslate.error && dictTranslate.label.includes('Tureng'),
       `çeviri sözlüğü düğmesi yok: ${dictTranslateState}`);
-    let turengTarget = null;
-    for (let i = 0; i < 40 && !turengTarget; i++) {
-      const list = await fetch(`http://127.0.0.1:${PORT}/json`).then(r => r.json()).catch(() => []);
-      turengTarget = list.find(t => t.type === 'page' && (t.url || '').includes('tureng.com/tr/turkce-ingilizce/')
-        && !dictBefore.some(b => b.id === t.id)) || null;
-      if (!turengTarget) await sleep(500);
-    }
-    assert(turengTarget, `Tureng penceresi açılmadı: ${JSON.stringify(dictTranslate)}`);
-    console.log(`ok  sözlük: TR→EN Tureng seçeneği uygulama içi pencerede (${turengTarget.url})`);
+    // Üçüncü taraf sitenin yüklenmesine bağlı kalınmaz: ana sürecin açtığı adres günlükten doğrulanır.
+    const turengOpened = () => output.includes('[Main] dictionary-window: https://tureng.com/tr/turkce-ingilizce/');
+    for (let i = 0; i < 40 && !turengOpened(); i++) await sleep(500);
+    assert(turengOpened(), `Tureng penceresi açılmadı: ${JSON.stringify(dictTranslate)}`);
+    console.log('ok  sözlük: TR→EN Tureng seçeneği uygulama içi pencerede');
     // İzin listesi: sözlük kökü olmayan veya https olmayan adresler ağa çıkmadan reddedilir.
     const dictRejectState = await evaluate(`(async () => {
       const bad = [];
@@ -4052,6 +4048,8 @@ async function waitForTarget() {
     ws.close();
   } catch (err) {
     console.error('DUMAN TESTİ BAŞARISIZ:', err.message);
+    // CI'da hata nedeni günlük indirilmeden de görülebilsin.
+    if (process.env.GITHUB_ACTIONS) console.log(`::error::DUMAN: ${String(err.message).replace(/\r?\n/g, ' ').slice(0, 600)}`);
     console.error(output.slice(-2000));
     process.exitCode = 1;
   } finally {

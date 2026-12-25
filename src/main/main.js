@@ -157,6 +157,7 @@ function openDictionaryWindowSafe(url) {
         return { success: false };
     }
     const target = new URL(url).toString();
+    console.log('[Main] dictionary-window:', target);
     if (dictionaryWindow && !dictionaryWindow.isDestroyed()) {
         dictionaryWindow.loadURL(target).catch(() => {});
         dictionaryWindow.show();

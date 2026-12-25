@@ -2,6 +2,7 @@
 
 ## 4.1.154 (2026-12-25)
 
+- Sözlük: "Türkçe → İngilizce" düğmesi artık Google Translate tr→tr yerine Tureng'i açıyor
 - Kapanış onayı artık alınıyor; uygulama süren konum kaydını bekleyip çıkıyor
 - Güvenlik: OPDS filtresinde IPv6 yerel adres açığı kapatıldı; yönlendirme hedefi istek gönderilmeden denetleniyor
 - OPDS indirmesi boyut sınırı aşılınca kesiliyor
