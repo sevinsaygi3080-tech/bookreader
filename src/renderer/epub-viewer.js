@@ -7,6 +7,7 @@ window.EpubViewer = class EpubViewer {
     #epubBookId = null; // kitaplık kimliği (vurgu anahtarı ve yedek için)
     #loadToken = 0; // ardışık doBook yarışında eski yüklemenin geri çağrıları yenisini ezmesin
     #highlightDeleteHandler = null; // vurgu silme (BookReaderApp kurar: tek silme politikası)
+    #preloadedFirstSection = null; // ön yüklü kitaptan gelen ilk bölüm (hızlı açılış)
     constructor(el) { this.#rootEl = el; this.#state = {}; this.#init(); }
     setHighlightDeleteHandler(fn) { this.#highlightDeleteHandler = typeof fn === 'function' ? fn : null; }
     static instance = null;
@@ -762,30 +763,49 @@ window.EpubViewer = class EpubViewer {
         this.doReset();
 
         try {
-            // Y16: Path yaması yalnızca bir kez uygulanır (her doBook'da sarılmasın)
-            if (ePub.Path && !ePub.Path.__patched) {
-                const orig = ePub.Path;
-                const patched = function(p) { if (!p || typeof p !== 'string') p = ''; return new orig(p); };
-                patched.prototype = orig.prototype;
-                patched.__patched = true;
-                ePub.Path = patched;
+            // Önceden yüklenmiş EPUB varsa onu kullan (pre-read ön izleme)
+            let preloadedEntry = null;
+            if (opts?.preloadedBook && opts.preloadedBook.book) {
+                preloadedEntry = opts.preloadedBook;
+            } else if (opts?.bookId && window.SharedEpubPreload) {
+                preloadedEntry = window.SharedEpubPreload.get(opts.bookId);
             }
-            this.#state.book = ePub(url, opts);
-            
-            // Load navigation (TOC), metadata, and cover like original
-            this.#state.book.loaded.navigation.then((nav) => {
-                if (!isCurrent()) return;
-                Logger.log("Navigation loaded", nav);
-                this.onNavigationLoaded(nav);
-            }).catch(err => Logger.warn("Error loading TOC:", err));
-            
-            this.#state.book.loaded.metadata.then((metadata) => {
-                if (!isCurrent()) return;
-                Logger.log("Metadata loaded", metadata);
-                this.onBookMetadataLoaded(metadata);
-            }).catch(err => Logger.warn("Error loading metadata:", err));
-            
-            this.#state.book.loaded.cover.then((url) => {
+
+            if (preloadedEntry?.book) {
+                this.#state.book = preloadedEntry.book;
+                Logger.log("Using preloaded EPUB book", preloadedEntry.bookId);
+                // Önceki metadata/navigation/zenginleştirme zaten hazır
+                this.onBookMetadataLoaded(preloadedEntry.metadata);
+                this.onNavigationLoaded(preloadedEntry.navigation);
+                // İlk bölüm konumu varsa kapak yerine direkt oraya git
+                if (preloadedEntry.firstSection?.href) {
+                    this.#preloadedFirstSection = preloadedEntry.firstSection;
+                }
+            } else {
+                // Y16: Path yaması yalnızca bir kez uygulanır (her doBook'da sarılmasın)
+                if (ePub.Path && !ePub.Path.__patched) {
+                    const orig = ePub.Path;
+                    const patched = function(p) { if (!p || typeof p !== 'string') p = ''; return new orig(p); };
+                    patched.prototype = orig.prototype;
+                    patched.__patched = true;
+                    ePub.Path = patched;
+                }
+                this.#state.book = ePub(url, opts);
+                
+                // Load navigation (TOC), metadata, and cover like original
+                this.#state.book.loaded.navigation.then((nav) => {
+                    if (!isCurrent()) return;
+                    Logger.log("Navigation loaded", nav);
+                    this.onNavigationLoaded(nav);
+                }).catch(err => Logger.warn("Error loading TOC:", err));
+                
+                this.#state.book.loaded.metadata.then((metadata) => {
+                    if (!isCurrent()) return;
+                    Logger.log("Metadata loaded", metadata);
+                    this.onBookMetadataLoaded(metadata);
+                }).catch(err => Logger.warn("Error loading metadata:", err));
+                
+                this.#state.book.loaded.cover.then((url) => {
                 if (!isCurrent()) return;
                 Logger.log("Cover loaded", url);
                 this.onBookCoverLoaded(url);
@@ -802,19 +822,21 @@ window.EpubViewer = class EpubViewer {
                 if (!hasSpine) { ErrorBoundary.handle("EPUB hatasi", new Error("Spine bulunamadi")); return; }
                 
                 // Find first section with valid href (skip broken ones like cover without manifest entry)
-                // Also skip nav.xhtml since it's navigation, not content
-                let firstValidSection = null;
-                for (let i = 0; i < this.#state.book.spine.spineItems.length; i++) {
-                    const s = this.#state.book.spine.spineItems[i];
-                    if (s.href && s.linear !== false) {
-                        // Skip nav and cover files - they are not readable content
-                        const hrefLower = s.href.toLowerCase();
-                        if (hrefLower.includes('nav.') || hrefLower.includes('toc.') || hrefLower === 'nav.xhtml') {
-                            continue;
+                // Ön yüklemeden gelen ilk bölümü tercih et, aksi halde spine'den bul
+                let firstValidSection = this.#preloadedFirstSection || null;
+                if (!firstValidSection) {
+                    for (let i = 0; i < this.#state.book.spine.spineItems.length; i++) {
+                        const s = this.#state.book.spine.spineItems[i];
+                        if (s.href && s.linear !== false) {
+                            // Skip nav and cover files - they are not readable content
+                            const hrefLower = s.href.toLowerCase();
+                            if (hrefLower.includes('nav.') || hrefLower.includes('toc.') || hrefLower === 'nav.xhtml') {
+                                continue;
+                            }
+                            firstValidSection = s;
+                            Logger.log("First valid section at index:", i, "href:", s.href);
+                            break;
                         }
-                        firstValidSection = s;
-                        Logger.log("First valid section at index:", i, "href:", s.href);
-                        break;
                     }
                 }
                 
@@ -835,7 +857,7 @@ window.EpubViewer = class EpubViewer {
                     return;
                 }
                 
-                // Generate page locations
+                // Generate page locations (ön yüklü kitapta da gerekli)
                 this.generateLocations(1600);
                 
                 DOM.clear(bookEl);
@@ -1008,6 +1030,7 @@ window.EpubViewer = class EpubViewer {
 
     doReset() {
         this.#tocEntries = [];
+        this.#preloadedFirstSection = null; // ön yüklü bölüm sıfırlanır
         updateChapterTicks([]);
         this.#domCache.clear();
         

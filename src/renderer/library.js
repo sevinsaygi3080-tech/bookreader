@@ -2822,8 +2822,7 @@ class BookLibrary {
                 e.stopPropagation();
                 await this.#restoreBookById(this.#normalizeId(restoreBtn.dataset.id));
                 return;
-            }
-            const editBtn = e.target.closest?.('.book-edit');
+            }            const editBtn = e.target.closest?.('.book-edit');
             if (editBtn) {
                 e.stopPropagation();
                 const book = await this.getBook(this.#normalizeId(editBtn.dataset.id));
@@ -2842,6 +2841,27 @@ class BookLibrary {
             const card = e.target.closest?.('.book-card');
             if (card) this.#navFocusId = this.#normalizeId(card.dataset.id);
             if (card && !this.#trashMode) this.#openBook(this.#normalizeId(card.dataset.id));
+        });
+        // Kitap kartına fare gelindiğinde arka planda ön yükleme başlat (hızlı açılış)
+        // mouseover kullanılır çünkü mouseenter/mouseleave kabarcıklanmaz; delegation gerektirir.
+        let hoverTimeout = null;
+        row.addEventListener('mouseover', (e) => {
+            const card = e.target?.closest?.('.book-card');
+            if (!card || !window.SharedEpubPreload) return;
+            const id = card.dataset.id;
+            if (!id) return;
+            clearTimeout(hoverTimeout);
+            hoverTimeout = setTimeout(() => {
+                window.SharedEpubPreload.preload(id, async () => {
+                    const fullBook = await this.getBook(id);
+                    return fullBook?.data instanceof ArrayBuffer
+                        ? fullBook.data.slice(0)
+                        : new Uint8Array(fullBook.data).slice().buffer;
+                }).catch(() => {}); // ön yükleme başarısız olursa sessiz geç
+            }, 300); // 300 ms gecikme: kısa gezintileri ön yükleme tetiklemez
+        });
+        row.addEventListener('mouseout', (e) => {
+            clearTimeout(hoverTimeout);
         });
         // Klavye gezinmesi: odak kartın kendisindeyken ok tuşları ızgarada gezer,
         // Enter/Boşluk kitabı açar. İç düğme/kutu odaktayken tuşlar doğal davranışta kalır.

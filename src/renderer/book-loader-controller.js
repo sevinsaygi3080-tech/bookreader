@@ -170,6 +170,17 @@ class BookLoaderController {
         // EPUB'da araç çubuğu görünür, ama CSS yalnızca gezinme grubunu gösterir
         this.#getPdfToolbar?.()?.show();
 
+        // Ön yükleme: kitap önceden önbelleğe alınmışsa onu kullan (hızlı açılış)
+        let preloadedEntry = null;
+        if (window.SharedEpubPreload) {
+            preloadedEntry = await window.SharedEpubPreload.preload(book.id, async () => {
+                const fullBook = await this.#getLibrary?.getBook(book.id);
+                return fullBook?.data instanceof ArrayBuffer
+                    ? fullBook.data.slice(0)
+                    : new Uint8Array(fullBook.data).slice().buffer;
+            });
+        }
+
         // Use existing EpubViewer
         const bookContainer = document.getElementById('epub-container');
         bookContainer.innerHTML = '';
@@ -181,7 +192,8 @@ class BookLoaderController {
             await EpubViewer.instance.doBook(epubData, {
                 encoding: 'binary',
                 name: book.title,
-                bookId: book.id
+                bookId: book.id,
+                preloadedBook: preloadedEntry,
             });
             if (epubToken !== this.#epubLoadToken) return; // arada başka EPUB açıldı
 
