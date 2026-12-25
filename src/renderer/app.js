@@ -101,6 +101,12 @@ window.BookReaderApp = class BookReaderApp {
             getEpubViewer: () => window.EpubViewer?.instance,
             getPdfViewer: () => this.#pdfViewer,
         });
+        window.AISummaryController?.init({
+            getCurrentBook: () => this.#currentBook,
+            getCurrentFormat: () => this.#currentFormat,
+            getEpubViewer: () => window.EpubViewer?.instance,
+            getPdfViewer: () => this.#pdfViewer,
+        });
         window.ReaderTabs?.init({
             getCurrentBookId: () => this.#currentBook?.id ?? null,
             openBookById: (id) => this.openBookById(id),
@@ -113,6 +119,7 @@ window.BookReaderApp = class BookReaderApp {
         this.#bindBackupButtons();
         this.#bindSyncButtons();
         this.#bindCoverThemeButtons();
+        this.#bindAIButtons();
         this.#bindUpdateButtons();
         this.#bindProgressMarkerClick();
         this.#bindContextMenus();
@@ -791,6 +798,26 @@ window.BookReaderApp = class BookReaderApp {
             }
             if (book) window.CoverThemeController?.onBookOpened?.(book);
         });
+    }
+
+    #bindAIButtons() {
+        const btn = document.getElementById('btn-ai-summary');
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+            window.AISummaryController?.toggle?.();
+        });
+        // Kitap açıkken göster, kitaplıkta gizle
+        const origShowReader = this.#showReader.bind(this);
+        this.#showReader = () => {
+            origShowReader();
+            btn.classList.remove('hidden');
+        };
+        const origShowLibrary = this.#showLibrary.bind(this);
+        this.#showLibrary = () => {
+            origShowLibrary();
+            btn.classList.add('hidden');
+            window.AISummaryController?.close?.();
+        };
     }
 
     async #bindSearchLogSettings() {

@@ -2867,3 +2867,120 @@ body.drop-active::after {
 .setting-label {
     color: var(--cover-fg, #000000);
 }
+
+/* --- AI Özet ve Soru-Cevap Paneli --- */
+.ai-summary-panel {
+    position: fixed;
+    top: 0; right: 0;
+    width: 380px;
+    height: 100vh;
+    background: var(--color-bg, #ffffff);
+    color: var(--color-fg, #000000);
+    border-left: 1px solid var(--color-accent, #1565c0);
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    box-shadow: -4px 0 12px rgba(0,0,0,0.15);
+    transition: transform 0.2s ease;
+}
+.ai-summary-panel.hidden {
+    transform: translateX(100%);
+    pointer-events: none;
+}
+.ai-summary-panel .sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    border-bottom: 1px solid #ddd;
+    background: var(--color-accent, #1565c0);
+    color: #ffffff;
+}
+.ai-summary-panel .sidebar-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+.ai-summary-panel .sidebar-header button {
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 0 8px;
+}
+.ai-summary-panel .ai-summary-content {
+    padding: 16px;
+    overflow-y: auto;
+    flex: 1;
+}
+.ai-section {
+    margin-bottom: 20px;
+}
+.ai-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--color-accent, #1565c0);
+}
+.ai-result {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+.ai-btn {
+    width: 100%;
+    background: var(--color-accent, #1565c0);
+    color: #ffffff;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 8px;
+}
+.ai-btn:hover {
+    opacity: 0.9;
+}
+.ai-input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 13px;
+    margin-bottom: 8px;
+    box-sizing: border-box;
+}
+.ai-meta {
+    font-size: 12px;
+    color: #666;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #e9ecef;
+}
+.ai-compression {
+    font-style: italic;
+    margin-top: 6px;
+}
+
+/* AI butonu stilleri */
+.ai-summary-btn {
+    background: none;
+    border: none;
+    color: var(--color-fg, #000000);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+.ai-summary-btn:hover {
+    background: rgba(var(--color-accent-rgb, 21, 101, 192), 0.1);
+}
+
+/* CSP-safe: olumlu stiller, kısıtlama yok */
