@@ -72,15 +72,6 @@
         return lum > 0.5 ? '#000000' : '#ffffff';
     }
 
-    // Renk stringini (hex veya rgb) [r,g,b] dizisine çevir
-    function parseColor(cssColor) {
-        const m = String(cssColor).match(/^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/);
-        if (m) return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
-        const m2 = String(cssColor).match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/);
-        if (m2) return [parseInt(m2[1]), parseInt(m2[2]), parseInt(m2[3])];
-        return null;
-    }
-
     // CSS hex string üretir
     function toHex(r, g, b) {
         return `#${((r < 16 ? '0' : '') + Math.round(r).toString(16))}${((g < 16 ? '0' : '') + Math.round(g).toString(16))}${((b < 16 ? '0' : '') + Math.round(b).toString(16))}`.toUpperCase();
@@ -157,6 +148,5 @@
         contrast,
         bestTextColor,
         toHex,
-        parseColor,
     };
 });
