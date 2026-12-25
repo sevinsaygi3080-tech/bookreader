@@ -1,15 +1,15 @@
 // highlight-restore: kaydedilmiş vurguları sayfa metin katmanına geri uygular.
 const assert = require('assert');
 const test = require('node:test');
-const { makeDocument } = require('./mini-dom.js');
+const { setup, NodeFilter } = require('./mini-dom.js');
 const H = require('../src/shared/highlight-restore.js');
 
 test('highlight-restore: highlightTextContent notepad rozetini kaldırır', () => {
-    const { document } = makeDocument();
-    const span = document.createElement('span');
+    const { doc } = setup('merhaba dünya');
+    const span = doc.createElement('span');
     span.className = 'user-highlight';
-    span.appendChild(document.createTextNode('merhaba dünya'));
-    const badge = document.createElement('sup');
+    span.appendChild(doc.createTextNode('merhaba dünya'));
+    const badge = doc.createElement('sup');
     badge.className = 'highlight-note-badge';
     badge.textContent = '1';
     span.appendChild(badge);
@@ -18,24 +18,20 @@ test('highlight-restore: highlightTextContent notepad rozetini kaldırır', () =
 });
 
 test('highlight-restore: boundaryCompactIndex metin düğümü', () => {
-    const { document } = makeDocument();
-    const div = document.createElement('div');
-    div.className = 'textLayer';
-    const textNode = document.createTextNode('merhaba dünya');
-    div.appendChild(textNode);
-    const nodeFilter = { SHOW_TEXT: 4 };
-    const idx = H.boundaryCompactIndex(div, textNode, 3, document, nodeFilter);
+    const { doc, page, layer, NodeFilter } = setup('merhaba dünya');
+    const textNode = layer.childNodes[0]; // span containing 'merhaba dünya'
+    // Actually layer has span children; let's find the text node
+    const span = layer.childNodes[0];
+    const textNode = span.childNodes[0];
+    const idx = H.boundaryCompactIndex(layer, textNode, 3, doc, NodeFilter);
     assert.strictEqual(idx, 3); // 'mer' = 3 non-space chars
 });
 
 test('highlight-restore: boundaryCompactIndex boşlukları atlar', () => {
-    const { document } = makeDocument();
-    const div = document.createElement('div');
-    div.className = 'textLayer';
-    const textNode = document.createTextNode('a b c');
-    div.appendChild(textNode);
-    const nodeFilter = { SHOW_TEXT: 4 };
-    const idx = H.boundaryCompactIndex(div, textNode, 4, document, nodeFilter);
+    const { doc, layer, NodeFilter } = setup('a b c');
+    const span = layer.childNodes[0];
+    const textNode = span.childNodes[0];
+    const idx = H.boundaryCompactIndex(layer, textNode, 4, doc, NodeFilter);
     // 'a b ' -> non-space: a, b = 2; offset 4 is the space after b
     assert.strictEqual(idx, 2);
 });
@@ -46,13 +42,9 @@ test('highlight-restore: selectionCompactRange null girişler', () => {
 });
 
 test('highlight-restore: selectionCompactRange geçersiz aralık', () => {
-    const { document } = makeDocument();
-    const div = document.createElement('div');
-    div.className = 'textLayer';
-    div.appendChild(document.createTextNode('merhaba'));
-    const range = { startContainer: div, startOffset: 0, endContainer: div, endOffset: 0 };
-    const nodeFilter = { SHOW_TEXT: 4 };
-    assert.strictEqual(H.selectionCompactRange(div, range, document, nodeFilter), null);
+    const { doc, layer, NodeFilter } = setup('merhaba');
+    const range = { startContainer: layer, startOffset: 0, endContainer: layer, endOffset: 0 };
+    assert.strictEqual(H.selectionCompactRange(layer, range, doc, NodeFilter), null);
 });
 
 test('highlight-restore: applyStoredHighlights boş container', () => {
@@ -62,19 +54,9 @@ test('highlight-restore: applyStoredHighlights boş container', () => {
 });
 
 test('highlight-restore: applyStoredHighlights eşleşme yok', () => {
-    const { document } = makeDocument();
-    const container = document.createElement('div');
-    container.className = 'pdf-page-container';
-    container.setAttribute('data-page', '1');
-    const textLayer = document.createElement('div');
-    textLayer.className = 'textLayer';
-    const t = document.createTextNode('merhaba dünya');
-    textLayer.appendChild(t);
-    container.appendChild(textLayer);
-    document.body.appendChild(container);
-
+    const { doc, container, page, layer, NodeFilter } = setup('merhaba dünya');
     const result = H.applyStoredHighlights(
-        { container, highlights: [{ groupId: 'g1', text: 'yoksa', page: 1 }], document },
+        { container, highlights: [{ groupId: 'g1', text: 'yoksa', page: 1 }], doc, NodeFilter },
         1
     );
     assert.ok(Array.isArray(result.missing));
@@ -83,8 +65,8 @@ test('highlight-restore: applyStoredHighlights eşleşme yok', () => {
 });
 
 test('highlight-restore: makeAccessibleHighlight erişilebilirlik özellikleri', () => {
-    const { document } = makeDocument();
-    const el = document.createElement('span');
+    const { doc } = setup('x');
+    const el = doc.createElement('span');
     let called = false;
     H.makeAccessibleHighlight(el, 'Test vurgu', (e) => { called = true; });
     assert.strictEqual(el.tabIndex, 0);

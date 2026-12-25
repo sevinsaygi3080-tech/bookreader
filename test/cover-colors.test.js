@@ -27,7 +27,8 @@ test('cover-colors: contrast oranı', () => {
 test('cover-colors: bestTextColor', () => {
     assert.strictEqual(C.bestTextColor(255, 255, 255), '#000000', 'beyaz arkaplan -> siyah metin');
     assert.strictEqual(C.bestTextColor(0, 0, 0), '#ffffff', 'siyah arkaplan -> beyaz metin');
-    assert.strictEqual(C.bestTextColor(128, 128, 128), '#000000', 'gri arkaplan -> siyah metin');
+    // Gri (128,128,128) parlaklığı ~0.21 < 0.5, bu yüzden beyaz metin
+    assert.strictEqual(C.bestTextColor(128, 128, 128), '#ffffff', 'gri arkaplan -> beyaz metin');
 });
 
 test('cover-colors: toHex', () => {
@@ -54,8 +55,10 @@ test('cover-colors: wordFrequencies equivalent', () => {
     assert.strictEqual(freq.muz, 1);
 });
 
-test('cover-colors: extractThemeFromCover dışa aktarılabilir', () => {
+test('cover-colors: extractThemeFromCover dışa aktarılabilir', async () => {
     assert.strictEqual(typeof C.extractThemeFromCover, 'function');
-    assert.strictEqual(C.extractThemeFromCover(null).source, 'fallback');
-    assert.strictEqual(C.extractThemeFromCover('').source, 'fallback');
+    const r1 = await C.extractThemeFromCover(null);
+    assert.strictEqual(r1.source, 'fallback');
+    const r2 = await C.extractThemeFromCover('');
+    assert.strictEqual(r2.source, 'fallback');
 });

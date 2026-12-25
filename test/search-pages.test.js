@@ -10,7 +10,7 @@ test('search-pages: boş sorgu veya eksik callback → boş sonuç', async () =>
     const r2 = await P.searchPages({ totalPages: 5 }, 'merhaba');
     assert.deepStrictEqual(r2, []);
 
-    const r3 = await P.searchPages({ totalPages: 5, getPageText: async () => 'merhaba' }, 'merhaba', { findMatches: null });
+    const r3 = await P.searchPages({ totalPages: 5, getPageText: async () => 'merhaba', findMatches: null }, 'merhaba');
     assert.deepStrictEqual(r3, []);
 });
 

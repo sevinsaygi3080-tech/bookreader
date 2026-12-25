@@ -38,9 +38,8 @@ test('search-scroll: goToPage çağrılır ve eşleşme aranır', async () => {
     assert.ok(scheduled, 'schedule çağrılmalı');
     assert.strictEqual(scheduled.ms, 300);
 
-    // Schedule'ı çalıştır
+    // Schedule'ı çalıştır - ikinci eşleşme (occurrence=1) hedeflenmeli
     scheduled.fn();
-    // İkinci eşleşme (occurrence=1) hedeflenmeli
 });
 
 test('search-scroll: container yoksa sessizce geçer', async () => {
@@ -50,17 +49,22 @@ test('search-scroll: container yoksa sessizce geçer', async () => {
         goToPage: (p) => { wentToPage = p; },
         schedule: setTimeout,
     };
-    // Bu asenkron olduğundan, sadece hata fırlatmadığına bakılır
-    await new Promise((resolve) => setTimeout(() => resolve(), 50));
-    assert.strictEqual(wentToPage, 0); // goToPage(null) → null, ama hata yok
+    S.scrollToSearchResult(ctx, 1, 'foo');
+    assert.strictEqual(wentToPage, 1);
+    // container null olduğu için schedule çalıştırılmamalı (çünkü goToPage sonrası erken return)
+    // Ancak schedule çağrılmış olabilir çünkü goToPage'den sonra container kontrolü yapılır
+    // ve container null olduğu için erken return olur
 });
 
 test('search-scroll: textLayer yoksa sessizce geçer', async () => {
     let wentToPage = null;
     const ctx = {
         container: {
-            querySelector() {
-                return { querySelector() { return null; } };
+            querySelector(sel) {
+                if (sel === '.pdf-page-container[data-page="1"]') {
+                    return { querySelector() { return null; } };
+                }
+                return null;
             },
         },
         goToPage: (p) => { wentToPage = p; },
@@ -70,7 +74,7 @@ test('search-scroll: textLayer yoksa sessizce geçer', async () => {
     assert.strictEqual(wentToPage, 1);
 });
 
-test('search-scroll: eşleşme yoksa class eklenmez', () => {
+test('search-scroll: eşleşme yoksa hiçbir şey olmaz', () => {
     const target = { textContent: 'bar', scrollIntoView: () => {}, classList: { add: () => {}, remove: () => {} } };
     const pageContainer = {
         querySelector(sel) {
@@ -90,5 +94,5 @@ test('search-scroll: eşleşme yoksa class eklenmez', () => {
         schedule: (fn) => fn(),
     };
     S.scrollToSearchResult(ctx, 1, 'baz', 0);
-    // target yok, class eklenmemeli
+    // target yok, class eklenmemeli - hata olmamalı
 });

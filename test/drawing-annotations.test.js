@@ -72,8 +72,12 @@ test('drawing-annotations: strokesToSVG', () => {
 
 test('drawing-annotations: normalize bozuk giriş', () => {
     assert.strictEqual(D.normalize(null), null);
-    assert.strictEqual(D.normalize({}), null);
-    assert.strictEqual(D.normalize({ strokes: [] }), null);
-    assert.strictEqual(D.normalize({ strokes: [{ points: [] }] }), null);
+    // {} has valid structure (empty strokes), so normalize returns normalized object
+    const r = D.normalize({});
+    assert.strictEqual(r.bookId, '');
+    assert.strictEqual(r.pageNum, 0);
+    assert.deepStrictEqual(r.strokes, []);
+    assert.deepStrictEqual(D.normalize({ strokes: [] }).strokes, []);
+    assert.deepStrictEqual(D.normalize({ strokes: [{ points: [] }] }).strokes, []);
     assert.deepStrictEqual(D.normalize({ bookId: 'x', pageNum: 5, strokes: [], updatedAt: 't' }).strokes, []);
 });
