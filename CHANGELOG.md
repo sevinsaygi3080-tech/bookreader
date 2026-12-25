@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 4.1.150 (2026-12-25)
+
+- cover-colors.js lint hatası düzeltildi (quantize() içinde 'clusters' değişkeni erişilebilir kılındı)
+
 ## 4.1.149 (2026-12-25)
 
 ### Çoklu özellik geliştirmesi (4.1.149)
