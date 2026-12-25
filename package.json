@@ -62,6 +62,7 @@
       "src/**/*",
       "libs/**/*",
       "assets/**/*",
+      "public/**/*",
       "docs/**/*",
       "README.md",
       "CHANGELOG.md",

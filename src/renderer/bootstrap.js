@@ -38,6 +38,45 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
+    // PWA Service Worker kaydı (yalnızca tarayıcı/PWA modunda; Electron'da gerekmez)
+    if (!window.electronAPI?.isElectron && 'serviceWorker' in navigator) {
+        try {
+            const registration = await navigator.serviceWorker.register('/sw.js');
+            registration.addEventListener('updatefound', () => {
+                const installingWorker = registration.installing;
+                if (!installingWorker) return;
+                installingWorker.addEventListener('statechange', () => {
+                    if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                        // Yeni SW yüklendi, kullanıcıya güncelleme sunulabilir
+                        window.dispatchEvent(new CustomEvent('pwa-update-ready', { detail: { registration } }));
+                    }
+                });
+            });
+            diagAction?.('pwa-sw-registered', { scope: registration.scope });
+        } catch (err) {
+            console.warn('[PWA] Service Worker kaydı başarısız:', err);
+        }
+    }
+
+    // PWA install ipucu (beforeinstallprompt)
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        window.dispatchEvent(new CustomEvent('pwa-install-prompt', { detail: { prompt: e } }));
+    });
+
+    window.PwaController = {
+        installApp: async () => {
+            if (!deferredPrompt) return false;
+            deferredPrompt.prompt();
+            const choice = await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            return choice.outcome === 'accepted';
+        },
+        isPWA: () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true,
+    };
+
     // Kenar menüsü düğmesi (EPUB + PDF) - inline onclick yerine güvenli listener
     document.getElementById('sidebar-toggle-btn')?.addEventListener('click', () => {
         window.ePubViewer.doSidebar();
