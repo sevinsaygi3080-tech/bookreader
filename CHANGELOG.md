@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 4.1.151 (2026-12-25)
+
+- i18n sabit metin düzeltmeleri (senkronizasyon, PWA SW kayıt hatası)
+- Yeni test dosyaları: cover-colors, drawing-annotations, epub-preload
+- docs-check: info.isbn i18N_IDENTICAL_ALLOWED'e eklendi
+
 ## 4.1.150 (2026-12-25)
 
 - cover-colors.js lint hatası düzeltildi (quantize() içinde 'clusters' değişkeni erişilebilir kılındı)
