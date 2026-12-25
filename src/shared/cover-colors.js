@@ -21,8 +21,9 @@
             const idx = Math.floor(Math.random() * pixels.length / 4) * 4;
             means.push([pixels[idx], pixels[idx + 1], pixels[idx + 2]]);
         }
+        let clusters = null;
         for (let it = 0; it < iterations; it++) {
-            const clusters = Array.from({ length: k }, () => [0, 0, 0, 0]); // r,g,b,count
+            clusters = Array.from({ length: k }, () => [0, 0, 0, 0]); // r,g,b,count
             for (let i = 0; i < pixels.length; i += 4) {
                 const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
                 if (r === 0 && g === 0 && b === 0 && pixels[i + 3] === 0) continue; // şeffaf
