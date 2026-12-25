@@ -247,11 +247,128 @@
         return count;
     }
 
+    // --- Gelişmiş analitik ---
+
+    // Okuma hızı: saniye cinsinden toplam süreye göre kelime/dakika ve sayfa/saat.
+    // totalWords: kitabın yaklaşık kelime sayısı (varsa), totalPages: toplam sayfa.
+    // progress: 0-100 arası ilerleme yüzdesi.
+    function computeReadingSpeed(stats, progress, totalWords, totalPages) {
+        const totalSeconds = Math.max(0, Number(stats?.totalSeconds) || 0);
+        if (totalSeconds <= 0) return { wpm: 0, pagesPerHour: 0, secondsPerPage: 0 };
+
+        const totalMin = totalSeconds / 60;
+        // Kelime/dakika: toplam kelime / toplam dakika (sadece ilerleme yüzdesiyle ölçeklenmiş)
+        const wordsRead = totalWords ? Math.round((progress || 0) / 100 * totalWords) : 0;
+        const wpm = wordsRead > 0 ? Math.round(wordsRead / totalMin) : 0;
+
+        // Sayfa/saat: okunan sayfa sayısı / saat
+        const pagesRead = totalPages ? Math.round((progress || 0) / 100 * totalPages) : 0;
+        const pagesPerHour = pagesRead > 0 ? Math.round(pagesRead / (totalSeconds / 3600)) : 0;
+        const secondsPerPage = pagesRead > 0 ? Math.round(totalSeconds / pagesRead) : 0;
+
+        return { wpm, pagesPerHour, secondsPerPage };
+    }
+
+    // Tahmini bitiş tarihi: mevcut hızla kalan kısmı bitirmek için gereken gün/saat.
+    function estimateCompletion(stats, progress, totalPages, goalMinutesPerDay) {
+        const totalSeconds = Math.max(0, Number(stats?.totalSeconds) || 0);
+        if (totalSeconds <= 0 || !totalPages || !(progress > 0)) return null;
+
+        const pagesRead = Math.round((progress / 100) * totalPages);
+        const pagesLeft = totalPages - pagesRead;
+        if (pagesLeft <= 0) return { pagesLeft: 0, estimatedDays: 0, estimatedHours: 0, date: null };
+
+        const secondsPerPage = totalSeconds / pagesRead;
+        const secondsLeft = pagesLeft * secondsPerPage;
+        const hoursLeft = secondsLeft / 3600;
+
+        let estimatedDays = null;
+        let estimatedDate = null;
+        if (goalMinutesPerDay && goalMinutesPerDay > 0) {
+            const goalSecondsPerDay = goalMinutesPerDay * 60;
+            const pagesPerDay = goalSecondsPerDay / secondsPerPage;
+            if (pagesPerDay > 0) {
+                estimatedDays = Math.ceil(pagesLeft / pagesPerDay);
+                const d = new Date();
+                d.setDate(d.getDate() + estimatedDays);
+                estimatedDate = d.toISOString().slice(0, 10);
+            }
+        }
+
+        return {
+            pagesLeft,
+            estimatedDays,
+            estimatedHours: Math.round(hoursLeft * 10) / 10,
+            estimatedDate,
+        };
+    }
+
+    // Saatlik dağılım: gün içindeki hangi saatlerde ne kadar okundu (0-23).
+    // days haritası sadece tarih: saniye içerir, saat bilgisi yok;
+    // bu yüzden zaman dilimi tahmini için gün bazlı eşit dağıtım varsayımıyla arbeitet.
+    function hourlyDistribution(days) {
+        const out = new Array(24).fill(0);
+        if (!days || typeof days !== 'object') return out;
+        for (const [dateKey, seconds] of Object.entries(days)) {
+            const sec = Number(seconds) || 0;
+            // Her günün süresini 24 saate eşit böl (yaklaşık)
+            out.forEach((_, h) => { out[h] += sec / 24; });
+        }
+        return out.map(v => Math.round(v));
+    }
+
+    // Haftalık dağılım: Pazartesi=0 ... Pazar=6.
+    function weeklyDistribution(days) {
+        const out = new Array(7).fill(0);
+        if (!days || typeof days !== 'object') return out;
+        for (const [dateKey, seconds] of Object.entries(days)) {
+            const sec = Number(seconds) || 0;
+            const d = new Date(dateKey + 'T00:00:00');
+            const dow = (d.getDay() + 6) % 7; // Pazartesi=0
+            out[dow] += sec;
+        }
+        return out.map(v => Math.round(v));
+    }
+
+    // Isı haritası verisi: son N gün için { date: seconds }.
+    function heatMapData(days, daysBack = 365) {
+        if (!days || typeof days !== 'object') return {};
+        const today = new Date();
+        const out = {};
+        for (let i = 0; i < daysBack; i++) {
+            const d = new Date(today);
+            d.setDate(today.getDate() - i);
+            const k = dayKey(d);
+            out[k] = Number(days[k]) || 0;
+        }
+        return out;
+    }
+
+    // CSV dışa aktarma: tüm kitap istatistikleri.
+    function exportCSV(allStats, booksById) {
+        const lines = [
+            'bookId,title,author,format,totalSeconds,totalMinutes,sessions,lastReadAt,activeDays,avgSecondsPerDay',
+        ];
+        for (const [id, s] of Object.entries(allStats || {})) {
+            if (!s) continue;
+            const b = booksById?.[id] || {};
+            const days = Object.keys(s.days || {}).length;
+            const avg = days > 0 ? Math.round(s.totalSeconds / days) : 0;
+            const title = String(b.title || '').replace(/"/g, '""');
+            const author = String(b.author || '').replace(/"/g, '""');
+            const fmt = String(b.format || '').replace(/"/g, '""');
+            lines.push(`${id},"${title}","${author}","${fmt}",${s.totalSeconds},${Math.round(s.totalSeconds / 60)},${s.sessions},${s.lastReadAt || ''},${days},${avg}`);
+        }
+        return lines.join('\n');
+    }
+
     return {
         MAX_DAYS,
         storageKey, dayKey, weekKey, empty, normalize, load, save, pruneDays,
         addTime, beginSession, record, loadAll,
         streakDays, summarize, formatDuration, goalProgress,
         exportAll, importAll,
+        computeReadingSpeed, estimateCompletion,
+        hourlyDistribution, weeklyDistribution, heatMapData, exportCSV,
     };
 });

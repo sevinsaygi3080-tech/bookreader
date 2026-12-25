@@ -22,6 +22,7 @@ const APP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/app.js'), '
 const STYLE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/style.css'), 'utf8');
 const I18N = fs.readFileSync(path.join(__dirname, '..', 'src/shared/i18n.js'), 'utf8');
 const BACKUP = fs.readFileSync(path.join(__dirname, '..', 'src/shared/backup.js'), 'utf8');
+const STATSC = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'reading-stats-controller.js'), 'utf8');
 
 test('stats: dayKey yerel YYYY-MM-DD üretir', () => {
     assert.match(S.dayKey(new Date(2026, 0, 5)), /^2026-01-05$/);
@@ -218,4 +219,96 @@ test("stats: kablo — script etiketi, sekme, panel, takip ve yedek bağlamalar�
     assert.ok(backup.readingStats.x);
     const norm = Backup.normalizeBackup({ format: Backup.FORMAT, version: Backup.VERSION, books: [] });
     assert.deepStrictEqual(norm.readingStats, {}, 'eski yedek geriye dönük uyumlu');
+});
+
+test('stats: computeReadingSpeed wpm/sayfa-saat hesaplar', () => {
+    const st = { totalSeconds: 3600, sessions: 2 }; // 1 saat okuma
+    // 1000 kelime, %50 ilerleme = 500 kelime okundu, 1 saatte -> 500 WPM? Hayır: 1 saatte 500 kelime = 500/60 ≈ 8 WPM (düşük ama test için)
+    const sp = S.computeReadingSpeed(st, 50, 1000, 200);
+    assert.strictEqual(sp.wpm, 8, '500 kelime / 60 dk ≈ 8 WPM');
+    assert.strictEqual(sp.pagesPerHour, 100, '100 sayfa / 1 saat');
+    assert.strictEqual(sp.secondsPerPage, 36, '3600 sn / 100 sayfa');
+
+    // Sıfır süre -> sıfır hız
+    const empty = S.computeReadingSpeed({ totalSeconds: 0 }, 0, 0, 0);
+    assert.deepStrictEqual(empty, { wpm: 0, pagesPerHour: 0, secondsPerPage: 0 });
+});
+
+test('stats: estimateCompletion tahmini bitiş', () => {
+    const st = { totalSeconds: 3600 }; // 1 saat, 100 sayfa okundu (%50)
+    const comp = S.estimateCompletion(st, 50, 200, 30); // günde 30 dk hedef
+    assert.strictEqual(comp.pagesLeft, 100);
+    assert.ok(comp.estimatedHours > 0);
+    assert.ok(comp.estimatedDays > 0);
+    assert.ok(comp.estimatedDate, 'tahmini tarih dönmeli');
+
+    // Zaten bitmiş kitap
+    const done = S.estimateCompletion(st, 100, 200, 30);
+    assert.deepStrictEqual(done, { pagesLeft: 0, estimatedDays: 0, estimatedHours: 0, date: null });
+
+    // Veri yoksa null
+    assert.strictEqual(S.estimateCompletion(null, 0, 0, 0), null);
+});
+
+test('stats: hourlyDistribution ve weeklyDistribution', () => {
+    const days = { '2026-06-10': 7200, '2026-06-11': 3600 }; // 2 saat, 1 saat
+    const hourly = S.hourlyDistribution(days);
+    assert.strictEqual(hourly.length, 24);
+    assert.strictEqual(hourly.reduce((a, b) => a + b, 0), 10800, 'toplam süre korunur');
+
+    const weekly = S.weeklyDistribution(days);
+    assert.strictEqual(weekly.length, 7);
+    assert.strictEqual(weekly.reduce((a, b) => a + b, 0), 10800);
+
+    // Boş
+    assert.deepStrictEqual(S.hourlyDistribution({}), new Array(24).fill(0));
+    assert.deepStrictEqual(S.weeklyDistribution({}), new Array(7).fill(0));
+});
+
+test('stats: heatMapData son N gün', () => {
+    const today = new Date();
+    const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+    const days = {};
+    days[S.dayKey(today)] = 600;
+    days[S.dayKey(yesterday)] = 300;
+    const hm = S.heatMapData(days, 5);
+    assert.ok(Object.keys(hm).length <= 5);
+    assert.strictEqual(hm[S.dayKey(today)], 600);
+    assert.strictEqual(hm[S.dayKey(yesterday)], 300);
+    // Tarih dışındaki günler 0 olmalı
+    const d3 = new Date(today); d3.setDate(d3.getDate() - 3);
+    assert.strictEqual(hm[S.dayKey(d3)], 0);
+});
+
+test('stats: exportCSV CSV biçiminde döner', () => {
+    const allStats = {
+        'b1': { totalSeconds: 3600, sessions: 2, lastReadAt: '2026-06-10T10:00:00Z', days: { '2026-06-10': 3600 } },
+    };
+    const booksById = { b1: { title: 'Test Kitap', author: 'Yazar', format: 'epub' } };
+    const csv = S.exportCSV(allStats, booksById);
+    assert.ok(csv.startsWith('bookId,title,author,format,'));
+    assert.ok(csv.includes('b1'));
+    assert.ok(csv.includes('Test Kitap'));
+    assert.ok(csv.includes('Yazar'));
+    assert.ok(csv.includes('epub'));
+    assert.ok(csv.includes('3600'));
+    assert.ok(csv.includes('60')); // 3600/60 = 60 dakika
+    assert.ok(csv.includes('2')); // sessions
+    // CSV yoksa boş başlık
+    const emptyCsv = S.exportCSV({}, {});
+    assert.ok(emptyCsv.startsWith('bookId,title,'));
+});
+
+test("stats: kablo — yeni analitik i18n anahtarları iki dilde", () => {
+    for (const key of ['stats.analytics', 'stats.readingSpeed', 'stats.wordsPerMinute',
+        'stats.pagesPerHour', 'stats.estimatedCompletion', 'stats.exportCSV']) {
+        const n = I18N.split(`'${key}'`).length - 1;
+        assert.ok(n >= 2, `i18n anahtarı her iki dilde olmalı: ${key}`);
+    }
+    assert.ok(STATSC.includes('computeReadingSpeed'), 'okuma hızı çağrısı yok');
+    assert.ok(STATSC.includes('estimateCompletion'), 'tahmini bitiş çağrısı yok');
+    assert.ok(STATSC.includes('hourlyDistribution'), 'saatlik dağılım çağrısı yok');
+    assert.ok(STATSC.includes('weeklyDistribution'), 'haftalık dağılım çağrısı yok');
+    assert.ok(STATSC.includes('heatMapData'), 'ısı haritası çağrısı yok');
+    assert.ok(STATSC.includes('exportCSV'), 'CSV dışa aktarma yok');
 });

@@ -113,6 +113,7 @@
         };
         const lang = window.I18n?.current?.() || 'tr';
         const fmtDur = (sec) => window.SharedReadingStats?.formatDuration(sec, lang) || '—';
+        const goalMin = Number(Storage.get('reading-goal', '0')) || 0;
 
         const row = (label, value) => {
             const r = document.createElement('div');
@@ -151,6 +152,24 @@
             try { hl += JSON.parse(Storage.get(`epub-highlights-${book.id}`, '[]')).length; } catch (e) {}
             frag.appendChild(row(t('stats.highlights'), String(hl)));
             frag.appendChild(row(t('stats.bookmarks'), String(window.SharedBookmarks?.load(Storage, book.id)?.length || 0)));
+
+            // --- Gelişmiş analitik (açık kitap) ---
+            const totalWords = book.wordCount || Math.round((book.totalPages || 0) * 280); // ~280 kelime/sayfa varsayımı
+            const speed = SharedReadingStats.computeReadingSpeed(st, pct, totalWords, book.totalPages || 0);
+            if (speed.wpm > 0 || speed.pagesPerHour > 0) {
+                frag.appendChild(section(t('stats.analytics')));
+                frag.appendChild(row(t('stats.readingSpeed'), fmtDur(0))); // spacer kaldırılacak, sadece başlık
+                frag.appendChild(row(t('stats.wordsPerMinute'), speed.wpm > 0 ? String(speed.wpm) : '—'));
+                frag.appendChild(row(t('stats.pagesPerHour'), speed.pagesPerHour > 0 ? String(speed.pagesPerHour) : '—'));
+                frag.appendChild(row(t('stats.secondsPerPage'), speed.secondsPerPage > 0 ? String(speed.secondsPerPage) : '—'));
+            }
+            const completion = SharedReadingStats.estimateCompletion(st, pct, book.totalPages || 0, goalMin);
+            if (completion) {
+                frag.appendChild(row(t('stats.pagesLeft'), String(completion.pagesLeft)));
+                frag.appendChild(row(t('stats.estimatedHours'), String(completion.estimatedHours)));
+                frag.appendChild(row(t('stats.estimatedDays'), String(completion.estimatedDays || '—')));
+                if (completion.estimatedDate) frag.appendChild(row(t('stats.estimatedDate'), completion.estimatedDate));
+            }
         } else {
             const empty = document.createElement('div');
             empty.className = 'stat-empty';
@@ -183,7 +202,6 @@
             frag.appendChild(row(t('stats.sessions'), String(sum?.totalSessions || 0)));
             frag.appendChild(row(t('stats.today'), fmtDur(sum?.todaySeconds || 0)));
             // Günlük hedef satırı (hedef kapalıysa gösterilmez)
-            const goalMin = Number(Storage.get('reading-goal', '0')) || 0;
             if (goalMin > 0 && window.SharedReadingStats?.goalProgress) {
                 const gp = SharedReadingStats.goalProgress(sum?.todaySeconds || 0, goalMin);
                 frag.appendChild(row(t('stats.goal'), `${fmtDur(gp.todaySeconds)} / ${fmtDur(gp.goalSeconds)} (%${gp.percent})`));
@@ -196,6 +214,69 @@
             frag.appendChild(row(t('stats.activeDays'), String(sum?.activeDays || 0)));
             frag.appendChild(row(t('stats.highlights'), String(totalHl)));
             frag.appendChild(row(t('stats.bookmarks'), String(totalBm)));
+
+            // --- Gelişmiş analitik (genel) ---
+            if (sum && window.SharedReadingStats) {
+                const allBooks = books;
+                const booksById = {};
+                for (const b of allBooks) booksById[b.id] = b;
+
+                // Günlük süre verilerini birleştir
+                const mergedDays = {};
+                for (const [id, s] of Object.entries(sum)) {
+                    // sum is already merged from summarize, but we need per-book days for heat map
+                }
+                // Tüm kitaplardan günlük verileri topla
+                const ids = allBooks.map(b => b.id).filter(Boolean);
+                const allStatMap = window.SharedReadingStats.loadAll(Storage, ids);
+                const mergedDaysAll = {};
+                for (const [id, s] of Object.entries(allStatMap)) {
+                    if (!s) continue;
+                    for (const [k, v] of Object.entries(s.days || {})) {
+                        mergedDaysAll[k] = (mergedDaysAll[k] || 0) + Number(v) || 0;
+                    }
+                }
+
+                frag.appendChild(section(t('stats.analytics')));
+
+                // Saatlik dağılım
+                const hourly = window.SharedReadingStats.hourlyDistribution(mergedDaysAll);
+                const peakHour = hourly.indexOf(Math.max(...hourly));
+                frag.appendChild(row(t('stats.hourlyDistribution'), peakHour >= 0 ? `${peakHour}:00` : '—'));
+
+                // Haftalık dağılım
+                const weekly = window.SharedReadingStats.weeklyDistribution(mergedDaysAll);
+                const dowNames = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+                const dowNamesEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+                const peakDow = weekly.indexOf(Math.max(...weekly));
+                const dowLabel = lang === 'en' ? dowNamesEn[peakDow] : dowNames[peakDow];
+                frag.appendChild(row(t('stats.weeklyDistribution'), peakDow >= 0 ? dowLabel : '—'));
+
+                // Isı haritası özet (son 30 gün)
+                const heatMap = window.SharedReadingStats.heatMapData(mergedDaysAll, 30);
+                const activeHeatDays = Object.values(heatMap).filter(v => v > 0).length;
+                frag.appendChild(row(t('stats.heatMap'), `${activeHeatDays} / 30 gün`));
+
+                // CSV dışa aktar
+                const csvBtn = document.createElement('button');
+                csvBtn.type = 'button';
+                csvBtn.className = 'link-button';
+                csvBtn.textContent = t('stats.exportCSV');
+                csvBtn.addEventListener('click', () => {
+                    const csv = window.SharedReadingStats.exportCSV(allStatMap, booksById);
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `bookreader-stats-${new Date().toISOString().slice(0, 10)}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                });
+                const btnRow = document.createElement('div');
+                btnRow.className = 'stat-row';
+                btnRow.appendChild(csvBtn);
+                frag.appendChild(btnRow);
+            }
         } catch (e) {
             console.warn('[App] Stats failed to load:', e);
         }
