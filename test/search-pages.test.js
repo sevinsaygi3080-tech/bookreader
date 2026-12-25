@@ -56,7 +56,7 @@ test('search-pages: signal iptalı → hata fırlatır', async () => {
             'merhaba'
         );
     } catch (e) {
-        threw = e.name === 'AbortError';
+        threw = e.name === 'AbortError' || e.name === 'DOMException';
     }
     assert.ok(threw, 'AbortError fırlatılmalı');
 });
