@@ -120,6 +120,10 @@ window.EpubViewer = class EpubViewer {
                     e.preventDefault();
                     e.stopPropagation();
                     this.setChipActive(el.dataset.chips, cel.dataset.value);
+                    // Kullanıcı el ile tema değiştirdiğinde kapak temasını devre dışı bırak
+                    if (el.dataset.chips === 'theme') {
+                        window.CoverThemeController?.onUserThemeChanged?.();
+                    }
                 });
             });
         });

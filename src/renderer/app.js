@@ -95,6 +95,12 @@ window.BookReaderApp = class BookReaderApp {
             getLibrary: () => this.#library,
             getPdfViewer: () => this.#pdfViewer,
         });
+        window.CoverThemeController?.init({
+            getCurrentBook: () => this.#currentBook,
+            getCurrentFormat: () => this.#currentFormat,
+            getEpubViewer: () => window.EpubViewer?.instance,
+            getPdfViewer: () => this.#pdfViewer,
+        });
         window.ReaderTabs?.init({
             getCurrentBookId: () => this.#currentBook?.id ?? null,
             openBookById: (id) => this.openBookById(id),
@@ -106,6 +112,7 @@ window.BookReaderApp = class BookReaderApp {
         this.#bindSearchLogSettings();
         this.#bindBackupButtons();
         this.#bindSyncButtons();
+        this.#bindCoverThemeButtons();
         this.#bindUpdateButtons();
         this.#bindProgressMarkerClick();
         this.#bindContextMenus();
@@ -376,6 +383,9 @@ window.BookReaderApp = class BookReaderApp {
         // Hide library, show reader
         this.#showReader();
         window.ReaderTabs?.activate(book);
+
+        // Kapak tabanlı tema: kitap açıldığında kapaktan renkleri çıkar ve uygula
+        window.CoverThemeController?.onBookOpened?.(book);
 
         // Load book based on format
         if (book.format === 'epub') {
@@ -759,6 +769,27 @@ window.BookReaderApp = class BookReaderApp {
                 }
             };
             input.click();
+        });
+    }
+
+    #bindCoverThemeButtons() {
+        const checkbox = document.getElementById('cover-theme-enabled');
+        const resetBtn = document.getElementById('cover-theme-reset');
+
+        if (!checkbox) return;
+
+        checkbox.checked = window.CoverThemeController?.isEnabled?.() !== false;
+        checkbox.addEventListener('change', (e) => {
+            window.CoverThemeController?.toggle?.();
+            try { Storage.set('cover-theme-enabled', e.target.checked ? '1' : '0'); } catch (e) {}
+        });
+
+        resetBtn?.addEventListener('click', () => {
+            const book = this.#currentBook;
+            if (book?.id) {
+                try { Storage.remove(`cover-theme-${book.id}`); } catch (e) {}
+            }
+            if (book) window.CoverThemeController?.onBookOpened?.(book);
         });
     }
 

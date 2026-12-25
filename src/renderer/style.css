@@ -2848,3 +2848,22 @@ body.drop-active::after {
     position: absolute;
     top: 0; left: 0;
 }
+
+/* --- Kapak tabanlı tema CSS değişkenleri --- */
+.reader-bar {
+    background: var(--cover-bg, #ffffff);
+    color: var(--cover-fg, #000000);
+}
+.reader-bar a, .reader-bar button {
+    color: var(--cover-fg, #000000);
+}
+.book-card {
+    border-color: var(--cover-accent, #1565c0);
+}
+.book-card.active {
+    border-color: var(--cover-accent, #1565c0);
+    background: rgba(var(--cover-accent-rgb, 21, 101, 192), 0.1);
+}
+.setting-label {
+    color: var(--cover-fg, #000000);
+}

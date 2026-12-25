@@ -323,6 +323,14 @@
                             </div>
                         </div>
                         <div class="setting">
+                            <div class="setting-label" data-i18n="settings.coverTheme">Kapak Tabanlı Tema</div>
+                            <div class="setting-content">
+                                <label><input type="checkbox" id="cover-theme-enabled" checked> <span data-i18n="settings.coverTheme.enabled">Kitap kapak renklerinden tema oluştur</span></label>
+                                <br /><button type="button" class="link-button" id="cover-theme-reset" data-i18n="settings.coverTheme.reset">Bu kitap için temayı sıfırla</button>
+                                <br /><small data-i18n="settings.coverTheme.hint">Kapak resminin dominante renklerinden arka plan, metin ve akcent rengi türetilir.</small>
+                            </div>
+                        </div>
+                        <div class="setting">
                             <div class="setting-label" data-i18n="settings.reset">Reset</div>
                             <div class="setting-content">
                                 <button type="button" class="link-button danger" id="btn-reset" data-i18n="settings.reset.btn">Tüm Ayarları Sıfırla</button>
@@ -492,6 +500,7 @@
     <script src="../shared/dictionary.js"></script>
     <script src="../shared/epub-preload.js"></script>
     <script src="../shared/drawing-annotations.js"></script>
+    <script src="../shared/cover-colors.js"></script>
     <script src="../shared/bookmarks.js"></script>
     <script src="../shared/reading-stats.js"></script>
     <script src="../shared/storage-stats.js"></script>
@@ -635,6 +644,9 @@
 
     <!-- Dokunmatik çizim / vurgulama -->
     <script src="drawing-controller.js"></script>
+
+    <!-- Kapak tabanlı tema -->
+    <script src="cover-theme-controller.js"></script>
 
 </body>
 
