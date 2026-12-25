@@ -52,8 +52,9 @@ test('search-pages: signal iptalı → hata fırlatır', async () => {
     let threw = false;
     try {
         await P.searchPages(
-            { totalPages: 10, getPageText, findMatches, signal },
-            'merhaba'
+            { totalPages: 10, getPageText, findMatches },
+            'merhaba',
+            { signal }
         );
     } catch (e) {
         threw = e.name === 'AbortError' || e.name === 'DOMException';
