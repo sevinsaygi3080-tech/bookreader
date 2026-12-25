@@ -814,10 +814,12 @@ window.EpubViewer = class EpubViewer {
                     Logger.log("Cover loaded", url);
                     this.onBookCoverLoaded(url);
                 }).catch(err => Logger.warn("Error loading cover:", err));
-                
-                this.#state.book.ready.then(() => {
-                if (!isCurrent()) return;
-                Logger.log("Book ready");
+            }
+
+            // Shared: wait for ready and render (both preloaded and fresh paths)
+            this.#state.book.ready.then(() => {
+                    if (!isCurrent()) return;
+                    Logger.log("Book ready");
                 Logger.log("Book archive:", this.#state.book.archive);
                 Logger.log("Book resources:", this.#state.book.resources);
                 Logger.log("Spine items:", this.#state.book.spine?.spineItems?.length);
@@ -885,7 +887,7 @@ window.EpubViewer = class EpubViewer {
                     // TTS senkron vurgusu için stil her yeni EPUB sayfasında enjekte edilir
                     if (contents?.document && window.SharedTtsSync) SharedTtsSync.ensureStyle(contents.document);
                 });
-
+    
                 // Update page indicator on page change
                 this.#state.rendition.on("relocated", (location) => {
                     Logger.log("Relocated event:", location);
@@ -896,7 +898,7 @@ window.EpubViewer = class EpubViewer {
                             detail: { cfi: location.start.cfi, percentage: location.start.percentage },
                         }));
                     }
-
+    
                     // Çizim katmanı: sayfa değiştiğinde yeniden çiz
                     const pct = location?.start?.percentage;
                     if (Number.isFinite(pct) && window.DrawingController) {
@@ -920,7 +922,7 @@ window.EpubViewer = class EpubViewer {
                             } else el.removeAttribute("aria-current");
                         });
                     }
-
+    
                     // Y5: okuma konumunu kaydet (CFI + ilerleme yüzdesi)
                     const cfi = location?.start?.cfi;
                     if (cfi && EpubViewer.onPositionChange) {
