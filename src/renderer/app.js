@@ -732,10 +732,10 @@ window.BookReaderApp = class BookReaderApp {
                 a.download = `bookreader-positions-${new Date().toISOString().slice(0, 10)}.json`;
                 a.click();
                 URL.revokeObjectURL(url);
-                statusEl.textContent = window.I18n?.t?.('settings.sync.status') || 'Dışa aktarıldı';
+                statusEl.textContent = window.I18n?.t?.('settings.sync.exported') || 'Exported';
             } catch (err) {
                 console.error('[Sync] Export error:', err);
-                statusEl.textContent = 'Dışa aktarma hatası';
+                statusEl.textContent = window.I18n?.t?.('settings.sync.exportError') || 'Export error';
             }
         });
 
@@ -752,13 +752,15 @@ window.BookReaderApp = class BookReaderApp {
                         () => this.#library.getAllBooks({ includeTrashed: false }),
                         (id, pos) => this.#library.updateBookPosition(id, pos)
                     );
-                    statusEl.textContent = `İçeri aktarıldı: ${result.imported} kitap, atlandı: ${result.skipped}`;
+                    let impMsg = window.I18n?.t?.('settings.sync.imported') || 'Imported: {imported} books, skipped: {skipped}';
+                    impMsg = impMsg.replace('{imported}', String(result.imported)).replace('{skipped}', String(result.skipped));
+                    statusEl.textContent = impMsg;
                     if (result.errors.length) {
                         console.warn('[Sync] Import errors:', result.errors);
                     }
                 } catch (err) {
                     console.error('[Sync] Import error:', err);
-                    statusEl.textContent = 'İçe aktarma hatası';
+                    statusEl.textContent = window.I18n?.t?.('settings.sync.importError') || 'Import error';
                 }
             };
             input.click();

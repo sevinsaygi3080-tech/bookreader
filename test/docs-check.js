@@ -115,7 +115,7 @@ for (const doc of PATH_DOCS) {
 // ---------------------------------------------------------------- i18n kapsamı
 // tr/en anahtar eşitliği + birebir aynı değerler (marka adları hariç) ve sabit Türkçe
 // metin tabanı: yeni sabit metin, baseline'a bilinçli eklenmeden geçemez (önce i18n anahtarı aç).
-const I18N_IDENTICAL_ALLOWED = new Set(['app.title', 'settings.language.tr', 'settings.language.en']);
+const I18N_IDENTICAL_ALLOWED = new Set(['app.title', 'settings.language.tr', 'settings.language.en', 'info.isbn']);
 function loadI18nDicts() {
     const src = read('src/shared/i18n.js');
     if (!src) return null;

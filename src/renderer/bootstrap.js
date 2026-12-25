@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
             diagAction?.('pwa-sw-registered', { scope: registration.scope });
         } catch (err) {
-            console.warn('[PWA] Service Worker kaydı başarısız:', err);
+            console.warn('[PWA] Service worker registration failed:', err);
         }
     }
 
