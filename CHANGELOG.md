@@ -1,6 +1,16 @@
 # Değişiklikler
 
+## 4.1.152 (2026-12-25)
+
+- Test kapsamı artırıldı (base64, text, search-pages, search-scroll, highlight-restore)
+
 ## 4.1.151 (2026-12-25)
+
+- i18n sabit metin düzeltmeleri (senkronizasyon, PWA SW kayıt hatası)
+- Yeni test dosyaları: cover-colors, drawing-annotations, epub-preload
+- docs-check: info.isbn i18N_IDENTICAL_ALLOWED'e eklendi
+
+## 4.1.150 (2026-12-25)
 
 - i18n sabit metin düzeltmeleri (senkronizasyon, PWA SW kayıt hatası)
 - Yeni test dosyaları: cover-colors, drawing-annotations, epub-preload
