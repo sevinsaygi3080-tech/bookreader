@@ -177,6 +177,7 @@ async function waitForTarget() {
   // ELECTRON_RUN_AS_NODE miras alınırsa Electron, Node gibi koşar ve CDP hiç açılmaz.
   const childEnv = { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config') };
   delete childEnv.ELECTRON_RUN_AS_NODE;
+  childEnv.EPUBVIEWER_ALLOW_SAVE_PATH = '1';
   const child = spawn('xvfb-run', ['-a', APP, `--remote-debugging-port=${PORT}`], {
     env: childEnv,
     stdio: ['ignore', 'pipe', 'pipe'],

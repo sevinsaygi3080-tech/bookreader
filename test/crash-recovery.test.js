@@ -78,11 +78,11 @@ test('crash-recovery: visibilitychange yalnızca hidden durumunda flush eder (ta
     assert.strictEqual(env.calls.draft, 2);
 });
 
-test('crash-recovery: quit flush isteğinde taslak+konum kaydedilir ve done yanıtı verilir', () => {
+test('crash-recovery: quit flush isteğinde taslak+konum kaydedilir ve done yanıtı verilir', async () => {
     const env = makeEnv();
     const cb = env.getQuitCb();
     assert.strictEqual(typeof cb, 'function', 'onFlushBeforeQuit dinleyicisi yok');
-    cb();
+    await cb();
     assert.strictEqual(env.calls.draft, 1);
     assert.strictEqual(env.calls.pos, 1);
     assert.strictEqual(env.calls.diag.length, 1);

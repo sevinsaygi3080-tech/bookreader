@@ -114,7 +114,7 @@ class BrowserWindow {
         BrowserWindow.instances.push(this);
         this.webContents = {
             on: (n, fn) => { (wcOnHandlers[n] ||= []).push(fn); },
-            send: (ch, payload) => { sentChannels.push(ch); sentEvents.push({ ch, payload }); }, once: (n, fn) => { wcOnceHandlers[n] = fn; },
+            send: (ch, payload) => { sentChannels.push(ch); sentEvents.push({ ch, payload }); }, ipc: { once: (n, fn) => { wcOnceHandlers[n] = fn; } },
             setWindowOpenHandler: (fn) => { this._windowOpenHandler = fn; },
             toggleDevTools: () => { this._devtoolsCount = (this._devtoolsCount || 0) + 1; },
             printToPDF: async () => Buffer.from('%PDF-sahte'),
@@ -172,6 +172,7 @@ const electron = {
 
 const env = { ...process.env };
 delete env.APPIMAGE; // userData tabanlı izole yolu kullan
+env.EPUBVIEWER_ALLOW_SAVE_PATH = '1';
 const ctx = {
     require: (name) => {
         if (name === 'electron') return electron;
@@ -1315,6 +1316,14 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         // Tam ekran geçişi odaklanan pencere yoksa ana pencereye düşer.
         assert.strictEqual(await call('toggle-fullscreen'), true);
         assert.strictEqual(await call('toggle-fullscreen'), false);
+
+        // Test bayrağı yokken savePath yok sayılır, diyalog açılır.
+        delete env.EPUBVIEWER_ALLOW_SAVE_PATH;
+        dialogResponse = { canceled: true, filePaths: [] };
+        const blockedOut = path.join(sandboxDir, 'izinsiz.pdf');
+        assert.strictEqual((await call('print-page-to-pdf', { savePath: blockedOut })).canceled, true);
+        assert.ok(!fs.existsSync(blockedOut), 'savePath diyalogsuz yazmamalı');
+        env.EPUBVIEWER_ALLOW_SAVE_PATH = '1';
 
         // printToPDF: savePath doğrudan yazar; diyalog yolu iptal/seçim.
         const pdfOut = path.join(sandboxDir, 'gorunum.pdf');

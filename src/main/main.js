@@ -576,6 +576,28 @@ ipcMain.handle('get-app-version', () => {
     return app.getVersion();
 });
 
+// Yanıtı parça parça okur; sınır aşılınca indirmeyi keser (buf: null).
+async function readCapped(res, cap) {
+    const reader = res.body?.getReader?.();
+    if (!reader) {
+        const buf = Buffer.from(await res.arrayBuffer());
+        return { buf: buf.length > cap ? null : buf, size: buf.length };
+    }
+    const chunks = [];
+    let size = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > cap) {
+            await reader.cancel().catch(() => {});
+            return { buf: null, size };
+        }
+        chunks.push(Buffer.from(value));
+    }
+    return { buf: Buffer.concat(chunks), size };
+}
+
 // OPDS katalog indirme: renderer CSP'sini gevşetmeden main süreçte ağ erişimi.
 // SSRF koruması: yalnızca http/https + özel/ağ içi hostlar engelli (SharedOpds.validateFetchUrl).
 // responseType: 'text' (feed XML, max MAX_FEED_BYTES) | 'arraybuffer' (kitap, base64 döner, max MAX_BOOK_BYTES).
@@ -589,7 +611,9 @@ ipcMain.handle('opds-fetch', async (event, { url, responseType = 'text', maxByte
         ? { Authorization: `Basic ${Buffer.from(`${cleanUser}:${cleanPass}`).toString('base64')}` }
         : undefined;
     const binary = responseType === 'arraybuffer';
-    const cap = Number(maxBytes) > 0 ? Number(maxBytes) : (binary ? SharedOpds.MAX_BOOK_BYTES : SharedOpds.MAX_FEED_BYTES);
+    const limit = binary ? SharedOpds.MAX_BOOK_BYTES : SharedOpds.MAX_FEED_BYTES;
+    // Renderer sınırı yalnızca küçültebilir.
+    const cap = Number(maxBytes) > 0 ? Math.min(Number(maxBytes), limit) : limit;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
     try {
@@ -601,11 +625,19 @@ ipcMain.handle('opds-fetch', async (event, { url, responseType = 'text', maxByte
         const contentType = res.headers.get('content-type') || '';
         const contentDisposition = res.headers.get('content-disposition') || '';
         if (binary) {
-            const buf = Buffer.from(await res.arrayBuffer());
-            if (buf.length > cap) return { success: false, error: mt('main.error.tooLargeBytes', { size: buf.length, cap }) };
+            const { buf, size } = await readCapped(res, cap);
+            if (!buf) return { success: false, error: mt('main.error.tooLargeBytes', { size, cap }) };
             return { success: true, status: res.status, finalUrl: res.url || validation.url, contentType, contentDisposition, bytes: buf.length, data: buf.toString('base64') };
         }
-        const text = await res.text();
+        // Metin sınırı karakter cinsinden; akışta UTF-8 üst sınırı (4 bayt/karakter) uygulanır.
+        let text;
+        if (res.body?.getReader) {
+            const read = await readCapped(res, cap * 4);
+            if (!read.buf) return { success: false, error: mt('main.error.tooLargeBytes', { size: read.size, cap: cap * 4 }) };
+            text = new TextDecoder().decode(read.buf);
+        } else {
+            text = await res.text();
+        }
         if (text.length > cap) return { success: false, error: mt('main.error.tooLargeChars', { size: text.length, cap }) };
         return { success: true, status: res.status, finalUrl: res.url || validation.url, contentType, contentDisposition, text };
     } catch (error) {
@@ -754,7 +786,8 @@ ipcMain.handle('print-page-to-pdf', async (event, { savePath, defaultName } = {}
             return { success: false, error: mt('main.error.noWindow') };
         }
         const data = await mainWindow.webContents.printToPDF({ printBackground: true, pageSize: 'A4' });
-        if (savePath) {
+        // savePath diyaloğu atlar; yalnızca duman/birim testlerinde açıktır.
+        if (savePath && process.env.EPUBVIEWER_ALLOW_SAVE_PATH === '1') {
             fs.writeFileSync(String(savePath), data);
             return { success: true, bytes: data.length, filePath: savePath };
         }
@@ -805,6 +838,11 @@ app.whenReady().then(async () => {
         });
     }
 
+    // SSRF: yönlendirme hedefi de istek GÖNDERİLMEDEN denetlenir (her atlamada çalışır).
+    defaultSession?.webRequest?.onBeforeRequest?.({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
+        callback({ cancel: !SharedOpds.validateFetchUrl(details.url).ok });
+    });
+
     // K3: app:// şeması - yalnızca uygulama dizini sunulur
     protocol.handle('app', (request) => {
         const { pathname } = new URL(request.url);
@@ -849,15 +887,21 @@ app.on('before-quit', (event) => {
     if (!win || win.isDestroyed()) return;
     event.preventDefault();
     let responded = false;
-    const finish = () => { if (!responded) { responded = true; app.exit(0); } };
-    try {
-        win.webContents.send('flush-before-quit');
-        win.webContents.once('flush-before-quit-done', () => { responded = true; app.exit(0); });
-    } catch (e) {
+    const finish = () => {
+        if (responded) return;
         responded = true;
+        // localStorage (notlar/vurgular) diske gecikmeli yazılır; çıkmadan önce zorla.
+        try { session.defaultSession?.flushStorageData?.(); } catch (_) {}
         app.exit(0);
+    };
+    try {
+        // ipcRenderer.send, webContents olayı değil IPC mesajıdır: webContents.ipc ile dinlenir.
+        win.webContents.ipc.once('flush-before-quit-done', finish);
+        win.webContents.send('flush-before-quit');
+    } catch (e) {
+        finish();
     }
-    setTimeout(finish, 1500);
+    setTimeout(finish, 3000);
 });
 
 // K4: yeni pencere ve gezinme denetimi

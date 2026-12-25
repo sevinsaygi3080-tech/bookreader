@@ -178,7 +178,9 @@
         if (!h) return true;
         if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal')) return true;
         if (h === '::1' || h === '::' || h === '0:0:0:0:0:0:0:1') return true;
-        if (/^(fe80|fc00|fd[0-9a-f]{2})::/i.test(h)) return true; // link-local / unique-local /ULA
+        // IPv6 (yalnız ':' içerenler; 'fdroid.org' gibi alan adları etkilenmez):
+        // fc00::/7 unique-local, fe80::/10 link-local, fec0::/10 site-local, ff00::/8 multicast
+        if (h.includes(':') && /^(f[cd][0-9a-f]{2}|fe[89a-f][0-9a-f]|ff[0-9a-f]{2}):/.test(h)) return true;
         // IPv4-mapped IPv6: ::ffff:127.0.0.1 gibi adresler IPv4 kuralına sokulur
         const v4mapped = h.match(/^::ffff:([0-9a-fx.:]+)$/i);
         if (v4mapped) {

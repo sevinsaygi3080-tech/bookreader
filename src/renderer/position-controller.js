@@ -6,6 +6,7 @@ class PositionController {
     #getPdfViewer = null;
     #pendingSave = null;
     #crashRecoveryTimer = null;
+    #inFlight = new Set();
 
     init({ getCurrentBook, getLibrary, getPdfViewer } = {}) {
         this.#getCurrentBook = getCurrentBook || null;
@@ -34,9 +35,14 @@ class PositionController {
         const pending = this.#pendingSave;
         this.#pendingSave = null;
         const lib = this.#getLibrary?.();
-        if (!pending || !lib) return;
-        lib.updateBookPosition(pending.bookId, pending.position)
-            .catch(err => console.error('[App] Konum kaydedilemedi:', err));
+        if (pending && lib) {
+            const save = lib.updateBookPosition(pending.bookId, pending.position)
+                .catch(err => console.error('[App] Konum kaydedilemedi:', err))
+                .finally(() => this.#inFlight.delete(save));
+            this.#inFlight.add(save);
+        }
+        // Daha önce başlamış yazmalar da beklenebilsin.
+        return Promise.all([...this.#inFlight]);
     }
 
     // Kilitlenme kurtarma: bekleyen konum kaydını (a) 15 sn'de bir periyodik olarak,
@@ -58,11 +64,14 @@ class PositionController {
         window.addEventListener('beforeunload', bestEffort);
 
         // (c) ana süreç kapanışta flush ister; yanıt veririz ki main süreci güvenle çıkabilsin.
-        window.electronAPI?.onFlushBeforeQuit?.(() => {
-            this.#getPdfViewer?.()?.flushNoteDraft?.();
-            this.flushPendingPositionSave();
-            diagAction('flush-before-quit', {});
-            window.electronAPI?.flushBeforeQuitDone?.();
+        window.electronAPI?.onFlushBeforeQuit?.(async () => {
+            try {
+                this.#getPdfViewer?.()?.flushNoteDraft?.();
+                diagAction('flush-before-quit', {});
+                await this.flushPendingPositionSave();
+            } finally {
+                window.electronAPI?.flushBeforeQuitDone?.();
+            }
         });
     }
 
