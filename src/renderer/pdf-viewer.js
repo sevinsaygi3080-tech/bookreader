@@ -829,6 +829,12 @@
             this.#onPositionChange({ page: this.#currentPage, totalPages: this.#totalPages });
         }
         this.#autoOcrForPage(pageNum);
+
+        // Çizim katmanı: sayfa değiştiğinde yeniden çiz
+        if (window.DrawingController) {
+            // bookId'yi #onPositionChange callback üzerinden almayı dene; yoksa null
+            window.DrawingController.onPageChange?.(pageNum, null, 'pdf');
+        }
     }
 
     // #13 derin bağlantı: hedef vurgunun sayfasına gider, vurguyu kaydırıp kısa süre yanıp söndürür.

@@ -89,6 +89,12 @@ window.BookReaderApp = class BookReaderApp {
             getCurrentBook: () => this.#currentBook,
             getLibrary: () => this.#library,
         });
+        window.DrawingController?.init({
+            getCurrentBook: () => this.#currentBook,
+            getCurrentFormat: () => this.#currentFormat,
+            getLibrary: () => this.#library,
+            getPdfViewer: () => this.#pdfViewer,
+        });
         window.ReaderTabs?.init({
             getCurrentBookId: () => this.#currentBook?.id ?? null,
             openBookById: (id) => this.openBookById(id),
@@ -107,6 +113,7 @@ window.BookReaderApp = class BookReaderApp {
         this.#bindDiagnosticsButton();
         this.#bindDeepLinkButton();
         this.#bindBookmarkButton();
+        this.#bindDrawingButtons();
 
         // OCR yöneticisi: sonuçlar dil + kitap bazında IndexedDB'de önbelleğe alınır.
         // Motor yalnızca kullanıcı bir sayfa için OCR başlattığında oluşturulur.
@@ -675,6 +682,34 @@ window.BookReaderApp = class BookReaderApp {
 
     #bindBackupButtons() {
         window.BackupController?.bindButtons?.();
+    }
+
+    #bindDrawingButtons() {
+        const toggleBtn = document.getElementById('btn-draw-toggle');
+        const toolBtns = document.querySelectorAll('.draw-tool-btn');
+        const toggleDrawing = () => {
+            const active = window.DrawingController?.isActive?.() || false;
+            const show = active;
+            toolBtns.forEach(b => b.classList.toggle('hidden', !show));
+            toggleBtn?.classList.toggle('active', active);
+        };
+        toggleBtn?.addEventListener('click', () => {
+            window.DrawingController?.toggleDrawingMode?.();
+            toggleDrawing();
+        });
+        // Kitap açıldığında/kapandığında çizim butonlarını göster/gizle
+        const origShowReader = this.#showReader.bind(this);
+        this.#showReader = () => {
+            origShowReader();
+            const show = this.#currentFormat === 'pdf' || this.#currentFormat === 'epub';
+            document.querySelectorAll('#btn-draw-toggle, .draw-tool-btn').forEach(b => b.classList.toggle('hidden', !show));
+            toggleDrawing();
+        };
+        const origShowLibrary = this.#showLibrary.bind(this);
+        this.#showLibrary = () => {
+            origShowLibrary();
+            document.querySelectorAll('#btn-draw-toggle, .draw-tool-btn').forEach(b => b.classList.add('hidden'));
+        };
     }
 
     #bindSyncButtons() {

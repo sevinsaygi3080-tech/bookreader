@@ -2813,3 +2813,38 @@ body.drop-active::after {
     border-right: none;
     border-left: 1px solid rgba(128, 128, 128, .4);
 }
+
+/* --- Dokunmatik çizim katmanı --- */
+.drawing-overlay {
+    cursor: crosshair;
+    touch-action: none;
+    display: none;
+}
+.drawing-overlay.active { display: block; }
+
+.draw-toggle-btn.hidden, .draw-tool-btn.hidden { display: none; }
+.draw-tool-btn.active { background: rgba(21, 101, 192, 0.15); }
+
+/* PDF sayfa konteynerine göre çizim katmanını hizala */
+#pdf-container .page-container,
+#epub-container {
+    position: relative;
+}
+
+/* Epub iframe üzerinde çizim katmanı absolute olarak konumlandırılır */
+#epub-container iframe {
+    position: relative;
+    z-index: 1;
+}
+
+/* PDF canvas'ı üzerinde çizim katmanı */
+#pdf-container canvas.pdf-page {
+    position: relative;
+    z-index: 1;
+}
+
+#pdf-container .drawing-overlay {
+    z-index: 10;
+    position: absolute;
+    top: 0; left: 0;
+}

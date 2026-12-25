@@ -370,6 +370,21 @@
                 <button class="sidebar-button" id="sidebar-toggle-btn" title="Menü" data-i18n-title="reader.sidebar.title">
                     <i class="icon material-icons-outlined">menu</i>
                 </button>
+                <button class="draw-toggle-btn hidden" id="btn-draw-toggle" title="Çizim modu" aria-label="Çizim modu" data-i18n-title="reader.draw.title">
+                    <i class="icon material-icons-outlined">edit</i>
+                </button>
+                <button class="draw-tool-btn hidden" id="btn-draw-pen" title="Kalem" data-i18n-title="reader.draw.pen">
+                    <i class="icon material-icons-outlined">edit</i>
+                </button>
+                <button class="draw-tool-btn hidden" id="btn-draw-highlighter" title="Rengarenk kalem" data-i18n-title="reader.draw.highlighter">
+                    <i class="icon material-icons-outlined">highlight</i>
+                </button>
+                <button class="draw-tool-btn hidden" id="btn-draw-eraser" title="Silgi" data-i18n-title="reader.draw.eraser">
+                    <i class="icon material-icons-outlined">edit_off</i>
+                </button>
+                <button class="draw-tool-btn hidden" id="btn-draw-clear" title="Temizle" data-i18n-title="reader.draw.clear">
+                    <i class="icon material-icons-outlined">delete</i>
+                </button>
             </div>
         </div>
         <div id="reader-tabs" data-i18n-aria="reader.tabs.aria" hidden></div>
@@ -476,6 +491,7 @@
     <script src="../shared/diagnostics.js"></script>
     <script src="../shared/dictionary.js"></script>
     <script src="../shared/epub-preload.js"></script>
+    <script src="../shared/drawing-annotations.js"></script>
     <script src="../shared/bookmarks.js"></script>
     <script src="../shared/reading-stats.js"></script>
     <script src="../shared/storage-stats.js"></script>
@@ -616,6 +632,9 @@
 
     <!-- Main Application -->
     <script src="script.js"></script>
+
+    <!-- Dokunmatik çizim / vurgulama -->
+    <script src="drawing-controller.js"></script>
 
 </body>
 

@@ -892,6 +892,17 @@ window.EpubViewer = class EpubViewer {
                             detail: { cfi: location.start.cfi, percentage: location.start.percentage },
                         }));
                     }
+
+                    // Çizim katmanı: sayfa değiştiğinde yeniden çiz
+                    const pct = location?.start?.percentage;
+                    if (Number.isFinite(pct) && window.DrawingController) {
+                        const pageNum = Math.max(1, Math.round(pct * 100)); // EPUB: yüzde bazlı
+                        window.DrawingController.onPageChange?.(
+                            pageNum,
+                            this.#epubBookId,
+                            'epub'
+                        );
+                    }
                     
                     // Update TOC active state like original
                     if (location?.start?.href) {
