@@ -810,12 +810,12 @@ window.EpubViewer = class EpubViewer {
                 }).catch(err => Logger.warn("Error loading metadata:", err));
                 
                 this.#state.book.loaded.cover.then((url) => {
-                if (!isCurrent()) return;
-                Logger.log("Cover loaded", url);
-                this.onBookCoverLoaded(url);
-            }).catch(err => Logger.warn("Error loading cover:", err));
-            
-            this.#state.book.ready.then(() => {
+                    if (!isCurrent()) return;
+                    Logger.log("Cover loaded", url);
+                    this.onBookCoverLoaded(url);
+                }).catch(err => Logger.warn("Error loading cover:", err));
+                
+                this.#state.book.ready.then(() => {
                 if (!isCurrent()) return;
                 Logger.log("Book ready");
                 Logger.log("Book archive:", this.#state.book.archive);

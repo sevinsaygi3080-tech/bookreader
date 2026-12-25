@@ -47,7 +47,6 @@
         'wiktionary.org',
         'tureng.com',
         'translate.google.com',
-        'www.deepl.com',
     ];
 
     function isAllowedDictionaryUrl(url) {
@@ -66,23 +65,23 @@
     // TR↔EN için Tureng (kapsamlı çift yönlü sözlük), diğer diller için
     // web çeviri hizmeti (Google Translate) URL'si üretir.
     // sourceLang: belgenin dili (kaynak), targetLang: UI dili (hedef).
-function translationUrl(word, sourceLang, targetLang) {
-    const w = String(word || '');
-    if (!isValidWord(w)) return null;
+    function translationUrl(word, sourceLang, targetLang) {
+        const w = String(word || '');
+        if (!isValidWord(w)) return null;
 
-    const source = String(sourceLang || '').toLowerCase();
-    const target = String(targetLang || 'tr').toLowerCase();
+        const source = String(sourceLang || '').toLowerCase();
+        const target = String(targetLang || 'tr').toLowerCase();
 
-    // Tureng yalnızca Türkçe↔İngilizce çiftini destekler
-    if ((source === 'tr' && target === 'en') || (source === 'en' && target === 'tr')) {
-        return source === 'tr'
-            ? `https://tureng.com/tr/turkce-ingilizce/${encodeURIComponent(w)}`
-            : `https://tureng.com/en/english-turkish/${encodeURIComponent(w)}`;
+        // Tureng yalnızca Türkçe↔İngilizce çiftini destekler
+        if ((source === 'tr' && target === 'en') || (source === 'en' && target === 'tr')) {
+            return source === 'tr'
+                ? `https://tureng.com/tr/turkce-ingilizce/${encodeURIComponent(w)}`
+                : `https://tureng.com/en/english-turkish/${encodeURIComponent(w)}`;
+        }
+
+        // Diğer dil çiftleri için Google Translate web URL'si
+        return `https://translate.google.com/?sl=${source || 'auto'}&tl=${target}&text=${encodeURIComponent(w)}&op=translate`;
     }
-
-    // Diğer dil çiftleri için Google Translate web URL'si
-    return `https://translate.google.com/?sl=${source || 'auto'}&tl=${target}&text=${encodeURIComponent(w)}&op=translate`;
-}
 
     // Seçim + dilden hazır sorgu nesnesi: { word, url, valid }
     function lookup(selectionText, lang) {

@@ -239,11 +239,6 @@
 
                 frag.appendChild(section(t('stats.analytics')));
 
-                // Saatlik dağılım
-                const hourly = window.SharedReadingStats.hourlyDistribution(mergedDaysAll);
-                const peakHour = hourly.indexOf(Math.max(...hourly));
-                frag.appendChild(row(t('stats.hourlyDistribution'), peakHour >= 0 ? `${peakHour}:00` : '—'));
-
                 // Haftalık dağılım
                 const weekly = window.SharedReadingStats.weeklyDistribution(mergedDaysAll);
                 const dowNames = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];

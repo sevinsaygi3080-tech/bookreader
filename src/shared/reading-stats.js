@@ -303,20 +303,6 @@
         };
     }
 
-    // Saatlik dağılım: gün içindeki hangi saatlerde ne kadar okundu (0-23).
-    // days haritası sadece tarih: saniye içerir, saat bilgisi yok;
-    // bu yüzden zaman dilimi tahmini için gün bazlı eşit dağıtım varsayımıyla arbeitet.
-    function hourlyDistribution(days) {
-        const out = new Array(24).fill(0);
-        if (!days || typeof days !== 'object') return out;
-        for (const [dateKey, seconds] of Object.entries(days)) {
-            const sec = Number(seconds) || 0;
-            // Her günün süresini 24 saate eşit böl (yaklaşık)
-            out.forEach((_, h) => { out[h] += sec / 24; });
-        }
-        return out.map(v => Math.round(v));
-    }
-
     // Haftalık dağılım: Pazartesi=0 ... Pazar=6.
     function weeklyDistribution(days) {
         const out = new Array(7).fill(0);
@@ -369,6 +355,6 @@
         streakDays, summarize, formatDuration, goalProgress,
         exportAll, importAll,
         computeReadingSpeed, estimateCompletion,
-        hourlyDistribution, weeklyDistribution, heatMapData, exportCSV,
+        weeklyDistribution, heatMapData, exportCSV,
     };
 });

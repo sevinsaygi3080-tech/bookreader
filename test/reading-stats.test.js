@@ -250,18 +250,13 @@ test('stats: estimateCompletion tahmini bitiş', () => {
     assert.strictEqual(S.estimateCompletion(null, 0, 0, 0), null);
 });
 
-test('stats: hourlyDistribution ve weeklyDistribution', () => {
+test('stats: weeklyDistribution', () => {
     const days = { '2026-06-10': 7200, '2026-06-11': 3600 }; // 2 saat, 1 saat
-    const hourly = S.hourlyDistribution(days);
-    assert.strictEqual(hourly.length, 24);
-    assert.strictEqual(hourly.reduce((a, b) => a + b, 0), 10800, 'toplam süre korunur');
-
     const weekly = S.weeklyDistribution(days);
     assert.strictEqual(weekly.length, 7);
     assert.strictEqual(weekly.reduce((a, b) => a + b, 0), 10800);
 
     // Boş
-    assert.deepStrictEqual(S.hourlyDistribution({}), new Array(24).fill(0));
     assert.deepStrictEqual(S.weeklyDistribution({}), new Array(7).fill(0));
 });
 
@@ -307,7 +302,6 @@ test("stats: kablo — yeni analitik i18n anahtarları iki dilde", () => {
     }
     assert.ok(STATSC.includes('computeReadingSpeed'), 'okuma hızı çağrısı yok');
     assert.ok(STATSC.includes('estimateCompletion'), 'tahmini bitiş çağrısı yok');
-    assert.ok(STATSC.includes('hourlyDistribution'), 'saatlik dağılım çağrısı yok');
     assert.ok(STATSC.includes('weeklyDistribution'), 'haftalık dağılım çağrısı yok');
     assert.ok(STATSC.includes('heatMapData'), 'ısı haritası çağrısı yok');
     assert.ok(STATSC.includes('exportCSV'), 'CSV dışa aktarma yok');

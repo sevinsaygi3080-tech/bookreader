@@ -95,15 +95,19 @@
         overlayCanvas.addEventListener('pointerleave', end);
     }
 
-    function drawPoint(x, y) {
+    function setStrokeStyle(stroke) {
         if (!ctx) return;
         ctx.save();
-        ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.globalAlpha = opacity;
+        ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
+        ctx.strokeStyle = stroke.color;
+        ctx.lineWidth = stroke.width;
+        ctx.globalAlpha = stroke.opacity;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+    }
+
+    function drawPoint(x, y) {
+        setStrokeStyle({ tool, color, width, opacity });
         ctx.beginPath();
         ctx.arc(x, y, width / 2, 0, Math.PI * 2);
         ctx.fillStyle = color;
@@ -114,13 +118,7 @@
 
     function drawLineTo(x, y) {
         if (!ctx || !currentStroke) return;
-        ctx.save();
-        ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.globalAlpha = opacity;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
+        setStrokeStyle(currentStroke);
         ctx.beginPath();
         ctx.moveTo(currentStroke.points[currentStroke.points.length - 1].x,
                    currentStroke.points[currentStroke.points.length - 1].y);
@@ -190,13 +188,7 @@
 
     function replayStroke(stroke) {
         if (!ctx) return;
-        ctx.save();
-        ctx.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
-        ctx.strokeStyle = stroke.color;
-        ctx.lineWidth = stroke.width;
-        ctx.globalAlpha = stroke.opacity;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
+        setStrokeStyle(stroke);
         const pts = stroke.points;
         if (pts.length === 0) return;
         ctx.beginPath();
@@ -206,28 +198,10 @@
         ctx.restore();
     }
 
-    function resizeOverlay(width, height) {
-        if (!overlayCanvas) return;
-        const oldW = overlayCanvas.width;
-        const oldH = overlayCanvas.height;
-        overlayCanvas.width = width;
-        overlayCanvas.height = height;
-        // Ölçekli yeniden çizim (basit: mevcut içeriği yeniden oluştur)
-        if (oldW > 0 && oldH > 0 && currentBookId) {
-            const scaleX = width / oldW;
-            const scaleY = height / oldH;
-            ctx.save();
-            ctx.scale(scaleX, scaleY);
-            redrawSaved();
-            ctx.restore();
-        }
-    }
-
     window.DrawingController = {
         init,
         toggleDrawingMode,
         onPageChange,
-        resizeOverlay,
         isActive: () => active,
     };
 })();

@@ -706,27 +706,13 @@ window.BookReaderApp = class BookReaderApp {
         const toolBtns = document.querySelectorAll('.draw-tool-btn');
         const toggleDrawing = () => {
             const active = window.DrawingController?.isActive?.() || false;
-            const show = active;
-            toolBtns.forEach(b => b.classList.toggle('hidden', !show));
+            toolBtns.forEach(b => b.classList.toggle('hidden', !active));
             toggleBtn?.classList.toggle('active', active);
         };
         toggleBtn?.addEventListener('click', () => {
             window.DrawingController?.toggleDrawingMode?.();
             toggleDrawing();
         });
-        // Kitap açıldığında/kapandığında çizim butonlarını göster/gizle
-        const origShowReader = this.#showReader.bind(this);
-        this.#showReader = () => {
-            origShowReader();
-            const show = this.#currentFormat === 'pdf' || this.#currentFormat === 'epub';
-            document.querySelectorAll('#btn-draw-toggle, .draw-tool-btn').forEach(b => b.classList.toggle('hidden', !show));
-            toggleDrawing();
-        };
-        const origShowLibrary = this.#showLibrary.bind(this);
-        this.#showLibrary = () => {
-            origShowLibrary();
-            document.querySelectorAll('#btn-draw-toggle, .draw-tool-btn').forEach(b => b.classList.add('hidden'));
-        };
     }
 
     #bindSyncButtons() {
@@ -806,18 +792,6 @@ window.BookReaderApp = class BookReaderApp {
         btn.addEventListener('click', () => {
             window.AISummaryController?.toggle?.();
         });
-        // Kitap açıkken göster, kitaplıkta gizle
-        const origShowReader = this.#showReader.bind(this);
-        this.#showReader = () => {
-            origShowReader();
-            btn.classList.remove('hidden');
-        };
-        const origShowLibrary = this.#showLibrary.bind(this);
-        this.#showLibrary = () => {
-            origShowLibrary();
-            btn.classList.add('hidden');
-            window.AISummaryController?.close?.();
-        };
     }
 
     async #bindSearchLogSettings() {
@@ -840,27 +814,35 @@ window.BookReaderApp = class BookReaderApp {
         document.title = 'BookReader - EPUB & PDF';
         this.#flushPendingPositionSave();
         window.ReadingStatsController?.stop();
-        window.BookTts?.stop(true); // kitaplığa dönünce sesli okuma da durur (denetimler okuyucuda kalıyor)
+        window.BookTts?.stop(true);
         this.#ocr?.cancelBook(this.#currentBook?.id);
         this.#pdfViewer?.resetOcrPages?.();
         EpubViewer.instance?.clearSearchHighlights?.();
-        // Reset readers
         EpubViewer.instance?.doReset?.();
         this.#pdfViewer?.destroy();
         this.#pdfToolbar?.hide();
         this.#currentBook = null;
         this.#currentFormat = null;
-
-        // Hide reader, show library — görünürlük ReaderVisibilityController'da
         window.ReaderVisibilityController?.showLibrary?.();
-
-        // Refresh library
         this.#library?.renderLibrary();
+        this.#updateReaderUIButtons(false);
     }
 
     #showReader() {
-        // ReaderVisibilityController'e delege et
         window.ReaderVisibilityController?.showReader?.();
+        this.#updateReaderUIButtons(true);
+    }
+
+    // Tüm reader-özel düğmelerin görünürlüğunu tek yerden yönet
+    #updateReaderUIButtons(show) {
+        const bookOpen = show && (this.#currentFormat === 'pdf' || this.#currentFormat === 'epub');
+        // Çizim düğmeleri
+        document.querySelectorAll('#btn-draw-toggle, .draw-tool-btn').forEach(b => b.classList.toggle('hidden', !bookOpen));
+        // AI özet düğmesi
+        const aiBtn = document.getElementById('btn-ai-summary');
+        if (aiBtn) aiBtn.classList.toggle('hidden', !bookOpen);
+        // AI panelini kapat
+        if (!bookOpen) window.AISummaryController?.close?.();
     }
 
     // Public accessor for library
