@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 4.1.158 (2026-12-26)
+
+- Yazdırma, toplu etiket ekleme/kaldırma, EPUB vurgu notu ve "Konuma git" düzeltildi: Electron'un desteklemediği prompt() yerine uygulama içi pencere
+- Kapalı özet paneli erişilebilirlik ağacından çıkarıldı
+- Duman testi bu akışları taklit kullanmadan sınıyor; çizim modu ve özet adımları eklendi; lint prompt() kullanımını yasaklıyor
+
 ## 4.1.157 (2026-12-26)
 
 - Duman testi yazdırma uyarısını toast üzerinden denetliyor (4.1.156 sonrası alert beklentisi kalmıştı)
