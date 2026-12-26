@@ -134,8 +134,8 @@ class EpubNotesController {
             edit.type = 'button';
             edit.className = 'link-button epub-note-edit';
             edit.textContent = h.note ? t('notes.edit', 'Notu düzenle') : t('notes.add', 'Not ekle');
-            edit.addEventListener('click', () => {
-                const val = window.prompt(t('notes.prompt', 'Vurgu notu:'), h.note || '');
+            edit.addEventListener('click', async () => {
+                const val = await window.askText(t('notes.prompt', 'Vurgu notu:'), h.note || '');
                 if (val === null) return; // iptal
                 const cur = SharedEpubHighlights.load(Storage, book.id);
                 if (cur.corrupt) { setEpubHighlightStatus(cur.error); return; }

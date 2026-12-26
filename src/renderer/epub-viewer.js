@@ -626,11 +626,13 @@ window.EpubViewer = class EpubViewer {
         this.#updateSearchIndicator();
     }
 
-    onLocationClick() {
+    async onLocationClick() {
         try {
             const total = this.#state.book?.locations?.length() || 0;
             const current = this.#state.rendition?.currentLocation?.()?.start?.location || 0;
-            let answer = prompt(`Konuma git (1-${total})?`, current);
+            const book = this.#state.book;
+            let answer = await window.askText(`Konuma git (1-${total})?`, current);
+            if (this.#state.book !== book) return;
             if (!answer) return;
             answer = answer.trim();
             if (answer === "") return;

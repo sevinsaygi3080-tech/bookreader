@@ -234,6 +234,17 @@ async function waitForTarget() {
     };
     // DOM el.click yerine gerçek CDP fare/tuş olayları (hit-test dahil).
     const real = createRealInput({ send, evaluate, sleep });
+    // askText penceresini gerçek fare tıklamasıyla yanıtlar (value null: İptal).
+    const answerDialog = async (value) => {
+        await real.waitFor(`() => !!document.querySelector('dialog.ask-text[open]')`, { label: 'metin penceresi' });
+        // Sıradaki pencere hemen açılabilir: yalnız yanıtlanan pencerenin kapanışını bekle.
+        await evaluate(`(() => { document.querySelector('dialog.ask-text').dataset.answered = '1'; })()`);
+        if (value !== null) {
+            await evaluate(`(() => { document.querySelector('dialog.ask-text input').value = ${JSON.stringify(value)}; })()`);
+        }
+        await real.click(value === null ? '.ask-text-cancel' : '.ask-text-ok');
+        await real.waitFor(`() => !document.querySelector('dialog.ask-text[data-answered]')`, { label: 'pencere kapanışı' });
+    };
 
     // Durum tabanlı bekleme: sabit sleep'ler yük altında yanlış negatif üretiyordu.
     // check() truthy döndüğünde değeri verir, timeout dolarsa son değeri döndürür.
@@ -1373,36 +1384,45 @@ async function waitForTarget() {
       }
       return 'ok';
     })()`, true);
-    const printRangeState = await evaluate(`(async () => {
+    // Çizim ve özet: gerçek fare olayları (üstü kapalı / gizli öğe testi düşürür).
+    // Önceki adım kenar menüsünü açık bırakır ve araç düğmelerini örter: önce kapat.
+    await evaluate(`(() => { if (!document.querySelector('.sidebar-wrapper').classList.contains('out')) document.getElementById('sidebar-toggle-btn').click(); })()`);
+    await sleep(600);
+    await real.click('#btn-draw-toggle');
+    await real.drag('.drawing-overlay', 0.3, 0.6);
+    const drawState = await evaluate(`JSON.stringify(Object.keys(localStorage).filter(k => k.startsWith('drawing-')).map(k => JSON.parse(localStorage.getItem(k)).strokes.length))`);
+    assert(JSON.parse(drawState).some(n => n > 0), `çizim kaydedilmedi: ${drawState}`);
+    await real.click('#btn-draw-clear');
+    await real.click('#btn-draw-toggle');
+    assert(await evaluate(`getComputedStyle(document.querySelector('.drawing-overlay')).display`) === 'none', 'çizim modu kapanmadı');
+    console.log('ok  çizim modu: açılıyor, çiziyor, kaydediyor, kapanıyor');
+    await real.click('#btn-ai-summary');
+    await real.waitFor(`() => (document.querySelector('#ai-summary-result')?.textContent || '').length > 0`, { label: 'özet' });
+    const summaryText = await evaluate(`document.querySelector('#ai-summary-result').textContent`);
+    assert(summaryText !== 'İçerik bulunamadı', `özet üretilmedi: ${summaryText}`);
+    await real.click('#ai-summary-close');
+    await sleep(500);
+    console.log('ok  AI özet: açık sayfadan özet üretiliyor');
+    await evaluate(`(() => {
       const origLog = Logger.log.bind(Logger);
-      const origPrompt = window.prompt.bind(window);
-      const prints = [];
-      Logger.log = (...a) => { if (String(a[0]).includes('yazdırma isteği')) prints.push(String(a[1])); return origLog(...a); };
-      // Geçersiz aralık uyarısı toast ile gösterilir: hata bildirimlerini say.
       const origToast = window.showToast;
-      let errorToasts = 0;
-      window.showToast = (level, ...rest) => { if (level === 'error') errorToasts++; return origToast?.(level, ...rest); };
-      window.prompt = () => '2-3, 5';
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }));
-      for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 250)); if (prints.length > 0) break; }
-      const rangeLog = prints[0] || '';
-      // İptal (prompt null) yazdırmamalı
-      window.prompt = () => null;
-      const before = prints.length;
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }));
-      await new Promise(r => setTimeout(r, 1000));
-      const cancelAdded = prints.length - before;
-      // Geçersiz aralık yazdırmamalı, hata bildirimi göstermeli
-      window.prompt = () => 'abc';
-      const before2 = prints.length;
-      const toastsBefore = errorToasts;
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }));
-      await new Promise(r => setTimeout(r, 1000));
-      const invalidAdded = prints.length - before2;
-      const alerts = errorToasts - toastsBefore;
-      Logger.log = origLog; window.prompt = origPrompt; window.showToast = origToast;
-      return JSON.stringify({ rangeLog, cancelAdded, invalidAdded, alerts });
-    })()`, true);
+      window.__print = { prints: [], errors: 0, origLog, origToast };
+      Logger.log = (...a) => { if (String(a[0]).includes('yazdırma isteği')) window.__print.prints.push(String(a[1])); return origLog(...a); };
+      window.showToast = (level, ...rest) => { if (level === 'error') window.__print.errors++; return origToast?.(level, ...rest); };
+    })()`);
+    const askPrint = async (value) => {
+        await evaluate(`(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true })); })()`);
+        await answerDialog(value);
+        await sleep(1000);
+        return JSON.parse(await evaluate(`JSON.stringify({ count: window.__print.prints.length, errors: window.__print.errors })`));
+    };
+    const valid = await askPrint('2-3, 5');
+    const cancelled = await askPrint(null);
+    const invalid = await askPrint('abc');
+    const rangeLog = await evaluate(`window.__print.prints[0] || ''`);
+    await evaluate(`(() => { Logger.log = window.__print.origLog; window.showToast = window.__print.origToast; })()`);
+    const printRangeState = JSON.stringify({ rangeLog, cancelAdded: cancelled.count - valid.count,
+        invalidAdded: invalid.count - cancelled.count, alerts: invalid.errors - cancelled.errors });
     const pr = JSON.parse(printRangeState);
     assert(pr.rangeLog === JSON.stringify({ pageRanges: [{ from: 2, to: 3 }, { from: 5, to: 5 }] }),
       `sayfa aralığı yazdırma isteğine dönüşmedi: ${printRangeState}`);
@@ -1966,6 +1986,12 @@ async function waitForTarget() {
     assert(epubNav.afterKeyNext !== epubNav.afterBtnPrev,
       `EPUB iframe klavyesi çalışmıyor: ${epubNavState}`);
     console.log('ok  EPUB sayfa çevirme düğmeleri + iframe klavyesi');
+    await real.click('.bar .loc');
+    await real.waitFor(`() => !!document.querySelector('dialog.ask-text[open]')`, { label: 'konuma git' });
+    const locQuestion = await evaluate(`document.querySelector('dialog.ask-text label').textContent`);
+    await answerDialog('1');
+    assert(locQuestion.startsWith('Konuma git'), `Konuma git penceresi yanlış: ${locQuestion}`);
+    console.log('ok  EPUB "Konuma git" penceresi açılıyor ve yanıtlanıyor');
 
     // EPUB Bilgi sekmesi: okuma süresi spine metninden hesaplanıp yazılmalı.
     await evaluate(`document.querySelector('.tab-list .item[data-tab="info"]')?.click()`, false);
@@ -2153,7 +2179,7 @@ async function waitForTarget() {
     console.log(`ok  okuma serisi kilometre taşı bildirimi (${streak.toast})`);
 
     // EPUB kullanıcı vurgusu: seçim CFI olarak kaydedilir, yeniden göstermede DOM'da görünür.
-    const epubHlState = await evaluate(`(async () => {
+    const epubHlPending = evaluate(`(async () => {
       const rendition = typeof EpubViewer !== 'undefined' ? EpubViewer.instance?.getRendition?.() : null;
       const contents = rendition?.getContents?.()[0];
       const doc = contents?.document;
@@ -2191,12 +2217,11 @@ async function waitForTarget() {
         await new Promise(r => setTimeout(r, 400));
         notesCount = document.querySelectorAll('.sidebar .notes-list .epub-note-item').length;
       }
-      // Not ekleme/düzenleme: prompt stub'ı ile not yazılmalı, kayıtta ve listede görünmeli.
+      // Not ekleme/düzenleme: uygulama içi pencere dışarıdan gerçek tıklamayla yanıtlanır.
       let noteEdit = null;
       if (marked >= 1) {
-        Object.defineProperty(window, 'prompt', { value: () => 'smoke notu', configurable: true });
         document.querySelector('.sidebar .notes-list .epub-note-edit')?.click();
-        await new Promise(r => setTimeout(r, 300));
+        await window.__wf(() => !!document.querySelector('.sidebar .notes-list .epub-note-item .note'), 30000);
         const afterNote = key ? JSON.parse(localStorage.getItem(key) || '[]') : [];
         noteEdit = {
           stored: afterNote[0]?.note || '',
@@ -2229,6 +2254,8 @@ async function waitForTarget() {
       }
       return JSON.stringify({ count: list.length, cfi, text: list[0]?.text || '', marked, notesCount, noteEdit, removed });
     })()`, true);
+    await answerDialog('smoke notu');
+    const epubHlState = await epubHlPending;
     const epubHl = JSON.parse(epubHlState);
     assert(epubHl.count >= 1 && epubHl.cfi.startsWith('epubcfi(') && epubHl.text.length > 3,
       `EPUB vurgusu kaydedilmedi: ${epubHlState}`);
@@ -3174,8 +3201,7 @@ async function waitForTarget() {
     console.log('ok  kitaplık bağlam satırı: seçimde görünür, temizlenince gizli');
 
     // Toplu etiketleme: iki kitap seç, prompt ile etiket ekle, meta kayitlarini dogrula.
-    const bulkTagState = await evaluate(`(async () => {
-      Object.defineProperty(window, 'prompt', { value: () => 'ortak, deneme', configurable: true });
+    const bulkTagPending = evaluate(`(async () => {
       const boxes = [...document.querySelectorAll('.book-select')].slice(0, 2);
       const ids = boxes.map(b => String(b.dataset.id));
       boxes.forEach(b => { b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -3190,7 +3216,6 @@ async function waitForTarget() {
         return b ? (Array.isArray(b.tags) ? b.tags : []) : null;
       });
       // Toplu kaldirma: 'deneme' etiketi kaldirilir, 'ortak' kalir
-      Object.defineProperty(window, 'prompt', { value: () => 'deneme', configurable: true });
       const untagBtn = document.getElementById('library-bulk-untag');
       const untagBtnVisible = !!untagBtn && !untagBtn.hidden;
       untagBtn?.click();
@@ -3203,6 +3228,9 @@ async function waitForTarget() {
       document.getElementById('library-clear-selection')?.click();
       return JSON.stringify({ count: ids.length, btnVisible, shown: !!shown, tagged, untagBtnVisible, untagShown: !!untagShown, untagged });
     })()`, true);
+    await answerDialog('ortak, deneme');
+    await answerDialog('deneme');
+    const bulkTagState = await bulkTagPending;
     const bulkTag = JSON.parse(bulkTagState);
     assert(bulkTag.count === 2 && bulkTag.btnVisible && bulkTag.shown,
       `toplu etiketleme çalışmadı: ${bulkTagState}`);

@@ -2239,8 +2239,9 @@
         if (!this.#pdf) return;
 
         // Sayfa aralığı sor: boş = tümü, iptal = yazdırma. Örn. "1-3, 5, 8-10"
-        const input = window.prompt('Yazdırılacak sayfa aralığı (örn. 1-3, 5, 8-10 — boş bırakırsanız tüm sayfaler yazdırılır):', '');
-        if (input === null) return; // kullanıcı iptal etti
+        const pdf = this.#pdf;
+        const input = await window.askText('Yazdırılacak sayfa aralığı (örn. 1-3, 5, 8-10 — boş bırakırsanız tüm sayfalar yazdırılır):', '');
+        if (input === null || this.#pdf !== pdf) return; // iptal ya da kitap değişti
         const { ranges, error } = SharedPrintRange.parse(input, this.#totalPages);
         if (error) {
             window.showToast?.('error', `Geçersiz sayfa aralığı: "${error}" (örn. 1-3, 5, 8-10 kullanın)`);

@@ -444,7 +444,7 @@ class BookLibrary {
         });
         this.#containerEl.querySelector('#library-bulk-tag')?.addEventListener('click', async () => {
             if (!this.#selectedIds.size) return;
-            const answer = prompt(this.#t('lib.bulkTag.prompt'));
+            const answer = await window.askText(this.#t('lib.bulkTag.prompt'));
             if (!answer || !answer.trim()) return;
             const done = await this.addTagsToBooks([...this.#selectedIds], answer);
             if (done > 0) window.showToast?.('success', this.#t('lib.bulkTag.done', { count: done }));
@@ -452,7 +452,7 @@ class BookLibrary {
         });
         this.#containerEl.querySelector('#library-bulk-untag')?.addEventListener('click', async () => {
             if (!this.#selectedIds.size) return;
-            const answer = prompt(this.#t('lib.bulkUntag.prompt'));
+            const answer = await window.askText(this.#t('lib.bulkUntag.prompt'));
             if (!answer || !answer.trim()) return;
             const done = await this.removeTagsFromBooks([...this.#selectedIds], answer);
             if (done > 0) window.showToast?.('success', this.#t('lib.bulkUntag.done', { count: done }));

@@ -39,6 +39,8 @@
         if (summaryPanel) return summaryPanel;
         const panel = document.createElement('div');
         panel.className = 'sidebar ai-summary-panel hidden';
+        panel.setAttribute?.('role', 'region');
+        panel.setAttribute?.('aria-label', window.I18n?.t?.('ai.title') || 'AI Özet ve Soru-Cevap');
         panel.innerHTML = `
             <div class="sidebar-header">
                 <h3 id="ai-summary-title"></h3>

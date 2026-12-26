@@ -107,6 +107,9 @@ export default [
             'no-prototype-builtins': 'off',
             'no-unused-private-class-members': 'off',
             'preserve-caught-error': 'off',
+            // Electron prompt() desteklemez: window.askText kullanın.
+            'no-restricted-globals': ['error', 'prompt'],
+            'no-restricted-properties': ['error', { object: 'window', property: 'prompt' }],
         },
     },
     {
