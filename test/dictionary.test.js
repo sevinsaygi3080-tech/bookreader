@@ -64,7 +64,7 @@ test('dictionary: çeviri sözlüğü Tureng URL’leri (TR→EN / EN→TR)', ()
     assert.strictEqual(D.translationUrl('kitap', 'tr', 'en'),
         'https://tureng.com/tr/turkce-ingilizce/kitap');
     assert.strictEqual(D.translationUrl('book', 'en', 'tr'),
-        'https://tureng.com/en/english-turkish/book');
+        'https://tureng.com/en/turkish-english/book');
     assert.ok(D.translationUrl('şeker', 'tr', 'en').includes(encodeURIComponent('şeker')));
     assert.strictEqual(D.translationUrl('', 'tr', 'en'), null);
     assert.strictEqual(D.translationUrl('123', 'tr', 'en'), null);

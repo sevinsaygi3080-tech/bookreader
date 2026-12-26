@@ -45,7 +45,9 @@
             const sel = doc.getSelection?.();
             const text = sel ? sel.toString().trim() : '';
             const lang = window.I18n?.current?.() || 'tr';
-            const documentLang = docLang || lang;
+            // PDF'te dil bilgisi yok: seçimin bulunduğu sayfa metninden tahmin et.
+            const area = sel?.anchorNode?.parentElement?.closest?.('.textLayer') || doc.body;
+            const documentLang = docLang || window.SharedDictionary.detectLanguage(area?.innerText) || lang;
             const result = window.SharedDictionary.lookup(text, lang);
             if (!result.valid) { hide(); return; }
             // Tureng çevirisi: UI dil değil, belge diline göre yönü belirle
@@ -56,6 +58,8 @@
             currentUrl = result.url;
             currentTranslateUrl = translation.url;
             wordEl.textContent = result.word;
+            // İngilizce belgede TDK gösterilmez.
+            lookupBtn.style.display = (source === 'en' && lang !== 'en') ? 'none' : '';
             lookupBtn.textContent = lang === 'en' ? 'Look up in Wiktionary' : 'Sözlükte ara (TDK)';
             // Etiket, açılacak çeviri yönüyle aynı olmalı.
             translateBtn.textContent = (source === 'en' || (source !== 'tr' && lang === 'en'))

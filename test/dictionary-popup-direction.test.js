@@ -44,8 +44,8 @@ function lookup(uiLang, docLang) {
 
 for (const [ui, docLang, key, part] of [
     ['tr', null, 'trEn', 'turkce-ingilizce'],
-    ['en', null, 'enTr', 'english-turkish'],
-    ['tr', 'en-US', 'enTr', 'english-turkish'],
+    ['en', null, 'enTr', 'turkish-english'],
+    ['tr', 'en-US', 'enTr', 'turkish-english'],
     ['en', 'tr', 'trEn', 'turkce-ingilizce'],
 ]) {
     test(`çeviri yönü: arayüz=${ui}, belge=${docLang}`, () => {
@@ -54,3 +54,10 @@ for (const [ui, docLang, key, part] of [
         assert.ok(out.url.includes(part), out.url);
     });
 }
+
+test('detectLanguage: İngilizce ve Türkçe metni ayırır, belirsizde null', () => {
+    const D = require('../src/shared/dictionary.js');
+    assert.equal(D.detectLanguage('The cat is on the roof and that is fine'), 'en');
+    assert.equal(D.detectLanguage('Bu kitap bir örnek ve çok güzel'), 'tr');
+    assert.equal(D.detectLanguage('12345'), null);
+});

@@ -1378,12 +1378,10 @@ async function waitForTarget() {
       const origPrompt = window.prompt.bind(window);
       const prints = [];
       Logger.log = (...a) => { if (String(a[0]).includes('yazdırma isteği')) prints.push(String(a[1])); return origLog(...a); };
-      // alert stub'lanabiliyor mu (geçersiz aralık durumu için)
-      const origAlert = window.alert;
-      window.alert = function () {};
-      const alertStubbed = window.alert !== origAlert;
-      if (alertStubbed) { let alerts = 0; window.alert = () => { alerts++; }; var alertCount = () => alerts; }
-      else window.alert = origAlert;
+      // Geçersiz aralık uyarısı toast ile gösterilir: hata bildirimlerini say.
+      const origToast = window.showToast;
+      let errorToasts = 0;
+      window.showToast = (level, ...rest) => { if (level === 'error') errorToasts++; return origToast?.(level, ...rest); };
       window.prompt = () => '2-3, 5';
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }));
       for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 250)); if (prints.length > 0) break; }
@@ -1394,26 +1392,22 @@ async function waitForTarget() {
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }));
       await new Promise(r => setTimeout(r, 1000));
       const cancelAdded = prints.length - before;
-      // Geçersiz aralık yazdırmamalı (mümkünse alert sayacına da bak)
-      let invalidAdded = -1, alerts = -1;
-      if (alertStubbed) {
-        window.prompt = () => 'abc';
-        const before2 = prints.length;
-        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }));
-        await new Promise(r => setTimeout(r, 1000));
-        invalidAdded = prints.length - before2;
-        alerts = alertCount();
-      }
-      Logger.log = origLog; window.prompt = origPrompt; window.alert = origAlert;
+      // Geçersiz aralık yazdırmamalı, hata bildirimi göstermeli
+      window.prompt = () => 'abc';
+      const before2 = prints.length;
+      const toastsBefore = errorToasts;
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }));
+      await new Promise(r => setTimeout(r, 1000));
+      const invalidAdded = prints.length - before2;
+      const alerts = errorToasts - toastsBefore;
+      Logger.log = origLog; window.prompt = origPrompt; window.showToast = origToast;
       return JSON.stringify({ rangeLog, cancelAdded, invalidAdded, alerts });
     })()`, true);
     const pr = JSON.parse(printRangeState);
     assert(pr.rangeLog === JSON.stringify({ pageRanges: [{ from: 2, to: 3 }, { from: 5, to: 5 }] }),
       `sayfa aralığı yazdırma isteğine dönüşmedi: ${printRangeState}`);
     assert(pr.cancelAdded === 0, `iptalde yazdırıldı: ${printRangeState}`);
-    if (pr.invalidAdded !== -1) {
-      assert(pr.invalidAdded === 0 && pr.alerts === 1, `geçersiz aralıkta yazdırıldı/alert yok: ${printRangeState}`);
-    }
+    assert(pr.invalidAdded === 0 && pr.alerts === 1, `geçersiz aralıkta yazdırıldı/uyarı yok: ${printRangeState}`);
     console.log('ok  PDF yazdırma sayfa aralığı: 2-3,5 -> pageRanges; iptal/geçersiz yazdırmıyor');
 
     const ttsState = await evaluate(`(async () => {

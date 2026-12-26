@@ -26,6 +26,18 @@
         return /[\p{L}]/u.test(word);
     }
 
+    // Metinden dil tahmini: 'tr', 'en' veya emin değilse null.
+    function detectLanguage(text) {
+        const sample = String(text || '').slice(0, 4000);
+        const words = sample.toLowerCase().match(/\p{L}+/gu) || [];
+        const count = (list) => words.filter((w) => list.includes(w)).length;
+        const tr = count(['ve', 'bir', 'bu', 'için', 'ile', 'olarak', 'daha', 'çok', 'gibi', 'değil'])
+            + words.filter((w) => /[ğış]/.test(w)).length;
+        const en = count(['the', 'and', 'of', 'to', 'is', 'that', 'with', 'for', 'was', 'are']);
+        if (tr === en) return null;
+        return tr > en ? 'tr' : 'en';
+    }
+
     // Sözlük URL'si üretir. lang: 'tr' -> TDK, 'en' -> Wiktionary.
     function dictionaryUrl(word, lang) {
         const w = String(word || '');
@@ -76,7 +88,7 @@
         if ((source === 'tr' && target === 'en') || (source === 'en' && target === 'tr')) {
             return source === 'tr'
                 ? `https://tureng.com/tr/turkce-ingilizce/${encodeURIComponent(w)}`
-                : `https://tureng.com/en/english-turkish/${encodeURIComponent(w)}`;
+                : `https://tureng.com/en/turkish-english/${encodeURIComponent(w)}`;
         }
 
         // Diğer dil çiftleri için Google Translate web URL'si
@@ -96,5 +108,5 @@
         return { word, url: valid ? translationUrl(word, sourceLang, targetLang) : null, valid };
     }
 
-    return { extractWord, isValidWord, dictionaryUrl, translationUrl, lookup, translationLookup, isAllowedDictionaryUrl };
+    return { detectLanguage, extractWord, isValidWord, dictionaryUrl, translationUrl, lookup, translationLookup, isAllowedDictionaryUrl };
 });

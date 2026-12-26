@@ -19,7 +19,7 @@
         }
 
         if (format === 'pdf') {
-            const viewer = window.PdfViewer?.instance;
+            const viewer = facade?.getPdfViewer?.() || window.PdfViewer?.instance;
             if (!viewer) return '';
             // PdfViewer'ın kendi getCurrentPageText metodunu kullan (varsa)
             if (typeof viewer.getCurrentPageText === 'function') {

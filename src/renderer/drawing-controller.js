@@ -50,13 +50,11 @@
         const btnHighlighter = document.getElementById('btn-draw-highlighter');
         const btnEraser = document.getElementById('btn-draw-eraser');
         const btnClear = document.getElementById('btn-draw-clear');
-        const btnToggle = document.getElementById('btn-draw-toggle');
 
         btnPen?.addEventListener('click', () => { tool = 'pen'; width = 4; opacity = 1; updateUI(); });
         btnHighlighter?.addEventListener('click', () => { tool = 'highlighter'; width = 12; opacity = 0.4; updateUI(); });
-        btnEraser?.addEventListener('click', () => { tool = 'eraser'; width = 16; opacity = 1; color = '#ffffff'; updateUI(); });
+        btnEraser?.addEventListener('click', () => { tool = 'eraser'; width = 16; opacity = 1; updateUI(); });
         btnClear?.addEventListener('click', clearCurrentPage);
-        btnToggle?.addEventListener('click', toggleDrawingMode);
     }
 
     function bindPointerEvents() {
@@ -68,7 +66,7 @@
             const x = (e.clientX - rect.left) * (overlayCanvas.width / rect.width);
             const y = (e.clientY - rect.top) * (overlayCanvas.height / rect.height);
             isDrawing = true;
-            currentStroke = { tool, color, width, opacity, points: [{ x, y }] };
+            currentStroke = { tool, color: tool === 'eraser' ? '#ffffff' : color, width, opacity, points: [{ x, y }] };
             drawPoint(x, y);
         };
 
@@ -107,10 +105,11 @@
     }
 
     function drawPoint(x, y) {
-        setStrokeStyle({ tool, color, width, opacity });
+        const ink = tool === 'eraser' ? '#ffffff' : color;
+        setStrokeStyle({ tool, color: ink, width, opacity });
         ctx.beginPath();
         ctx.arc(x, y, width / 2, 0, Math.PI * 2);
-        ctx.fillStyle = color;
+        ctx.fillStyle = ink;
         ctx.globalAlpha = opacity;
         ctx.fill();
         ctx.restore();
@@ -120,8 +119,8 @@
         if (!ctx || !currentStroke) return;
         setStrokeStyle(currentStroke);
         ctx.beginPath();
-        ctx.moveTo(currentStroke.points[currentStroke.points.length - 1].x,
-                   currentStroke.points[currentStroke.points.length - 1].y);
+        const prev = currentStroke.points[currentStroke.points.length - 2];
+        ctx.moveTo(prev.x, prev.y);
         ctx.lineTo(x, y);
         ctx.stroke();
         ctx.restore();
@@ -131,7 +130,7 @@
         if (!currentBookId || !currentFormat || !stroke) return;
         const pageNum = currentFormat === 'pdf' ? currentPage : 1; // EPUB: tek sayfa gibi değer
         const lib = facade?.getLibrary?.();
-        const storage = lib?.storage || window.localStorage;
+        const storage = lib?.storage || window.Storage;
         window.SharedDrawingAnnotations?.addStroke(storage, currentBookId, pageNum, stroke);
     }
 
@@ -139,13 +138,15 @@
         if (!ctx || !currentBookId) return;
         ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
         const lib = facade?.getLibrary?.();
-        const storage = lib?.storage || window.localStorage;
+        const storage = lib?.storage || window.Storage;
         window.SharedDrawingAnnotations?.clear(storage, currentBookId, currentPage);
     }
 
     function toggleDrawingMode() {
         active = !active;
         if (overlayCanvas) {
+            overlayCanvas.style.display = active ? 'block' : 'none';
+            if (active) syncFromReader();
             overlayCanvas.classList.toggle('active', active);
             overlayCanvas.style.pointerEvents = active ? 'auto' : 'none';
         }
@@ -166,19 +167,43 @@
     // PDF sayfa değiştiğinde çağrılır
     function onPageChange(pageNum, bookId, format) {
         currentPage = pageNum;
-        currentBookId = bookId;
+        currentBookId = bookId || facade?.getCurrentBook?.()?.id || null;
         currentFormat = format;
         if (!overlayCanvas) return;
-        overlayCanvas.width = overlayCanvas.clientWidth || 800;
-        overlayCanvas.height = overlayCanvas.clientHeight || 600;
+        mount();
         redrawSaved();
+    }
+
+    // Katmanı okunan sayfanın üstüne yerleştirir (araç çubuğunu kapatmaz).
+    function mount() {
+        const selector = currentFormat === 'pdf'
+            ? `.pdf-page-container[data-page="${currentPage}"]`
+            : '#epub-container';
+        const host = document.querySelector?.(selector);
+        if (host && overlayCanvas.parentElement !== host) {
+            host.style.position = 'relative';
+            host.appendChild(overlayCanvas);
+        }
+        const w = overlayCanvas.clientWidth;
+        const h = overlayCanvas.clientHeight;
+        // Sabit mantıksal genişlik: yakınlaştırınca çizimler kaymaz.
+        overlayCanvas.width = w && h ? 1000 : 800;
+        overlayCanvas.height = w && h ? Math.round(1000 * h / w) : 600;
+    }
+
+    // Mod açıldığında kitap/sayfa bilgisini okuyucudan alır.
+    function syncFromReader() {
+        const format = facade?.getCurrentFormat?.();
+        if (!format) return;
+        const page = format === 'pdf' ? (facade.getPdfViewer?.()?.getCurrentPage?.() || 1) : currentPage;
+        onPageChange(page, facade.getCurrentBook?.()?.id, format);
     }
 
     function redrawSaved() {
         if (!ctx || !currentBookId) return;
         ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
         const lib = facade?.getLibrary?.();
-        const storage = lib?.storage || window.localStorage;
+        const storage = lib?.storage || window.Storage;
         const saved = window.SharedDrawingAnnotations?.load(storage, currentBookId, currentPage);
         if (!saved) return;
         for (const s of saved.strokes) {
