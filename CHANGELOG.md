@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.1.155 (2026-12-26)
 
 - Test kapsamı genişletildi (+38 test, toplam 828): sync-controller (konum dışa/içeri aktarma), position-controller (debounce + çökme kurtarma flush), ai-summary-controller (özet/soru-cevap paneli), cover-theme-controller (kapak teması kalıcılığı), drawing-controller (dokunmatik çizim, araçlar, sayfa yeniden çizimi)
 
