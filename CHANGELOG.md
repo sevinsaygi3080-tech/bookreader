@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+- Test kapsamı genişletildi (+38 test, toplam 828): sync-controller (konum dışa/içeri aktarma), position-controller (debounce + çökme kurtarma flush), ai-summary-controller (özet/soru-cevap paneli), cover-theme-controller (kapak teması kalıcılığı), drawing-controller (dokunmatik çizim, araçlar, sayfa yeniden çizimi)
+
 ## 4.1.154 (2026-12-25)
 
 - Sözlük: "Türkçe → İngilizce" düğmesi artık Google Translate tr→tr yerine Tureng'i açıyor
