@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.157 (2026-12-26)
+
+- Duman testi yazdırma uyarısını toast üzerinden denetliyor (4.1.156 sonrası alert beklentisi kalmıştı)
+- Çizim modu düzeltildi: düğmedeki çift dinleyici, gizli kalan katman, kaydedilmeyen ve canlı görünmeyen çizgiler, silgiden sonra beyaz kalan kalem
+- AI özet düzeltildi: text-summary.js artık yükleniyor, PDF sayfa metni doğru görüntüleyiciden okunuyor
+- Sözlük: PDF belge dili sayfa metninden tahmin ediliyor; İngilizce belgede çeviri yönü İngilizce → Türkçe, TDK düğmesi gizli; Tureng adresi güncellendi
+
 ## 4.1.156 (2026-12-26)
 
 - Bağımlılık temizliği: kullanılmayan electron-store kaldırıldı
