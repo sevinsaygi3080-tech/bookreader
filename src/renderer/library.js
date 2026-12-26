@@ -514,7 +514,7 @@ class BookLibrary {
                     if (id != null) addedIds.push(id);
                 } catch (err) {
                     console.error('Error processing dropped book:', file.name, err);
-                    alert(this.#t('lib.add.error', { file: file.name, error: err.message }));
+                    window.showToast?.('error', this.#t('lib.add.error', { file: file.name, error: err.message }));
                 }
             }
             await this.renderLibrary();
@@ -546,7 +546,7 @@ class BookLibrary {
                         if (id != null) addedIds.push(id);
                     } catch (err) {
                         console.error('Error processing book:', filePath, err);
-                        alert(this.#t('lib.add.error', { file: filePath, error: err.message }));
+                        window.showToast?.('error', this.#t('lib.add.error', { file: filePath, error: err.message }));
                     }
                 }
                 await this.renderLibrary();
@@ -574,7 +574,7 @@ class BookLibrary {
                     if (id != null) addedIds.push(id);
                 } catch (err) {
                     console.error('Error processing book:', file.name, err);
-                    alert(this.#t('lib.add.error', { file: file.name, error: err.message }));
+                    window.showToast?.('error', this.#t('lib.add.error', { file: file.name, error: err.message }));
                 }
             }
             await this.renderLibrary();
@@ -900,7 +900,6 @@ class BookLibrary {
         try {
             const result = await window.electronAPI.saveBookMetadata(this.#tomlPayload(book));
             if (result?.success) {
-                console.log('[Library] Metadata saved to TOML:', result.filePath);
                 return true;
             }
             return this.#tomlWriteFailed(result?.error || 'bilinmeyen hata');
@@ -1011,7 +1010,6 @@ class BookLibrary {
         // Use correct path - go up from src/renderer/ to app root, then to libs/
         const workerUrl = new URL('../../libs/pdf.worker.mjs', window.location.href).href;
         pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
-        console.log('[Library] PDF worker path:', workerUrl);
 
         const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
 
@@ -1020,7 +1018,6 @@ class BookLibrary {
         
         // Get total pages from PDF
         const totalPages = pdf.numPages || 0;
-        console.log('[Library] PDF total pages:', totalPages);
 
         // Render first page as cover
         let coverBlob = null;
@@ -1948,7 +1945,7 @@ class BookLibrary {
             this.#closeBookEdit(true);
             await this.renderLibrary();
         } catch (err) {
-            alert(this.#t('lib.edit.save.error', { error: err?.message || err }));
+            window.showToast?.('error', this.#t('lib.edit.save.error', { error: err?.message || err }));
         }
     }
 
@@ -2759,7 +2756,7 @@ class BookLibrary {
         try {
             await this.trashBook(id);
         } catch (err) {
-            alert(this.#t('lib.trash.error', { error: err?.message || err }));
+            window.showToast?.('error', this.#t('lib.trash.error', { error: err?.message || err }));
         }
         await this.renderLibrary();
     }
@@ -2770,7 +2767,7 @@ class BookLibrary {
             const result = await this.deleteBook(id);
             if (result?.success === false) throw new Error(result.error || 'Silme başarısız');
         } catch (err) {
-            alert(this.#t('lib.purge.error', { error: err?.message || err }));
+            window.showToast?.('error', this.#t('lib.purge.error', { error: err?.message || err }));
         }
         await this.renderLibrary();
     }
@@ -2779,7 +2776,7 @@ class BookLibrary {
         try {
             await this.restoreBook(id);
         } catch (err) {
-            alert(this.#t('lib.trash.restoreError', { error: err?.message || err }));
+            window.showToast?.('error', this.#t('lib.trash.restoreError', { error: err?.message || err }));
         }
         await this.renderLibrary();
     }
@@ -3123,7 +3120,7 @@ class BookLibrary {
                 const restored = await this.getBook(book.id);
                 if (restored) this.#onBookOpen?.(restored);
             } catch (err) {
-                alert(this.#t('lib.attach.error', { error: err?.message || err }));
+                window.showToast?.('error', this.#t('lib.attach.error', { error: err?.message || err }));
             }
             return;
         }

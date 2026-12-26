@@ -1939,7 +1939,7 @@
     // Vurguları düz metin/Markdown olarak dışa aktar (panoya kopyalar, metni döndürür)
     exportHighlights() {
         if (this.#highlights.length === 0) {
-            alert('Dışa aktarılacak vurgu yok.');
+            window.showToast?.('warning', 'Dışa aktarılacak vurgu yok.');
             return null;
         }
         const markdown = SharedHighlightExport.toMarkdown({
@@ -2243,7 +2243,7 @@
         if (input === null) return; // kullanıcı iptal etti
         const { ranges, error } = SharedPrintRange.parse(input, this.#totalPages);
         if (error) {
-            alert(`Geçersiz sayfa aralığı: "${error}" (örn. 1-3, 5, 8-10 kullanın)`);
+            window.showToast?.('error', `Geçersiz sayfa aralığı: "${error}" (örn. 1-3, 5, 8-10 kullanın)`);
             return;
         }
 
@@ -2262,7 +2262,7 @@
             window.print();
         } catch (error) {
             console.error('Print error:', error);
-            alert('Yazdırma hatası: ' + error.message);
+            window.showToast?.('error', 'Yazdırma hatası: ' + error.message);
         }
     }
 

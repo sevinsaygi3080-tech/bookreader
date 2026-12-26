@@ -332,7 +332,7 @@ class PDFToolbar {
       'delete-highlights': () => this.#pdfViewer.deleteHighlights?.(),
       'export-highlights': () => {
         const md = this.#pdfViewer.exportHighlights?.();
-        if (md) alert('Vurgular panoya kopyalandı (Markdown).');
+        if (md) window.showToast?.('success', 'Vurgular panoya kopyalandı (Markdown).');
       },
       'ocr-page': () => this.#pdfViewer.recognizeCurrentPage?.(),
       'ocr-book': () => window.bookReaderApp?.startOcrBatch?.('missing-text'),

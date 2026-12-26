@@ -1,7 +1,7 @@
 {
   "name": "epubviewer-desktop",
   "desktopName": "ePubViewer",
-  "version": "4.1.155",
+  "version": "4.1.156",
   "description": "Modern EPUB Reader Desktop Application",
   "main": "src/main/main.js",
   "scripts": {
@@ -33,7 +33,6 @@
   "license": "BSD-2-Clause",
   "private": true,
   "dependencies": {
-    "electron-store": "^8.1.0",
     "electron-updater": "^6.8.11",
     "mammoth": "^1.12.3",
     "pdf-lib": "^1.17.1"

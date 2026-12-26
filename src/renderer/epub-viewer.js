@@ -644,7 +644,7 @@ window.EpubViewer = class EpubViewer {
             
             this.#state.rendition.display(cfi);
         } catch (err) {
-            alert(err.toString());
+            window.showToast?.('error', err.toString());
         }
     }
 

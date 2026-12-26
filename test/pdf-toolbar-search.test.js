@@ -330,8 +330,8 @@ test('pdf-toolbar eylemleri: düğmeler PdfViewer metotlarına yönlenir', { ski
         startOcrBatch: (range) => { calls.actions.push(`startOcrBatch:${range}`); },
         cancelOcr: () => { calls.actions.push('cancelOcr'); },
     };
-    let alerts = 0;
-    globalThis.alert = () => { alerts++; };
+    let toasts = 0;
+    dom.window.showToast = (type, msg) => { toasts++; };
 
     const click = (action) => dom.window.document.querySelector(`[data-action="${action}"]`)?.click();
     for (const a of ['zoom-in', 'zoom-out', 'fit-width', 'fit-page', 'reset-zoom', 'toggle-thumbs',
@@ -349,7 +349,7 @@ test('pdf-toolbar eylemleri: düğmeler PdfViewer metotlarına yönlenir', { ski
     calls.actions.length = 0;
     click('export-highlights');
     assert.deepEqual(calls.actions, ['exportHighlights']);
-    assert.equal(alerts, 1, 'dışa aktarma başarı bildirimi alert vermeli');
+    assert.equal(toasts, 1, 'dışa aktarma başarı bildirimi toast vermeli');
     // zoom görüntü güncellemesi de çalışmalı (süreç çökmeden)
     assert.ok(dom.window.document.querySelector('#zoom-level-display'));
 });
