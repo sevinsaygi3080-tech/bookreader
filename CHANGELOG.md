@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 4.1.162 (2026-12-27)
+
+- PDF ve EPUB okuyucudaki bildirim ve menü metinleri İngilizce arayüzde artık İngilizce
+
 ## 4.1.161 (2026-12-27)
 
 - Geliştirme bağımlılıklarındaki orta düzey güvenlik uyarıları kapatıldı (semver, glob, minimatch sabitlemeleri)
