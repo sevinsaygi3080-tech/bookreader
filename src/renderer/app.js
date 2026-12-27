@@ -138,6 +138,12 @@ window.BookReaderApp = class BookReaderApp {
         });
         this.#ocr = window.OcrController?.getManager() || null;
         window.addEventListener('ocr-language-change', (event) => window.OcrController?.setOcrLanguage(event.detail?.lang));
+        // OCR dil seçici UI'sini başlat
+        window.initOcrLanguageUI?.({
+            getOcrLanguage: () => this.getOcrLanguage(),
+            setOcrLanguage: (code) => this.setOcrLanguage(code),
+            getOcrManager: () => this.#ocr,
+        });
 
         // Setup back to library button
         const backBtn = document.getElementById('back-to-library');
