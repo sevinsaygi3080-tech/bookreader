@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 4.1.159 (2026-12-27)
+
+- Sayfa çizimleri yedeğe ekleniyor ve geri yükleniyor
+- Release, tüm platformlar doğrulanana kadar taslak kalıyor
+- Güncelleme hatası kısa mesajla gösteriliyor; sessiz denetim bildirim çıkarmıyor
+
 ## 4.1.158 (2026-12-26)
 
 - Yazdırma, toplu etiket ekleme/kaldırma, EPUB vurgu notu ve "Konuma git" düzeltildi: Electron'un desteklemediği prompt() yerine uygulama içi pencere
