@@ -9,7 +9,7 @@
     "dist": "electron-builder",
     "build:assets": "sh assets/build-assets.sh libs/ocr",
     "test": "node --test test/*.test.js test/test_*.js",
-    "lint": "eslint src && node --check test/smoke-appimage.js && node --check scripts/audit-gate.js",
+    "lint": "eslint src scripts && node --check test/smoke-appimage.js",
     "coverage": "c8 --reporter=text --reporter=html npm test",
     "coverage:check": "c8 --exclude src/renderer/script.js --check-coverage --lines 90 --statements 90 --branches 75 --functions 75 --reporter=text npm test",
     "benchmark": "node test/benchmark-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage} dist/benchmark.json",
@@ -26,7 +26,8 @@
     "perf:large-pdf": "node test/perf-large-pdf-appimage.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage}",
     "docs:check": "node test/docs-check.js",
     "verify:release": "node test/verify-release-artifacts.js",
-    "bundle:report": "node test/bundle-size-report.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage} dist/bundle.json"
+    "bundle:report": "node test/bundle-size-report.js ${APPIMAGE:-dist/ePubViewer-$(node -p \"require('./package.json').version\").AppImage} dist/bundle.json",
+    "release:upload": "node scripts/upload-release-assets.js"
   },
   "homepage": "./",
   "author": "ePubViewer Team",

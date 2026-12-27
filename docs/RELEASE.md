@@ -120,6 +120,16 @@ herkese açık yayınlanır. Yerelde feed üretimi:
 npm run ota:feed   # dist/ePubViewer-4.0.0.AppImage için latest-linux.yml + SHA512SUMS üretir
 ```
 
+Manuel/yarım kalmış release'ı tamamlamak için tek komutluk yükleyici ( Actions kotası kullanmadan):
+
+```bash
+GH_TOKEN=... npm run release:upload -- v4.1.156 dist/*.AppImage dist/*.deb dist/latest-linux.yml dist/SHA512SUMS
+```
+
+`scripts/upload-release-assets.js` küçük dosyaları önce yükler, yarım kalan (`starter`) asset'leri
+silip yeniden dener, ağ zaman aşımında üstel beklemeyle tekrar eder ve zaten yüklü dosyaları atlar
+(`--replace` ile zorla değiştirilebilir).
+
 Doğrulama: `npm run update:check` yerel bir feed ile `check-for-updates` yolunu test eder;
 `UPDATE_FEED_URL` tanımlıysa yeni sürüm bilgisi döner.
 

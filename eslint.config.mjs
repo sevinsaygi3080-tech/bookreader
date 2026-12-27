@@ -117,6 +117,14 @@ export default [
         languageOptions: { sourceType: 'module' },
     },
     {
+        files: ['scripts/**/*.js'],
+        languageOptions: {
+            ecmaVersion: 2022,
+            sourceType: 'commonjs',
+            globals: globals.node,
+        },
+    },
+    {
         // script.js/app.js, ayrı dosyalarda tanımlanan sınıfları global olarak kullanır
         files: ['src/renderer/script.js', 'src/renderer/app.js'],
         languageOptions: {
