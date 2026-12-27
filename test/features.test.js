@@ -1530,6 +1530,7 @@ test('CI publish girişimi kapalı ve macOS simgesi yeterli', () => {
     assert.ok(!CI.includes('GH_TOKEN') && !CI.includes('GITHUB_TOKEN'));
     const rerunYml = read('.github/workflows/rerun-cancelled.yml');
     assert.ok(rerunYml.includes('workflow_run') && rerunYml.includes('gh run rerun'), 'ayrı watchdog workflow yok');
+    assert.ok(rerunYml.includes('workflows: [CI, Release]'), 'watchdog Release akışını da kapsamıyor (macOS iptali vakası)');
     const icon = fs.readFileSync(path.join(ROOT, 'assets', 'icon.png'));
     assert.equal(icon.toString('ascii', 1, 4), 'PNG');
     const width = icon.readUInt32BE(16);
