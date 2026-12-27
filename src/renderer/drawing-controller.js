@@ -21,12 +21,23 @@
     let currentBookId = null;
     let currentFormat = null;
     let currentPage = 1;
+    let strokePage = 1; // çizginin başladığı PDF sayfası
+    let observer = null;
+    const PAGE_WINDOW = 3; // bellek için yalnız yakın sayfalara katman açılır
+
+    const getStorage = () => facade?.getLibrary?.()?.storage || window.Storage;
+    const pdfRoot = () => {
+        if (currentFormat !== 'pdf') return null;
+        const el = document.getElementById('pdf-container');
+        return el?.querySelectorAll ? el : null;
+    };
 
     function init(nextFacade) {
         facade = nextFacade || null;
         createOverlay();
         bindUI();
         bindPointerEvents();
+        watchPdf();
     }
 
     function createOverlay() {
@@ -57,11 +68,14 @@
         btnClear?.addEventListener('click', clearCurrentPage);
     }
 
-    function bindPointerEvents() {
-        if (!overlayCanvas) return;
+    function bindPointerEvents(canvas = overlayCanvas) {
+        if (!canvas) return;
 
         const start = (e) => {
             if (!active) return;
+            overlayCanvas = canvas;
+            ctx = canvas.getContext('2d');
+            strokePage = Number(canvas.dataset?.page) || currentPage;
             const rect = overlayCanvas.getBoundingClientRect();
             const x = (e.clientX - rect.left) * (overlayCanvas.width / rect.width);
             const y = (e.clientY - rect.top) * (overlayCanvas.height / rect.height);
@@ -86,11 +100,11 @@
             currentStroke = null;
         };
 
-        overlayCanvas.addEventListener('pointerdown', start);
-        overlayCanvas.addEventListener('pointermove', move);
-        overlayCanvas.addEventListener('pointerup', end);
-        overlayCanvas.addEventListener('pointercancel', end);
-        overlayCanvas.addEventListener('pointerleave', end);
+        canvas.addEventListener('pointerdown', start);
+        canvas.addEventListener('pointermove', move);
+        canvas.addEventListener('pointerup', end);
+        canvas.addEventListener('pointercancel', end);
+        canvas.addEventListener('pointerleave', end);
     }
 
     function setStrokeStyle(stroke) {
@@ -128,27 +142,27 @@
 
     function saveStroke(stroke) {
         if (!currentBookId || !currentFormat || !stroke) return;
-        const pageNum = currentFormat === 'pdf' ? currentPage : 1; // EPUB: tek sayfa gibi değer
-        const lib = facade?.getLibrary?.();
-        const storage = lib?.storage || window.Storage;
-        window.SharedDrawingAnnotations?.addStroke(storage, currentBookId, pageNum, stroke);
+        const pageNum = currentFormat === 'pdf' ? strokePage : 1; // EPUB: tek sayfa gibi değer
+        window.SharedDrawingAnnotations?.addStroke(getStorage(), currentBookId, pageNum, stroke);
     }
 
     function clearCurrentPage() {
         if (!ctx || !currentBookId) return;
-        ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
-        const lib = facade?.getLibrary?.();
-        const storage = lib?.storage || window.Storage;
-        window.SharedDrawingAnnotations?.clear(storage, currentBookId, currentPage);
+        const layer = pdfRoot()?.querySelector(`.drawing-page-layer[data-page="${currentPage}"]`);
+        const target = layer || overlayCanvas;
+        target.getContext('2d').clearRect(0, 0, target.width, target.height);
+        window.SharedDrawingAnnotations?.clear(getStorage(), currentBookId, currentPage);
     }
 
     function toggleDrawingMode() {
         active = !active;
         if (overlayCanvas) {
-            overlayCanvas.style.display = active ? 'block' : 'none';
             if (active) syncFromReader();
-            overlayCanvas.classList.toggle('active', active);
-            overlayCanvas.style.pointerEvents = active ? 'auto' : 'none';
+            const paged = !!pdfRoot();
+            overlayCanvas.style.display = active && !paged ? 'block' : 'none';
+            overlayCanvas.classList.toggle('active', active && !paged);
+            overlayCanvas.style.pointerEvents = active && !paged ? 'auto' : 'none';
+            if (paged) syncPdfLayers();
         }
         updateUI();
         const btn = document.getElementById('btn-draw-toggle');
@@ -170,8 +184,72 @@
         currentBookId = bookId || facade?.getCurrentBook?.()?.id || null;
         currentFormat = format;
         if (!overlayCanvas) return;
+        if (pdfRoot()) {
+            overlayCanvas.style.display = 'none';
+            syncPdfLayers();
+            return;
+        }
+        if (active) {
+            overlayCanvas.style.display = 'block';
+            overlayCanvas.classList.add('active');
+            overlayCanvas.style.pointerEvents = 'auto';
+        }
         mount();
         redrawSaved();
+    }
+
+    // PDF: her yakın sayfanın kendi katmanı vardır; kayıtlı çizimler mod kapalıyken de görünür.
+    function syncPdfLayers() {
+        const root = pdfRoot();
+        if (!root || !currentBookId) return;
+        for (const host of root.querySelectorAll('.pdf-page-container')) {
+            const page = Number(host.dataset.page);
+            let layer = host.querySelector('.drawing-page-layer');
+            const near = Math.abs(page - currentPage) <= PAGE_WINDOW && host.clientWidth > 0;
+            const saved = near ? window.SharedDrawingAnnotations?.load(getStorage(), currentBookId, page) : null;
+            if (!near || (!active && !saved?.strokes.length)) { layer?.remove(); continue; }
+            const height = Math.round(1000 * host.clientHeight / host.clientWidth);
+            if (!layer || layer.dataset.book !== String(currentBookId) || layer.height !== height) {
+                layer?.remove();
+                layer = document.createElement('canvas');
+                layer.className = 'drawing-page-layer';
+                layer.dataset.page = String(page);
+                layer.dataset.book = String(currentBookId);
+                layer.width = 1000;
+                layer.height = height;
+                host.style.position = 'relative';
+                host.appendChild(layer);
+                bindPointerEvents(layer);
+                if (saved) paint(layer, saved.strokes);
+            }
+            layer.classList.toggle('active', active);
+        }
+    }
+
+    function paint(canvas, strokes) {
+        const previous = ctx;
+        ctx = canvas.getContext('2d');
+        strokes.forEach(replayStroke);
+        ctx = previous;
+    }
+
+    // Kitap açılışı ve yakınlaştırma sayfaları yeniden kurar: katmanları eşitle.
+    // (İlk açılışta onPageChange çağrılmadığı için durum okuyucudan alınır.)
+    function watchPdf() {
+        const root = document.getElementById('pdf-container');
+        if (observer || !root?.querySelectorAll || !window.MutationObserver) return;
+        let timer = null;
+        observer = new window.MutationObserver(() => {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                if (facade?.getCurrentFormat?.() !== 'pdf') return;
+                currentFormat = 'pdf';
+                currentBookId = facade.getCurrentBook?.()?.id || currentBookId;
+                currentPage = facade.getPdfViewer?.()?.getCurrentPage?.() || currentPage;
+                syncPdfLayers();
+            }, 150);
+        });
+        observer.observe(root, { childList: true, subtree: true });
     }
 
     // Katmanı okunan sayfanın üstüne yerleştirir (araç çubuğunu kapatmaz).
@@ -202,9 +280,7 @@
     function redrawSaved() {
         if (!ctx || !currentBookId) return;
         ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
-        const lib = facade?.getLibrary?.();
-        const storage = lib?.storage || window.Storage;
-        const saved = window.SharedDrawingAnnotations?.load(storage, currentBookId, currentPage);
+        const saved = window.SharedDrawingAnnotations?.load(getStorage(), currentBookId, currentPage);
         if (!saved) return;
         for (const s of saved.strokes) {
             replayStroke(s);

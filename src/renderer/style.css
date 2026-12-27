@@ -2821,6 +2821,16 @@ body.drop-active::after {
     display: none;
 }
 .drawing-overlay.active { display: block; }
+.drawing-page-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 100;
+    pointer-events: none;
+    touch-action: none;
+}
+.drawing-page-layer.active { pointer-events: auto; cursor: crosshair; }
 
 .draw-toggle-btn.hidden, .draw-tool-btn.hidden { display: none; }
 .draw-tool-btn.active { background: rgba(21, 101, 192, 0.15); }
