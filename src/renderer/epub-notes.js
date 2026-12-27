@@ -69,7 +69,7 @@ class EpubNotesController {
         this.#renderEpubNotes();
         EpubViewer.instance?.refreshHighlights?.();
         const status = document.querySelector('.sidebar .notes-status');
-        if (status) status.textContent = window.I18n?.t?.('notes.undo.done') || 'Vurgu geri alındı.';
+        if (status) status.textContent = window.I18n?.t?.('notes.undo.done') || (globalThis.I18n?.t?.('hl.undone') ?? 'Vurgu geri alındı.');
         return true;
     }
 
@@ -110,9 +110,9 @@ class EpubNotesController {
             empty.className = 'notes-empty';
             empty.textContent = res.list.length
                 ? (this.#notesSearch
-                    ? t('notes.search.empty', 'Aramada eşleşen not yok.')
-                    : t('notes.color.empty', 'Seçili renkte vurgu yok.'))
-                : t('notes.empty', 'Henüz vurgu yok.');
+                    ? t('notes.search.empty', (globalThis.I18n?.t?.('notes.noMatch') ?? 'Aramada eşleşen not yok.'))
+                    : t('notes.color.empty', (globalThis.I18n?.t?.('hl.noneInColor') ?? 'Seçili renkte vurgu yok.')))
+                : t('notes.empty', (globalThis.I18n?.t?.('hl.emptyShort') ?? 'Henüz vurgu yok.'));
             listEl.appendChild(empty);
             this.#renderEpubTrash(listEl);
             return;
@@ -192,7 +192,7 @@ class EpubNotesController {
         this.#renderEpubNotes();
         EpubViewer.instance?.refreshHighlights?.();
         const status = document.querySelector('.sidebar .notes-status');
-        if (status) status.textContent = t('notes.trash.restored', 'Vurgu çöp kutusundan geri yüklendi.');
+        if (status) status.textContent = t('notes.trash.restored', (globalThis.I18n?.t?.('hl.restored') ?? 'Vurgu çöp kutusundan geri yüklendi.'));
         return true;
     }
 
@@ -216,7 +216,7 @@ class EpubNotesController {
         const removed = SharedHighlightTrash.clear(Storage, book.id, 'epub');
         this.#renderEpubNotes();
         const status = document.querySelector('.sidebar .notes-status');
-        if (status) status.textContent = window.I18n?.t?.('notes.trash.cleared') || 'Çöp kutusu boşaltıldı.';
+        if (status) status.textContent = window.I18n?.t?.('notes.trash.cleared') || (globalThis.I18n?.t?.('trash.emptied') ?? 'Çöp kutusu boşaltıldı.');
         return removed;
     }
 }

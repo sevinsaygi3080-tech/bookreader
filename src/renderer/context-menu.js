@@ -116,7 +116,7 @@
                     items.push({ label: toastText('ctx.copy', null, 'Kopyala'), action: () => { input.focus(); document.execCommand('copy'); } });
                 }
                 items.push({
-                    label: toastText('ctx.paste', null, 'Yapıştır'),
+                    label: toastText('ctx.paste', null, (globalThis.I18n?.t?.('menu.paste') ?? 'Yapıştır')),
                     action: async () => {
                         input.focus();
                         if (document.execCommand('paste')) return;
@@ -125,7 +125,7 @@
                             input.setRangeText(text, input.selectionStart ?? 0, input.selectionEnd ?? 0, 'end');
                             input.dispatchEvent(new Event('input', { bubbles: true }));
                         } catch (err) {
-                            window.showToast?.('error', toastText('ctx.pasteFailed', null, 'Yapıştırılamadı'));
+                            window.showToast?.('error', toastText('ctx.pasteFailed', null, (globalThis.I18n?.t?.('menu.pasteFailed') ?? 'Yapıştırılamadı')));
                         }
                     },
                 });

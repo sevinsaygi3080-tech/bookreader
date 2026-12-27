@@ -678,7 +678,7 @@ window.BookReaderApp = class BookReaderApp {
             const btn = document.getElementById('btn-copy-deeplink');
             if (btn) {
                 const old = btn.textContent;
-                btn.textContent = 'Kopyalandı ✓';
+                btn.textContent = (globalThis.I18n?.t?.('copy.done') ?? 'Kopyalandı ✓');
                 setTimeout(() => { btn.textContent = old; }, 1500);
             }
         });

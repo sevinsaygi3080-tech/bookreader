@@ -30,7 +30,7 @@ class ReaderStatusController {
         if (!outline || outline.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'item';
-            empty.textContent = 'Bu PDF için içindekiler yok';
+            empty.textContent = (globalThis.I18n?.t?.('toc.none') ?? 'Bu PDF için içindekiler yok');
             list.appendChild(empty);
             updateChapterTicks([]);
             return;

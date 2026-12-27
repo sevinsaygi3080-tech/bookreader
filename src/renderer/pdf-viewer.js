@@ -1539,7 +1539,7 @@
             const input = document.getElementById('note-input');
             if (input) input.value = SharedNotes.findByGroup(this.#highlights, previous.groupId)?.note || '';
         }
-        this.#setNotesStatus(window.I18n?.t?.('notes.edit.undo.done') || 'Not düzenlemesi geri alındı.');
+        this.#setNotesStatus(window.I18n?.t?.('notes.edit.undo.done') || (globalThis.I18n?.t?.('notes.editUndone') ?? 'Not düzenlemesi geri alındı.'));
         return true;
     }
 
@@ -1568,8 +1568,8 @@
             empty.className = 'note-item';
             empty.textContent = this.#highlights.length
                 ? (this.#notesSearch
-                    ? (window.I18n?.t?.('notes.search.empty') || 'Aramada eşleşen not yok.')
-                    : 'Seçili renkte vurgu yok.')
+                    ? (window.I18n?.t?.('notes.search.empty') || (globalThis.I18n?.t?.('notes.noMatch') ?? 'Aramada eşleşen not yok.'))
+                    : (globalThis.I18n?.t?.('hl.noneInColor') ?? 'Seçili renkte vurgu yok.'))
                 : 'Henüz vurgu yok. PDF\'de metin seçip vurgulayın; not yazmak için vurguya tıklayın.';
             list.appendChild(empty);
         }
@@ -1608,7 +1608,7 @@
             if (unplaced.has(h.groupId)) {
                 const miss = document.createElement('span');
                 miss.className = 'note-unplaced';
-                miss.textContent = 'Sayfada yeri bulunamadı';
+                miss.textContent = (globalThis.I18n?.t?.('hl.notLocated') ?? 'Sayfada yeri bulunamadı');
                 item.appendChild(miss);
             }
             // Tek tık: alıntı metnini (vurgu + sayfa + not) panoya kopyalar.
@@ -1620,13 +1620,13 @@
             copy.setAttribute('aria-label', `Alıntıyı kopyala: ${h.text}`);
             copy.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const fail = () => this.#setNotesStatus('Alıntı kopyalanamadı');
+                const fail = () => this.#setNotesStatus((globalThis.I18n?.t?.('quote.copyFailed') ?? 'Alıntı kopyalanamadı'));
                 // Kaydı tıklama anında oku: panel çizildikten sonra not yazılmış olabilir.
                 const current = SharedNotes.findByGroup(this.#highlights, h.groupId) || h;
                 try {
                     const done = navigator.clipboard?.writeText(SharedNotes.quoteText(current));
-                    if (done?.then) done.then(() => this.#setNotesStatus('Alıntı panoya kopyalandı'), fail);
-                    else this.#setNotesStatus('Alıntı panoya kopyalandı');
+                    if (done?.then) done.then(() => this.#setNotesStatus((globalThis.I18n?.t?.('quote.copied') ?? 'Alıntı panoya kopyalandı')), fail);
+                    else this.#setNotesStatus((globalThis.I18n?.t?.('quote.copied') ?? 'Alıntı panoya kopyalandı'));
                 } catch (err) {
                     fail();
                 }
@@ -1681,7 +1681,7 @@
             this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
         }
         this.#renderNotesPanel();
-        this.#setNotesStatus(window.I18n?.t?.('notes.trash.restored') || 'Vurgu çöp kutusundan geri yüklendi.');
+        this.#setNotesStatus(window.I18n?.t?.('notes.trash.restored') || (globalThis.I18n?.t?.('hl.restored') ?? 'Vurgu çöp kutusundan geri yüklendi.'));
         return back.length > 0;
     }
 
@@ -1689,7 +1689,7 @@
     clearTrash() {
         const removed = SharedHighlightTrash.clear(Storage, this.#bookId, 'pdf');
         this.#renderNotesPanel();
-        this.#setNotesStatus(window.I18n?.t?.('notes.trash.cleared') || 'Çöp kutusu boşaltıldı.');
+        this.#setNotesStatus(window.I18n?.t?.('notes.trash.cleared') || (globalThis.I18n?.t?.('trash.emptied') ?? 'Çöp kutusu boşaltıldı.'));
         return removed;
     }
 
@@ -1773,7 +1773,7 @@
         this.#saveHighlights();
         this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
         this.#renderNotesPanel();
-        this.#setNotesStatus(window.I18n?.t?.('notes.undo.done') || 'Vurgu geri alındı.');
+        this.#setNotesStatus(window.I18n?.t?.('notes.undo.done') || (globalThis.I18n?.t?.('hl.undone') ?? 'Vurgu geri alındı.'));
         return true;
     }
 
@@ -1811,7 +1811,7 @@
             if (salvaged.length) break;
         }
         if (!salvaged.length) {
-            this.#setNotesStatus('Karantinada kurtarılabilir vurgu yok.');
+            this.#setNotesStatus((globalThis.I18n?.t?.('hl.nothingToRecover') ?? 'Karantinada kurtarılabilir vurgu yok.'));
             return 0;
         }
         this.#highlights = salvaged.map((h, i) =>
@@ -1819,7 +1819,7 @@
         this.#highlightsLoadFailed = false;
         this.#renderNotesPanel();
         this.#pagesRendered.forEach(page => this.#applyStoredHighlights(page));
-        if (this.#saveHighlights()) this.#setNotesStatus('Vurgular karantinadan kurtarıldı.');
+        if (this.#saveHighlights()) this.#setNotesStatus((globalThis.I18n?.t?.('hl.recovered') ?? 'Vurgular karantinadan kurtarıldı.'));
         return this.#highlights.length;
     }
 
@@ -1827,7 +1827,7 @@
     #quarantineRow() {
         const row = document.createElement('div');
         row.className = 'note-item quarantine';
-        row.textContent = 'Bozuk vurgu kaydı karantinada.';
+        row.textContent = (globalThis.I18n?.t?.('hl.quarantined') ?? 'Bozuk vurgu kaydı karantinada.');
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'link-button';
@@ -1889,15 +1889,15 @@
             () => { openSidebarTab('notes'); this.#openNoteEditor(h.groupId); }
         );
         // #13: bu vurguya götüren paylaşılabilir derin bağlantı (epubviewer://...&highlight=<groupId>)
-        const linkItem = makeItem('Bağlantıyı kopyala', () => {
+        const linkItem = makeItem((globalThis.I18n?.t?.('link.copy') ?? 'Bağlantıyı kopyala'), () => {
             const link = SharedDeepLink.build(this.#bookId, { page: pageNum, highlight: groupIds[0] });
             if (link && navigator.clipboard?.writeText) {
                 navigator.clipboard.writeText(link).then(
-                    () => this.#setNotesStatus('Vurgu bağlantısı panoya kopyalandı'),
-                    () => this.#setNotesStatus('Panoya yazılamadı')
+                    () => this.#setNotesStatus((globalThis.I18n?.t?.('hl.linkCopied') ?? 'Vurgu bağlantısı panoya kopyalandı')),
+                    () => this.#setNotesStatus((globalThis.I18n?.t?.('clipboard.failed') ?? 'Panoya yazılamadı'))
                 );
             } else {
-                this.#setNotesStatus('Bağlantı üretilemedi');
+                this.#setNotesStatus((globalThis.I18n?.t?.('link.failed') ?? 'Bağlantı üretilemedi'));
             }
         });
         // Bağlantı ve silme bütün aralık için geçerlidir: iki not tek kayıt olarak silinir.
@@ -1939,7 +1939,7 @@
     // Vurguları düz metin/Markdown olarak dışa aktar (panoya kopyalar, metni döndürür)
     exportHighlights() {
         if (this.#highlights.length === 0) {
-            window.showToast?.('warning', 'Dışa aktarılacak vurgu yok.');
+            window.showToast?.('warning', (globalThis.I18n?.t?.('export.none') ?? 'Dışa aktarılacak vurgu yok.'));
             return null;
         }
         const markdown = SharedHighlightExport.toMarkdown({
@@ -1971,18 +1971,18 @@
         const setStatus = (text) => { if (status) status.textContent = text; };
         const content = this.renderHighlights(format);
         if (!content) {
-            setStatus('Dışa aktarılacak vurgu yok');
+            setStatus((globalThis.I18n?.t?.('export.none') ?? 'Dışa aktarılacak vurgu yok'));
             return { success: false, error: 'vurgu yok' };
         }
         if (!window.electronAPI?.exportHighlightsFile) {
-            setStatus('Dışa aktarma kullanılamıyor');
+            setStatus((globalThis.I18n?.t?.('export.unavailable') ?? 'Dışa aktarma kullanılamıyor'));
             return { success: false, error: 'API yok' };
         }
         const defaultName = SharedHighlightExport.defaultFileName(this.#pdfFileName || 'kitap', format);
         setStatus('Kaydediliyor...');
         const result = await window.electronAPI.exportHighlightsFile(content, defaultName);
-        if (result?.success) setStatus('Dışa aktarıldı');
-        else if (!result?.canceled) setStatus('Dışa aktarma hatası');
+        if (result?.success) setStatus((globalThis.I18n?.t?.('export.done') ?? 'Dışa aktarıldı'));
+        else if (!result?.canceled) setStatus((globalThis.I18n?.t?.('export.error') ?? 'Dışa aktarma hatası'));
         return result;
     }
 
@@ -1994,7 +1994,7 @@
             const incoming = SharedHighlightExport.parseImportJson(await file.text());
             const { merged, added, skipped } = SharedHighlightExport.mergeImport(this.#highlights, incoming);
             if (!added) {
-                setStatus(window.I18n?.t?.('notes.import.done', { added: 0, skipped: skipped ? ` (${skipped})` : '' }) || 'İçe aktarılacak yeni vurgu yok');
+                setStatus(window.I18n?.t?.('notes.import.done', { added: 0, skipped: skipped ? ` (${skipped})` : '' }) || (globalThis.I18n?.t?.('import.none') ?? 'İçe aktarılacak yeni vurgu yok'));
                 return { added: 0, skipped };
             }
             this.#highlights = merged;
@@ -2050,15 +2050,15 @@
         const setStatus = (text) => { if (status) status.textContent = text; };
         const save = options.save || window.electronAPI?.exportAnnotatedPdf;
         if (!this.#pdf || !this.#sourceBytes) {
-            setStatus('PDF açık değil');
+            setStatus((globalThis.I18n?.t?.('pdf.notOpen') ?? 'PDF açık değil'));
             return;
         }
         if (!this.#highlights.length) {
-            setStatus('Dışa aktarılacak vurgu yok');
+            setStatus((globalThis.I18n?.t?.('export.none') ?? 'Dışa aktarılacak vurgu yok'));
             return;
         }
         if (!save) {
-            setStatus('Dışa aktarma kullanılamıyor');
+            setStatus((globalThis.I18n?.t?.('export.unavailable') ?? 'Dışa aktarma kullanılamıyor'));
             return;
         }
 
@@ -2144,7 +2144,7 @@
                 annotations,
                 summary,
             });
-            if (result?.canceled) setStatus('İptal edildi');
+            if (result?.canceled) setStatus((globalThis.I18n?.t?.('op.cancelled') ?? 'İptal edildi'));
             else if (result?.success) {
                 const missed = this.#highlights.length - annotatedCount;
                 const msg = missed > 0
@@ -2189,7 +2189,7 @@
         updateProgressMarkers(this.getProgressMarks());
         // Bozuk kayıt karantinaya alındıysa ham verinin üzerine yazma.
         if (this.#highlightsLoadFailed) {
-            this.#setNotesStatus('Bozuk vurgu kaydı: yeni değişiklikler kaydedilmiyor (veri karantinada).');
+            this.#setNotesStatus((globalThis.I18n?.t?.('hl.quarantinedNoSave') ?? 'Bozuk vurgu kaydı: yeni değişiklikler kaydedilmiyor (veri karantinada).'));
             return false;
         }
         const result = SharedHighlightStore.save(localStorage, this.#bookId, this.#highlights);

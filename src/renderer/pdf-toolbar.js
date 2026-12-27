@@ -332,7 +332,7 @@ class PDFToolbar {
       'delete-highlights': () => this.#pdfViewer.deleteHighlights?.(),
       'export-highlights': () => {
         const md = this.#pdfViewer.exportHighlights?.();
-        if (md) window.showToast?.('success', 'Vurgular panoya kopyalandı (Markdown).');
+        if (md) window.showToast?.('success', (globalThis.I18n?.t?.('hl.mdCopied') ?? 'Vurgular panoya kopyalandı (Markdown).'));
       },
       'ocr-page': () => this.#pdfViewer.recognizeCurrentPage?.(),
       'ocr-book': () => window.bookReaderApp?.startOcrBatch?.('missing-text'),
@@ -471,7 +471,7 @@ class PDFToolbar {
     const result = await window.electronAPI.exportSearchResults(content, defaultName);
     const status = document.querySelector('.sidebar .search-counter');
     if (status && !result.canceled) {
-      status.textContent = result.success ? 'Dışa aktarıldı' : 'Dışa aktarma hatası';
+      status.textContent = result.success ? (globalThis.I18n?.t?.('export.done') ?? 'Dışa aktarıldı') : (globalThis.I18n?.t?.('export.error') ?? 'Dışa aktarma hatası');
     }
   }
 

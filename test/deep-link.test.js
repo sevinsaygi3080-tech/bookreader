@@ -106,7 +106,7 @@ test("deep-link: kablo — #8 refactor sonrası kablo kontrolleri", () => {
 
 test('deep-link #13: vurgu hedefi kablosu — menü, açılış, yanıp sönme', () => {
     // menüde "Bağlantıyı kopyala" maddesi ve paylaşılan parametreler
-    assert.ok(PDFVIEWER.includes("makeItem('Bağlantıyı kopyala'"), 'vurgu menüsünde bağlantı maddesi yok');
+    assert.ok(PDFVIEWER.includes("'link.copy'"), 'vurgu menüsünde bağlantı maddesi yok');
     assert.ok(PDFVIEWER.includes('highlight: groupId'), 'menü bağlantısı highlight parametresini içermiyor');
     // açılış: link.highlight hedef nesnesine aktarılıyor ve PDF'de focusHighlight çağrılıyor
     assert.ok(BOOTSTRAP.includes('target.highlight = String(link.highlight)'), 'renderer link.highlight hedefe aktarılmıyor');
