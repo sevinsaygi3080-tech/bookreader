@@ -283,7 +283,7 @@ o anki görünümü (PDF sayfası veya EPUB bölümü) PDF dosyasına kaydeder.
 **Güncellemeler:** "Açılışta güncellemeleri denetle" işaretliyken uygulama açıldıktan kısa
 süre sonra sessizce yeni sürüm denetler; sürüm hazır/indirilmiş ise ekranın sağ altındaki
 bildirimden **Yükle / Şimdi yeniden başlat** ile uygulayabilirsiniz. Denetim yalnızca
-yapılandırılmış güncelleme kanalına gider.
+GitHub Releases beslemesine gider (geliştirme ortamında kanal kapalıdır).
 
 **Konum senkronizasyonu:** Okuma konumları **JSON dışa/içeri aktar** ile cihazlar arasında
 dosyayla taşınır. **Buluta yükle (WebDAV)** aynı JSON'ı kendi WebDAV sunucunuzdaki

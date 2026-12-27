@@ -719,6 +719,13 @@ test('Güncelleme kanalı: env override veya paketlenmiş app-update.yml (GitHub
     assert.ok(PKG.build.win && PKG.build.win.target === 'nsis');
     assert.ok(PKG.build.mac && PKG.build.mac.target === 'dmg');
     assert.ok(PKG.dependencies['electron-updater']);
+    // publish (github) tanımlı olmalı: electron-builder --publish never ile bile
+    // resources/app-update.yml üretir, paketlenmiş uygulamada OTA kanalı açılır.
+    const pub = PKG.build.publish;
+    assert.ok(Array.isArray(pub) && pub.length === 1, 'build.publish tek girdili dizi olmalı');
+    assert.equal(pub[0].provider, 'github');
+    assert.equal(pub[0].owner, 'sevinsaygi3080-tech');
+    assert.equal(pub[0].repo, 'bookreader');
 });
 
 test('Erişilebilirlik: sekme rolleri, ARIA durumu ve klavye', () => {

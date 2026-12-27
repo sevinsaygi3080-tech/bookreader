@@ -78,6 +78,13 @@
         "to": "assets/icon.png"
       }
     ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "sevinsaygi3080-tech",
+        "repo": "bookreader"
+      }
+    ],
     "linux": {
       "target": [
         "AppImage",

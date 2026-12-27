@@ -87,9 +87,12 @@ files:
 releaseDate: '2026-12-01T00:00:00.000Z'
 ```
 
-electron-builder bu dosyaları yayınlama sırasında üretir; CI'da `--publish never` kullanıldığı için
-oluşmaz. Gerçek yayın için ayrı bir yayın işi (`--publish onTagOrDraft` veya `--publish always`)
-ve `GH_TOKEN` gerekir. Token yalnızca GitHub Secrets'ta tutulmalıdır.
+`latest-*.yml` besleme dosyalarını electron-builder değil, release iş akışı üretir
+(`test/make-ota-feed.js` / `test/make-update-feed.js`) ve release varlıklarına yükler.
+Buna karşılık `resources/app-update.yml` (provider bilgisi) `package.json` içindeki
+`build.publish` (github) tanımı sayesinde her paketlemede üretilir — CI'daki
+`--publish never` bunu engellemez (yerel `--dir` derlemesiyle doğrulandı). Token yalnızca
+GitHub Secrets'ta tutulmalıdır; paketleme sırasında yayın yapılmaz.
 
 ## 4b. Tag ile otomatik yayın (CI, #2)
 
