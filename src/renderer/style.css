@@ -1317,6 +1317,17 @@
     display: block;
 }
 
+/* WebDAV senkron alanları (Ayarlar) */
+.app .sidebar .settings .setting-content input[type='url'],
+.app .sidebar .settings .setting-content input[type='text'],
+.app .sidebar .settings .setting-content input[type='password'] {
+    width: min(100%, 340px);
+    box-sizing: border-box;
+    margin: 2px 0;
+    padding: 6px 8px;
+    font: inherit;
+}
+
 .app .sidebar .shortcut-list {
     list-style: none;
     margin: 0;

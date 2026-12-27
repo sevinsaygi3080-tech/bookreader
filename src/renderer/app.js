@@ -771,6 +771,86 @@ window.BookReaderApp = class BookReaderApp {
             };
             input.click();
         });
+
+        // WebDAV bulut senkronu: ağ erişimi main süreçte (webdav-sync IPC), CSP korunur.
+        const davUi = document.getElementById('webdav-sync-ui');
+        const davUrl = document.getElementById('webdav-url');
+        const davUser = document.getElementById('webdav-username');
+        const davPass = document.getElementById('webdav-password');
+        const davUpload = document.getElementById('webdav-upload');
+        const davDownload = document.getElementById('webdav-download');
+        if (!window.electronAPI?.webdavSync) {
+            if (davUi) davUi.hidden = true;
+            return;
+        }
+        const davT = (key, fallback) => window.I18n?.t?.(key) || fallback;
+        const loadDavField = (id, storageKey) => {
+            const el = document.getElementById(id);
+            if (!el) return '';
+            try { el.value = Storage.get(storageKey, '') || ''; } catch (e) { /* yoksay */ }
+            return el.value;
+        };
+        const readDavConfig = () => {
+            const cfg = {
+                url: (davUrl?.value || '').trim(),
+                username: (davUser?.value || '').trim(),
+                password: davPass?.value || '',
+            };
+            const check = window.SharedWebdavSync?.validateWebdavUrl?.(cfg.url);
+            if (check && !check.ok) {
+                statusEl.textContent = davT('settings.sync.webdav.invalidUrl', 'Invalid WebDAV address');
+                return null;
+            }
+            try {
+                Storage.set('webdavUrl', cfg.url);
+                Storage.set('webdavUser', cfg.username);
+                Storage.set('webdavPass', cfg.password);
+            } catch (e) { /* yoksay */ }
+            return cfg;
+        };
+        loadDavField('webdav-url', 'webdavUrl');
+        loadDavField('webdav-username', 'webdavUser');
+        loadDavField('webdav-password', 'webdavPass');
+
+        davUpload?.addEventListener('click', async () => {
+            const cfg = readDavConfig();
+            if (!cfg) return;
+            try {
+                const text = await window.SharedSyncController.exportPositionsText(
+                    () => this.#library.getAllBooks({ includeTrashed: false })
+                );
+                const res = await window.electronAPI.webdavSync({ method: 'PUT', ...cfg, body: text });
+                statusEl.textContent = res?.success
+                    ? davT('settings.sync.webdav.uploaded', 'Positions uploaded to the cloud')
+                    : `${davT('settings.sync.webdav.error', 'WebDAV error')}: ${res?.error || ''}`.trim();
+            } catch (err) {
+                console.error('[Sync] WebDAV upload error:', err);
+                statusEl.textContent = davT('settings.sync.webdav.error', 'WebDAV error');
+            }
+        });
+
+        davDownload?.addEventListener('click', async () => {
+            const cfg = readDavConfig();
+            if (!cfg) return;
+            try {
+                const res = await window.electronAPI.webdavSync({ method: 'GET', ...cfg });
+                if (!res?.success) {
+                    statusEl.textContent = `${davT('settings.sync.webdav.error', 'WebDAV error')}: ${res?.error || ''}`.trim();
+                    return;
+                }
+                const result = await window.SharedSyncController.importPositionsFromText(
+                    res.text || '',
+                    () => this.#library.getAllBooks({ includeTrashed: false }),
+                    (id, pos) => this.#library.updateBookPosition(id, pos)
+                );
+                let impMsg = davT('settings.sync.imported', 'Imported: {imported} books, skipped: {skipped}');
+                impMsg = impMsg.replace('{imported}', String(result.imported)).replace('{skipped}', String(result.skipped));
+                statusEl.textContent = impMsg;
+            } catch (err) {
+                console.error('[Sync] WebDAV download error:', err);
+                statusEl.textContent = davT('settings.sync.webdav.error', 'WebDAV error');
+            }
+        });
     }
 
     #bindCoverThemeButtons() {
@@ -791,6 +871,39 @@ window.BookReaderApp = class BookReaderApp {
                 try { Storage.remove(`cover-theme-${book.id}`); } catch (e) {}
             }
             if (book) window.CoverThemeController?.onBookOpened?.(book);
+        });
+
+        // Kapaksız kitaplara kalıcı üretilmiş kapak yaz (başlık + renk; setBookCover ile).
+        const genBtn = document.getElementById('cover-generate-all');
+        const genStatus = document.getElementById('cover-generate-status');
+        genBtn?.addEventListener('click', async () => {
+            const t = (key, fallback) => window.I18n?.t?.(key) || fallback;
+            try {
+                const books = await this.#library.getAllBooks({ includeTrashed: false });
+                const missing = (books || []).filter((b) => b && !b.hasCover && !b.coverBlob);
+                if (!missing.length) {
+                    if (genStatus) genStatus.textContent = t('settings.coverTheme.generateNone', 'All books already have covers');
+                    return;
+                }
+                let done = 0;
+                for (const book of missing) {
+                    const dataUrl = window.SharedCoverGenerate?.generateCoverDataUrl?.(book);
+                    if (!dataUrl) continue;
+                    const b64 = dataUrl.split(',')[1] || '';
+                    if (!b64) continue;
+                    try {
+                        await this.#library.setBookCover(book.id, b64);
+                        done++;
+                    } catch (e) { /* tek kitap atlanır, toplu iş sürer */ }
+                    if (genStatus) {
+                        genStatus.textContent = t('settings.coverTheme.generateDone', 'Covers generated: {done}/{total}')
+                            .replace('{done}', String(done)).replace('{total}', String(missing.length));
+                    }
+                }
+                await this.#library?.renderLibrary?.();
+            } catch (err) {
+                console.error('[App] Cover generation error:', err);
+            }
         });
     }
 

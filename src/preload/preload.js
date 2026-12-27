@@ -36,6 +36,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
         return result;
     }),
 
+    // WebDAV bulut senkronu: ağ erişimi main süreçte yapılır (renderer CSP'si korunur).
+    webdavSync: (payload) => ipcRenderer.invoke('webdav-sync', payload),
+
     // Clipboard
     copyText: (text) => ipcRenderer.invoke('copy-text', text),
 

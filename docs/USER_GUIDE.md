@@ -285,6 +285,16 @@ süre sonra sessizce yeni sürüm denetler; sürüm hazır/indirilmiş ise ekran
 bildirimden **Yükle / Şimdi yeniden başlat** ile uygulayabilirsiniz. Denetim yalnızca
 yapılandırılmış güncelleme kanalına gider.
 
+**Konum senkronizasyonu:** Okuma konumları **JSON dışa/içeri aktar** ile cihazlar arasında
+dosyayla taşınır. **Buluta yükle (WebDAV)** aynı JSON'ı kendi WebDAV sunucunuzdaki
+(Nextcloud vb.) adrese gönderir; **Buluttan indir** karşı cihazdan geri alır. Adres,
+kullanıcı adı ve parola yalnızca bu cihazda saklanır; ağ erişimi yalnızca düğmeye
+basınca olur. Yalnızca masaüstü uygulamasında çalışır.
+
+**Kapak üretimi:** Kapağı olmayan kitapların kartında başlık ve yazarından renkli bir
+kapak otomatik gösterilir. Kalıcı olmasını isterseniz Ayarlar'daki **Kapaksız kitaplara
+kapak üret** düğmesi bu kapakları kitap kaydına yazar.
+
 ## Sözlük
 
 Metinde bir kelimeye çift tıkladığınızda sözlük açıklaması küçük bir kutuda görünür.

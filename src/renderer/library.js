@@ -75,6 +75,7 @@ class BookLibrary {
     #navFocusSeq = 0; // odak taşıma yarışlarını sıraya koyar (son istek kazanır)
     #selectedIds = new Set(); // toplu seçim kimlikleri (sanallaştırma penceresinde de korunur)
     #coverCache = new Map(); // kapak blob anahtarı -> base64 (kitap başına tekrar çevrilmesin)
+    #generatedCoverCache = new Map(); // kitap kimliği -> üretilmiş kapak data URL (kart başına bir kez)
     #metaCache = null; // books store metaverisi (kapak blob'u hariç)
     #metaCacheDirty = true; // liste değişti mi (ekleme/silme/güncelleme sonrası true)
     #booksWithCover = new Set(); // kapağı olan kitap kimlikleri
@@ -2979,7 +2980,8 @@ class BookLibrary {
     // pahalı olan kısmı data URL'a çevirmek olduğu için yalnızca görünürken yapılır.
     #observeCoverLazy(books, grid) {
         const byId = new Map(books.map(b => [String(b.id), b]));
-        const boxes = [...grid.querySelectorAll('.book-cover[data-lazy-cover="1"]')];
+        // Kapaklı kart gerçek kapağı, kapaksız kart üretilmiş kapağı (fallback) yükler.
+        const boxes = [...grid.querySelectorAll('.book-cover[data-lazy-cover]')];
         if (!boxes.length) return;
         const load = (box) => {
             if (box.dataset.coverLoaded) return;
@@ -3005,12 +3007,37 @@ class BookLibrary {
         boxes.forEach(box => io.observe(box));
     }
 
+    // Kapaksız kitap için başlık+yazar tabanlı üretilmiş kapak (bellek önbellekli).
+    // Kalıcı kapak için Ayarlar'daki toplu üretim düğmesi kullanılır; bu yol yalnızca
+    // görünür kartta geçici görsel gösterir ve IndexedDB'yi şişirmez.
+    #generatedCoverUrl(book) {
+        const key = String(book?.id || '');
+        if (!key) return null;
+        if (this.#generatedCoverCache.has(key)) return this.#generatedCoverCache.get(key);
+        let url = null;
+        try { url = window.SharedCoverGenerate?.generateCoverDataUrl?.(book) || null; } catch (e) { /* yer tutucu kalır */ }
+        this.#generatedCoverCache.set(key, url);
+        return url;
+    }
+
     async #loadCoverInto(box, book) {
         if (!box || !book) return;
         // Kapak blob'u liste okumasında taşınmaz; yalnızca görünür kart için istek üzerine
         // okunur. (book.coverBlob varsa — eski çağrılar — doğrudan kullanılır.)
         const blob = book.coverBlob || (book.hasCover ? await this.#getBookCoverBlob(book.id) : null);
-        if (!blob) return;
+        if (!blob) {
+            // Kapak yoksa otomatik üretilmiş kapak göster (başlık + renk).
+            const generated = this.#generatedCoverUrl(book);
+            if (!generated) return;
+            const genImg = document.createElement('img');
+            genImg.src = generated;
+            genImg.alt = String(book.title || '');
+            genImg.loading = 'lazy';
+            genImg.className = 'generated-cover';
+            box.querySelector('.book-cover-loading')?.remove();
+            box.insertBefore(genImg, box.firstChild);
+            return;
+        }
         // Önbellekli, parçalı base64: kitap başına ~25 ms süren btoa yerine bir kez üretilir.
         const b64 = await this.#coverBase64(blob);
         if (!b64) return;

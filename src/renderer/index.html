@@ -322,6 +322,14 @@
                                 <button type="button" class="link-button" id="sync-export" data-i18n="settings.sync.export">Konumları dışa aktar (JSON)</button>
                                 <button type="button" class="link-button" id="sync-import" data-i18n="settings.sync.import">Konumları içeri aktar (JSON)</button>
                                 <br /><small id="sync-status" data-i18n="settings.sync.status">Senkonize edilmedi</small>
+                                <div id="webdav-sync-ui">
+                                    <br /><input type="url" id="webdav-url" placeholder="https://dav.example.com/bookreader/positions.json" aria-label="WebDAV URL" data-i18n-aria="settings.sync.webdav.urlPlaceholder">
+                                    <br /><input type="text" id="webdav-username" placeholder="WebDAV kullanıcı adı" aria-label="WebDAV kullanıcı adı" autocomplete="username" data-i18n-placeholder="settings.sync.webdav.usernamePlaceholder">
+                                    <br /><input type="password" id="webdav-password" placeholder="WebDAV parolası" aria-label="WebDAV parolası" autocomplete="current-password" data-i18n-placeholder="settings.sync.webdav.passwordPlaceholder">
+                                    <br /><button type="button" class="link-button" id="webdav-upload" data-i18n="settings.sync.webdav.upload">Buluta yükle (WebDAV)</button>
+                                    <button type="button" class="link-button" id="webdav-download" data-i18n="settings.sync.webdav.download">Buluttan indir (WebDAV)</button>
+                                    <br /><small data-i18n="settings.sync.webdav.hint">Konumlar tek JSON dosyası olarak kendi WebDAV sunucunuza (Nextcloud vb.) gönderilir.</small>
+                                </div>
                             </div>
                         </div>
                         <div class="setting">
@@ -329,6 +337,8 @@
                             <div class="setting-content">
                                 <label><input type="checkbox" id="cover-theme-enabled" checked> <span data-i18n="settings.coverTheme.enabled">Kitap kapak renklerinden tema oluştur</span></label>
                                 <br /><button type="button" class="link-button" id="cover-theme-reset" data-i18n="settings.coverTheme.reset">Bu kitap için temayı sıfırla</button>
+                                <br /><button type="button" class="link-button" id="cover-generate-all" data-i18n="settings.coverTheme.generateAll">Kapaksız kitaplara kapak üret</button>
+                                <br /><small id="cover-generate-status"></small>
                                 <br /><small data-i18n="settings.coverTheme.hint">Kapak resminin dominante renklerinden arka plan, metin ve akcent rengi türetilir.</small>
                             </div>
                         </div>
@@ -513,6 +523,7 @@
     <script src="../shared/epub-preload.js"></script>
     <script src="../shared/drawing-annotations.js"></script>
     <script src="../shared/cover-colors.js"></script>
+    <script src="../shared/cover-generate.js"></script>
     <script src="../shared/bookmarks.js"></script>
     <script src="../shared/reading-stats.js"></script>
     <script src="../shared/storage-stats.js"></script>
@@ -624,6 +635,7 @@
     <script src="position-controller.js"></script>
 
     <!-- Konum senkronizasyonu (dışa/içeri aktarım) -->
+    <script src="../shared/webdav-sync.js"></script>
     <script src="sync-controller.js"></script>
 
     <!-- Arama tercihleri -->

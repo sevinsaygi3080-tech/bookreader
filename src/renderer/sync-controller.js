@@ -39,13 +39,21 @@
         return URL.createObjectURL(blob);
     }
 
-    // JSON dosyasından konumları içeri aktar ve kitaplığa uygula
-    async function importPositions(file, getAllBooks, updateBookPosition) {
-        if (!file) return { imported: 0, skipped: 0, errors: [] };
+    // Konumları JSON metni olarak dışa aktar (WebDAV gibi metin taşıyan kanallar için)
+    async function exportPositionsText(getAllBooks) {
+        const positions = await collectPositions(getAllBooks);
+        return JSON.stringify({
+            version: 1,
+            exportedAt: Date.now(),
+            count: positions.length,
+            positions,
+        }, null, 2);
+    }
 
+    // JSON metninden konumları içeri aktar ve kitaplığa uygula
+    async function importPositionsFromText(text, getAllBooks, updateBookPosition) {
         let data;
         try {
-            const text = await file.text();
             data = JSON.parse(text);
         } catch (err) {
             return { imported: 0, skipped: 0, errors: ['JSON çözümlenemedi: ' + err.message] };
@@ -90,5 +98,17 @@
         return { imported, skipped, errors };
     }
 
-    return { collectPositions, exportPositions, importPositions };
+    // JSON dosyasından konumları içeri aktar (metin sürümüne devreder)
+    async function importPositions(file, getAllBooks, updateBookPosition) {
+        if (!file) return { imported: 0, skipped: 0, errors: [] };
+        let text;
+        try {
+            text = await file.text();
+        } catch (err) {
+            return { imported: 0, skipped: 0, errors: ['JSON çözümlenemedi: ' + err.message] };
+        }
+        return importPositionsFromText(text, getAllBooks, updateBookPosition);
+    }
+
+    return { collectPositions, exportPositions, exportPositionsText, importPositions, importPositionsFromText };
 });

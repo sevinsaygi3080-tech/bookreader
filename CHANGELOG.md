@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 4.1.164 (2026-12-27)
+
+- Kapak üretimi (fallback): kapağı olmayan kitaplarda başlık+yazar tabanlı renkli kapak otomatik gösterilir; "Kapaksız kitaplara kapak üret" düğmesi kalıcı kapak yazar
+- Bulut senkronizasyonu (WebDAV): okuma konumları kendi WebDAV sunucunuza (Nextcloud vb.) tek JSON dosyası olarak yüklenir/indirilır; ağ erişimi main süreçte, CSP korunur
+- Windows/macOS paketleri (imzasız) release iş akışında taslak sürüme ekleniyor (#7, önceden hazırdı)
+
 ## 4.1.163 (2026-12-27)
 
 - script.js kaldırıldı: sadece tekrarlanan ReadableStream polyfill'i içeriyordu; artık index.html'de stream-polyfill.js yüklü
