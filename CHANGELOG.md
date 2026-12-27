@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 4.1.160 (2026-12-27)
+
+- PDF çizimleri her sayfada yapılabiliyor ve çizim modu kapalıyken de görünüyor
+
 ## 4.1.159 (2026-12-27)
 
 - Sayfa çizimleri yedeğe ekleniyor ve geri yükleniyor
