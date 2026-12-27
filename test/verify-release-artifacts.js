@@ -278,8 +278,15 @@ async function verifyRemoteRelease({ tag, repo, token = '', channel = 'latest', 
     const relResp = await fetch(`${apiBase}/releases/tags/${encodeURIComponent(tag)}`, {
         headers: { ...authHeaders, Accept: 'application/vnd.github+json', 'User-Agent': 'bookreader-release-check' },
     });
-    if (!relResp.ok) throw new Error(`release bulunamadı: ${tag} (HTTP ${relResp.status})`);
-    const release = await relResp.json();
+    let release = relResp.ok ? await relResp.json() : null;
+    // Etiket sorgusu taslakları döndürmez: izin verildiyse listeden ara (yazma yetkili token ister).
+    if (!release && relResp.status === 404 && allowDraft && token) {
+        const listResp = await fetch(`${apiBase}/releases?per_page=100`, {
+            headers: { ...authHeaders, Accept: 'application/vnd.github+json', 'User-Agent': 'bookreader-release-check' },
+        });
+        if (listResp.ok) release = (await listResp.json()).find((r) => r.tag_name === tag) || null;
+    }
+    if (!release) throw new Error(`release bulunamadı: ${tag} (HTTP ${relResp.status})`);
     if (release.tag_name !== tag) throw new Error(`release etiketi uyumsuz: ${release.tag_name}`);
     if (release.draft && !allowDraft) throw new Error('release taslak (draft); herkese açık yayın isteniyor');
     const baseAppVersion = appVersion || version.split('-')[0];

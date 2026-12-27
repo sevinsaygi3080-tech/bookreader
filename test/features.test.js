@@ -1366,6 +1366,8 @@ test('tag-tabanlı release workflow ve OTA feed aracı tanımlı (#2)', () => {
     assert.ok(rel.includes('node test/make-ota-feed.js'), 'OTA feed üretim adımı yok');
     assert.ok(rel.includes('latest-linux.yml') && rel.includes('SHA512SUMS'));
     assert.ok(rel.includes('--draft'), 'imzasız durumda taslak zorunlu değil');
+    assert.ok(rel.indexOf('--draft=false') > rel.indexOf('verify-release-artifacts.js --remote'),
+        'yayın, uzaktan doğrulamadan sonra görünür olmalı');
     assert.ok(rel.includes('APPIMAGE_SIGNING_KEY'), 'imzalama secret kapısı yok');
     // #4: secret varsa build adımı env ile imzalar, release herkese açık; secret yoksa taslak
     assert.ok(/SIGNING_KEY:\s*\$\{\{\s*secrets\.APPIMAGE_SIGNING_KEY\s*\}\}/.test(rel), 'imzalama env bağlantısı yok');

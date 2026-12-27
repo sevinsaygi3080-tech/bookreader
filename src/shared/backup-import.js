@@ -19,6 +19,10 @@
         const epubHighlightSnapshot = new Map(
             plan.ids.map((id) => [String(id), storage.get(`epub-highlights-${id}`, null)])
         );
+        // Yalnız yedekteki kitaplara ait çizim anahtarları yazılır (başka anahtara izin yok).
+        const drawings = Object.entries(plan.drawings || {}).filter(([key, value]) =>
+            typeof value === 'string' && plan.ids.some((id) => key.startsWith(`drawing-${id}-p`)));
+        const drawingSnapshot = drawings.map(([key]) => [key, storage.get(key, null)]);
         const ocrSnapshot = await lib.getOcrTextEntries(Object.keys(plan.ocrTexts || {}));
         const ocrKeysBefore = new Set(Object.keys(ocrSnapshot));
         const hasFiles = Object.keys(fileBuffers).length > 0;
@@ -59,6 +63,14 @@
                 }
             } catch (err) {
                 errors.push('vurgular');
+            }
+            try {
+                for (const [key, value] of drawingSnapshot) {
+                    if (value === null) storage.remove(key);
+                    else storage.set(key, value);
+                }
+            } catch (err) {
+                errors.push('çizimler');
             }
             try {
                 const current = await lib.getAllOcrText();
@@ -105,6 +117,7 @@
             for (const [id, list] of Object.entries(plan.epubHighlights || {})) {
                 storage.set(`epub-highlights-${id}`, JSON.stringify(Array.isArray(list) ? list : []));
             }
+            for (const [key, value] of drawings) storage.set(key, value);
             await lib.restoreOcrText(plan.ocrTexts || {});
             let filesRestored = 0;
             for (const [id, buffer] of Object.entries(fileBuffers)) {

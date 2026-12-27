@@ -28,7 +28,7 @@
         return true;
     }
 
-    function createBackup({ books = [], highlights = {}, epubHighlights = {}, ocrTexts = {}, files = {}, fileHashes = {}, bookmarks = {}, readingStats = {} } = {}) {
+    function createBackup({ books = [], highlights = {}, epubHighlights = {}, ocrTexts = {}, files = {}, fileHashes = {}, bookmarks = {}, readingStats = {}, drawings = {} } = {}) {
         const backup = {
             format: FORMAT,
             version: VERSION,
@@ -39,6 +39,7 @@
             ocrTexts: ocrTexts && typeof ocrTexts === 'object' ? ocrTexts : {},
             bookmarks: bookmarks && typeof bookmarks === 'object' ? bookmarks : {},
             readingStats: readingStats && typeof readingStats === 'object' ? readingStats : {},
+            drawings: drawings && typeof drawings === 'object' ? drawings : {},
         };
         // Tam yedek: kitap dosyaları ve SHA-256 özetleri opsiyonel alanlar olarak eklenir.
         if (files && typeof files === 'object' && Object.keys(files).length) backup.files = files;
@@ -51,7 +52,7 @@
     // Dışa aktarma toplama planı (saf): renderer ham depolama değerlerini okur,
     // burası ayrıştırma + dahil etme kurallarını uygular. Bozuk ya da dizi olmayan
     // vurgu JSON'ı boş listeye düşer; boş yer imi ve sıfır istatistik alınmaz.
-    function assembleExport({ books = [], rawHighlights = {}, rawEpubHighlights = {}, bookmarks = {}, stats = {}, ocrTexts = {}, files = {}, fileHashes = {} } = {}) {
+    function assembleExport({ books = [], rawHighlights = {}, rawEpubHighlights = {}, bookmarks = {}, stats = {}, ocrTexts = {}, files = {}, fileHashes = {}, drawings = {} } = {}) {
         const parseList = (raw) => {
             try {
                 const value = JSON.parse(raw ?? '[]');
@@ -70,7 +71,7 @@
             const st = stats?.[id];
             if (st && (st.totalSeconds > 0 || st.sessions > 0)) stOut[id] = st;
         }
-        return createBackup({ books, highlights, epubHighlights, ocrTexts, files, fileHashes, bookmarks: bmOut, readingStats: stOut });
+        return createBackup({ books, highlights, epubHighlights, ocrTexts, files, fileHashes, bookmarks: bmOut, readingStats: stOut, drawings });
     }
 
     function parseDate(value) {
@@ -160,6 +161,7 @@
             ocrTexts: (data.ocrTexts && typeof data.ocrTexts === 'object') ? data.ocrTexts : {},
             bookmarks: (data.bookmarks && typeof data.bookmarks === 'object') ? data.bookmarks : {},
             readingStats: (data.readingStats && typeof data.readingStats === 'object') ? data.readingStats : {},
+            drawings: (data.drawings && typeof data.drawings === 'object') ? data.drawings : {},
             files: (data.files && typeof data.files === 'object') ? data.files : {},
             fileHashes: (data.fileHashes && typeof data.fileHashes === 'object') ? data.fileHashes : {},
         };

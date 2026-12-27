@@ -13,8 +13,10 @@
             if (status) {
                 status.textContent = checksum
                     ? toastText('settings.updateStatus.checksumFailed')
-                    : `Hata: ${info?.error || ''}`;
+                    : toastText('notify.update.failed');
             }
+            // Ham hata (başlıklar, yollar) kullanıcıya değil günlüğe.
+            if (!checksum) console.warn('[Update]', info?.error || '');
             if (checksum) {
                 const installBtn = document.getElementById('install-update-btn');
                 if (installBtn) installBtn.hidden = true;
@@ -27,7 +29,7 @@
             lastUpdateErrorAt = now;
             const message = checksum
                 ? toastText('notify.update.checksumFailed')
-                : toastText('notify.error', { error: info?.error || '' });
+                : toastText('notify.update.failed');
             window.showToast?.('error', message, checksum ? { ttlMs: 0 } : undefined);
         };
         // Kurulum: indirilmediyse main indirir (pending); indirilmişse quitAndInstall.
@@ -70,9 +72,11 @@
         // Denetim yarışı: yalnızca en güncel denetimin sonucu uygulanır. Açılıştaki
         // sessiz denetim, elle denetimden sonra çözülürse bayat durumu geri yazamaz.
         let updateCheckSeq = 0;
+        let silentCheck = false; // sessiz denetimde updater 'error' olayı da bildirim göstermez
         const runCheck = async ({ silent = false } = {}) => {
             if (!window.electronAPI?.checkForUpdates) return;
             const seq = ++updateCheckSeq;
+            silentCheck = silent;
             try {
                 const result = await window.electronAPI.checkForUpdates();
                 if (seq !== updateCheckSeq) return;
@@ -101,6 +105,8 @@
                 if (seq !== updateCheckSeq) return;
                 if (status) status.textContent = `Kontrol başarısız: ${err?.message || err}`;
                 if (!silent) window.showToast?.('error', toastText('notify.error', { error: err?.message || err }));
+            } finally {
+                if (seq === updateCheckSeq) silentCheck = false;
             }
         };
         document.getElementById('check-updates-btn')?.addEventListener('click', () => runCheck());
@@ -120,7 +126,7 @@
             });
         });
         window.electronAPI?.onUpdateError?.((info) => {
-            showUpdateError(info || {});
+            showUpdateError(info || {}, { toast: !silentCheck });
         });
         // Açılışta sessiz denetim (kullanıcı kapatmadıysa): yalnızca sonuç varsa bildirir.
         // Kullanıcı 3 sn içinde elle denetim yaptıysa sessiz denetim atlanır; bayat

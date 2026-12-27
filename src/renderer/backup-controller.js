@@ -91,8 +91,14 @@ class BackupController {
                 if (st) readingStats[book.id] = st;
             }
         });
+        // Çizimler sayfa başına ayrı anahtarda: drawing-<kitap>-p<sayfa>
+        const drawings = {};
+        for (let i = 0; i < Storage.length; i++) {
+            const key = Storage.key(i);
+            if (books.some((book) => key.startsWith(`drawing-${book.id}-p`))) drawings[key] = Storage.get(key);
+        }
         const ocrTexts = await this.#getLibrary?.()?.getAllOcrText?.() || {};
-        return { rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts };
+        return { rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts, drawings };
     }
 
     // Açılış otomatik yedeği (sıra 2): karar, yalnızca Storage zamanına değil doğrulanmış
@@ -145,8 +151,8 @@ class BackupController {
             const meta = await window.electronAPI.loadAllBookMetadata();
             if (!meta?.success || !Array.isArray(meta.books) || !meta.books.length) return false;
             if (meta.books.some((book) => !book?.id)) return false;
-            const { rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts } = await this.#collectBackupData(meta.books);
-            const backup = SharedBackup.assembleExport({ books: meta.books, rawHighlights, rawEpubHighlights, bookmarks, stats: readingStats, ocrTexts });
+            const { rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts, drawings } = await this.#collectBackupData(meta.books);
+            const backup = SharedBackup.assembleExport({ books: meta.books, rawHighlights, rawEpubHighlights, bookmarks, stats: readingStats, ocrTexts, drawings });
             const result = await window.electronAPI.backupAutoSave(
                 JSON.stringify(backup, null, 2),
                 SharedBackup.autoBackupName());
@@ -177,7 +183,7 @@ class BackupController {
             }
             const books = meta.books;
             // Toplama kuralları shared/backup assembleExport'ta; burada yalnızca ham okuma yapılır.
-            const { rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts } = await this.#collectBackupData(books);
+            const { rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts, drawings } = await this.#collectBackupData(books);
             const files = {};
             const fileHashes = {};
             let missingFiles = 0;
@@ -199,7 +205,7 @@ class BackupController {
                     fileHashes[book.id] = await this.sha256(buffer);
                 }
             }
-            const backup = SharedBackup.assembleExport({ books, rawHighlights, rawEpubHighlights, bookmarks, stats: readingStats, ocrTexts, files, fileHashes });
+            const backup = SharedBackup.assembleExport({ books, rawHighlights, rawEpubHighlights, bookmarks, stats: readingStats, ocrTexts, files, fileHashes, drawings });
             const encrypt = !!document.getElementById('backup-encrypt-check')?.checked;
             const password = encrypt ? (document.getElementById('backup-password')?.value || '') : '';
             if (encrypt && !password.trim()) {

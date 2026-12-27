@@ -109,6 +109,9 @@ doğrulaması `release.yml` içindeki tam paketle yapılır ve macOS runner tekr
 5. Artefakt doğrulama (uzak): `node test/verify-release-artifacts.js --remote <tag>`
    yayınlanan varlıkları yeniden indirip aynı denetimleri yapar; sapma release iş akışını düşürür.
 
+Release her zaman taslak açılır; Linux, Windows ve macOS varlıkları `verify-release`
+işinde doğrulanınca yayınlanır. Bir iş başarısız olursa taslak kalır.
+
 `APPIMAGE_SIGNING_KEY` secret'ı **yoksa** release otomatik olarak TASLAK (draft) açılır —
 herkese açık imzasız paket yayınlanmaz. Secret **varsa** AppImage imzalanır ve release
 herkese açık yayınlanır. Yerelde feed üretimi:

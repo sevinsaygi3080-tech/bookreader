@@ -118,12 +118,13 @@ jobs:
           set -e
           TAG="${GITHUB_REF_NAME}"
           ARGS=(--title "$TAG")
+          # Release her zaman taslak açılır; tüm platformlar doğrulanınca verify-release yayınlar.
+          ARGS+=(--draft)
           if [ -n "$SIGNING_KEY" ]; then
             NOTES="Otomatik yayın — ${TAG}. Doğrulama: lint, tam test paketi, AppImage duman testi. Linux AppImage GPG ile imzalıdır; doğrulama: docs/RELEASE.md"
-            echo "APPIMAGE_SIGNING_KEY mevcut — imzalı AppImage herkese açık yayınlanıyor."
+            echo "APPIMAGE_SIGNING_KEY mevcut — doğrulama sonrası herkese açık yayınlanacak."
           else
             NOTES="Otomatik yayın — ${TAG}. Doğrulama: lint, tam test paketi, AppImage duman testi. İmzalama anahtarı yok; bu sürüm imzasızdır ve taslak olarak açıldı."
-            ARGS+=(--draft)
             echo "::warning::APPIMAGE_SIGNING_KEY yok — release taslak (draft) olarak açıldı"
           fi
           ARGS+=(--notes "$NOTES")
@@ -228,7 +229,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [release, build-windows, build-macos]
     permissions:
-      contents: read
+      # Taslağı görmek ve yayınlamak için yazma izni gerekir.
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -242,5 +244,11 @@ jobs:
           SIGNING_KEY: ${{ secrets.APPIMAGE_SIGNING_KEY }}
         run: |
           EXTRA="--allow-draft"
-          if [ -n "$SIGNING_KEY" ]; then EXTRA="--expect-signature"; fi
+          if [ -n "$SIGNING_KEY" ]; then EXTRA="$EXTRA --expect-signature"; fi
           node test/verify-release-artifacts.js --remote "${GITHUB_REF_NAME}" $EXTRA --channel "${OTA_CHANNEL:-latest}" --app-version "${OTA_BASE_VERSION:-$(node -p "require('./package.json').version")}" --feed-version "${OTA_FEED_VERSION:-$(node -p "require('./package.json').version")}"
+      - name: Doğrulanan release'i yayınla (imzasızsa taslak kalır)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SIGNING_KEY: ${{ secrets.APPIMAGE_SIGNING_KEY }}
+        run: |
+          if [ -n "$SIGNING_KEY" ]; then gh release edit "$GITHUB_REF_NAME" --draft=false; fi
