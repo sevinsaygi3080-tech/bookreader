@@ -31,3 +31,15 @@ test('ReadableStream asyncIterator polyfill tek yerde tanımlı ve yüklü', () 
     assert.deepEqual(defining, ['stream-polyfill.js']);
     assert.match(POLYFILL, /Symbol\.asyncIterator/);
 });
+
+// v4.1.164 release'ı axe 'select-name' (kritik) ihlaliyle düştü: seçim öğelerinin
+// erişilebilir adı olmalı. OCR dil seçicisi için aria adı + i18n anahtarı sabitlenir.
+test('OCR dil seçicisinin erişilebilir adı var (axe select-name)', () => {
+    const m = HTML.match(/<select id="ocr-language-select"[^>]*>/);
+    assert.ok(m, '#ocr-language-select bulunamadı');
+    assert.match(m[0], /aria-label="[^"]+"/, 'aria-label yok');
+    assert.ok(m[0].includes('data-i18n-aria="ocr.language.aria"'), 'data-i18n-aria yok');
+    const i18n = read('src/shared/i18n.js');
+    assert.ok(i18n.includes("'ocr.language.aria': 'OCR dili'"), 'tr anahtarı yok');
+    assert.ok(i18n.includes("'ocr.language.aria': 'OCR language'"), 'en anahtarı yok');
+});

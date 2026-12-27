@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 4.1.165 (2026-12-27)
+
+- Erişilebilirlik düzeltmesi: OCR dil seçicisine erişilebilir ad eklendi (axe `select-name` kritik ihlali; 4.1.164 release duman testi bu nedenle düşmüştü)
+
 ## 4.1.164 (2026-12-27)
 
 - Kapak üretimi (fallback): kapağı olmayan kitaplarda başlık+yazar tabanlı renkli kapak otomatik gösterilir; "Kapaksız kitaplara kapak üret" düğmesi kalıcı kapak yazar
