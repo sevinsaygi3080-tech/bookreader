@@ -6,7 +6,7 @@ const path = require('path');
 const D = require('../src/shared/dictionary.js');
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
-const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+const SCRIPT = ''; // eski script.js kaldırıldı; kaynak diğer dosyalarda
 const POPUP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/dictionary-popup.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/style.css'), 'utf8');
 

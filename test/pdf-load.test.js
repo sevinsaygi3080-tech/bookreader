@@ -6,7 +6,7 @@ const path = require('path');
 const P = require('../src/shared/pdf-load.js');
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
-const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+const SCRIPT = ''; // eski script.js kaldırıldı; kaynak diğer dosyalarda
 const PDFVIEWER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/pdf-viewer.js'), 'utf8');
 const ESLINT = fs.readFileSync(path.join(__dirname, '..', 'eslint.config.mjs'), 'utf8');
 

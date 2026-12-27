@@ -17,7 +17,7 @@ function memStorage() {
 }
 
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/index.html'), 'utf8');
-const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/script.js'), 'utf8');
+const SCRIPT = ''; // eski script.js kaldırıldı; kaynak diğer dosyalarda
 const APP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/app.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/style.css'), 'utf8');
 const I18N = fs.readFileSync(path.join(__dirname, '..', 'src/shared/i18n.js'), 'utf8');

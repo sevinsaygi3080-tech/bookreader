@@ -1,6 +1,6 @@
 // Etiketli (marked content içeren) PDF regresyonu.
 // fixture -> gerçek libs/pdf.mjs TextLayer -> metin span'larının konumu ->
-// gerçek src/renderer/script.js PdfViewer.highlightSelection() -> .user-highlight.
+// gerçek src/renderer/pdf-viewer.js PdfViewer.highlightSelection() -> .user-highlight.
 //
 // Mevcut testler fixture'ın geçerliliğini ve CSS'in span'ları konumlandırdığını kontrol ediyor;
 // bu dosya (a) span'ların gerçekten doğru yere (PDF metin koordinatlarına) oturduğunu ve
@@ -15,7 +15,7 @@ skipIfUnavailable(); // #10: jsdom yoksa dosya SKIP ile hatasız biter (CI Node 
 const { buildTaggedPdf, TAGGED_PDF_LAYOUT } = require('./fixtures/tagged-pdf.js');
 
 const ROOT = path.join(__dirname, '..');
-const SCRIPT_PATH = path.join(ROOT, 'src', 'renderer', 'script.js');
+const PDF_VIEWER_PATH = path.join(ROOT, 'src', 'renderer', 'pdf-viewer.js');
 const CSS_PATH = path.join(ROOT, 'src', 'renderer', 'style.css');
 const PDF_PATH = path.join(ROOT, 'libs', 'pdf.mjs');
 
@@ -136,7 +136,7 @@ async function boot() {
 
     const ctx = dom.getInternalVMContext();
     const source = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'pdf-viewer.js'), 'utf8');
-    vm.runInContext(source, ctx, { filename: SCRIPT_PATH });
+    vm.runInContext(source, ctx, { filename: PDF_VIEWER_PATH });
 
     const pdfjs = await import(PDF_PATH);
     return { dom, win, pdfjs, PdfViewer: win.PdfViewer };

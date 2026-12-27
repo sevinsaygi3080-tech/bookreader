@@ -1,12 +1,11 @@
-// script.js + pdf-viewer.js kaynaklarından tek bir metot gövdesini çıkarır.
+// pdf-viewer.js + ilgili kontrolör kaynaklarından tek bir metot gövdesini çıkarır.
 // Testler sınıfın #-özel metotlarını doğrudan çağıramadığı için gövde kaynaktan alınır ve
 // sınıf dışında koşturulur. Kopyayı tek yerde tutmak, testlerin sessizce ayrışmasını önler.
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'script.js'), 'utf8')
-    + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'pdf-viewer.js'), 'utf8')
+const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'pdf-viewer.js'), 'utf8')
     + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'app.js'), 'utf8')
     + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'bootstrap.js'), 'utf8')
     + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'epub-notes.js'), 'utf8')

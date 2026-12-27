@@ -6,7 +6,7 @@ const vm = require('vm');
 const SharedReadingProgress = require('../src/shared/reading-progress.js');
 
 const ROOT = path.join(__dirname, '..');
-const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
+const SCRIPT = ''; // eski script.js kaldırıldı; kaynak diğer dosyalarda
 const PROGRESS_UI = fs.readFileSync(path.join(ROOT, 'src/renderer/progress-ui.js'), 'utf8');
 const EPUBVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/epub-viewer.js'), 'utf8');
 const PDFVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/pdf-viewer.js'), 'utf8');
@@ -305,7 +305,7 @@ test('kablo: ilerleme çubuğu vurgu işaretleri bağlı', () => {
     assert.ok(APP.includes('updateProgressMarkers(EpubViewer.instance?.progressMarks?.() || [])'), 'açılış EPUB çağrısı yok');
     assert.ok(APP.includes('updateProgressMarkers(this.#pdfViewer?.getProgressMarks?.() || [])'), 'açılış PDF çağrısı yok');
     // bölüm çentikleri
-    assert.ok(SCRIPT.includes('updateChapterTicks'), 'çentik çizimi yok');
+    assert.ok(PROGRESS_UI.includes('function updateChapterTicks(ticks)'), 'çentik çizimi yok');
     assert.ok(READER.includes('chapterTicks'), 'chapterTicks çağrısı yok');
     assert.ok(CSS.includes('#reading-progress .progress-chapter'), 'çentik stili yok');
     // stil

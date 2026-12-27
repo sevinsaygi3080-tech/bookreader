@@ -5,7 +5,7 @@ const path = require('path');
 const { resolveDestPage, flattenOutline } = require('../src/shared/pdf-destination.js');
 
 const ROOT = path.join(__dirname, '..');
-const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
+const SCRIPT = ''; // eski script.js kaldırıldı; kaynak diğer dosyalarda
 const PDFVIEWER = fs.readFileSync(path.join(ROOT, 'src/renderer/pdf-viewer.js'), 'utf8');
 const APP = fs.readFileSync(path.join(ROOT, 'src/renderer/app.js'), 'utf8');
 const READER = fs.readFileSync(path.join(ROOT, 'src/renderer/reader-status-controller.js'), 'utf8');
@@ -58,11 +58,11 @@ test('çözülemeyen hedefler reddetmeden null döner', async () => {
     assert.strictEqual(await resolveDestPage(null, 'bolum1'), null);
 });
 
-test('script.js ve index.html modülü doğru sırada bağlar', () => {
-    assert.ok(READER.includes('SharedPdfDestination?.resolveDestPage'), 'script.js çözücüye delege etmiyor');
+test('pdf-viewer.js ve index.html modülü doğru sırada bağlar', () => {
+    assert.ok(READER.includes('SharedPdfDestination?.resolveDestPage'), 'reader-status-controller çözücüye delege etmiyor');
     const destIdx = INDEX.indexOf('shared/pdf-destination.js');
-    const scriptIdx = INDEX.indexOf('src="script.js"');
-    assert.ok(destIdx > 0 && scriptIdx > destIdx, 'pdf-destination script.js öncesi yüklenmiyor');
+    const viewerIdx = INDEX.indexOf('src="pdf-viewer.js"');
+    assert.ok(destIdx > 0 && viewerIdx > destIdx, 'pdf-destination pdf-viewer.js öncesi yüklenmiyor');
 });
 
 test('flattenOutline: derinlik önceliğiyle düzleştirir, girdiyi değiştirmez', () => {

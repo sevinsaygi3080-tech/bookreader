@@ -10,7 +10,7 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const MAIN = fs.readFileSync(path.join(ROOT, 'src/main/main.js'), 'utf8');
-const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
+const SCRIPT = ''; // eski script.js kaldırıldı; kaynak diğer dosyalarda
 const PDFVIEWER = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/pdf-viewer.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(ROOT, 'src/renderer/style.css'), 'utf8');
 const RESTORE = fs.readFileSync(path.join(ROOT, 'src/shared/highlight-restore.js'), 'utf8');
@@ -47,7 +47,6 @@ test('all JS source files have valid syntax', () => {
     const { execFileSync } = require('node:child_process');
     const files = [
         'src/main/main.js',
-        'src/renderer/script.js',
         'src/renderer/library.js',
         'src/renderer/pdf-toolbar.js',
         'src/preload/preload.js'

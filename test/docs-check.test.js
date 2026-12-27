@@ -114,19 +114,19 @@ test('i18n: taban dışı yeni sabit Türkçe metin yakalanır, tabandaki geçer
     const bad = makeRepo({
         files: {
             'src/shared/i18n.js': fakeI18n,
-            'test/i18n-baseline.json': JSON.stringify({ 'src/renderer/script.js': [] }),
-            'src/renderer/script.js': "const s = 'Merhaba dünya';\n",
+            'test/i18n-baseline.json': JSON.stringify({ 'src/renderer/bootstrap.js': [] }),
+            'src/renderer/bootstrap.js': "const s = 'Merhaba dünya';\n",
         },
     });
     const badRun = run(bad);
     assert.strictEqual(badRun.code, 1);
-    assert.ok(badRun.data.problems.some((p) => p.doc === 'src/renderer/script.js'), JSON.stringify(badRun.data.problems));
+    assert.ok(badRun.data.problems.some((p) => p.doc === 'src/renderer/bootstrap.js'), JSON.stringify(badRun.data.problems));
 
     const good = makeRepo({
         files: {
             'src/shared/i18n.js': fakeI18n,
-            'test/i18n-baseline.json': JSON.stringify({ 'src/renderer/script.js': ['Merhaba dünya'] }),
-            'src/renderer/script.js': "const s = 'Merhaba dünya';\n",
+            'test/i18n-baseline.json': JSON.stringify({ 'src/renderer/bootstrap.js': ['Merhaba dünya'] }),
+            'src/renderer/bootstrap.js': "const s = 'Merhaba dünya';\n",
         },
     });
     const goodRun = run(good);

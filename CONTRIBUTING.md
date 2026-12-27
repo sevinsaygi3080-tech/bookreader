@@ -6,8 +6,7 @@
 npm install
 npm start     # Electron ile çalıştır
 npm test      # tüm testler (sayı `node --test` çıktısında)
-npm run coverage # c8 kapsam raporu (src/renderer/script.js birim kapsamı dışında;
-#                  UI davranışı AppImage duman testinde doğrulanır)
+npm run coverage # c8 kapsam raporu (UI davranışı AppImage duman testinde doğrulanır)
 npm run lint  # ESLint (biçim kapısı yok; ev stili 4 boşluk / 120 sütun elle korunur)
 
 CI sırası: `npm ci → bundle sürüm guard'ı → lint → test + kapsam eşiği → AppImage build → duman testi → benchmark → bellek profili → soğuk başlangıç profili → OTA kanalı doğrulaması → SIGKILL dayanıklılığı`.

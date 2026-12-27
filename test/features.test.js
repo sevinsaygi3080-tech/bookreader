@@ -10,7 +10,7 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const MAIN = read('src/main/main.js');
-const SCRIPT = read('src/renderer/script.js');
+const SCRIPT = ''; // eski script.js kaldırıldı
 const LIBRARY = read('src/renderer/library.js');
 const TEMPLATE = read('src/renderer/library-template.js');
 const EPUBVIEWER = read('src/renderer/epub-viewer.js');
@@ -461,7 +461,7 @@ test('vurgu silme: cümle tek grup olarak siliniyor', () => {
 test('Y12/Y13/Y15: sıfırlama, kilit ve iptal', () => {
     // Y12: rotation artık kitap bazında saklanıyor (yeni anahtar: pdf-rotation-<id>)
     assert.ok(PDFVIEWER.includes('this._zoomPending = true'));
-    assert.ok(SCRIPT.includes('} finally {'));
+    assert.ok(PDFVIEWER.includes('} finally {'));
     assert.ok(PDFVIEWER.includes('const loadToken = ++this.#loadToken'));
 });
 
@@ -1610,11 +1610,9 @@ test('#8 ratchet: kırılgan kaynak-metin iddiaları çoğalmıyor', () => {
         `kırılgan kaynak-metin iddiası ${brittle.length} (max ${MAX}) — davranış testi ekleyip MAX'i düşürün`);
 });
 
-test('#11: kökteki eski script.js kopyası silinmiş kalmalı (gerçek kaynak src/renderer/script.js)', () => {
-    assert.ok(
-        !fs.existsSync(path.join(__dirname, '..', 'script.js')),
-        'kök script.js geri gelmiş — bu dosya kullanılmıyor, düzeltmeler src/renderer/script.js üzerinde yapılmalı'
-    );
+test('#11: kökteki ve renderer içindeki eski script.js kopyaları silinmiş kalmalı', () => {
+    assert.ok(!fs.existsSync(path.join(__dirname, '..', 'script.js')), 'kök script.js geri gelmiş');
+    assert.ok(!fs.existsSync(path.join(__dirname, '..', 'src', 'renderer', 'script.js')), 'src/renderer/script.js geri gelmiş');
 });
 
 test('AppImage test betikleri ELECTRON_RUN_AS_NODE sızıntısını keser', () => {

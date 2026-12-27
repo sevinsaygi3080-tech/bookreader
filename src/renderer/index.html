@@ -438,6 +438,13 @@
         <!-- R8: PDF araç çubuğu ayrı satırda; dar pencerede taşmaz -->
         <div class="bar pdf-bar">
             <div id="pdf-toolbar" hidden></div>
+            <!-- OCR dil seçici (sadece PDF için) -->
+            <div id="ocr-language-selector-wrapper" class="hidden">
+                <select id="ocr-language-select">
+                    <option value="tur">Türkçe</option>
+                    <option value="eng">English</option>
+                </select>
+            </div>
         </div>
         </main><!-- /reader-view -->
     </div><!-- /app -->
@@ -645,9 +652,6 @@
 
     <!-- Başlatma kodu -->
     <script src="bootstrap.js"></script>
-
-    <!-- Main Application -->
-    <script src="script.js"></script>
 
     <!-- Dokunmatik çizim / vurgulama -->
     <script src="drawing-controller.js"></script>

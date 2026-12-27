@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 4.1.163 (2026-12-27)
+
+- script.js kaldırıldı: sadece tekrarlanan ReadableStream polyfill'i içeriyordu; artık index.html'de stream-polyfill.js yüklü
+- OCR dil seçici UI'si eklendi: PDF okurken dil değiştirme dropdown'ı (#8)
+- test/i18n-baseline.json'dan script.js kaydı kaldırıldı
+
 ## 4.1.162 (2026-12-27)
 
 - PDF ve EPUB okuyucudaki bildirim ve menü metinleri İngilizce arayüzde artık İngilizce

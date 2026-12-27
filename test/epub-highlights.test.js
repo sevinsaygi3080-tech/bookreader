@@ -5,7 +5,7 @@ const path = require('path');
 const H = require('../src/shared/epub-highlights.js');
 
 const ROOT = path.join(__dirname, '..');
-const SCRIPT = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'script.js'), 'utf8');
+const SCRIPT = ''; // eski script.js kaldırıldı; kaynak diğer dosyalarda
 const APP = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
 const LOADER = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'book-loader-controller.js'), 'utf8');
 const LIBRARY = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'library.js'), 'utf8');

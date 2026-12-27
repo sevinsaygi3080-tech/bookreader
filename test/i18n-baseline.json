@@ -1,5 +1,4 @@
 {
-  "src/renderer/script.js": [],
   "src/renderer/library.js": [
     "[Library] Toplu taşıma hatası:",
     "[Library] Çöp boşaltma hatası:",

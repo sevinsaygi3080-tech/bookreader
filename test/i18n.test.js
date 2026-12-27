@@ -8,7 +8,6 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const I18N_SRC = fs.readFileSync(path.join(ROOT, 'src/shared/i18n.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
-const SCRIPT = fs.readFileSync(path.join(ROOT, 'src/renderer/script.js'), 'utf8');
 const BOOTSTRAP = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/bootstrap.js'), 'utf8');
 const LIB = fs.readFileSync(path.join(ROOT, 'src/renderer/library.js'), 'utf8');
 const TEMPLATE = fs.readFileSync(path.join(ROOT, 'src/renderer/library-template.js'), 'utf8');
@@ -146,7 +145,7 @@ test("i18n: index.html data-i18n öznitelikleri ve script etiketi tanımlı", ()
     assert.ok(HTML.includes('data-i18n="reader.empty.message"'), 'boş ekran mesajı yok');
 });
 
-test('i18n: script.js dil uygulama ve seçici bağlama tanımlı', () => {
+test('i18n: bootstrap dil uygulama ve seçici bağlama tanımlı', () => {
     assert.ok(BOOTSTRAP.includes('window.I18n.applyDom(document)'), 'başlangıç applyDom yok');
     assert.ok(BOOTSTRAP.includes('.lang-chip'), 'dil çipi yok');
     assert.ok(BOOTSTRAP.includes('window.I18n.set(chip.dataset.value)'), 'dil kaydı yok');
