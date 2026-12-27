@@ -1,7 +1,7 @@
 {
   "name": "epubviewer-desktop",
   "desktopName": "ePubViewer",
-  "version": "4.1.160",
+  "version": "4.1.161",
   "description": "Modern EPUB Reader Desktop Application",
   "main": "src/main/main.js",
   "scripts": {
@@ -107,6 +107,20 @@
     "tar": "^8.1.12",
     "electron-updater": {
       "semver": "^7.8.6"
+    },
+    "app-builder-lib": {
+      "semver": "7.8.6"
+    },
+    "test-exclude": {
+      "glob": "14.0.8",
+      "minimatch": "11.0.13"
+    },
+    "glob@14.0.8": {
+      "minimatch": "11.0.13"
+    },
+    "minimatch@^10": "11.0.13",
+    "@electron/universal": {
+      "minimatch": "11.0.13"
     }
   }
 }

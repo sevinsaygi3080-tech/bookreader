@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 4.1.161 (2026-12-27)
+
+- Geliştirme bağımlılıklarındaki orta düzey güvenlik uyarıları kapatıldı (semver, glob, minimatch sabitlemeleri)
+
 ## 4.1.160 (2026-12-27)
 
 - PDF çizimleri her sayfada yapılabiliyor ve çizim modu kapalıyken de görünüyor
