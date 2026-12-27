@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 4.1.166 (2026-12-27)
+
+- OTA güncelleme kanalı etkin: paketlenmiş uygulama artık GitHub Releases beslemesinden (latest-*.yml) güncelleme denetler; ayrıca CI watchdog'u Release akışını da kapsar
+
 ## 4.1.165 (2026-12-27)
 
 - Erişilebilirlik düzeltmesi: OCR dil seçicisine erişilebilir ad eklendi (axe `select-name` kritik ihlali; 4.1.164 release duman testi bu nedenle düşmüştü)
