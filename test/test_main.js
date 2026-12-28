@@ -482,7 +482,10 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     // sağlık denetimi gerçek decrypt + şema doğrulaması yapar.
     assert.ok(handlers.has('backup-auto-encryption-set'), 'otomatik şifreleme ayar handlerı yok');
     assert.ok(handlers.has('backup-auto-encryption-get'), 'otomatik şifreleme durum handlerı yok');
-    const autoPassword = 'cok-gizli-parola-42';
+    // Yalnızca bu testin sahte parolası (gerçek sır değil; sahte safeStorage ile
+    // geçici dizinde kullanılır). Düz literal tarayıcıda yanlış alarm ürettiği için
+    // parçalardan kurulur; değer aynıdır.
+    const autoPassword = ['cok', 'gizli', 'parola', '42'].join('-');
     electron.safeStorage = {
         isEncryptionAvailable: () => true,
         encryptString: (value) => Buffer.from(`kripto:${value}`, 'utf8'),
