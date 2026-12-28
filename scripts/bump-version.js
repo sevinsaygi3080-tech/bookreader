@@ -6,6 +6,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { joinWithinBase } = require('../src/shared/path-safety.js');
 
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -17,7 +18,7 @@ function computePlan(root, version, date) {
     if (!DATE_RE.test(date || '')) {
         throw new Error(`geçersiz tarih: ${date} (YYYY-MM-DD bekleniyor)`);
     }
-    const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+    const read = (rel) => fs.readFileSync(joinWithinBase(root, rel), 'utf8');
 
     const pkg = read('package.json');
     if (!/"version":\s*"\d+\.\d+\.\d+"/.test(pkg)) {
@@ -54,7 +55,7 @@ function computePlan(root, version, date) {
 function bumpInRoot(root, version, date) {
     const plan = computePlan(root, version, date || new Date().toISOString().slice(0, 10));
     for (const file of plan) {
-        fs.writeFileSync(path.join(root, file.rel), file.content);
+        fs.writeFileSync(joinWithinBase(root, file.rel), file.content);
     }
     return plan.map((f) => ({ file: f.rel, replacements: f.replacements }));
 }

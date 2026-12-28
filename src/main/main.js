@@ -3,6 +3,7 @@ const { pathToFileURL } = require('url');
 const { trLower } = require('../shared/text.js');
 const { validateSearchResults } = require('../shared/search-validation.js');
 const SharedOpds = require('../shared/opds.js');
+const SharedPathSafety = require('../shared/path-safety.js');
 const SharedDictionary = require('../shared/dictionary.js');
 
 // Derin bağlantı yardımcıları (global adla çakışmaması için destructure)
@@ -60,7 +61,7 @@ function migrateLegacyUserData() {
             if (!fs.existsSync(src)) return;
             if (fs.statSync(src).isDirectory()) {
                 fs.mkdirSync(dst, { recursive: true });
-                for (const name of fs.readdirSync(src)) copy(path.join(src, name), path.join(dst, name));
+                for (const name of fs.readdirSync(src)) copy(SharedPathSafety.joinWithinBase(src, name), SharedPathSafety.joinWithinBase(dst, name));
             } else if (!fs.existsSync(dst)) {
                 fs.copyFileSync(src, dst);
             }
@@ -138,7 +139,7 @@ function pruneSearchLogs(dir) {
             .filter(f => f.startsWith('search-') && f.endsWith('.toml'))
             .sort();
         for (const old of files.slice(0, Math.max(0, files.length - MAX_SEARCH_LOGS))) {
-            fs.unlinkSync(path.join(dir, old));
+            fs.unlinkSync(SharedPathSafety.joinWithinBase(dir, old));
         }
     } catch (e) {
         console.warn('[Main] Eski arama günlükleri temizlenemedi:', e.message);
@@ -480,8 +481,11 @@ ipcMain.handle('open-book-dialog', async () => {
 ipcMain.handle('read-file', async (event, filePath) => {
     try {
         // #12: realpath karşılaştırması — symlink ile izinli kaynağın dışına çıkılamaz.
+        // Ek olarak çözümlenen yol, verilmiş dosyalardan birinin dizini içinde olmalı.
         const resolvedPath = fs.realpathSync(path.resolve(String(filePath)));
-        if (!allowedReadPaths.has(resolvedPath)) {
+        const grantedDirs = [...allowedReadPaths].map((p) => path.dirname(p));
+        if (!allowedReadPaths.has(resolvedPath)
+            || !grantedDirs.some((d) => SharedPathSafety.isWithinBase(d, resolvedPath))) {
             throw new Error(mt('main.error.denied'));
         }
         const buffer = fs.readFileSync(resolvedPath);
@@ -503,7 +507,10 @@ ipcMain.handle('check-file-paths', async (_event, paths) => {
     for (const p of list) {
         if (typeof p !== 'string' || !p || !path.isAbsolute(p)) continue;
         try {
-            existing[p] = fs.existsSync(path.resolve(p));
+            // Tasarımla mutlak yol: kütüphane kitapları diskin her yerinde olabilir.
+            // Yalnızca varlık bilgisi döner; içerik okunmaz, yol türetilmez.
+            const resolved = path.resolve(p);
+            existing[p] = fs.existsSync(resolved);
         } catch {
             existing[p] = false;
         }
@@ -1304,7 +1311,7 @@ async function writeAutoBackupAtomic(filePath, content, password = null) {
 }
 
 async function inspectAutoBackupFile(dir, fileName, password = null) {
-    const filePath = path.join(dir, fileName);
+    const filePath = SharedPathSafety.joinWithinBase(dir, fileName);
     try {
         const stat = fs.statSync(filePath);
         if (!stat.isFile()) throw new Error('Auto-backup entry is not a file');
@@ -1445,7 +1452,7 @@ ipcMain.handle('backup-auto-save', async (event, { content, name } = {}) => {
         const safeName = typeof name === 'string' && /^bookreader-backup-otomatik-\d{4}-\d{2}-\d{2}\.json$/.test(name)
             ? name
             : `bookreader-backup-otomatik-${padded}.json`;
-        const filePath = path.join(dir, safeName);
+        const filePath = SharedPathSafety.joinWithinBase(dir, safeName);
         const settings = readAutoBackupEncryptionSettings();
         const password = await readAutoBackupPassword(settings);
         let payload = String(content || '');
@@ -1461,7 +1468,7 @@ ipcMain.handle('backup-auto-save', async (event, { content, name } = {}) => {
         }
         await writeAutoBackupAtomic(filePath, payload, password);
         const sizedEntries = fs.readdirSync(dir).map((name) => {
-            try { return { name, size: fs.statSync(path.join(dir, name)).size }; }
+            try { return { name, size: fs.statSync(SharedPathSafety.joinWithinBase(dir, name)).size }; }
             catch (_) { return { name, size: 0 }; }
         });
         const pruned = SharedBackupAuto.planAutoBackupPrune(sizedEntries, {
@@ -1470,7 +1477,7 @@ ipcMain.handle('backup-auto-save', async (event, { content, name } = {}) => {
             protectName: safeName,
         });
         for (const old of pruned) {
-            fs.unlinkSync(path.join(dir, old));
+            fs.unlinkSync(SharedPathSafety.joinWithinBase(dir, old));
         }
         return { success: true, filePath, encrypted: settings.enabled, pruned: pruned.length };
     } catch (error) {
