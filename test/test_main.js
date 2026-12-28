@@ -213,6 +213,7 @@ const ctx = {
     Buffer,
     URL,
     Response: class { constructor(body, init) { this.body = body; this.status = init?.status; } },
+    TextDecoder, TextEncoder,
     // opds-fetch handler'ı bunları kullanır
     setTimeout, clearTimeout, AbortController,
 };
@@ -950,6 +951,44 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         const embedded = await call('opds-fetch', { url: 'https://user:pass@catalog.example.com/opds.xml' });
         assert.strictEqual(embedded.success, false, 'URL gömülü kimlik bilgisi kabul edilmemeli');
         console.log('ok  opds-fetch: Basic auth başlığı ayrı alanlardan gidiyor, URL kimliği reddediliyor');
+    }
+
+    // 10c) WebDAV: GET ETag döner, PUT If-Match ile koşullu yazar, 412 çakışma hatasıdır
+    {
+        assert.ok(handlers.has('webdav-sync'), 'webdav-sync handler kayıtlı değil');
+        const davUrl = 'https://dav.example.com/bookreader/positions.json';
+        let putInit = null;
+        electron.net.fetch = async (url, init) => {
+            const isPut = init?.method === 'PUT';
+            if (isPut) putInit = init;
+            const hdrs = { get: (n) => (String(n).toLowerCase() === 'etag' ? '"v1"' : null) };
+            if (!isPut) {
+                return {
+                    ok: true, status: 200, url, headers: hdrs,
+                    arrayBuffer: async () => Buffer.from(JSON.stringify({ version: 1, positions: [{ id: 'a' }] })),
+                };
+            }
+            return { ok: true, status: 204, url, headers: hdrs };
+        };
+        const got = await call('webdav-sync', { method: 'GET', url: davUrl, username: 'u', password: 'p' });
+        assert.strictEqual(got.success, true, JSON.stringify(got));
+        assert.strictEqual(got.etag, '"v1"', 'GET ETag dönmeli');
+        assert.ok(JSON.parse(got.text).positions.length === 1);
+        const put = await call('webdav-sync', { method: 'PUT', url: davUrl, username: 'u', password: 'p', body: '{}', ifMatch: got.etag });
+        assert.strictEqual(put.success, true, JSON.stringify(put));
+        assert.strictEqual(putInit?.headers?.['If-Match'], '"v1"', 'PUT If-Match başlığı taşımalı');
+        assert.strictEqual(putInit?.method, 'PUT');
+        // 412: başka cihaz arada güncelledi; başarı sayılmaz
+        electron.net.fetch = async (url) => ({ ok: false, status: 412, statusText: 'Precondition Failed', url, headers: { get: () => null } });
+        const conflict = await call('webdav-sync', { method: 'PUT', url: davUrl, body: '{}', ifMatch: '"v1"' });
+        assert.strictEqual(conflict.success, false);
+        assert.strictEqual(conflict.status, 412);
+        // 404 GET: ilk yükleme durumu ayırt edilebilir olmalı (status alanı)
+        electron.net.fetch = async (url) => ({ ok: false, status: 404, statusText: 'Not Found', url, headers: { get: () => null } });
+        const missing = await call('webdav-sync', { method: 'GET', url: davUrl });
+        assert.strictEqual(missing.success, false);
+        assert.strictEqual(missing.status, 404);
+        console.log('ok  webdav-sync: ETag/If-Match koşullu yazma + 404/412 ayrımı');
     }
 
     // 11) report-diagnostics: varsayılan kapalı (PRIVACY uyumu); env şablonuyla açılır, geçersiz env reddedilir

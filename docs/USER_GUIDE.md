@@ -291,6 +291,8 @@ dosyayla taşınır. **Buluta yükle (WebDAV)** aynı JSON'ı kendi WebDAV sunuc
 kullanıcı adı ve parola yalnızca bu cihazda saklanır; ağ erişimi yalnızca düğmeye
 basınca olur. Yalnızca masaüstü uygulamasında çalışır. Birleştirme zaman damgasına
 göre yapılır: gelen konum yerel konumdan eskiyse üzerine yazılmaz (atlandı sayılır).
+Yükleme de önce bulutu indirip iki tarafı birleştirir ve koşullu yazar; başka cihaz
+arada dosyayı değiştirmişse üzerine yazmak yerine hata verir.
 
 **Kapak üretimi:** Kapağı olmayan kitapların kartında başlık ve yazarından renkli bir
 kapak otomatik gösterilir. Kalıcı olmasını isterseniz Ayarlar'daki **Kapaksız kitaplara

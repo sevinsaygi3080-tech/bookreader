@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 4.1.169 (2026-12-28)
+
+- WebDAV çok cihaz güvenliği: yükleme artık önce bulutu indirip zaman damgasına göre birleştiriyor (koşullu PUT/If-Match); başka cihaz arada güncellediyse üzerine yazılmıyor, çakışma hatası veriliyor
+
 ## 4.1.168 (2026-12-28)
 
 - Çizim düzeltmesi: PDF'te mod kapatılınca sayfa çiziminin gizlenmesi ve aynı sayfaya yeniden çizilememe hatası giderildi (işaretçi olayları yanlış canvas'ı kullanıyordu)

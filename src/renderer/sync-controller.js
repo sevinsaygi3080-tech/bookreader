@@ -26,15 +26,40 @@
             }));
     }
 
-    // Konumları JSON metni olarak dışa aktar (WebDAV gibi metin taşıyan kanallar için)
-    async function exportPositionsText(getAllBooks) {
-        const positions = await collectPositions(getAllBooks);
+    // Konum listesini senkron JSON metnine çevirir (tek biçim kaynağı)
+    function positionsToText(positions) {
+        const list = Array.isArray(positions) ? positions : [];
         return JSON.stringify({
             version: 1,
             exportedAt: Date.now(),
-            count: positions.length,
-            positions,
+            count: list.length,
+            positions: list,
         }, null, 2);
+    }
+
+    // Konumları JSON metni olarak dışa aktar (WebDAV gibi metin taşıyan kanallar için)
+    async function exportPositionsText(getAllBooks) {
+        return positionsToText(await collectPositions(getAllBooks));
+    }
+
+    // İki konum listesini kitap bazında birleştirir: her kimlik için daha yeni
+    // lastReadAt kazanır (eşitlikte gelen taraf). Yalnızca bir tarafta olan
+    // kayıtlar korunur; kimliksiz kayıtlar düşer. Saf mantık.
+    function mergePositions(localPositions, remotePositions) {
+        const ts = (p) => {
+            const n = Number(p?.lastReadAt);
+            return Number.isFinite(n) && n > 0 ? n : 0;
+        };
+        const byId = new Map();
+        const offer = (entry) => {
+            if (!entry?.id) return;
+            const id = String(entry.id);
+            const cur = byId.get(id);
+            if (!cur || ts(entry) >= ts(cur)) byId.set(id, entry);
+        };
+        for (const p of localPositions || []) offer(p);
+        for (const p of remotePositions || []) offer(p);
+        return [...byId.values()];
     }
 
     // JSON dosyasını indirmek için blob URL döner (metin sürümünün üstüne ince sarmal)
@@ -113,5 +138,5 @@
         return importPositionsFromText(text, getAllBooks, updateBookPosition);
     }
 
-    return { collectPositions, exportPositions, exportPositionsText, importPositions, importPositionsFromText };
+    return { collectPositions, exportPositions, exportPositionsText, positionsToText, mergePositions, importPositions, importPositionsFromText };
 });

@@ -161,3 +161,50 @@ test('importPositions: dosya yoksa nötr sonuç döner', async () => {
     const res = await SharedSync.importPositions(null, async () => [], async () => {});
     assert.deepEqual(res, { imported: 0, skipped: 0, errors: [] });
 });
+
+test('mergePositions: kitap bazında yeniyi seçer, tek taraflı kayıtları korur', () => {
+    const local = [
+        { id: 'a', lastPosition: { page: 1 }, lastReadAt: 100 },
+        { id: 'b', lastPosition: { page: 2 }, lastReadAt: 900 },
+        { id: 'sadece-yerel', lastPosition: { page: 5 }, lastReadAt: 50 },
+    ];
+    const remote = [
+        { id: 'a', lastPosition: { page: 9 }, lastReadAt: 500 }, // a: uzak daha yeni
+        { id: 'b', lastPosition: { page: 3 }, lastReadAt: 100 }, // b: yerel daha yeni
+        { id: 'sadece-uzak', lastPosition: { page: 7 }, lastReadAt: 10 },
+        { lastPosition: { page: 0 }, lastReadAt: 9999 }, // kimliksiz: düşer
+    ];
+    const merged = SharedSync.mergePositions(local, remote);
+    const byId = new Map(merged.map((p) => [String(p.id), p]));
+    assert.equal(merged.length, 4);
+    assert.deepEqual(byId.get('a').lastPosition, { page: 9 });
+    assert.deepEqual(byId.get('b').lastPosition, { page: 2 });
+    assert.deepEqual(byId.get('sadece-yerel').lastPosition, { page: 5 });
+    assert.deepEqual(byId.get('sadece-uzak').lastPosition, { page: 7 });
+});
+
+test('mergePositions: eşit damgada gelen taraf kazanır, damgasız en eski sayılır', () => {
+    const merged = SharedSync.mergePositions(
+        [{ id: 'a', lastPosition: { page: 1 }, lastReadAt: 700 }, { id: 'b', lastPosition: { page: 1 } }],
+        [{ id: 'a', lastPosition: { page: 2 }, lastReadAt: 700 }, { id: 'b', lastPosition: { page: 2 }, lastReadAt: 1 }]
+    );
+    const byId = new Map(merged.map((p) => [String(p.id), p]));
+    assert.deepEqual(byId.get('a').lastPosition, { page: 2 });
+    assert.deepEqual(byId.get('b').lastPosition, { page: 2 });
+    assert.deepEqual(SharedSync.mergePositions(null, undefined), []);
+});
+
+test('positionsToText: sürümlü JSON üretir ve içe aktarma ile geri okunur', async () => {
+    const text = SharedSync.positionsToText([{ id: 'a', title: 'A', lastPosition: { page: 4 }, lastReadAt: 42 }]);
+    const parsed = JSON.parse(text);
+    assert.equal(parsed.version, 1);
+    assert.equal(parsed.count, 1);
+    const applied = [];
+    const res = await SharedSync.importPositionsFromText(
+        text,
+        async () => [{ id: 'a' }],
+        async (id, pos, ts) => { applied.push([id, pos, ts]); }
+    );
+    assert.deepEqual(applied, [['a', { page: 4 }, 42]]);
+    assert.equal(res.imported, 1);
+});

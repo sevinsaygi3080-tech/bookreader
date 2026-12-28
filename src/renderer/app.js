@@ -814,14 +814,41 @@ window.BookReaderApp = class BookReaderApp {
         davUpload?.addEventListener('click', async () => {
             const cfg = readDavConfig();
             if (!cfg) return;
+            const Sync = window.SharedSyncController;
+            const getAll = () => this.#library.getAllBooks({ includeTrashed: false });
+            const fail = (err) => {
+                statusEl.textContent = `${davT('settings.sync.webdav.error', 'WebDAV error')}: ${err || ''}`.trim();
+            };
             try {
-                const text = await window.SharedSyncController.exportPositionsText(
-                    () => this.#library.getAllBooks({ includeTrashed: false })
-                );
-                const res = await window.electronAPI.webdavSync({ method: 'PUT', ...cfg, body: text });
-                statusEl.textContent = res?.success
-                    ? davT('settings.sync.webdav.uploaded', 'Positions uploaded to the cloud')
-                    : `${davT('settings.sync.webdav.error', 'WebDAV error')}: ${res?.error || ''}`.trim();
+                // Yazma yarışı koruması: önce bulutu indir, yerel ile birleştir,
+                // sonra koşullu yaz (If-Match). GET başarısızsa körü körüne üzerine
+                // yazılmaz; 404 ilk yükleme sayılır.
+                const remote = await window.electronAPI.webdavSync({ method: 'GET', ...cfg });
+                let remotePositions = [];
+                let etag = null;
+                if (remote?.success) {
+                    let parsed;
+                    try { parsed = JSON.parse(remote.text || ''); } catch (e) { parsed = null; }
+                    if (!Array.isArray(parsed?.positions)) { fail(''); return; }
+                    remotePositions = parsed.positions;
+                    etag = remote.etag || null;
+                } else if (remote?.status !== 404) {
+                    fail(remote?.error);
+                    return;
+                }
+                const localPositions = await Sync.collectPositions(getAll);
+                const merged = Sync.mergePositions(localPositions, remotePositions);
+                const text = Sync.positionsToText(merged);
+                const res = await window.electronAPI.webdavSync({
+                    method: 'PUT', ...cfg, body: text, ifMatch: etag,
+                });
+                if (!res?.success) { fail(res?.error); return; }
+                // Yerel kütüphaneyi de birleşmiş durumla eşitle (uzaktaki yeniler gelsin)
+                await Sync.importPositionsFromText(
+                    text, getAll,
+                    (id, pos, lastReadAt) => this.#library.updateBookPosition(id, pos, lastReadAt)
+                ).catch((e) => console.warn('[Sync] WebDAV local merge after upload:', e));
+                statusEl.textContent = davT('settings.sync.webdav.uploaded', 'Positions uploaded to the cloud');
             } catch (err) {
                 console.error('[Sync] WebDAV upload error:', err);
                 statusEl.textContent = davT('settings.sync.webdav.error', 'WebDAV error');

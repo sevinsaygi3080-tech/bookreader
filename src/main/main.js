@@ -652,7 +652,7 @@ ipcMain.handle('opds-fetch', async (event, { url, responseType = 'text', maxByte
 // WebDAV bulut senkronu: konum JSON'ını kullanıcının kendi sunucusuna PUT/GET.
 // Ağ erişimi main süreçte (renderer CSP'si korunur); SSRF koruması opds-fetch ile aynı
 // validateFetchUrl'den gelir (özel/ağ içi adres engelli). Basic kimlik ayrı alanlardan.
-ipcMain.handle('webdav-sync', async (event, { method, url, username, password, body } = {}) => {
+ipcMain.handle('webdav-sync', async (event, { method, url, username, password, body, ifMatch } = {}) => {
     const validation = SharedOpds.validateFetchUrl(url);
     if (!validation.ok) return { success: false, error: validation.error };
     const verb = String(method || '').toUpperCase();
@@ -673,22 +673,32 @@ ipcMain.handle('webdav-sync', async (event, { method, url, username, password, b
                 return { success: false, error: mt('main.error.tooLargeBytes', { size: Buffer.byteLength(payload, 'utf8'), cap: MAX_BYTES }) };
             }
             headers['Content-Type'] = 'application/json; charset=utf-8';
+            // Koşullu yazma: GET'te alınan ETag ile If-Match; sunucu desteklemezse
+            // başlık yok sayılır (en iyi çaba), desteklerse 412 ile yarış kapanır.
+            const cleanMatch = typeof ifMatch === 'string' ? ifMatch.replace(/[\0-\x1f\x7f]/g, '').slice(0, 256) : '';
+            if (cleanMatch) headers['If-Match'] = cleanMatch;
             const res = await net.fetch(validation.url, { signal: controller.signal, method: 'PUT', headers, body: payload });
             const finalCheck = SharedOpds.validateFetchUrl(res.url || validation.url);
             if (!finalCheck.ok) return { success: false, error: mt('main.error.badRedirect', { error: finalCheck.error }) };
             // WebDAV PUT kabul kodları: 200, 201, 204
             if (![200, 201, 204].includes(res.status)) {
-                return { success: false, error: `HTTP ${res.status} ${res.statusText || ''}`.trim() };
+                return {
+                    success: false,
+                    status: res.status,
+                    error: res.status === 412
+                        ? mt('main.error.webdavConflict')
+                        : `HTTP ${res.status} ${res.statusText || ''}`.trim(),
+                };
             }
             return { success: true, status: res.status };
         }
         const res = await net.fetch(validation.url, { signal: controller.signal, method: 'GET', headers });
         const finalCheck = SharedOpds.validateFetchUrl(res.url || validation.url);
         if (!finalCheck.ok) return { success: false, error: mt('main.error.badRedirect', { error: finalCheck.error }) };
-        if (!res.ok) return { success: false, error: `HTTP ${res.status} ${res.statusText || ''}`.trim() };
+        if (!res.ok) return { success: false, status: res.status, error: `HTTP ${res.status} ${res.statusText || ''}`.trim() };
         const read = await readCapped(res, MAX_BYTES);
         if (!read.buf) return { success: false, error: mt('main.error.tooLargeBytes', { size: read.size, cap: MAX_BYTES }) };
-        return { success: true, status: res.status, text: new TextDecoder().decode(read.buf) };
+        return { success: true, status: res.status, etag: res.headers.get('etag') || null, text: new TextDecoder().decode(read.buf) };
     } catch (error) {
         const msg = error?.name === 'AbortError' ? mt('main.error.timeout30') : String(error?.message || error);
         return { success: false, error: msg };
