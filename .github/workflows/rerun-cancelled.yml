@@ -1,10 +1,11 @@
 name: Rerun Cancelled CI
 
 # CI koşusu tamamlandıktan sonra (workflow_completed) kuyruk iptali varsa
-# başarısız işleri bir kez yeniden başlatır. Aynı koşu içinde rerun mümkün
-# olmadığı için ayrı workflow olarak çalışır.
-# Release akışı da dahildir: macOS runner'ı kuyrukta iptal olursa (v4.1.165'te
-# yaşandı) elle müdahale gerekmeden yalnızca başarısız işler yeniden koşulur.
+# başarısız işleri yeniden başlatır (toplam en fazla 3 deneme). Aynı koşu içinde
+# rerun mümkün olmadığı için ayrı workflow olarak çalışır.
+# Release akışı da dahildir: macOS runner'ı kuyrukta iptal olursa (v4.1.165 ve
+# v4.1.166'da yaşandı; hiç runner atanmadan ~15 dk sonunda iptal) elle müdahale
+# gerekmeden yalnızca başarısız işler yeniden koşulur.
 
 on:
   workflow_run:
@@ -27,9 +28,10 @@ jobs:
           RUN_ID: ${{ github.event.workflow_run.id }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
-          # Yalnızca ilk denemede yeniden başlat (sonsuza dek döngüyü önle)
-          if [ "$ATTEMPT" != "1" ]; then
-            echo "deneme $ATTEMPT: watchdog yalnızca ilk denemede çalışır"
+          # Toplam en fazla 3 deneme: kuyruk iptali art arda yaşanabiliyor
+          # (v4.1.166'da iki iptal üst üste geldi, üçüncüsü başarılıydı).
+          if [ "$ATTEMPT" -ge 3 ]; then
+            echo "deneme $ATTEMPT: deneme sınırına ulaşıldı, yeniden başlatılmıyor"
             exit 0
           fi
           CANCELLED=$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}/attempts/${ATTEMPT}/jobs" --jq '[.jobs[] | select(.conclusion == "cancelled")] | length')
