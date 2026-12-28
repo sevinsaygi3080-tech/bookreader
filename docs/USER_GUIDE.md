@@ -292,7 +292,10 @@ kullanıcı adı ve parola yalnızca bu cihazda saklanır; ağ erişimi yalnızc
 basınca olur. Yalnızca masaüstü uygulamasında çalışır. Birleştirme zaman damgasına
 göre yapılır: gelen konum yerel konumdan eskiyse üzerine yazılmaz (atlandı sayılır).
 Yükleme de önce bulutu indirip iki tarafı birleştirir ve koşullu yazar; başka cihaz
-arada dosyayı değiştirmişse üzerine yazmak yerine hata verir.
+arada dosyayı değiştirmişse üzerine yazmak yerine hata verir. **Yedeği buluta yükle**,
+aynı klasöre `bookreader-backup.json` olarak vurgu/not/yerimi/çizim/istatistik içeren
+yedeği gönderir (kütüphanedeki yedek parolası işaretliyse şifreli); **Buluttan yedeği
+indir** bu yedeği mevcut geri yükleme onayıyla uygular.
 
 **Kapak üretimi:** Kapağı olmayan kitapların kartında başlık ve yazarından renkli bir
 kapak otomatik gösterilir. Kalıcı olmasını isterseniz Ayarlar'daki **Kapaksız kitaplara

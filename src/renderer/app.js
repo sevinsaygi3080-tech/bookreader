@@ -784,6 +784,9 @@ window.BookReaderApp = class BookReaderApp {
             return;
         }
         const davT = (key, fallback) => window.I18n?.t?.(key) || fallback;
+        const fail = (err) => {
+            statusEl.textContent = `${davT('settings.sync.webdav.error', 'WebDAV error')}: ${err || ''}`.trim();
+        };
         const loadDavField = (id, storageKey) => {
             const el = document.getElementById(id);
             if (!el) return;
@@ -816,9 +819,6 @@ window.BookReaderApp = class BookReaderApp {
             if (!cfg) return;
             const Sync = window.SharedSyncController;
             const getAll = () => this.#library.getAllBooks({ includeTrashed: false });
-            const fail = (err) => {
-                statusEl.textContent = `${davT('settings.sync.webdav.error', 'WebDAV error')}: ${err || ''}`.trim();
-            };
             try {
                 // Yazma yarışı koruması: önce bulutu indir, yerel ile birleştir,
                 // sonra koşullu yaz (If-Match). GET başarısızsa körü körüne üzerine
@@ -874,6 +874,68 @@ window.BookReaderApp = class BookReaderApp {
                 statusEl.textContent = impMsg;
             } catch (err) {
                 console.error('[Sync] WebDAV download error:', err);
+                statusEl.textContent = davT('settings.sync.webdav.error', 'WebDAV error');
+            }
+        });
+
+        // Yedek (vurgu/not/yerimi/çizim/istatistik): aynı sunucu, komşu dosya.
+        // Yükleme koşulludur (GET ETag + If-Match); indirme mevcut geri yükleme
+        // yolunu kullanır (şifreli zarf + onay + birleştirme orada uygulanır).
+        const BACKUP_MAX_BYTES = 64 * 1024 * 1024;
+        const davBackupUpload = document.getElementById('webdav-backup-upload');
+        const davBackupDownload = document.getElementById('webdav-backup-download');
+        davBackupUpload?.addEventListener('click', async () => {
+            const cfg = readDavConfig();
+            if (!cfg) return;
+            const backupUrl = window.SharedWebdavSync?.backupUrlFor?.(cfg.url);
+            if (!backupUrl) {
+                statusEl.textContent = davT('settings.sync.webdav.invalidUrl', 'Invalid WebDAV address');
+                return;
+            }
+            try {
+                const encrypt = !!document.getElementById('backup-encrypt-check')?.checked;
+                const backupPassword = document.getElementById('backup-password')?.value || '';
+                const payload = await window.BackupController?.buildBackupPayload?.({ encrypt, password: backupPassword });
+                if (typeof payload !== 'string' || !payload) throw new Error('backup payload unavailable');
+                const existing = await window.electronAPI.webdavSync({
+                    method: 'GET', url: backupUrl, username: cfg.username, password: cfg.password, maxBytes: BACKUP_MAX_BYTES,
+                });
+                let etag = null;
+                if (existing?.success) {
+                    etag = existing.etag || null;
+                } else if (existing?.status !== 404) {
+                    fail(existing?.error);
+                    return;
+                }
+                const res = await window.electronAPI.webdavSync({
+                    method: 'PUT', url: backupUrl, username: cfg.username, password: cfg.password,
+                    body: payload, ifMatch: etag, maxBytes: BACKUP_MAX_BYTES,
+                });
+                if (!res?.success) { fail(res?.error); return; }
+                statusEl.textContent = davT('settings.sync.webdav.backupUploaded', 'Backup uploaded to the cloud');
+            } catch (err) {
+                console.error('[Sync] WebDAV backup upload error:', err);
+                statusEl.textContent = davT('settings.sync.webdav.error', 'WebDAV error');
+            }
+        });
+
+        davBackupDownload?.addEventListener('click', async () => {
+            const cfg = readDavConfig();
+            if (!cfg) return;
+            const backupUrl = window.SharedWebdavSync?.backupUrlFor?.(cfg.url);
+            if (!backupUrl) {
+                statusEl.textContent = davT('settings.sync.webdav.invalidUrl', 'Invalid WebDAV address');
+                return;
+            }
+            try {
+                const res = await window.electronAPI.webdavSync({
+                    method: 'GET', url: backupUrl, username: cfg.username, password: cfg.password, maxBytes: BACKUP_MAX_BYTES,
+                });
+                if (!res?.success) { fail(res?.error); return; }
+                const file = new File([res.text || ''], 'bookreader-backup.json', { type: 'application/json' });
+                await window.BackupController?.importBackupFile?.(file);
+            } catch (err) {
+                console.error('[Sync] WebDAV backup download error:', err);
                 statusEl.textContent = davT('settings.sync.webdav.error', 'WebDAV error');
             }
         });

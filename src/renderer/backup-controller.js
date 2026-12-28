@@ -166,24 +166,40 @@ class BackupController {
         }
     }
 
+    // Yedek kaynağı: TOML metaverisi + ham toplama (dosya/ WebDAV aynı yolu kullanır)
+    async #loadBackupSource() {
+        const meta = await window.electronAPI?.loadAllBookMetadata?.();
+        if (!meta?.success) {
+            throw new Error(`Kitaplık verisi okunamadı: ${meta?.error || 'bilinmeyen hata'}`);
+        }
+        if (!Array.isArray(meta.books)) throw new Error('Kitaplık verisi geçersiz');
+        if (meta.books.some(book => !book?.id)) throw new Error('Kitaplıkta kimliği olmayan kayıt var');
+        // Toplama kuralları shared/backup assembleExport'ta; burada yalnızca ham okuma yapılır.
+        const collected = await this.#collectBackupData(meta.books);
+        return { books: meta.books, ...collected };
+    }
+
+    // Metadata yedeği JSON metni üretir (WebDAV yüklemesi; parola verilirse şifreli zarf)
+    async buildBackupPayload({ encrypt = false, password = '' } = {}) {
+        if (!SharedBackup) throw new Error('Backup module unavailable');
+        const { books, rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts, drawings } = await this.#loadBackupSource();
+        const backup = SharedBackup.assembleExport({ books, rawHighlights, rawEpubHighlights, bookmarks, stats: readingStats, ocrTexts, drawings });
+        if (encrypt && !password.trim()) throw new Error('Backup password required');
+        return encrypt
+            ? JSON.stringify(await SharedBackupCrypto.encryptObject(backup, password), null, 2)
+            : JSON.stringify(backup, null, 2);
+    }
+
     async exportBackup(full = false) {
         const status = document.getElementById('backup-status');
         if (!window.electronAPI?.backupSave || !SharedBackup) return;
         try {
-            const meta = await window.electronAPI.loadAllBookMetadata();
-            if (!meta?.success) {
-                throw new Error(`Kitaplık verisi okunamadı: ${meta?.error || 'bilinmeyen hata'}`);
-            }
-            if (!Array.isArray(meta.books)) throw new Error('Kitaplık verisi geçersiz');
+            const { books, rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts, drawings } = await this.#loadBackupSource();
             diagAction('backup-export', { full });
-            if (meta.books.some(book => !book?.id)) throw new Error('Kitaplıkta kimliği olmayan kayıt var');
-            if (meta.books.length === 0) {
+            if (books.length === 0) {
                 if (status) status.textContent = 'Yedeklenecek kitap yok; dosya oluşturulmadı';
                 return;
             }
-            const books = meta.books;
-            // Toplama kuralları shared/backup assembleExport'ta; burada yalnızca ham okuma yapılır.
-            const { rawHighlights, rawEpubHighlights, bookmarks, readingStats, ocrTexts, drawings } = await this.#collectBackupData(books);
             const files = {};
             const fileHashes = {};
             let missingFiles = 0;

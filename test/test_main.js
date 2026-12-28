@@ -988,6 +988,16 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         const missing = await call('webdav-sync', { method: 'GET', url: davUrl });
         assert.strictEqual(missing.success, false);
         assert.strictEqual(missing.status, 404);
+        // maxBytes: küçük sınır GET'te de PUT'ta da aşılamaz (yedek 64MB'a kadar isteyebilir)
+        electron.net.fetch = async (url) => ({
+            ok: true, status: 200, url,
+            headers: { get: () => null },
+            arrayBuffer: async () => Buffer.from('1234567890'),
+        });
+        const cappedGet = await call('webdav-sync', { method: 'GET', url: davUrl, maxBytes: 4 });
+        assert.strictEqual(cappedGet.success, false, 'GET boyut sınırı aşılmamalı');
+        const cappedPut = await call('webdav-sync', { method: 'PUT', url: davUrl, body: '1234567890', maxBytes: 4 });
+        assert.strictEqual(cappedPut.success, false, 'PUT boyut sınırı aşılmamalı');
         console.log('ok  webdav-sync: ETag/If-Match koşullu yazma + 404/412 ayrımı');
     }
 

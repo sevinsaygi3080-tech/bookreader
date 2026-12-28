@@ -26,6 +26,24 @@ test('webdav: geçersiz adresler reddedilir', () => {
     assert.equal(Dav.validateWebdavUrl('/yerel/yol.json').ok, false);
 });
 
+test('webdav backupUrlFor: konum dosyasının yanındaki yedek adresini türetir', () => {
+    assert.strictEqual(
+        Dav.backupUrlFor('https://dav.example.com/bookreader/positions.json'),
+        'https://dav.example.com/bookreader/bookreader-backup.json'
+    );
+    assert.strictEqual(
+        Dav.backupUrlFor('https://dav.example.com/bookreader/'),
+        'https://dav.example.com/bookreader/bookreader-backup.json'
+    );
+    assert.strictEqual(
+        Dav.backupUrlFor('https://dav.example.com/positions.json?token=1#x'),
+        'https://dav.example.com/bookreader-backup.json'
+    );
+    assert.strictEqual(Dav.backupUrlFor('ftp://dav.example.com/x.json'), null);
+    assert.strictEqual(Dav.backupUrlFor('bozuk'), null);
+    assert.strictEqual(Dav.backupUrlFor(null), null);
+});
+
 test('webdav üzerinden metin aktarımı: dışa aktarılan metin geri içeri alınır (gidiş-dönüş)', async () => {
     const sourceBooks = [
         { id: 'a', title: 'A', lastPosition: { page: 3 }, lastReadAt: 10 },
@@ -64,4 +82,8 @@ test('webdav: main süreç IPC ve preload köprüsü bağlı, renderer CSP gevş
     assert.ok(!html.includes("connect-src 'self' app: data: blob: http"), 'CSP gevşetilmiş');
     assert.ok(html.includes('src="../shared/webdav-sync.js"'), 'webdav-sync.js yüklenmiyor');
     assert.ok(html.includes('id="webdav-upload"') && html.includes('id="webdav-download"'), 'WebDAV düğmeleri yok');
+    assert.ok(html.includes('id="webdav-backup-upload"') && html.includes('id="webdav-backup-download"'), 'WebDAV yedek düğmeleri yok');
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/renderer/app.js'), 'utf8');
+    assert.ok(appJs.includes('buildBackupPayload'), 'app.js yedek yüklemede buildBackupPayload kullanmıyor');
+    assert.ok(appJs.includes('importBackupFile'), 'app.js yedek indirmede importBackupFile kullanmıyor');
 });

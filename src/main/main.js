@@ -652,12 +652,17 @@ ipcMain.handle('opds-fetch', async (event, { url, responseType = 'text', maxByte
 // WebDAV bulut senkronu: konum JSON'ını kullanıcının kendi sunucusuna PUT/GET.
 // Ağ erişimi main süreçte (renderer CSP'si korunur); SSRF koruması opds-fetch ile aynı
 // validateFetchUrl'den gelir (özel/ağ içi adres engelli). Basic kimlik ayrı alanlardan.
-ipcMain.handle('webdav-sync', async (event, { method, url, username, password, body, ifMatch } = {}) => {
+ipcMain.handle('webdav-sync', async (event, { method, url, username, password, body, ifMatch, maxBytes } = {}) => {
     const validation = SharedOpds.validateFetchUrl(url);
     if (!validation.ok) return { success: false, error: validation.error };
     const verb = String(method || '').toUpperCase();
     if (verb !== 'PUT' && verb !== 'GET') return { success: false, error: mt('main.error.webdavMethod') };
-    const MAX_BYTES = 5 * 1024 * 1024;
+    // Varsayılan 5 MB (konumlar); yedek gibi büyük yüklerde renderer üst sınıra
+    // kadar (64 MB) isteyebilir, main süreç yine de kendi sınırını uygular.
+    const requestedBytes = Number(maxBytes);
+    const MAX_BYTES = Number.isFinite(requestedBytes) && requestedBytes > 0
+        ? Math.min(requestedBytes, 64 * 1024 * 1024)
+        : 5 * 1024 * 1024;
     const cleanUser = typeof username === 'string' ? username.replace(/[\0-\x1f\x7f]/g, '').slice(0, 256) : '';
     const cleanPass = typeof password === 'string' ? password.replace(/[\0-\x1f\x7f]/g, '').slice(0, 256) : '';
     const headers = {};

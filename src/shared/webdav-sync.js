@@ -28,5 +28,25 @@
         return { ok: true, url: parsed.href, hostname: parsed.hostname };
     }
 
-    return { MAX_POSITIONS_BYTES, validateWebdavUrl };
+    // Konum dosya adresinden aynı klasördeki yedek dosyası adresini türetir.
+    // Örn. .../bookreader/positions.json -> .../bookreader/bookreader-backup.json
+    function backupUrlFor(urlString) {
+        let parsed;
+        try {
+            parsed = new URL(String(urlString || '').trim());
+        } catch (e) {
+            return null;
+        }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+        parsed.search = '';
+        parsed.hash = '';
+        if (parsed.pathname.endsWith('/')) {
+            parsed.pathname += 'bookreader-backup.json';
+        } else {
+            parsed.pathname = parsed.pathname.replace(/[^/]*$/, 'bookreader-backup.json');
+        }
+        return parsed.href;
+    }
+
+    return { MAX_POSITIONS_BYTES, validateWebdavUrl, backupUrlFor };
 });
