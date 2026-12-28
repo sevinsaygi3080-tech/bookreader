@@ -131,6 +131,15 @@ function rawStores() {
   assert.strictEqual(c2.lastPosition.page, 3);
   console.log('ok  updateBookPosition konumu yazdı, veri korundu');
 
+  // 5b) Senkron içe aktarma damgası korunur; gelecek damgası şimdiye kısılır
+  await lib.updateBookPosition(newId, { page: 4 }, 1700000000000);
+  const c3 = await lib.getBook(newId);
+  assert.strictEqual(c3.lastReadAt, 1700000000000, 'verilen lastReadAt korunmadı');
+  await lib.updateBookPosition(newId, { page: 5 }, Date.now() + 1e9);
+  const c4 = await lib.getBook(newId);
+  assert.ok(c4.lastReadAt <= Date.now() + 1000, 'gelecek damgası kısılmadı');
+  console.log('ok  updateBookPosition damgayı korur, geleceği kısar');
+
   // 6) OCR önbelleği yazılıp okunabiliyor
   await lib.setOcrText(newId, 1, { text: 'Kûfe', words: [], width: 100, height: 200 });
   assert.strictEqual((await lib.getOcrText(newId, 1)).text, 'Kûfe');

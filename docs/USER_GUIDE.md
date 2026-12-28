@@ -289,7 +289,8 @@ GitHub Releases beslemesine gider (geliştirme ortamında kanal kapalıdır).
 dosyayla taşınır. **Buluta yükle (WebDAV)** aynı JSON'ı kendi WebDAV sunucunuzdaki
 (Nextcloud vb.) adrese gönderir; **Buluttan indir** karşı cihazdan geri alır. Adres,
 kullanıcı adı ve parola yalnızca bu cihazda saklanır; ağ erişimi yalnızca düğmeye
-basınca olur. Yalnızca masaüstü uygulamasında çalışır.
+basınca olur. Yalnızca masaüstü uygulamasında çalışır. Birleştirme zaman damgasına
+göre yapılır: gelen konum yerel konumdan eskiyse üzerine yazılmaz (atlandı sayılır).
 
 **Kapak üretimi:** Kapağı olmayan kitapların kartında başlık ve yazarından renkli bir
 kapak otomatik gösterilir. Kalıcı olmasını isterseniz Ayarlar'daki **Kapaksız kitaplara

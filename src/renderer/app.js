@@ -756,7 +756,7 @@ window.BookReaderApp = class BookReaderApp {
                     const result = await window.SharedSyncController.importPositions(
                         file,
                         () => this.#library.getAllBooks({ includeTrashed: false }),
-                        (id, pos) => this.#library.updateBookPosition(id, pos)
+                        (id, pos, lastReadAt) => this.#library.updateBookPosition(id, pos, lastReadAt)
                     );
                     let impMsg = window.I18n?.t?.('settings.sync.imported') || 'Imported: {imported} books, skipped: {skipped}';
                     impMsg = impMsg.replace('{imported}', String(result.imported)).replace('{skipped}', String(result.skipped));
@@ -840,7 +840,7 @@ window.BookReaderApp = class BookReaderApp {
                 const result = await window.SharedSyncController.importPositionsFromText(
                     res.text || '',
                     () => this.#library.getAllBooks({ includeTrashed: false }),
-                    (id, pos) => this.#library.updateBookPosition(id, pos)
+                    (id, pos, lastReadAt) => this.#library.updateBookPosition(id, pos, lastReadAt)
                 );
                 let impMsg = davT('settings.sync.imported', 'Imported: {imported} books, skipped: {skipped}');
                 impMsg = impMsg.replace('{imported}', String(result.imported)).replace('{skipped}', String(result.skipped));

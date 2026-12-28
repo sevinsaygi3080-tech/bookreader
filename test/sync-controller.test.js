@@ -78,6 +78,47 @@ test('importPositions: geçerli dosya kitaplığa uygulanır, yabancı kimlik at
     assert.deepEqual(res.errors, []);
 });
 
+test('importPositions zaman damgası: yerel daha yeniyse eski konum atlanır, yazma yok', async () => {
+    const applied = [];
+    const res = await SharedSync.importPositions(
+        fakeFile({
+            positions: [
+                { id: 'a', lastPosition: { page: 1 }, lastReadAt: 500 }, // yerel 1000 > gelen 500: atla
+                { id: 'b', lastPosition: { page: 2 }, lastReadAt: 500 }, // yerel 100 < gelen 500: uygula
+            ],
+        }),
+        async () => [
+            { id: 'a', lastReadAt: 1000 },
+            { id: 'b', lastReadAt: 100 },
+        ],
+        async (id, pos, ts) => { applied.push([id, pos, ts]); }
+    );
+    assert.deepEqual(applied, [['b', { page: 2 }, 500]]);
+    assert.equal(res.imported, 1);
+    assert.equal(res.skipped, 1);
+    assert.deepEqual(res.errors, []);
+});
+
+test('importPositions zaman damgası: eşit damga ve damgasız gelen uygulanır, damga iletilir', async () => {
+    const applied = [];
+    const res = await SharedSync.importPositions(
+        fakeFile({
+            positions: [
+                { id: 'a', lastPosition: { page: 5 }, lastReadAt: 700 }, // eşit: uygula (tekrar içe aktarma)
+                { id: 'b', lastPosition: { page: 6 } }, // damgasız (eski dosya): uygula, damga undefined
+            ],
+        }),
+        async () => [
+            { id: 'a', lastReadAt: 700 },
+            { id: 'b', lastReadAt: 900 },
+        ],
+        async (id, pos, ts) => { applied.push([id, pos, ts]); }
+    );
+    assert.deepEqual(applied, [['a', { page: 5 }, 700], ['b', { page: 6 }, undefined]]);
+    assert.equal(res.imported, 2);
+    assert.equal(res.skipped, 0);
+});
+
 test('importPositions: bozuk JSON ve geçersiz yapı hata döndürür, yazma yapmaz', async () => {
     let wrote = 0;
     const badJson = await SharedSync.importPositions(

@@ -2157,13 +2157,16 @@ class BookLibrary {
         window.showToast?.('success', this.#t('lib.views.saved', { name: normalized.name }));
     }
 
-    async updateBookPosition(id, position) {
+    // lastReadAt verilirse (senkron içe aktarma) o damga korunur; saat kaymasına
+    // karşı geleceğe taşmaz. Verilmezse okuma anı (şimdi) yazılır.
+    async updateBookPosition(id, position, lastReadAt) {
         const meta = await this.#getBookMeta(id);
         if (!meta) return;
 
         // F1: kısmi güncellemelerde mevcut cfi/page korunur
         meta.lastPosition = { ...(meta.lastPosition || {}), ...(position || {}) };
-        meta.lastReadAt = Date.now();
+        const ts = Number(lastReadAt);
+        meta.lastReadAt = Number.isFinite(ts) && ts > 0 ? Math.min(ts, Date.now()) : Date.now();
 
         // Yalnızca meta kaydı yazılır; kitap verisi (bookFiles) dokunulmaz (Y16)
         await new Promise((resolve, reject) => {

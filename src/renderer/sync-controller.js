@@ -65,24 +65,33 @@
         }
 
         const allBooks = await getAllBooks({ includeTrashed: false });
-        const bookIds = new Set(allBooks.map(b => String(b.id)));
+        const localById = new Map(allBooks.map(b => [String(b.id), b]));
 
         let imported = 0;
         let skipped = 0;
         const errors = [];
 
         for (const pos of data.positions) {
-            if (!pos.id || !bookIds.has(String(pos.id))) {
+            const local = pos.id ? localById.get(String(pos.id)) : null;
+            if (!local) {
+                skipped++;
+                continue;
+            }
+            // Zaman damgalı birleştirme: iki tarafta da damga varsa yalnızca daha
+            // yeni konum uygulanır; eski yedek/bulut kopyası yeni konumu ezmez.
+            // Damgasız (eski dosya) ve yerelde damgasız kayıtlar eskisi gibi uygulanır.
+            // Atlananlar "atlandı" sayacına girer (bilinmeyen kimlikle aynı kalıp).
+            const incomingAt = Number(pos.lastReadAt);
+            const localAt = Number(local.lastReadAt);
+            const hasIncoming = Number.isFinite(incomingAt) && incomingAt > 0;
+            const hasLocal = Number.isFinite(localAt) && localAt > 0;
+            if (hasIncoming && hasLocal && incomingAt < localAt) {
                 skipped++;
                 continue;
             }
             try {
-                await updateBookPosition(String(pos.id), pos.lastPosition || {});
-                if (pos.lastReadAt) {
-                    // lastReadAt güncellemesi için doğrudan meta erişimi gerekir;
-                    // updateBookPosition zaten lastReadAt'i Date.now() ile set ediyor,
-                    // bu yüzden burada sadece position uygulanır.
-                }
+                // Gelen damga korunur (updateBookPosition 3. parametre); yoksa şimdi.
+                await updateBookPosition(String(pos.id), pos.lastPosition || {}, hasIncoming ? incomingAt : undefined);
                 imported++;
             } catch (err) {
                 errors.push(`Kitap ${pos.id}: ${err.message}`);

@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 4.1.167 (2026-12-28)
+
+- Senkron birleştirme zaman damgasına duyarlı: eski yedek/bulut konumu, yerel konumdan yeniyse ezilmez (atlandı sayılır); içe aktarılan konum kendi damgasını korur, gelecek damgası şimdiye kısılır
+
 ## 4.1.166 (2026-12-27)
 
 - OTA güncelleme kanalı etkin: paketlenmiş uygulama artık GitHub Releases beslemesinden (latest-*.yml) güncelleme denetler; ayrıca CI watchdog'u Release akışını da kapsar
