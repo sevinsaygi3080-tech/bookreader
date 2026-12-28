@@ -40,8 +40,8 @@
   ],
   "src/renderer/pdf-viewer.js": [
     "<div class=\"pdf-loading\">PDF yükleniyor...</div>",
-    "<div style=\"color: red; padding: 20px;\">PDF yüklenemedi: ${err.message}</div>",
-    "<div style=\"color: red; padding: 20px;\">Sayfa ${pageNum} yüklenemedi</div>",
+    "PDF yüklenemedi: ${err.message}",
+    "Sayfa ${pageNum} yüklenemedi",
     "Alıntı kopyalanamadı",
     "Alıntı panoya kopyalandı",
     "Alıntıyı kopyala: ${h.text}",

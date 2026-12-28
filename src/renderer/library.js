@@ -2414,7 +2414,7 @@ class BookLibrary {
                 .filter(x => x.pct < 100);
             recentStrip.innerHTML = ongoing.length
                 ? `<span class="recent-label">${this.#t('lib.recent')}</span> ` +
-                  ongoing.map(({ book: b, pct }) => `<button class="recent-btn" data-id="${b.id}" title="${libEscapeHtml(b.title)}${pct > 0 ? ` — %${pct}` : ''}">${libEscapeHtml(b.title)}${pct > 0 ? `<span class="recent-pct">%${pct}</span>` : ''}</button>`).join('')
+                  ongoing.map(({ book: b, pct }) => `<button class="recent-btn" data-id="${libEscapeHtml(b.id)}" title="${libEscapeHtml(b.title)}${pct > 0 ? ` — %${pct}` : ''}">${libEscapeHtml(b.title)}${pct > 0 ? `<span class="recent-pct">%${pct}</span>` : ''}</button>`).join('')
                 : '';
             recentStrip.querySelectorAll('.recent-btn').forEach(btn => {
                 btn.addEventListener('click', () => this.#openBook(this.#normalizeId(btn.dataset.id)));
@@ -3105,20 +3105,21 @@ class BookLibrary {
         // bir HTML dizisi oluşuyor ve arayüz donuyordu. Kutu görünür olunca
         // #observeCoverLazy -> #loadCoverInto kapağı yerleştirir.
         const hasCover = Boolean(book.coverBlob || book.hasCover);
+        const escId = libEscapeHtml(book.id);
         return `
-            <div class="book-card" data-id="${book.id}" tabindex="-1" aria-label="${libEscapeHtml([book.title, book.author].filter(Boolean).join(', '))}">
+            <div class="book-card" data-id="${escId}" tabindex="-1" aria-label="${libEscapeHtml([book.title, book.author].filter(Boolean).join(', '))}">
                 <div class="book-cover" data-lazy-cover="${hasCover ? '1' : '0'}">
                     <div class="book-cover-placeholder${hasCover ? ' book-cover-loading' : ''}"><i class="material-icons-outlined">${formatIcon}</i></div>
-                    <div class="book-format-badge">${book.format.toUpperCase()}</div>
-                    <input type="checkbox" class="book-select" data-id="${book.id}" ${this.#selectedIds.has(String(book.id)) ? 'checked ' : ''}title="${this.#t('lib.card.select.title')}" aria-label="${this.#t('lib.card.select.aria')}">
+                    <div class="book-format-badge">${libEscapeHtml(String(book.format ?? '').toUpperCase())}</div>
+                    <input type="checkbox" class="book-select" data-id="${escId}" ${this.#selectedIds.has(String(book.id)) ? 'checked ' : ''}title="${this.#t('lib.card.select.title')}" aria-label="${this.#t('lib.card.select.aria')}">
                     ${book.deletedAt
-                        ? `<button class="book-restore" data-id="${book.id}" title="${this.#t('lib.card.restore.title')}">
+                        ? `<button class="book-restore" data-id="${escId}" title="${this.#t('lib.card.restore.title')}">
                                <i class="material-icons-outlined">restore_from_trash</i>
                            </button>`
-                        : `<button class="book-edit" data-id="${book.id}" title="${this.#t('lib.card.edit.title')}">
+                        : `<button class="book-edit" data-id="${escId}" title="${this.#t('lib.card.edit.title')}">
                                <i class="material-icons-outlined">edit</i>
                            </button>`}
-                    <button class="book-delete" data-id="${book.id}" title="${this.#t(book.deletedAt ? 'lib.card.purge.title' : 'lib.card.delete.title')}">
+                    <button class="book-delete" data-id="${escId}" title="${this.#t(book.deletedAt ? 'lib.card.purge.title' : 'lib.card.delete.title')}">
                         <i class="material-icons-outlined">delete</i>
                     </button>
                 </div>

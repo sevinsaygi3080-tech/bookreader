@@ -78,7 +78,10 @@
             document.getElementById('ai-summary-result').textContent = result.summary;
             const meta = panel.querySelector('#ai-meta');
             if (result.keywords && result.keywords.length) {
-                meta.innerHTML = `<strong>${window.I18n?.t?.('ai.keywords') || 'Anahtar Kelimeler'}:</strong> ${result.keywords.join(', ')}`;
+                // Anahtar sözcükler kitap metninden gelir (güvenilmeyen girdi): DOM API ile yazılır.
+                const strong = document.createElement('strong');
+                strong.textContent = `${window.I18n?.t?.('ai.keywords') || 'Anahtar Kelimeler'}:`;
+                meta.replaceChildren(strong, document.createTextNode(` ${result.keywords.join(', ')}`));
             }
             const ratio = window.SharedTextSummary?.compressionRatio?.(result.summary, text);
             if (ratio) {

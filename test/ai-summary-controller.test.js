@@ -32,6 +32,7 @@ function makeEnv({ pageText = 'örnek sayfa metni', summaries } = {}) {
             fire(name, e) { return handlers[name]?.(e || {}); },
             click() { return handlers.click?.({}); },
             appendChild(child) { el.children.push(child); if (child.id) byId.set(child.id, child); },
+            replaceChildren(...nodes) { el.children = [...nodes]; el.innerHTML = ''; },
             querySelector(sel) {
                 const m = sel.match(/^#(.+)$/);
                 if (!m) return null;
@@ -59,6 +60,7 @@ function makeEnv({ pageText = 'örnek sayfa metni', summaries } = {}) {
     const document = {
         body,
         createElement: (tag) => makeEl(tag),
+        createTextNode: (text) => ({ textContent: String(text), nodeType: 3 }),
         getElementById: (id) => byId.get(id) || null,
         querySelector: () => null, // iframe/textLayer seçicileri: içerik yok yolu için
     };
@@ -101,7 +103,7 @@ test('toggle: panel açılır, kenar menüsü açılır ve özet otomatik çalı
     assert.equal(result.textContent, 'kısa özet');
     assert.deepEqual(calls.summarize[0], ['örnek sayfa metni', 3]);
     const meta = document.getElementById('ai-meta');
-    assert.ok(meta.innerHTML.includes('anahtar, kelime'));
+    assert.ok(meta.children.some((c) => String(c.textContent || '').includes('anahtar, kelime')), 'anahtar sözcükler metin düğümünde olmalı');
     // sıkıştırma oranı satırı eklenir
     const ratio = meta.children.find(c => c.className === 'ai-compression');
     assert.ok(ratio && ratio.textContent.includes('%42'));

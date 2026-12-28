@@ -66,3 +66,19 @@ test('readCapped sınır aşılınca indirmeyi keser', async () => {
     assert.strictEqual(reads, 3);
     assert.strictEqual(cancelled, true);
 });
+
+test('XSS: güvenilmeyen veri innerHTML yerine textContent/DOM ile yazılır (SAST regresyonu)', () => {
+    // AI anahtar sözcükleri kitap metninden gelir; meta.innerHTML ile basılmamalı.
+    const ai = read('src/renderer/ai-summary-controller.js');
+    assert.ok(!ai.includes('meta.innerHTML'), 'ai-summary meta hâlâ innerHTML kullanıyor');
+    assert.ok(ai.includes('createTextNode'), 'ai-summary DOM text node kullanmıyor');
+    // PDF hata iletileri dosya içeriği/iç hata metni taşıyabilir; innerHTML'e gömülmez.
+    const pdf = read('src/renderer/pdf-viewer.js');
+    assert.ok(!pdf.includes("PDF yüklenemedi: ${err.message}</div>"), 'pdf-viewer hata iletisi innerHTML');
+    assert.ok(pdf.includes('errEl.textContent'), 'pdf-viewer hata iletisi textContent olmalı');
+    // Kart/recent kimlikleri öznitelik bağlamında kaçışlanır (ithal yedekten gelebilir).
+    const lib = read('src/renderer/library.js');
+    assert.ok(lib.includes('const escId = libEscapeHtml(book.id)'), 'kart kimliği kaçışlanmıyor');
+    assert.ok(!lib.includes('data-id="${book.id}"'), 'kartta kaçışsız data-id kaldı');
+    assert.ok(!lib.includes('data-id="${b.id}"'), 'recent şeridinde kaçışsız data-id kaldı');
+});

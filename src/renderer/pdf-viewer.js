@@ -374,7 +374,10 @@
         } catch (err) {
             console.error('[PDF] Error details:', err.message);
             console.error('[PDF] Error stack:', err.stack);
-            this.#container.innerHTML = `<div style="color: red; padding: 20px;">PDF yüklenemedi: ${err.message}</div>`;
+            const errEl = document.createElement('div');
+            errEl.style.cssText = 'color: red; padding: 20px;';
+            errEl.textContent = `PDF yüklenemedi: ${err.message}`;
+            this.#container.replaceChildren(errEl);
         }
     }
 
@@ -525,7 +528,10 @@
             if (pageNum === this.#currentPage) setTimeout(() => this.#autoOcrForPage(pageNum), 0);
         } catch (err) {
             console.error('Error rendering page', pageNum, err);
-            container.innerHTML = `<div style="color: red; padding: 20px;">Sayfa ${pageNum} yüklenemedi</div>`;
+            const errEl = document.createElement('div');
+            errEl.style.cssText = 'color: red; padding: 20px;';
+            errEl.textContent = `Sayfa ${pageNum} yüklenemedi`;
+            container.replaceChildren(errEl);
         }
     }
 

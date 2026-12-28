@@ -7,6 +7,7 @@
 - WebDAV kapsamı genişledi: konumların yanında yedek (vurgu, not, yer imi, çizim, istatistik) de aynı sunucuya koşullu yazma ile yüklenip geri yüklenebiliyor; istenirse mevcut yedek parolasıyla şifreli
 - OTA sağlamlığı: canlı yükseltme provasıyla bulunan kırık diferansiyel indirme yolu kapatıldı (özel beslemede blockmap yok); tam indirme ve sha512 kapısı canlıda doğrulandı
 - Güvenlik: SAST path-traversal bulguları kapatıldı — dosya yolu birleştirmeleri artık ortak base-sınırlı helper'dan geçiyor (main süreç + sürüm betiği); izinli okuma yolu ek olarak verilen dizin içinde olma denetimine sahip
+- Güvenlik: SAST XSS bulguları kapatıldı — AI anahtar sözcükleri ve PDF hata iletileri artık DOM/textContent ile yazılıyor; kitaplık kartı ve son okunanlar şeridindeki kitap kimlikleri öznitelik bağlamında kaçışlanıyor (ucuz kaçışlanmış ve sanitize edilmiş kalıplar korundu)
 
 ## 4.1.168 (2026-12-28)
 
