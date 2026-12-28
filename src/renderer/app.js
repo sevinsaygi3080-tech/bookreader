@@ -786,9 +786,8 @@ window.BookReaderApp = class BookReaderApp {
         const davT = (key, fallback) => window.I18n?.t?.(key) || fallback;
         const loadDavField = (id, storageKey) => {
             const el = document.getElementById(id);
-            if (!el) return '';
+            if (!el) return;
             try { el.value = Storage.get(storageKey, '') || ''; } catch (e) { /* yoksay */ }
-            return el.value;
         };
         const readDavConfig = () => {
             const cfg = {

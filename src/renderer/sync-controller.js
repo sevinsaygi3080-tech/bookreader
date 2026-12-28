@@ -26,19 +26,6 @@
             }));
     }
 
-    // JSON dizesini dışa aktar (indirme için blob URL döner)
-    async function exportPositions(getAllBooks) {
-        const positions = await collectPositions(getAllBooks);
-        const data = {
-            version: 1,
-            exportedAt: Date.now(),
-            count: positions.length,
-            positions,
-        };
-        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-        return URL.createObjectURL(blob);
-    }
-
     // Konumları JSON metni olarak dışa aktar (WebDAV gibi metin taşıyan kanallar için)
     async function exportPositionsText(getAllBooks) {
         const positions = await collectPositions(getAllBooks);
@@ -48,6 +35,13 @@
             count: positions.length,
             positions,
         }, null, 2);
+    }
+
+    // JSON dosyasını indirmek için blob URL döner (metin sürümünün üstüne ince sarmal)
+    async function exportPositions(getAllBooks) {
+        const text = await exportPositionsText(getAllBooks);
+        const blob = new Blob([text], { type: 'application/json' });
+        return URL.createObjectURL(blob);
     }
 
     // JSON metninden konumları içeri aktar ve kitaplığa uygula

@@ -597,6 +597,9 @@ test('Çok dilli OCR dili seçimi', () => {
     assert.ok(read('src/renderer/ocr-controller.js').includes('createOcrManager'), 'OCR yöneticisi modülde olmalı');
     assert.ok(HTML.includes('src="ocr-language-ui.js"'), 'OCR dil seçici modülü yok');
     assert.ok(read('src/renderer/ocr-language-ui.js').includes('syncOcrLanguageSelect'), 'OCR dil senkronizasyonu modülde olmalı');
+    // Dil paketleri pakete dahil; periyodik durum sorgusu geri gelmemeli (taze göz).
+    const ocrLangUi = read('src/renderer/ocr-language-ui.js');
+    assert.ok(!ocrLangUi.includes('setInterval') && !ocrLangUi.includes('checkLanguageFile'), 'OCR dil UI gereksiz yoklama içeriyor');
     assert.ok(read('src/renderer/ocr-controller.js').includes('SharedOcrLanguages.cacheBookId'));
     assert.ok(fs.existsSync(path.join(ROOT, 'libs', 'ocr', 'lang', 'eng.traineddata.gz')));
     assert.ok(fs.existsSync(path.join(ROOT, 'src', 'shared', 'ocr-languages.js')));

@@ -13,22 +13,18 @@
     const MAX_POSITIONS_BYTES = 5 * 1024 * 1024;
 
     // WebDAV dosya adresini doğrula: http/https, gömülü kimlik yok, host var.
+    // Hata metni üretilmez: arayüz yerelleştirilmiş genel mesaj gösterir,
+    // ayrıntılı/SSRF denetimi main süreçte validateFetchUrl ile yapılır.
     function validateWebdavUrl(urlString) {
         let parsed;
         try {
             parsed = new URL(String(urlString || '').trim());
         } catch (e) {
-            return { ok: false, error: 'Geçersiz URL' };
+            return { ok: false };
         }
-        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-            return { ok: false, error: 'Desteklenmeyen protokol: ' + parsed.protocol };
-        }
-        if (parsed.username || parsed.password) {
-            return { ok: false, error: 'URL kimlik bilgisi içeremez; kullanıcı adı ve parolayı ayrı alanlara yazın' };
-        }
-        if (!parsed.hostname) {
-            return { ok: false, error: 'URL sunucu adı içermiyor' };
-        }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return { ok: false };
+        if (parsed.username || parsed.password) return { ok: false };
+        if (!parsed.hostname) return { ok: false };
         return { ok: true, url: parsed.href, hostname: parsed.hostname };
     }
 
