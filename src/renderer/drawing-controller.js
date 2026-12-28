@@ -22,6 +22,7 @@
     let currentFormat = null;
     let currentPage = 1;
     let strokePage = 1; // çizginin başladığı PDF sayfası
+    let epubAtStart = false; // eski sürümler tüm EPUB çizimlerini "1" anahtarına yazdı
     let observer = null;
     const PAGE_WINDOW = 3; // bellek için yalnız yakın sayfalara katman açılır
 
@@ -65,7 +66,13 @@
         btnPen?.addEventListener('click', () => { tool = 'pen'; width = 4; opacity = 1; updateUI(); });
         btnHighlighter?.addEventListener('click', () => { tool = 'highlighter'; width = 12; opacity = 0.4; updateUI(); });
         btnEraser?.addEventListener('click', () => { tool = 'eraser'; width = 16; opacity = 1; updateUI(); });
-        btnClear?.addEventListener('click', clearCurrentPage);
+        btnClear?.addEventListener('click', clearVisible);
+        const picker = document.getElementById('draw-color');
+        picker?.addEventListener('input', () => {
+            color = picker.value;
+            if (tool === 'eraser') { tool = 'pen'; width = 4; opacity = 1; }
+            updateUI();
+        });
     }
 
     function bindPointerEvents(canvas = overlayCanvas) {
@@ -73,12 +80,11 @@
 
         const start = (e) => {
             if (!active) return;
-            overlayCanvas = canvas;
             ctx = canvas.getContext('2d');
             strokePage = Number(canvas.dataset?.page) || currentPage;
-            const rect = overlayCanvas.getBoundingClientRect();
-            const x = (e.clientX - rect.left) * (overlayCanvas.width / rect.width);
-            const y = (e.clientY - rect.top) * (overlayCanvas.height / rect.height);
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const y = (e.clientY - rect.top) * (canvas.height / rect.height);
             isDrawing = true;
             currentStroke = { tool, color: tool === 'eraser' ? '#ffffff' : color, width, opacity, points: [{ x, y }] };
             drawPoint(x, y);
@@ -86,9 +92,9 @@
 
         const move = (e) => {
             if (!isDrawing) return;
-            const rect = overlayCanvas.getBoundingClientRect();
-            const x = (e.clientX - rect.left) * (overlayCanvas.width / rect.width);
-            const y = (e.clientY - rect.top) * (overlayCanvas.height / rect.height);
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const y = (e.clientY - rect.top) * (canvas.height / rect.height);
             currentStroke.points.push({ x, y });
             drawLineTo(x, y);
         };
@@ -142,16 +148,39 @@
 
     function saveStroke(stroke) {
         if (!currentBookId || !currentFormat || !stroke) return;
-        const pageNum = currentFormat === 'pdf' ? strokePage : 1; // EPUB: tek sayfa gibi değer
+        const pageNum = currentFormat === 'pdf' ? strokePage : currentPage; // EPUB: ekranın konumu
         window.SharedDrawingAnnotations?.addStroke(getStorage(), currentBookId, pageNum, stroke);
     }
 
-    function clearCurrentPage() {
-        if (!ctx || !currentBookId) return;
-        const layer = pdfRoot()?.querySelector(`.drawing-page-layer[data-page="${currentPage}"]`);
-        const target = layer || overlayCanvas;
-        target.getContext('2d').clearRect(0, 0, target.width, target.height);
-        window.SharedDrawingAnnotations?.clear(getStorage(), currentBookId, currentPage);
+    // Çöp: ekranda görünen çizimleri onay alarak siler.
+    function clearVisible() {
+        if (!currentBookId) return;
+        const root = pdfRoot();
+        let pages = [currentPage];
+        if (root) {
+            const view = root.getBoundingClientRect();
+            const top = Math.max(view.top, 0);
+            const bottom = Math.min(view.bottom, window.innerHeight);
+            pages = [...root.querySelectorAll('.pdf-page-container')].filter((host) => {
+                const rect = host.getBoundingClientRect();
+                return rect.bottom > top && rect.top < bottom;
+            }).map((host) => Number(host.dataset.page));
+        } else if (currentFormat === 'epub' && epubAtStart) {
+            pages.push(1);
+        }
+        const storage = getStorage();
+        const drawn = pages.filter((page) => window.SharedDrawingAnnotations?.load(storage, currentBookId, page)?.strokes.length);
+        if (!drawn.length) return;
+        const message = window.I18n?.t?.('reader.draw.clearConfirm') || 'Ekranda görünen çizimler silinsin mi?';
+        if (window.confirm?.(message) === false) return;
+        for (const page of drawn) window.SharedDrawingAnnotations.clear(storage, currentBookId, page);
+        if (root) {
+            for (const layer of root.querySelectorAll('.drawing-page-layer')) {
+                if (drawn.includes(Number(layer.dataset.page))) layer.getContext('2d').clearRect(0, 0, layer.width, layer.height);
+            }
+        } else {
+            overlayCanvas?.getContext('2d')?.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+        }
     }
 
     function toggleDrawingMode() {
@@ -179,7 +208,8 @@
     }
 
     // PDF sayfa değiştiğinde çağrılır
-    function onPageChange(pageNum, bookId, format) {
+    function onPageChange(pageNum, bookId, format, { atStart = false } = {}) {
+        if (format === 'epub') epubAtStart = atStart;
         currentPage = pageNum;
         currentBookId = bookId || facade?.getCurrentBook?.()?.id || null;
         currentFormat = format;
@@ -274,16 +304,16 @@
         const format = facade?.getCurrentFormat?.();
         if (!format) return;
         const page = format === 'pdf' ? (facade.getPdfViewer?.()?.getCurrentPage?.() || 1) : currentPage;
-        onPageChange(page, facade.getCurrentBook?.()?.id, format);
+        onPageChange(page, facade.getCurrentBook?.()?.id, format, { atStart: epubAtStart });
     }
 
     function redrawSaved() {
-        if (!ctx || !currentBookId) return;
+        if (!currentBookId) return;
+        ctx = overlayCanvas.getContext('2d'); // son çizgi bir PDF katmanında olabilir
         ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
-        const saved = window.SharedDrawingAnnotations?.load(getStorage(), currentBookId, currentPage);
-        if (!saved) return;
-        for (const s of saved.strokes) {
-            replayStroke(s);
+        const pages = currentFormat === 'epub' && epubAtStart && currentPage !== 1 ? [1, currentPage] : [currentPage];
+        for (const page of pages) {
+            window.SharedDrawingAnnotations?.load(getStorage(), currentBookId, page)?.strokes.forEach(replayStroke);
         }
     }
 

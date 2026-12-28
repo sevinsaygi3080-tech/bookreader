@@ -904,11 +904,12 @@ window.EpubViewer = class EpubViewer {
                     // Çizim katmanı: sayfa değiştiğinde yeniden çiz
                     const pct = location?.start?.percentage;
                     if (Number.isFinite(pct) && window.DrawingController) {
-                        const pageNum = Math.max(1, Math.round(pct * 100)); // EPUB: yüzde bazlı
+                        // Çizim anahtarı ekranın metin konumu (CFI): yüzde birçok ekranda aynıdır.
                         window.DrawingController.onPageChange?.(
-                            pageNum,
+                            location.start.cfi,
                             this.#epubBookId,
-                            'epub'
+                            'epub',
+                            { atStart: Math.round(pct * 100) <= 1 }
                         );
                     }
                     

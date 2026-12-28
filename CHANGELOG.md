@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## 4.1.168 (2026-12-28)
+
+- Çizim düzeltmesi: PDF'te mod kapatılınca sayfa çiziminin gizlenmesi ve aynı sayfaya yeniden çizilememe hatası giderildi (işaretçi olayları yanlış canvas'ı kullanıyordu)
+- Çizim araç çubuğu: renk seçici eklendi; kalem/vurgu/silgi/çöp yalnızca çizim modu açıkken görünüyor; mod simgesi kalemden ayrıldı (gesture)
+- Çöp düğmesi artık ekranda görünen çizimleri onay sorarak siliyor (önceki sürümde yalnızca geçerli sayfa siliniyordu)
+- EPUB çizimleri artık yüzde yerine ekranın CFI konumuyla kaydediliyor; sayfa çevirip geri dönünce görünüyor ve silinebiliyor. Eski sürüm çizimleri kitabın başında görünmeye devam eder
+
 ## 4.1.167 (2026-12-28)
 
 - Senkron birleştirme zaman damgasına duyarlı: eski yedek/bulut konumu, yerel konumdan yeniyse ezilmez (atlandı sayılır); içe aktarılan konum kendi damgasını korur, gelecek damgası şimdiye kısılır

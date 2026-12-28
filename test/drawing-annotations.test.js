@@ -80,4 +80,6 @@ test('drawing-annotations: normalize bozuk giriş', () => {
     assert.deepStrictEqual(D.normalize({ strokes: [] }).strokes, []);
     assert.deepStrictEqual(D.normalize({ strokes: [{ points: [] }] }).strokes, []);
     assert.deepStrictEqual(D.normalize({ bookId: 'x', pageNum: 5, strokes: [], updatedAt: 't' }).strokes, []);
+    // EPUB konum anahtarı CFI dizisidir; normalize sayıya çevirip silmemeli
+    assert.strictEqual(D.normalize({ pageNum: 'epubcfi(/6/2!/4/2)', strokes: [] }).pageNum, 'epubcfi(/6/2!/4/2)');
 });

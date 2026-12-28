@@ -957,7 +957,10 @@ window.BookReaderApp = class BookReaderApp {
     #updateReaderUIButtons(show) {
         const bookOpen = show && (this.#currentFormat === 'pdf' || this.#currentFormat === 'epub');
         // Çizim düğmeleri
-        document.querySelectorAll('#btn-draw-toggle, .draw-tool-btn').forEach(b => b.classList.toggle('hidden', !bookOpen));
+        if (!bookOpen && window.DrawingController?.isActive?.()) window.DrawingController.toggleDrawingMode();
+        const drawing = bookOpen && !!window.DrawingController?.isActive?.();
+        document.getElementById('btn-draw-toggle')?.classList.toggle('hidden', !bookOpen);
+        document.querySelectorAll('.draw-tool-btn').forEach(b => b.classList.toggle('hidden', !drawing));
         // AI özet düğmesi
         const aiBtn = document.getElementById('btn-ai-summary');
         if (aiBtn) aiBtn.classList.toggle('hidden', !bookOpen);

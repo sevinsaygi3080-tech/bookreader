@@ -148,14 +148,19 @@ test('aktif modda çizim: PDF sayfa numarasıyla vuruş saklanır', () => {
     assert.deepEqual(data.strokes[0].points, [{ x: 100, y: 50 }, { x: 150, y: 80 }]);
 });
 
-test('EPUB: sayfadan bağımsız tek sayfaya (1) saklanır', () => {
-    const { ctrl, overlay, storage } = makeEnv();
-    ctrl.onPageChange(2, 'b2', 'epub');
+test('EPUB: kaydetme, silme ve yeniden yükleme aynı konum anahtarını kullanır', () => {
+    const { ctrl, overlay, btn, storage } = makeEnv();
+    const cfi = 'epubcfi(/6/2!/4/2)';
+    ctrl.onPageChange(cfi, 'b2', 'epub');
     ctrl.toggleDrawingMode();
     overlay.fire('pointerdown', pointer(5, 5));
     overlay.fire('pointerup', {});
-    assert.ok(SharedDrawingAnnotations.load(storage, 'b2', 1).strokes.length === 1);
-    assert.equal(SharedDrawingAnnotations.load(storage, 'b2', 2), null);
+    assert.equal(SharedDrawingAnnotations.load(storage, 'b2', cfi).strokes.length, 1);
+    overlay._ctx.calls.length = 0;
+    ctrl.onPageChange(cfi, 'b2', 'epub');
+    assert.ok(overlay._ctx.calls.some(([name]) => name === 'moveTo'), 'kayıtlı çizim yeniden çizilmedi');
+    btn('btn-draw-clear').click();
+    assert.equal(SharedDrawingAnnotations.load(storage, 'b2', cfi), null);
 });
 
 test('araç seçimi: parlatıcı kalın/yarı saydam, silgi beyaz ve geniştir', () => {

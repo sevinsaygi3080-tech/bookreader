@@ -23,7 +23,7 @@
         const clean = strokes.filter(s => s && Array.isArray(s.points) && s.points.length > 0);
         return {
             bookId: String(raw.bookId || ''),
-            pageNum: Number(raw.pageNum) || 0,
+            pageNum: raw.pageNum ?? 0, // PDF: sayı; EPUB: CFI dizisi (Number() CFI'ı null'a çevirirdi)
             strokes: clean.map(s => ({
                 tool: s.tool || 'pen',
                 color: s.color || '#000000',
@@ -53,7 +53,7 @@
     function addStroke(storage, bookId, pageNum, stroke) {
         const cur = load(storage, bookId, pageNum) || empty();
         cur.bookId = String(bookId);
-        cur.pageNum = Number(pageNum);
+        cur.pageNum = pageNum;
         cur.strokes.push(stroke);
         cur.updatedAt = new Date().toISOString();
         save(storage, bookId, pageNum, cur);

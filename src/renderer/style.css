@@ -2844,6 +2844,7 @@ body.drop-active::after {
 .drawing-page-layer.active { pointer-events: auto; cursor: crosshair; }
 
 .draw-toggle-btn.hidden, .draw-tool-btn.hidden { display: none; }
+#draw-color { width: 32px; height: 32px; padding: 2px; border: none; background: none; cursor: pointer; }
 .draw-tool-btn.active { background: rgba(21, 101, 192, 0.15); }
 
 /* PDF sayfa konteynerine göre çizim katmanını hizala */
