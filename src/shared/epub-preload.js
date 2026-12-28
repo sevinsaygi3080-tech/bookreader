@@ -18,9 +18,11 @@
     async function preload(bookId, getEpubBuffer) {
         if (!bookId || !getEpubBuffer || typeof getEpubBuffer !== 'function') return null;
 
-        // Zaten önbellekte varsa geri dön
+        // Zaten önbellekte varsa geri dön. Yok edilmiş kitap (destroy sonrası
+        // loaded/ready undefined) geçersizdir: yeniden kullanılamaz, silinir.
         const cached = cache.get(bookId);
-        if (cached && cached.book && cached.ready) return cached;
+        if (cached?.book?.loaded && cached?.book?.ready) return cached;
+        if (cached) cache.delete(bookId);
 
         // Zaten yükleniyorsa aynı promise'i dön
         const existing = loading.get(bookId);
@@ -68,7 +70,7 @@
                     bookId,
                     book,
                     metadata: metadata || {},
-                    navigation: nav || [],
+                    navigation: nav || null,
                     firstSection,
                     ready: true,
                     preloadedAt: Date.now(),

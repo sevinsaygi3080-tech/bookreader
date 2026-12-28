@@ -3,6 +3,7 @@
 ## 4.1.169 (2026-12-28)
 
 - WebDAV çok cihaz güvenliği: yükleme artık önce bulutu indirip zaman damgasına göre birleştiriyor (koşullu PUT/If-Match); başka cihaz arada güncellediyse üzerine yazılmıyor, çakışma hatası veriliyor
+- EPUB düzeltmesi: kapatılan kitabın yok edilmiş (destroy) örneği ön yükleme önbelleğinden yeniden kullanılmıyordu; aynı kitap yeniden açılınca oluşan `reading 'navigation'` hatasının kökü buydu — önbellek artık temizleniyor ve yok edilmiş örnek taze yüklemeyle değiştiriliyor
 
 ## 4.1.168 (2026-12-28)
 

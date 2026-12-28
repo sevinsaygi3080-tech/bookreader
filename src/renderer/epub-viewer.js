@@ -759,14 +759,16 @@ window.EpubViewer = class EpubViewer {
             ErrorBoundary.handle("Kutuphane hatasi", new Error("ePub.js yuklenemedi"));
             return;
         }
-        // Kitaplık kimliği varsa vurgu anahtarı olarak kullan (yedekle hizalı)
-        this.#epubBookId = opts?.bookId || null;
         const loadToken = ++this.#loadToken;
         const isCurrent = () => loadToken === this.#loadToken;
         Logger.log("Loading book", opts);
         const bookEl = document.getElementById('epub-container') || this.#getEl(".book");
         DOM.setText(bookEl, "Yukleniyor...");
+        // doReset öncekinin kimliğini (#epubBookId) kullanır (evict); yeni kimlik
+        // resetten sonra atanır ki yanlış (yeni) kitap önbellekten çıkarılmasın.
         this.doReset();
+        // Kitaplık kimliği varsa vurgu anahtarı olarak kullan (yedekle hizalı)
+        this.#epubBookId = opts?.bookId || null;
 
         try {
             // Önceden yüklenmiş EPUB varsa onu kullan (pre-read ön izleme)
@@ -775,6 +777,13 @@ window.EpubViewer = class EpubViewer {
                 preloadedEntry = opts.preloadedBook;
             } else if (opts?.bookId && window.SharedEpubPreload) {
                 preloadedEntry = window.SharedEpubPreload.get(opts.bookId);
+            }
+
+            // Yok edilmiş ön yükleme örneği (aynı kitap yeniden açılıyorsa doReset
+            // az önce destroy() etmiş olabilir; loaded/ready undefined kalır)
+            // yeniden kullanılamaz: taze yüklemeye düşülür.
+            if (preloadedEntry && !(preloadedEntry.book?.loaded && preloadedEntry.book?.ready)) {
+                preloadedEntry = null;
             }
 
             if (preloadedEntry?.book) {
@@ -1095,6 +1104,9 @@ window.EpubViewer = class EpubViewer {
             }
             this.#state.book = null;
         }
+        // Yok edilen kitap ön yükleme önbelleğinde kalmasın (yeniden açılışta
+        // loaded/ready undefined olan örnekle karşılaşılmasını önler)
+        if (this.#epubBookId) window.SharedEpubPreload?.evict?.(this.#epubBookId);
     }
 
     onNavigationLoaded(nav) {
@@ -1124,7 +1136,7 @@ window.EpubViewer = class EpubViewer {
             });
         };
         
-        handleItems(nav.toc, 0);
+        handleItems(Array.isArray(nav?.toc) ? nav.toc : [], 0);
         this.#tocEntries = entries;
         updateChapterTicks(this.chapterTicks());
         this.#updateTocHighlights();

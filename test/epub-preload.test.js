@@ -21,6 +21,39 @@ test('epub-preload: evict ve clear', () => {
     assert.strictEqual(P.size(), 0);
 });
 
+test('epub-preload: yok edilmiş (destroy) örnek önbellekten yeniden kullanılmaz', async () => {
+    // epub.js destroy(): loaded/ready undefined olur. Aynı kitap yeniden
+    // istendiğinde taze örnek üretilmeli (eski davranış yok edilmiş örneği dönerdi).
+    P.clear();
+    let made = 0;
+    const prevEpub = global.ePub;
+    global.ePub = () => {
+        made++;
+        return {
+            loaded: {
+                metadata: Promise.resolve({ title: 'T' }),
+                navigation: Promise.resolve({ toc: [] }),
+            },
+            spine: { spineItems: [] },
+            ready: Promise.resolve(),
+        };
+    };
+    try {
+        const first = await P.preload('b-destroyed', async () => Buffer.from('fake'));
+        assert.ok(first?.book?.loaded, 'ilk örnek geçerli olmalı');
+        // epub.js destroy() taklidi
+        first.book.loaded = undefined;
+        first.book.ready = undefined;
+        const second = await P.preload('b-destroyed', async () => Buffer.from('fake'));
+        assert.strictEqual(made, 2, 'yok edilmiş örnek yerine yenisi üretilmeli');
+        assert.notStrictEqual(second.book, first.book);
+        assert.ok(second.book.loaded, 'yeni örnek geçerli olmalı');
+    } finally {
+        global.ePub = prevEpub;
+        P.clear();
+    }
+});
+
 test('epub-preload: preload ePub.js yoksa null', async () => {
     // ePub global tanımlı değil, preload null döner
     const result = await P.preload('b1', async () => Buffer.from('fake-epub'));
