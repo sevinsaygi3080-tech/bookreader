@@ -729,6 +729,7 @@ test('Güncelleme kanalı: env override veya paketlenmiş app-update.yml (GitHub
     assert.equal(pub[0].provider, 'github');
     assert.equal(pub[0].owner, 'sevinsaygi3080-tech');
     assert.equal(pub[0].repo, 'bookreader');
+    assert.ok(MAIN.includes('disableDifferentialDownload'), 'diferansiyel indirme kapatılmamış (özel beslemede blockmap yok)');
 });
 
 test('Erişilebilirlik: sekme rolleri, ARIA durumu ve klavye', () => {

@@ -1720,6 +1720,9 @@ ipcMain.handle('set-update-channel', async (event, { channel } = {}) => {
 });
 
 function ensureUpdaterListeners(autoUpdater) {
+    // Özel beslememizde blockmap yok; diferansiyel indirme yolu NaN boyutla
+    // düşüp tam indirmeye yedekleniyor (canlıda doğrulandı). Gereksiz yolu kapat.
+    if (autoUpdater) autoUpdater.disableDifferentialDownload = true;
     if (updaterListenersBound || typeof autoUpdater?.on !== 'function') return;
     updaterListenersBound = true;
     const notifyRenderer = (channel, payload) => {

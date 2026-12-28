@@ -92,7 +92,10 @@ releaseDate: '2026-12-01T00:00:00.000Z'
 Buna karşılık `resources/app-update.yml` (provider bilgisi) `package.json` içindeki
 `build.publish` (github) tanımı sayesinde her paketlemede üretilir — CI'daki
 `--publish never` bunu engellemez (yerel `--dir` derlemesiyle doğrulandı). Token yalnızca
-GitHub Secrets'ta tutulmalıdır; paketleme sırasında yayın yapılmaz.
+GitHub Secrets'ta tutulmalıdır; paketleme sırasında yayın yapılmaz. Beslemede
+blockmap alanı olmadığı için istemciler diferansiyel indirmeyi kapatır ve tam
+indirir; indirme sonrası sha512 kapısı ana süreçte doğrulanır (4.1.166 → 4.1.168
+canlı yükseltme provasıyla doğrulandı).
 
 ## 4b. Tag ile otomatik yayın (CI, #2)
 
