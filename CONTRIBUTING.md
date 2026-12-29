@@ -50,6 +50,29 @@ npm run dist  # AppImage
 
 Node.js 22+ önerilir. Electron binary'si kurulmazsa `npm install electron@45.5.0`.
 
+## CircleCI test kapısı (ikincil)
+
+`.circleci/config.yml` yalnızca hızlı test kapısıdır: lint + docs:check +
+verify:assets + tam test paketi Linux Docker'da koşar. Paketleme, duman testleri,
+benchmark ve release GitHub Actions'ta kalır; CircleCI secret kullanmaz, artifact
+veya release üretmez. Kapsam sözleşmesi `test/circleci-config.test.js` ile denetlenir.
+
+**Kullanım izleme:** Kredi/süre tüketimi CircleCI plan sayfasında görünür
+(Plan Overview → usage snapshot). Ücretsiz plan ayda 30.000 kredi verir; Linux
+Docker işi başına yaklaşık 60–100 kredi harcanır. İlk koşu ~47 sn sürdü ve ~11
+kredi tüketti.
+
+**Kalma ölçütü (ayda bir değerlendir):** Pipeline aşağıdakilerden en az biriyle
+değerliyse tutulur:
+- Ayda en az bir gerçek regresyonu GitHub CI'dan önce veya paralel yakalar.
+- GitHub Actions macOS kuyruk gecikmesi sırasında hızlı geri bildirim sağlar.
+- Aylık kredi tüketimi bütçenin küçük bir parçasıdır ve trend sürülebilirdir.
+
+**Kaldırma ölçütü:** Art arda iki ay boyunca (a) GitHub CI'ın yakalamadığı hiçbir
+sorun bulamadıysa ve (b) kullanım istikrarlı düşükse config ve proje bağlantısı
+kaldırılır; GitHub CI tek kaynak olur. Değerlendirme her ayın ilk `main` push'unda
+usage snapshot'e bakılarak yapılır; ilk resmi değerlendirme tarihi **2027-01-31**.
+
 ## Kod standartları
 
 - Girinti: 4 boşluk (mevcut `pdf-toolbar.js` 2 boşluk kullanır; yeni kod 4 boşluk yazılır).
