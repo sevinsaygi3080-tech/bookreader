@@ -1,48 +1,43 @@
-// Tesseract wasm.js güvenlik tespiti: gerçek bir API key içermiyor
+// Tesseract wasm.js yanlış pozitif kaydı: dosya vendored Emscripten çıktısıdır.
+// Kanıt zinciri: assets/build-assets.sh node_modules'tan kopyalar,
+// assets/integrity.sha256 hash'i sabitler (SECURITY.md "Bilinen yanlış pozitifler").
 const assert = require('assert');
 const test = require('node:test');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const REPO_ROOT = path.join(__dirname, '..');
+const WASM_REL = 'libs/ocr/tesseract-core-lstm.wasm.js';
 
-test('Tesseract wasm.js: gerçek bir API key içermiyor', t => {
-    const wasmPath = path.join(REPO_ROOT, 'src/renderer/tesseract-core-lstm.wasm.js');
-    
-    if (!fs.existsSync(wasmPath)) {
-        t.assert.ok(true, 'tesseract-core-lstm.wasm.js dosyası mevcut değil');
-        return;
+function integrityHashFor(rel) {
+    const manifest = fs.readFileSync(path.join(REPO_ROOT, 'assets', 'integrity.sha256'), 'utf8');
+    for (const line of manifest.split(/\r?\n/)) {
+        const m = /^([0-9a-f]{64})\s+(\S+)$/.exec(line.trim());
+        if (m && m[2] === rel) return m[1];
     }
-    
-    const content = fs.readFileSync(wasmPath, 'utf8');
-    
-    // Dosya büyük binary içerik içermeli
-    t.assert.ok(content.length > 50000, 'Dosya büyük binary içerik olmalı');
-    
-    // Gerçek API key şablonları bulunmamalı
-    t.assert.ok(!content.includes('api-key'), 'API key şablonu yok olmalı');
-    t.assert.ok(!content.includes('apiKey'), 'apiKey şablonu yok olmalı');
-    t.assert.ok(!content.includes('secret'), 'secret şablonu yok olmalı');
-    t.assert.ok(!content.includes('token'), 'token şablonu yok olmalı');
-    t.assert.ok(!content.includes('brave'), 'Brave brand şablonu yok olmalı');
-    
-    // Vendored Emscripten çıktısı: uzun string literal vardır
-    t.assert.ok(/%[A-Fa-f0-9]{40,}/.test(content), 'Vendored binary veri formatı yok');
+    return null;
+}
+
+test('Tesseract wasm.js: vendored kaynak ve integrity hash kaydı tutarlı', () => {
+    const wasmPath = path.join(REPO_ROOT, WASM_REL);
+    assert.ok(fs.existsSync(wasmPath), `${WASM_REL} bulunmalı (sessizce geçilmez)`);
+
+    // Dosya elle yazılmaz: build-assets.sh tesseract.js-core paketinden kopyalar.
+    const buildAssets = fs.readFileSync(path.join(REPO_ROOT, 'assets', 'build-assets.sh'), 'utf8');
+    assert.ok(
+        buildAssets.includes('tesseract.js-core/tesseract-core-lstm.wasm.js'),
+        'build-assets.sh vendored kaynağı kopyalamıyor'
+    );
+
+    // Hash manifest ile birebir eşleşmeli; değişirse SECURITY.md de güncellenmelidir.
+    const expected = integrityHashFor(WASM_REL);
+    assert.ok(expected, `assets/integrity.sha256 içinde ${WASM_REL} kaydı yok`);
+    const actual = crypto.createHash('sha256').update(fs.readFileSync(wasmPath)).digest('hex');
+    assert.strictEqual(actual, expected, 'wasm.js hash uyumsuz — SECURITY.md yanlış pozitif kaydı yenilenmeli');
 });
 
-test('Tesseract wasm.js: satır 14\'de string literal nüansları', t => {
-    const wasmPath = path.join(REPO_ROOT, 'src/renderer/tesseract-core-lstm.wasm.js');
-    
-    if (!fs.existsSync(wasmPath)) {
-        t.assert.ok(true, 'tesseract-core-lstm.wasm.js dosyası mevcut değil');
-        return;
-    }
-    
-    const lines = fs.readFileSync(wasmPath, 'utf8').split('\n');
-    
-    // Satır 14'ün (0-indexed: 13) birçok karakter içerdiğini kontrol et
-    if (lines.length > 13) {
-        const line14 = lines[13];
-        t.assert.ok(line14.length > 100, 'Satır 14 uzun string literal olmalı');
-    }
+test('Tesseract wasm.js: satır 14 uzun binary veri satırıdır', () => {
+    const lines = fs.readFileSync(path.join(REPO_ROOT, WASM_REL), 'utf8').split('\n');
+    assert.ok(lines[13] && lines[13].length > 1000000, 'satır 14 milyon karakterlik veri satırı olmalı');
 });
