@@ -1,5 +1,16 @@
 # Değişiklikler
 
+## 4.1.170 (2026-12-29)
+
+### Düzeltmeler
+- Windows OTA düzeltmesi: güncelleme indirmesi 404 vererek otomatik güncellemeyi bozuyordu. Kök neden: electron-updater feed'deki boşlukları tireye çeviriyor, NSIS varsayılan artefakt adı ise boşluk içeriyordu (`ePubViewer Setup …`); feed url, güncelleyicinin aradığı ad ve gerçek varlık birbirinden farklıydı. Windows artefakt adı artık boşluksuz (`ePubViewer-<sürüm>-setup.exe`) ve regresyon testi bu sözleşmeyi kilitliyor. macOS feed'i baştan doğruydu.
+- Yedek performansı: base64 kodlama/çözme Node'da native Buffer yoluna alındı; 20-40 MB'lık dosyalarda dönüşüm ~10 sn'den ~0,3 sn'ye indi, `backup-large` titrek testi kalıcı olarak geçti.
+
+### Diğer
+- `SECURITY.md`: bilinen SAST yanlış pozitifleri (vendored Tesseract wasm, sentetik test parolası) kanıt/hash ile kayıt altına alındı.
+- CI: macOS DMG derlemesi per-push yerine günlük nightly koşusuna taşındı (runner kuyruk gecikmesi); GitHub Actions Node 24 major'lerine yükseltildi; Dependabot (github-actions + npm) ve CircleCI test-only kapısı eklendi.
+- Canlı OTA yükseltme provası betiği (`test/ota-live-rehearsal.js`) eklendi; Linux/macOS update feed doğrulamaları yapıldı.
+
 ## 4.1.169 (2026-12-28)
 
 ### Yayın
