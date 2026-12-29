@@ -35,7 +35,7 @@
   "private": true,
   "dependencies": {
     "electron-updater": "^6.8.11",
-    "mammoth": "^1.12.3",
+    "mammoth": "^1.13.1",
     "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
@@ -43,11 +43,11 @@
     "@tesseract.js-data/tur": "^1.0.0",
     "axe-core": "^4.14.1",
     "c8": "^12.0.0",
-    "electron": "^45.5.0",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
-    "eslint": "^10.16.0",
-    "fake-indexeddb": "^6.2.8",
-    "globals": "^17.14.0",
+    "eslint": "^10.17.0",
+    "fake-indexeddb": "^6.2.9",
+    "globals": "^17.15.1",
     "jsdom": "^29.1.1",
     "tesseract.js": "^5.1.1"
   },
