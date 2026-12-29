@@ -114,15 +114,6 @@ düğmesi etkinleşir ve `electron-updater` generic provider ile çalışır.
 
 ## Bilinen sınırlamalar
 
-### ⚠️ v4.1.169 Sürüm Kısıtlaması
-
-**Sadece Linux AppImage yayındı.** macOS ve Windows sürümlerinde:
-- **imzasızdır** (CSC_IDENTITY_AUTO_DISCOVERY: false)
-- **kullanıcılar v4.1.156 sürümüne önerilir**
-- `APPIMAGE_SIGNING_KEY` mevcut değil → Linux AppImage de imzasızdır
-
-macOS/Windows için gerekli sertifika/değişkenler eklendikçe v4.1.170'de tam sürüm hedeflenebilir.
-
 - Yüksek DPR (2x canvas), zoom sonrası vurgu kalıcılığı ve EPUB CFI konum geri yükleme
   paketlenmiş AppImage duman testinde otomatik doğrulanıyor; 190+ sayfalık PDF performansı
   `npm run benchmark` ile ölçülüyor. Yalnızca gerçek cihazlardaki görsel/elden gelen kontroller

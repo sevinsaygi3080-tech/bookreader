@@ -2,10 +2,8 @@
 
 ## 4.1.169 (2026-12-28)
 
-### ⚠️ Platform Kısıtlaması
-- **Yalnızca Linux AppImage** yayındı; macOS ve Windows paketleri başarısız oldu
-- Kullanıcılar için: macOS/Windows **imzasızdır**, v4.1.156 sürümüne önerilir
-- `APPIMAGE_SIGNING_KEY` mevcut değil → Linux AppImage de imzasızdır
+### Yayın
+- Tüm platform paketleri yayında: Windows kurulum (exe), macOS (arm64 dmg), Linux (deb/rpm/pacman/AppImage) ve OTA feed'leri (latest.yml / latest-mac.yml / latest-linux.yml); Linux AppImage GPG imzalıdır ve uzak doğrulamadan geçti (feed, SHA512SUMS, runtime, imza). Windows/macOS paketleri kod imzalama sertifikası bulunmadığından imzasızdır (bilinen karar)
 
 - WebDAV çok cihaz güvenliği: yükleme artık önce bulutu indirip zaman damgasına göre birleştiriyor (koşullu PUT/If-Match); başka cihaz arada güncellediyse üzerine yazılmıyor, çakışma hatası veriliyor
 - EPUB düzeltmesi: kapatılan kitabın yok edilmiş (destroy) örneği ön yükleme önbelleğinden yeniden kullanılmıyordu; aynı kitap yeniden açılınca oluşan `reading 'navigation'` hatasının kökü buydu — önbellek artık temizleniyor ve yok edilmiş örnek taze yüklemeyle değiştiriliyor

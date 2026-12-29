@@ -33,12 +33,16 @@ test('README: sürüme özel kısıtlama uyarısı varsa güncel sürümle tutar
     assert.match(body, /v\d+\.\d+\.\d+[^\n]*önerilir/, 'kısıtlama bölümünde önerilen alternatif sürüm eksik');
 });
 
-test('CHANGELOG: 4.1.169 platform kısıtlaması geçmişte kayıtlı', () => {
+test('CHANGELOG: 4.1.169 yayın kaydı doğrulanmış paket durumunu yansıtır', () => {
     const section = changelogSection('4.1.169');
     assert.ok(section, 'CHANGELOG 4.1.169 bölümü yok');
-    assert.ok(section.includes('⚠️ Platform Kısıtlaması'), '4.1.169 kısıtlama başlığı eksik');
-    assert.ok(section.includes('Yalnızca Linux AppImage'), '4.1.169 Linux-only notu eksik');
-    assert.ok(section.includes('imzasızdır'), '4.1.169 imzasızlık notu eksik');
+    assert.ok(section.includes('GPG imzalı'), '4.1.169 GPG imzalı AppImage kaydı eksik');
+    // Geri dönüş korkuluğu: 4.1.169 kaydına bir kez yanlışlıkla "yalnızca Linux
+    // yayında / AppImage imzasız" yazılmıştı; uzak doğrulama (GPG imzası
+    // …98787062, tüm platform varlıkları, verify-release) bunları çürüttü —
+    // aynı yanlışlar geri gelmemeli.
+    assert.ok(!section.includes('Yalnızca Linux AppImage'), '4.1.169 kaydında "yalnızca Linux" yanlışı geri gelmiş');
+    assert.ok(!section.includes('AppImage de imzasızdır'), '4.1.169 kaydında "AppImage imzasız" yanlışı geri gelmiş');
 });
 
 test('CHANGELOG: 4.1.169 güvenlik düzeltmeleri kayıtlı', () => {
