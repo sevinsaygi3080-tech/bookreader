@@ -1,37 +1,25 @@
-// OTA Watchdog: v4.1.169 yükseltmesi ve veri korunması
+// Release hazırlık kapısı: package.json sürümü ↔ CHANGELOG bölümü tutarlılığı.
+// Bu dosyada bilinçli olarak sürüme sabitlenmiş iddia YOKTUR: önceki hali
+// pkg.version === '4.1.169' ve README'de 'v4.1.169 ...' arıyordu — bir sonraki
+// sürüm bump'ında CI kesin şekilde düşerdi. Kural artık sürümden bağımsız:
+// sürüm bump'ı CHANGELOG girişiyle aynı commit'te yapılmalı.
+// (README/CHANGELOG içerik denetimleri platform-warnings.test.js'te;
+//  XSS regresyonu security-fixes.test.js'tedir — burada dublike edilmez.)
 const assert = require('assert');
 const test = require('node:test');
 const fs = require('fs');
 const path = require('path');
 
 const REPO_ROOT = path.join(__dirname, '..');
+const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
 
-test('OTA: v4.1.169 release yayında ve Linux AppImage erişilebilir', t => {
-    // GitHub release kontrolü
-    t.assert.ok(fs.existsSync(path.join(REPO_ROOT, 'package.json')), 'paket.json var');
-    const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
-    t.assert.strictEqual(pkg.version, '4.1.169', 'paket sürümü 4.1.169 olmalı');
-});
-
-test('OTA: platform kısıtlaması uyarısı README.md\'de', t => {
-    const readme = fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
-    t.assert.ok(readme.includes('v4.1.169 Sürüm Kısıtlaması'), 'README\'de platform uyarısı eksik');
-    t.assert.ok(readme.includes('imzasızdır'), 'README\'de imzasızlık belirtilmemiş');
-});
-
-test('OTA: platform kısıtlaması uyarısı CHANGELOG.md\'de', t => {
-    const changelog = fs.readFileSync(path.join(REPO_ROOT, 'CHANGELOG.md'), 'utf8');
-    t.assert.ok(changelog.includes('⚠️ Platform Kısıtlaması'), 'CHANGELOG\'de platform uyarısı eksik');
-    t.assert.ok(changelog.includes('Yalnızca Linux AppImage'), 'CHANGELOG\'de sadece Linux belirtilmemiş');
-});
-
-test('OTA: v4.1.169 sürümünde innerHTML yerine DOM API kullanımı', t => {
-    // AI summary controller kontrolü
-    const aiCtrl = fs.readFileSync(path.join(REPO_ROOT, 'src/renderer/ai-summary-controller.js'), 'utf8');
-    t.assert.ok(!aiCtrl.includes('meta.innerHTML'), 'ai-summary hala innerHTML kullanıyor');
-    t.assert.ok(aiCtrl.includes('createTextNode'), 'ai-summary DOM API kullanmıyor');
-    
-    // PDF viewer kontrolü
-    const pdfViewer = fs.readFileSync(path.join(REPO_ROOT, 'src/renderer/pdf-viewer.js'), 'utf8');
-    t.assert.ok(pdfViewer.includes('textContent'), 'pdf-viewer textContent kullanmıyor');
+test('release hazırlığı: package.json sürümünün CHANGELOG bölümü var', () => {
+    const pkg = JSON.parse(read('package.json'));
+    const version = String(pkg.version || '');
+    assert.match(version, /^\d+\.\d+\.\d+$/, 'package.json sürümü semver biçiminde olmalı');
+    const sectionRe = new RegExp(`^## ${version.replace(/\./g, '\\.')} \\(`, 'm');
+    assert.ok(
+        sectionRe.test(read('CHANGELOG.md')),
+        `CHANGELOG'ta '## ${version} (<tarih>)' bölümü yok — sürüm bump'ı CHANGELOG girişiyle aynı commit'te yapılmalı`
+    );
 });
