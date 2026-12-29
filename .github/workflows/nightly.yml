@@ -39,7 +39,7 @@ jobs:
           found=$(compgen -G "dist/*.dmg" || true)
           test -n "$found"
       - name: Upload artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: macOS DMG (nightly)
           path: |

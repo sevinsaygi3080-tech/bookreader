@@ -146,7 +146,7 @@ jobs:
           echo "::error::gh release 3 denemede de başarısız oldu"
           exit 1
       - name: Artefaktları sakla
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: Release-${{ github.ref_name }}
           path: |
