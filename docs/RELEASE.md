@@ -95,7 +95,22 @@ Buna karşılık `resources/app-update.yml` (provider bilgisi) `package.json` i�
 GitHub Secrets'ta tutulmalıdır; paketleme sırasında yayın yapılmaz. Beslemede
 blockmap alanı olmadığı için istemciler diferansiyel indirmeyi kapatır ve tam
 indirir; indirme sonrası sha512 kapısı ana süreçte doğrulanır (4.1.166 → 4.1.168
-canlı yükseltme provasıyla doğrulandı).
+ve 4.1.168 → 4.1.169 canlı yükseltme provalarıyla doğrulandı).
+
+Canlı prova, CI'daki sahte yerel besleme testinden farklı olarak gerçek GitHub
+Releases beslemesini ve gerçek sürüm varlığını kullanır:
+
+```bash
+node test/ota-live-rehearsal.js <eskiAppImage> <beklenenSurum>
+```
+
+`UPDATE_FEED_URL` tanımlıysa prova reddedilir; istemci pakete gömülü
+`app-update.yml` ile gider. Prova keşfi, tam indirmeyi, sha512 kapısını,
+`quitAndInstall` öz-değiştirmesini, kurulan paketin besleme/SHA512SUMS kayıtlarıyla
+birebir eşleşmesini ve kitaplık/ayar verisinin kurulumdan sağ çıkmasını denetler.
+4.1.168 → 4.1.169 koşusunda dört katman da geçti; kurulum sonrası kendiliğinden
+açılan yeni süreçte yalnızca runtime spawn kanıtı gözlendi, veri aynı `HOME` ile
+CDP'li yeniden açılışta doğrulandı.
 
 ## 4b. Tag ile otomatik yayın (CI, #2)
 
