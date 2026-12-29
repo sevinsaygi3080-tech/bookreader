@@ -1,0 +1,47 @@
+# CircleCI yalnızca test kapısıdır; paketleme ve release GitHub Actions'ta kalır.
+# Kapsam: lint + belge denetimi + vendored varlık bütünlüğü + tam test paketi.
+# Secret kullanılmaz, artifact/release üretilmez.
+version: 2.1
+
+jobs:
+  test:
+    docker:
+      - image: cimg/node:22.14.0
+    resource_class: medium
+    steps:
+      - checkout
+      - restore_cache:
+          name: npm cache geri yükle
+          keys:
+            - v1-npm-{{ checksum "package-lock.json" }}
+            - v1-npm-
+      - run:
+          name: Bağımlılıkları kur
+          command: npm ci
+      - save_cache:
+          name: npm cache kaydet
+          key: v1-npm-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.npm
+      - run:
+          name: Lint
+          command: npm run lint
+      - run:
+          name: Belge denetimi
+          command: npm run docs:check
+      - run:
+          name: Vendored varlık bütünlüğü
+          command: npm run verify:assets
+      - run:
+          name: Test paketi
+          command: npm test
+
+workflows:
+  test-only:
+    jobs:
+      - test:
+          filters:
+            branches:
+              only: main
+            tags:
+              ignore: /.*/
