@@ -9,7 +9,7 @@ name: Rerun Cancelled CI
 
 on:
   workflow_run:
-    workflows: [CI, Release]
+    workflows: [CI, Release, Nightly]
     types: [completed]
 
 permissions:

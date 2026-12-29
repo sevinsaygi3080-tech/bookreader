@@ -15,9 +15,11 @@ Tüm build komutları `--publish never` kullanır; CI token olmadan yayın denem
 `npm run verify:assets` vendored varlıkları `assets/integrity.sha256` ile doğrular; vendor
 güncellemesinden sonra manifesti yeniden üretin. macOS
 DMG için `assets/icon.png` 512×512 olmalı (küçük simge electron-builder tarafından reddedilir).
-Ayrı bir Windows/macOS işi her platformda imzasız NSIS/DMG derlemesi alır ve çıktıyı artifact
-olarak yükler; imzalama gizli anahtarları sağlandığında `CSC_LINK` / `CSC_KEY_PASSWORD` ile
-etkinleştirilir. Aynı iş `npm run desktop:smoke` ile imzasız paketi gerçekten açıp PDF/EPUB
+Windows NSIS derlemesi per-push CI'da koşar; macOS DMG derlemesi macos-latest kuyruk
+gecikmesi nedeniyle günlük `nightly.yml` koşusunda ve release tag akışında doğrulanır.
+İkisi de imzasız NSIS/DMG derlemesi alır ve çıktıyı artifact olarak yükler; imzalama gizli
+anahtarları sağlandığında `CSC_LINK` / `CSC_KEY_PASSWORD` ile etkinleştirilir. Aynı işler
+`npm run desktop:smoke` ile imzasız paketi gerçekten açıp PDF/EPUB
 render ve arama, PDF vurgusu, gerçek yedek ve ikinci açılışta kitap/vurgu/ayar kalıcılığını;
 sağlam yedek dosyaları silinip yakın kayıt bırakıldığında doğrulanmış yeni yedek üretilmesini ve
 sonraki açılışta gerçek yedek yazma hatasında açık uyarı ile son başarılı zamanın korunumunu

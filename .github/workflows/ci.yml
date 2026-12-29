@@ -72,21 +72,12 @@ jobs:
             dist/startup.json
             dist/crash-recovery.json
 
-  build-windows-macos:
-    name: ${{ matrix.name }} (unsigned)
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Windows NSIS
-            os: windows-latest
-            flag: --win
-            pattern: dist/*.exe
-          - name: macOS DMG
-            os: macos-latest
-            flag: --mac
-            pattern: dist/*.dmg
+  # macOS DMG per-push CI'da koşmaz: macos-latest kuyruk gecikmesi ana CI
+  # sinyalini saatlerce bekletiyor. macOS derleme + duman testi nightly.yml'de
+  # (gecelik) ve tag anında release.yml'de doğrulanır.
+  build-windows:
+    name: Windows NSIS (unsigned)
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -96,7 +87,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: İmzasız derleme
-        run: npm run dist -- ${{ matrix.flag }} --publish never
+        run: npm run dist -- --win --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Paketli uygulama dumanı (aç/PDF/EPUB/yedek/kalıcılık)
@@ -109,13 +100,13 @@ jobs:
         run: |
           set -e
           ls -la dist
-          found=$(compgen -G "${{ matrix.pattern }}" || true)
+          found=$(compgen -G "dist/*.exe" || true)
           test -n "$found"
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.name }}
+          name: Windows NSIS
           path: |
-            ${{ matrix.pattern }}
+            dist/*.exe
             dist/desktop-smoke-*.json
 

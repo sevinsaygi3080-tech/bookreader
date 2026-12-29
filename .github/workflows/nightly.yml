@@ -1,0 +1,47 @@
+name: Nightly
+
+# macOS DMG derlemesi gecelik koşuya taşındı: per-push CI'daki macos-latest
+# işi runner kapasitesi nedeniyle saatlerce kuyrukta kalıp ana CI sinyalini
+# geciktiriyordu. Bu workflow macOS paketleme kırılmasını release öncesinde
+# yakalar; tag anında ayrıca release.yml build-macos işi doğrulanır.
+on:
+  schedule:
+    # Her gün 03:17 UTC (06:17 TSİ). GitHub zamanlamaları yoğunlukta gecikebilir.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    name: macOS DMG (unsigned, nightly)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: İmzasız derleme
+        run: npm run dist -- --mac --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Paketli uygulama dumanı (aç/PDF/EPUB/yedek/kalıcılık)
+        uses: ./.github/actions/retry-command
+        with:
+          command: npm run desktop:smoke
+          attempts: '3'
+      - name: Çıktıyı doğrula
+        shell: bash
+        run: |
+          set -e
+          ls -la dist
+          found=$(compgen -G "dist/*.dmg" || true)
+          test -n "$found"
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macOS DMG (nightly)
+          path: |
+            dist/*.dmg
+            dist/desktop-smoke-*.json
