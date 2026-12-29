@@ -1549,11 +1549,21 @@ test('CI publish girişimi kapalı ve macOS simgesi yeterli', () => {
     assert.ok(rerunYml.includes('workflow_run') && rerunYml.includes('gh run rerun'), 'ayrı watchdog workflow yok');
     assert.ok(rerunYml.includes('workflows: [CI, Release, Nightly]'), 'watchdog Release/Nightly akışlarını kapsamıyor (macOS iptali vakası)');
     // Node 20 çalışma zamanı uyarısı geri gelmemeli: action'lar Node 24 major'lerinde.
+    // Exact-match yerine minimum-major denetimi: Dependabot'un ileri major
+    // yükseltmeleri (ör. checkout 5->7) CI'ı kırmadan geçebilsin; node20 tabanlı
+    // v4'e gerileme yine yakalanır.
     const allWorkflows = [CI, nightlyYml, read('.github/workflows/release.yml')].join('\n');
-    assert.ok(!allWorkflows.includes('@v4'), 'Node 20 tabanlı @v4 action geri gelmiş');
-    assert.ok(allWorkflows.includes('actions/checkout@v5'));
-    assert.ok(allWorkflows.includes('actions/setup-node@v5'));
-    assert.ok(allWorkflows.includes('actions/upload-artifact@v6'));
+    assert.ok(!/@v4\b/.test(allWorkflows), 'Node 20 tabanlı @v4 action geri gelmiş');
+    for (const [action, minMajor] of [
+        ['actions/checkout', 5],
+        ['actions/setup-node', 5],
+        ['actions/upload-artifact', 6],
+    ]) {
+        const majors = [...allWorkflows.matchAll(new RegExp(`${action}@v(\\d+)`, 'g'))].map((m) => Number(m[1]));
+        assert.ok(majors.length > 0, `${action} hiçbir workflow'da kullanılmıyor`);
+        const lowest = Math.min(...majors);
+        assert.ok(lowest >= minMajor, `${action} node24 major'ünün altına geriledi: v${lowest} (beklenen >= v${minMajor})`);
+    }
     assert.ok(rerunYml.includes('"$ATTEMPT" -ge 3'), 'watchdog deneme sınırı 3 olmalı (ardışık kuyruk iptalleri vakası)');
     const icon = fs.readFileSync(path.join(ROOT, 'assets', 'icon.png'));
     assert.equal(icon.toString('ascii', 1, 4), 'PNG');
