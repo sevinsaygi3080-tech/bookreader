@@ -15,8 +15,8 @@ jobs:
     name: macOS DMG (unsigned, nightly)
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -39,7 +39,7 @@ jobs:
           found=$(compgen -G "dist/*.dmg" || true)
           test -n "$found"
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: macOS DMG (nightly)
           path: |

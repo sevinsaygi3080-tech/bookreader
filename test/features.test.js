@@ -236,10 +236,14 @@ test('Yerel fontlar, lisans bildirimleri ve CSP ağ kısıtı', () => {
     assert.ok(TTSC.includes('pending'));
     assert.ok(fs.existsSync(path.join(ROOT, 'assets', 'integrity.sha256')));
     assert.ok(CI.includes('windows-latest'));
-    assert.ok(CI.includes('macos-latest'));
+    // macOS per-push CI'da değil: nightly + release akışında koşar (kuyruk gecikmesi).
+    assert.ok(!CI.includes('runs-on: macos-latest'));
+    const NIGHTLY = read('.github/workflows/nightly.yml');
+    assert.ok(NIGHTLY.includes('macos-latest'));
     assert.ok(CI.includes('CSC_IDENTITY_AUTO_DISCOVERY'));
     assert.ok(CI.includes('dist/*.exe'));
-    assert.ok(CI.includes('dist/*.dmg'));
+    assert.ok(!CI.includes('dist/*.dmg'));
+    assert.ok(NIGHTLY.includes('dist/*.dmg'));
     assert.ok(fs.existsSync(path.join(ROOT, 'docs', 'LIBS_VERSIONS.md')));
     assert.ok(PKG.build.files.includes('NOTICE.md'));
     assert.ok(PKG.build.files.includes('LICENSE'));
@@ -1534,14 +1538,22 @@ test('appimage build yapılandırması geçerli', () => {
 });
 
 test('CI publish girişimi kapalı ve macOS simgesi yeterli', () => {
-    // Linux tek komut, Windows/macOS matrix tek komut (iki platform).
+    // Linux + Windows per-push CI'da; macOS nightly'de. Her build publish etmemeli.
     assert.ok((CI.match(/--publish never/g) || []).length >= 2, 'her build publish etmemeli');
-    assert.ok(CI.includes('windows-latest') && CI.includes('macos-latest'));
+    assert.ok(CI.includes('windows-latest') && !CI.includes('runs-on: macos-latest'));
+    const nightlyYml = read('.github/workflows/nightly.yml');
+    assert.ok(nightlyYml.includes('macos-latest'), 'nightly macOS işini içermiyor');
     // Token yalnızca kuyruk-iptali watchdog workflow'unda kullanılabilir; publish yok.
     assert.ok(!CI.includes('GH_TOKEN') && !CI.includes('GITHUB_TOKEN'));
     const rerunYml = read('.github/workflows/rerun-cancelled.yml');
     assert.ok(rerunYml.includes('workflow_run') && rerunYml.includes('gh run rerun'), 'ayrı watchdog workflow yok');
-    assert.ok(rerunYml.includes('workflows: [CI, Release]'), 'watchdog Release akışını da kapsamıyor (macOS iptali vakası)');
+    assert.ok(rerunYml.includes('workflows: [CI, Release, Nightly]'), 'watchdog Release/Nightly akışlarını kapsamıyor (macOS iptali vakası)');
+    // Node 20 çalışma zamanı uyarısı geri gelmemeli: action'lar Node 24 major'lerinde.
+    const allWorkflows = [CI, nightlyYml, read('.github/workflows/release.yml')].join('\n');
+    assert.ok(!allWorkflows.includes('@v4'), 'Node 20 tabanlı @v4 action geri gelmiş');
+    assert.ok(allWorkflows.includes('actions/checkout@v5'));
+    assert.ok(allWorkflows.includes('actions/setup-node@v5'));
+    assert.ok(allWorkflows.includes('actions/upload-artifact@v6'));
     assert.ok(rerunYml.includes('"$ATTEMPT" -ge 3'), 'watchdog deneme sınırı 3 olmalı (ardışık kuyruk iptalleri vakası)');
     const icon = fs.readFileSync(path.join(ROOT, 'assets', 'icon.png'));
     assert.equal(icon.toString('ascii', 1, 4), 'PNG');
