@@ -1,0 +1,41 @@
+# Dependabot sürüm güncellemeleri.
+# Hedef: workflow'lar ve composite action'lar için action sürüm gerilemesinin
+# (ör. node20 tabanlı @v4 major'lerine dönüş) otomatik PR ile yakalanması.
+# npm sürümleri audit-gate + release akışıyla yönetildiği için iki ekosistem
+# de haftalık grupla güncellenir; yoğun günlerde tek birleştirilmiş PR.
+version: 2
+
+updates:
+  # Workflow'lar ve .github/actions altındaki composite action'lar (uses: ile
+  # başvurulan action sürümleri) için otomatik yükseltme PR'ları.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:30"
+      timezone: Europe/Istanbul
+    groups:
+      actions-minor-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+    open-pull-requests-limit: 5
+
+  # Prod/dev npm bağımlılıkları: audit-gate zaten kritik/yüksek bulguları kapı
+  # yapıyor; Dependabot sürüm PR'larını haftalık tek grupta toplar.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:30"
+      timezone: Europe/Istanbul
+    groups:
+      npm-minor-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+    open-pull-requests-limit: 5
