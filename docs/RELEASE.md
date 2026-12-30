@@ -55,6 +55,20 @@ npm run dist -- --mac --publish never
 macOS Gatekeeper için yalnızca imza yetmez; DMG'nin notarize edilmesi gerekir. Notarizasyon
 yapılmadığında kullanıcılar "geliştirici doğrulanamadı" uyarısı görür.
 
+### CI'da etkinleştirme (GitHub Secrets → env)
+
+Yukarıdaki `export`'lar yerel geliştirme içindir. CI'da GitHub Secrets **otomatik ortam
+değişkeni değildir** — win/mac derleme adımlarındaki `env:` bloğuna açıkça eşlenmelidirler.
+Secret'lar eklendiğinde derleme adımına şunlar eklenir (env adı = secret adı):
+
+- **Windows:** `CSC_LINK` (.pfx), `CSC_KEY_PASSWORD`
+- **macOS:** `CSC_LINK` (.p12), `CSC_KEY_PASSWORD` + notarization için `APPLE_ID`,
+  `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` (§3); `CSC_IDENTITY_AUTO_DISCOVERY` için §3.
+
+Secret yoksa electron-builder imzasız derler — mevcut davranış bozulmaz. Not: imza ve
+notarizasyon yalnızca gerçek sertifika + Apple Developer hesabıyla doğrulanabilir; bu,
+kaynak/bütçe gerektiren bir kullanıcı kararıdır (bkz. ADR 0001).
+
 ## 4. Otomatik güncelleme beslemesi
 
 Paketlenmiş uygulamada electron-builder `resources/app-update.yml` dosyasını üretir
