@@ -33,6 +33,9 @@
   "author": "ePubViewer Team",
   "license": "BSD-2-Clause",
   "private": true,
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "dependencies": {
     "electron-updater": "^6.8.11",
     "mammoth": "^1.13.1",
