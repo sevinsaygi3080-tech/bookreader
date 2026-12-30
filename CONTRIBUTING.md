@@ -48,7 +48,7 @@ doğrulayıp `dist/crash-recovery.json` yazar.
 npm run dist  # AppImage
 ```
 
-Node.js 22.19+ gerekir; CI Node 22 koşar. Yerel ortamı hizalayın: `nvm install && nvm use` (kök `.nvmrc` = 22); `package.json` `engines` (>=22.19) uyumsuz sürümde uyarır. Node 20 gibi eski sürümler test suite'ini kırar — örn. jsdom 31/undici 8, zstd desteği nedeniyle Node 22.19+ zorunlu kılar. Electron binary'si kurulmazsa `npm install electron@45.5.0`.
+Node.js 22.22.2+ gerekir; CI Node 22 koşar. Yerel ortamı hizalayın: `nvm install && nvm use` (kök `.nvmrc` = 22). `package.json` `engines` uyumsuz sürümde npm uyarısı verir; `scripts/check-engines.js` (CI doğrulama kapısı) tüm bağımlılık ağacının `engines.node` gereksinimini proje minimumuna karşı denetler. Node 20 gibi eski sürümler test suite'ini kırar — örn. jsdom 31 `^22.22.2` ister (undici/zstd). Electron binary'si kurulmazsa `npm install electron@45.5.0`.
 
 ## CircleCI test kapısı (ikincil)
 

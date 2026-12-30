@@ -20,6 +20,11 @@ runs:
       # Kritik bulgu veya kabul listesinde olmayan yüksek bulgu gelirse iş kırmızıya düşer.
       # Kabul listesi: plist zinciri (macOS paketleme; upstream güncel değil) — bkz. scripts/audit-gate.js
       run: node scripts/audit-gate.js
+    - name: Bağımlılık engine-sözleşme denetimi
+      shell: bash
+      # Bir bağımlılık proje minimum Node'unu (engines.node) karşılamıyorsa kırmızıya
+      # düşer; jsdom/undici türü "sessiz sürüm tuzakları" build anında yakalanır.
+      run: node scripts/check-engines.js
     - name: Lint
       shell: bash
       run: npm run lint
