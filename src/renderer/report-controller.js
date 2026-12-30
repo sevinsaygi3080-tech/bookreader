@@ -57,6 +57,7 @@ class ReportController {
                 pdfPages: this.#getPdfViewer?.()?.getTotalPages?.() || 0,
                 update: diagInfo?.update || null,
                 backupHealth: diagInfo?.backup || null,
+                mainErrors: diagInfo?.mainErrors || [],
             },
         });
     }

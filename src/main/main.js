@@ -10,6 +10,7 @@ const SharedDictionary = require('../shared/dictionary.js');
 const { parse: parseSharedDeepLink, isDeepLinkUrl: isSharedDeepLinkUrl } = require('../shared/deep-link.js');
 const WindowState = require('../shared/window-state.js');
 const SharedBackupAuto = require('../shared/backup.js');
+const SharedMainErrors = require('../shared/main-error-log.js');
 const BackupCrypto = require('../shared/backup-crypto.js');
 const { escapeTomlString, unescapeTomlString, parseBooksToml, validateBooksToml, tagsToString } = require('./toml.js');
 const { recoverLibraryToml } = require('./recovery.js');
@@ -52,6 +53,28 @@ const LEGACY_DATA_DIR = path.join(__dirname, '..', '..', 'data', 'user');
 function getUserDataDir() {
     return path.join(app.getPath('userData'), 'user');
 }
+
+// --- Main süreç çökme günlüğü (yerel, gönderimsiz; PRIVACY.md uyumlu) ---
+// SharedDiagnostics halkası yalnızca renderer'ı kapsar (console.error + window
+// error/unhandledrejection). Main süreç çökmeleri (uncaughtException /
+// unhandledRejection) SharedMainErrors ile yerel dosyaya yazılır ve "Tanılama
+// Raporu"na get-diagnostics-info üzerinden akar. process.on test sahtesinde
+// olmayabilir; typeof koruması main.js yüklemesini bozmaz (gerçek Electron'da koşar).
+function readMainErrors() {
+    return SharedMainErrors.readErrors(getUserDataDir());
+}
+if (typeof process.on === 'function') {
+    process.on('uncaughtException', (err) => {
+        SharedMainErrors.recordError(getUserDataDir(), 'uncaughtException', err);
+        // Node varsayılanı çökmektir; loglandıktan sonra aynı sonu koru.
+        process.exit(1);
+    });
+    process.on('unhandledRejection', (reason) => {
+        SharedMainErrors.recordError(getUserDataDir(), 'unhandledRejection', reason);
+        // Yakalanmamış ret uygulamayı düşürmesin; log tanılama için yeter.
+    });
+}
+
 function migrateLegacyUserData() {
     try {
         if (!fs.existsSync(LEGACY_DATA_DIR)) return;
@@ -1438,9 +1461,10 @@ ipcMain.handle('get-diagnostics-info', async () => {
                     exportedAt: health.latest.exportedAt || null,
                 } : null,
             },
+            mainErrors: readMainErrors(),
         };
     } catch (error) {
-        return { success: false, app: {}, update: { configured: false }, backup: { healthy: false, checked: 0, invalid: 0, latest: null }, error: error.message };
+        return { success: false, app: {}, update: { configured: false }, backup: { healthy: false, checked: 0, invalid: 0, latest: null }, mainErrors: readMainErrors(), error: error.message };
     }
 });
 
