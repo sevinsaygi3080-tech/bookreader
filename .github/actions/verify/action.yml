@@ -31,6 +31,20 @@ runs:
     - name: Belge denetimi (docs:check)
       shell: bash
       run: npm run docs:check
+    - name: Dış PDF denetim araçları (Ghostscript + pypdf)
+      shell: bash
+      # annotated-pdf-external.test.js bu araçlarla GERÇEK dış denetim yapar; yoksa
+      # koşullu skip'e düşer — "dış doğrulama kilitli" iddiası ancak araçlar kuruluysa
+      # doğrudur. Kurulum başarısız olursa iş kırmızıya düşmez: uyarı + skip (tasarım).
+      run: |
+        sudo apt-get update || true
+        sudo apt-get install -y ghostscript || (sleep 10 && sudo apt-get install -y ghostscript)
+        python3 -m pip install --quiet pypdf 2>/dev/null \
+          || python3 -m pip install --quiet --break-system-packages pypdf \
+          || sudo apt-get install -y python3-pypdf
+        if ! command -v gs >/dev/null 2>&1 || ! python3 -c "import pypdf" 2>/dev/null; then
+          echo "::warning::Dış PDF denetim araçları kurulamadı; pypdf/Ghostscript katmanları skip edecek"
+        fi
     - name: Test + kapsam eşiği
       shell: bash
       run: npm run coverage:check
