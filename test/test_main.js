@@ -127,6 +127,8 @@ class BrowserWindow {
     once(n, fn) { (this._handlers[n] ||= []).push(fn); }
     on(n, fn) { (this._handlers[n] ||= []).push(fn); }
     loadURL(url) { this.loadedUrls.push(String(url)); return Promise.resolve(); }
+    loadFile(p) { (this.loadedFiles ||= []).push(String(p)); return Promise.resolve(); }
+    destroy() { this._destroyed = true; }
     show() { this.shown = true; }
     maximize() { this._max = true; }
     getBounds() { return this._bounds || { x: 0, y: 0, width: 1200, height: 800 }; }
@@ -189,6 +191,11 @@ const ctx = {
         if (name === 'fs') return fs;
         if (name === 'os') return os;
         if (name === 'crypto') return require('crypto');
+        // convert-docx-to-pdf: mammoth DOCX→HTML; testte saf HTML döner (görsel yok).
+        if (name === 'mammoth') return {
+            convertToHtml: async () => ({ value: '<p>mock docx</p>', messages: [] }),
+            images: { imgElement: (fn) => fn },
+        };
         // Kalıcı çözüm: main.js'in içe aktardığı her ../shared/*.js modülü gerçek dosyadan
         // çözülür; yeni bir shared modülü eklendiğinde bu test dosyası sessizce atlanmaz.
         if (name.startsWith('../shared/') && name.endsWith('.js')) {
@@ -2008,6 +2015,38 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
         } finally {
             fs.rmSync(sandbox3, { recursive: true, force: true });
         }
+    }
+
+    // convert-docx-to-pdf: güvenilmez DOCX → PDF akışı (temp sızıntısı + pencere
+    // yaşam döngüsü + boş girdi zarafeti). Mammoth/BrowserWindow test mock'ları kullanılır.
+    {
+        const tmpDocxCount = () => fs.readdirSync(os.tmpdir()).filter((f) => f.startsWith('bookreader-docx-')).length;
+        const before = tmpDocxCount();
+        const winBefore = BrowserWindow.instances.length;
+        const okRes = await call('convert-docx-to-pdf', { data: Buffer.from('sahte-docx').toString('base64'), fileName: 't.docx' });
+        assert.ok(okRes.success, `DOCX→PDF başarısız: ${okRes.error}`);
+        assert.ok(typeof okRes.data === 'string' && okRes.data.length > 0, 'PDF base64 data dönmeli');
+        assert.strictEqual(tmpDocxCount(), before, 'geçici HTML temizlenmemiş (sızıntı)');
+        assert.strictEqual(BrowserWindow.instances.length, winBefore + 1, 'render penceresi açılmamalı');
+        assert.strictEqual(BrowserWindow.instances.at(-1)._destroyed, true, 'render penceresi destroy edilmemeli');
+        // Boş/güvenilmez girdi: zarif hata, hiçbir yan etki (temp/pencere) yok.
+        const winBefore2 = BrowserWindow.instances.length;
+        const emptyRes = await call('convert-docx-to-pdf', { data: '', fileName: 'x.docx' });
+        assert.strictEqual(emptyRes.success, false, 'boş DOCX hata dönmeli');
+        assert.strictEqual(tmpDocxCount(), before, 'boş girdi temp dosya üretmemeli');
+        assert.strictEqual(BrowserWindow.instances.length, winBefore2, 'boş girdi pencere açmamalı');
+        console.log('ok  convert-docx-to-pdf: dönüşüm + temp temizliği + pencere destroy + boş girdi');
+    }
+
+    // backup-auto-decrypt: restore giriş kapıları. Kripto çekirdeği (decryptEnvelope)
+    // backup-crypto.test.js'te, prepareImport backup-import.test.js'te, gerçek decrypt
+    // 7e3'te (backup-health) kapsanmış; burada handler'ın kaydı + şifresiz/bozuk reddi.
+    {
+        const notEncrypted = await call('backup-auto-decrypt', { content: JSON.stringify({ format: 'bookreader-backup', version: 1, books: [] }) });
+        assert.strictEqual(notEncrypted.success, false, 'şifresiz yedek backup-auto-decrypt ile açılmamalı');
+        const badJson = await call('backup-auto-decrypt', { content: '{bozuk' });
+        assert.strictEqual(badJson.success, false, 'bozuk JSON zarif hata dönmeli');
+        console.log('ok  backup-auto-decrypt: şifresiz + bozuk içerik reddi');
     }
 
     fs.rmSync(sandboxDir, { recursive: true, force: true });
