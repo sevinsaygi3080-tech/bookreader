@@ -45,4 +45,10 @@ audit-gate.js taban notuna kalıcı olarak işlendi.
 
 - *`npm audit fix` (tüm bulgular):* curated override'ları ve semver pin'lerini bozabilir; elendi.
 - *eslint/minimatch'ı zorla 11.0.31'e çekmek:* denendi, lock `invalid` durum üretti; marjinal
-  dev-only kazanç için kabul edildi (elendi).
+  dev-only kazanç için kabul edildi (elendi). 2026-12-30'da **hedefli** override
+  (`eslint` + `@eslint/config-array` → `minimatch: 11.0.31`; global değil, 3.x/5.x
+  tüketicileri korunarak) yeniden denendi: npm nested minimatch'ı hedefe
+  **yeniden çözümlandırmıyor** — `npm install` ve `npm update minimatch` 11.0.20'de
+  ısrar edip `invalid` bayrağını sürdürüyor; tek gerçek çözüm tam `node_modules` +
+  lock reinstall (tüm caret sürümleri kayar, dev-only marjinal bulgu için orantısız).
+  Kabul yeniden doğrulandı.
