@@ -121,13 +121,21 @@ jobs:
           # Release her zaman taslak açılır; tüm platformlar doğrulanınca verify-release yayınlar.
           ARGS+=(--draft)
           if [ -n "$SIGNING_KEY" ]; then
-            NOTES="Otomatik yayın — ${TAG}. Doğrulama: lint, tam test paketi, AppImage duman testi. Linux AppImage GPG ile imzalıdır; doğrulama: docs/RELEASE.md"
+            SIGN_NOTE="Linux AppImage GPG ile imzalıdır (docs/RELEASE.md)."
             echo "APPIMAGE_SIGNING_KEY mevcut — doğrulama sonrası herkese açık yayınlanacak."
           else
-            NOTES="Otomatik yayın — ${TAG}. Doğrulama: lint, tam test paketi, AppImage duman testi. İmzalama anahtarı yok; bu sürüm imzasızdır ve taslak olarak açıldı."
+            SIGN_NOTE="İmzalama anahtarı yok; bu sürüm imzasızdır (taslak)."
             echo "::warning::APPIMAGE_SIGNING_KEY yok — release taslak (draft) olarak açıldı"
           fi
-          ARGS+=(--notes "$NOTES")
+          # Release notunu CHANGELOG'dan üret (#12): gerçek değişiklikler yansısın;
+          # bölüm yoksa genel metne düş, altına doğrulama/imza altbilgisi ekle.
+          NOTES_FILE="$(mktemp)"
+          {
+            node scripts/release-notes.js "$TAG" 2>/dev/null \
+              || echo "Bu sürüm için CHANGELOG bölümü bulunamadı; ayrıntılar için tag karşılaştırmasını inceleyin."
+            printf '\n---\nDoğrulama: lint, tam test paketi, AppImage duman testi. %s\n' "$SIGN_NOTE"
+          } > "$NOTES_FILE"
+          ARGS+=(--notes-file "$NOTES_FILE")
           # 141 MB'lık asset yüklemesi geçici ağ/API hatasında step'i düşürebiliyor;
           # tag silinip yeniden yaratıldıysa eski release kaydı taslağa düşüp
           # bozulabiliyor. Baştan temiz kayıt, sonraki denemelerde idempotent yükleme.
