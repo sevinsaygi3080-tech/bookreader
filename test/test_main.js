@@ -203,6 +203,7 @@ const ctx = {
         defaultApp: false,
         argv: [],
         execPath: '/usr/bin/electron',
+        on: () => {},
         versions: {
             ...process.versions,
             electron: process.versions.electron || '40.0.0',
@@ -1906,6 +1907,7 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
                     defaultApp: true,
                     argv: ['electron', cliPdf, 'epubviewer://open/b1?page=2', '/tmp/yok.txt'],
                     execPath: '/usr/bin/electron',
+                    on: () => {},
                     pid: process.pid,
                 },
                 console: { log: () => {}, warn: () => {}, error: () => {} },
@@ -1986,7 +1988,7 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
             const ctx3 = {
                 require: (name) => (name === 'electron' ? electron3 : ctx.require(name)),
                 __dirname: mainDir3,
-                process: { env: { ...env, APPIMAGE_SILENT_INSTALL: 'true' }, platform: 'linux', defaultApp: false, argv: [], execPath: '/usr/bin/electron', pid: process.pid },
+                process: { env: { ...env, APPIMAGE_SILENT_INSTALL: 'true' }, platform: 'linux', defaultApp: false, argv: [], execPath: '/usr/bin/electron', on: () => {}, pid: process.pid },
                 console: { log: () => {}, warn: () => {}, error: () => {} },
                 Buffer,
                 URL,

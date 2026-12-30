@@ -58,22 +58,19 @@ function getUserDataDir() {
 // SharedDiagnostics halkası yalnızca renderer'ı kapsar (console.error + window
 // error/unhandledrejection). Main süreç çökmeleri (uncaughtException /
 // unhandledRejection) SharedMainErrors ile yerel dosyaya yazılır ve "Tanılama
-// Raporu"na get-diagnostics-info üzerinden akar. process.on test sahtesinde
-// olmayabilir; typeof koruması main.js yüklemesini bozmaz (gerçek Electron'da koşar).
+// Raporu"na get-diagnostics-info üzerinden akar.
 function readMainErrors() {
     return SharedMainErrors.readErrors(getUserDataDir());
 }
-if (typeof process.on === 'function') {
-    process.on('uncaughtException', (err) => {
-        SharedMainErrors.recordError(getUserDataDir(), 'uncaughtException', err);
-        // Node varsayılanı çökmektir; loglandıktan sonra aynı sonu koru.
-        process.exit(1);
-    });
-    process.on('unhandledRejection', (reason) => {
-        SharedMainErrors.recordError(getUserDataDir(), 'unhandledRejection', reason);
-        // Yakalanmamış ret uygulamayı düşürmesin; log tanılama için yeter.
-    });
-}
+process.on('uncaughtException', (err) => {
+    SharedMainErrors.recordError(getUserDataDir(), 'uncaughtException', err);
+    // Node varsayılanı çökmektir; loglandıktan sonra aynı sonu koru.
+    process.exit(1);
+});
+process.on('unhandledRejection', (reason) => {
+    SharedMainErrors.recordError(getUserDataDir(), 'unhandledRejection', reason);
+    // Yakalanmamış ret uygulamayı düşürmesin; log tanılama için yeter.
+});
 
 function migrateLegacyUserData() {
     try {
