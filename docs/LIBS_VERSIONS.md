@@ -9,7 +9,7 @@ ile sabitlenir (10 varlık; `npm run verify:assets`).
 | Bileşen | Sürüm | Konum | Lisans |
 | --- | --- | --- | --- |
 | pdf.js (`pdf.mjs`) | 6.5.438 (legacy build) | `libs/pdf.mjs`, `libs/pdf.worker.mjs`, `libs/cmaps/`, `libs/standard_fonts/` | Apache-2.0 |
-| epub.js | 0.3.93 (npm resmi dist) | `libs/epub.js`, `libs/epub33-parser.js` | BSD-2-Clause |
+| epub.js | 0.3.93 (npm resmi dist) | `libs/epub.js` | BSD-2-Clause |
 | sanitize-html | 2.19.0 (esbuild IIFE paketi) | `libs/sanitize-html.min.js` | MIT |
 | JSZip | 3.10.2 | `libs/jszip.min.js` | MIT / GPLv3 |
 | normalize.css | 8.0.0 | `libs/normalize.min.css` | MIT |
@@ -34,7 +34,8 @@ doğrulandı (paketli uygulamada CDP ile): JSZip external `window.JSZip` ile bir
 `ePub(bytes)` çağrısı `book.ready`'de asılı kalır; her zaman
 `{ encoding: 'binary' }` verilmelidir (bkz. `test/smoke-appimage.js` ve
 `library.js` yorumları). `libs/epub33-parser.js` (EPUB33Parser global'i) hiçbir
-kaynak tarafından referans alınmıyor; ölü yük olarak işaretli, kaldırma adayı.
+kaynak tarafından referans alınmadığı için 2026-12-30'da ölü yük olarak
+kaldırıldı (script tag'i + dosya).
 
 ## Güncelleme adımları
 
@@ -83,3 +84,12 @@ her sürüm için OSV (api.osv.dev) danışman sorgusu yapar.
 
 Betik yalnızca yerleşik modüller kullanır (fetch dâhil); CI'da `npm ci` gerekmez.
 Elle koşum: `node scripts/vendored-watch.js`.
+
+**Bilinen gerilikler (bilinçli bekletiliyor, uyarı düzeyinde tutulur):**
+
+- **Tesseract.js 5.1.1 (npm: 7.0.0, major geride):** güvenlik güdücüsü yok
+  (OSV temiz); yükseltme `build-assets.sh` ile OCR varlıklarının yeniden
+  üretilmesi + OCR duman doğrulaması gerektirir (gerçek iş, ayrı karar).
+- **normalize.css 8.0.0 (npm: 8.0.1):** 8.0.1'in tek değişikliği "IE `main`
+  öğesi render regresyonu düzeltmesi" (2018) — Electron/Chromium'da etkisiz;
+  npm paketi min derleme içermez, cdnjs 8.0.1 barındırmıyor (değiş-tözdesi yok).

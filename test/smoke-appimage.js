@@ -238,12 +238,32 @@ async function waitForTarget() {
     const answerDialog = async (value) => {
         await real.waitFor(`() => !!document.querySelector('dialog.ask-text[open]')`, { label: 'metin penceresi' });
         // Sıradaki pencere hemen açılabilir: yalnız yanıtlanan pencerenin kapanışını bekle.
-        await evaluate(`(() => { document.querySelector('dialog.ask-text').dataset.answered = '1'; })()`);
+        // Hedefleme [open] üzerinden (DOM'daki ilk değil); close sayacı flakes tanılaması için.
+        await evaluate(`(() => {
+            const d = document.querySelector('dialog.ask-text[open]');
+            if (!d) return;
+            d.dataset.answered = '1';
+            d.addEventListener('close', () => { window.__askCloseCount = (window.__askCloseCount || 0) + 1; }, { once: true });
+        })()`);
         if (value !== null) {
-            await evaluate(`(() => { document.querySelector('dialog.ask-text input').value = ${JSON.stringify(value)}; })()`);
+            await evaluate(`(() => {
+                const i = document.querySelector('dialog.ask-text[open] input');
+                if (i) i.value = ${JSON.stringify(value)};
+            })()`);
         }
         await real.click(value === null ? '.ask-text-cancel' : '.ask-text-ok');
-        await real.waitFor(`() => !document.querySelector('dialog.ask-text[data-answered]')`, { label: 'pencere kapanışı' });
+        try {
+            await real.waitFor(`() => !document.querySelector('dialog.ask-text[data-answered]')`, { label: 'pencere kapanışı' });
+        } catch (e) {
+            // Tanılama: kapanış neden olmadı? close sayacı + dialog durum dökümü (flake kökü kanıtı).
+            const dump = await evaluate(`(() => JSON.stringify({
+                closeCount: window.__askCloseCount || 0,
+                dialogs: [...document.querySelectorAll('dialog.ask-text')].map((d) => ({
+                    open: d.open, answered: d.dataset.answered || null, returnValue: d.returnValue,
+                })),
+            }))()`).catch(() => 'dump-hata');
+            throw new Error(`${e.message} | tanılama: ${dump}`);
+        }
     };
 
     // Durum tabanlı bekleme: sabit sleep'ler yük altında yanlış negatif üretiyordu.
