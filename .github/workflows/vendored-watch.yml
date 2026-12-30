@@ -1,0 +1,31 @@
+name: Vendored Watch
+
+# Aylık vendored kütüphane danışman izlemi: libs/versions.json envanterini npm
+# registry "latest" ile karşılaştırır ve her sürüm için OSV (api.osv.dev) danışman
+# sorgusu yapar. Bilinen açık → iş kırmızı (exit 1); sürüm geriliği → uyarı
+# (bloklamaz, güncelleme kararı bilinçli verilir); ağ hatası → uyarı.
+# Güncelleme adımları: docs/LIBS_VERSIONS.md "Danışman izlemi" bölümü.
+on:
+  schedule:
+    - cron: '0 7 1 * *'   # ayın 1'i 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vendored-watch
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    name: npm + OSV danışman kontrolü
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Betik yalnızca yerleşik modüller kullanır (fetch dâhil); npm ci gerekmez.
+      - name: Danışman izlemi (scripts/vendored-watch.js)
+        run: node scripts/vendored-watch.js
