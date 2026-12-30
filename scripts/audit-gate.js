@@ -5,6 +5,14 @@
 //   plist@3.1.0'ı pin'li; plist@5.0.1+ aynı API'yi sağlamıyor (parsePlistFile/
 //   savePlistFile kaldırıldı). Yalnızca macOS paketlemede (.app / pkg / imzalama)
 //   kullanılan, üçüncü taraf girdi ayrıştırmayan bir yol. tar@8 ile kapandı.
+//
+// Audit tabanı (Aralık 2026 triyajı): build-zinciri bulguları override'larla
+// kapatıldı — minimatch 11.0.31 + tar 8.2.3, glob/minimatch/c8/electron-builder
+// (moderate) ve tar/node-gyp/@electron/rebuild (low) bulgularını çözdü (12→1).
+// Kalan 1 moderate eslint'in minimatch@11.0.20 ReDoS'idir: yalnızca lint araç
+// zincirinde (runtime'da değil, paketlenmez); npm override denemesi lock
+// tarafında uygulanamadığı için kabul edildi. Kapı yüksek/kritikte kaldığından
+// bu moderate'ı engellemez.
 const { spawnSync } = require('node:child_process');
 
 const ACCEPTED_HIGH = new Set([
