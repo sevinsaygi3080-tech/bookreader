@@ -33,8 +33,19 @@ const path = require('path');
 
 function loadPageViewport() {
     const src = fs.readFileSync(path.join(__dirname, '..', 'libs', 'pdf.mjs'), 'utf8');
-    const body = src.slice(src.indexOf('class PageViewport'), src.indexOf('class RenderingCancelledException'));
-    return new Function(body + '; return PageViewport;')();
+    const start = src.indexOf('class PageViewport');
+    assert.ok(start >= 0, 'libs/pdf.mjs içinde "class PageViewport" bulunamadı');
+    // Gövdeyi süslü parantez eşleştirmesiyle çıkar: pdf.js sürümleri arası sınıf
+    // sırası değişebiliyor (5.7'de PageViewport, RenderingCancelledException'dan
+    // önceydi; 6.x'te ters) — komşu sınıfa bağlı kesim kırılgandı.
+    let depth = 0;
+    let end = -1;
+    for (let i = src.indexOf('{', start); i < src.length; i++) {
+        if (src[i] === '{') depth++;
+        else if (src[i] === '}' && --depth === 0) { end = i + 1; break; }
+    }
+    assert.ok(end > start, 'PageViewport sınıf gövdesi çıkarılamadı');
+    return new Function(src.slice(start, end) + '; return PageViewport;')();
 }
 
 // pdf.js Util.transform (matris çarpımı)

@@ -1012,7 +1012,9 @@ class BookLibrary {
         const workerUrl = new URL('../../libs/pdf.worker.mjs', window.location.href).href;
         pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
-        const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+        // pdf.js 6.x: PDFDocumentProxy.destroy kaldırıldı; temizlik loadingTask üzerinden.
+        const task = pdfjsLib.getDocument({ data: buffer });
+        const pdf = await task.promise;
 
         const metadata = await pdf.getMetadata().catch(() => ({}));
         const info = metadata.info || {};
@@ -1041,7 +1043,7 @@ class BookLibrary {
             console.warn('Could not render PDF cover:', e);
         }
 
-        pdf.destroy();
+        await task.destroy();
 
         return {
             metadata: {
@@ -1530,7 +1532,8 @@ class BookLibrary {
                             standardFontDataUrl: new URL('../../libs/standard_fonts/', window.location.href).href,
                         });
                         const pdf = await task.promise;
-                        resources.set(book.id, { pdf });
+                        // task saklanır: pdf.js 6.x'te proxy.destroy yok, temizlik task üzerinden.
+                        resources.set(book.id, { pdf, task });
                         return pdf.numPages;
                     }
                     const epub = (window.ePub || ePub)(bytes);
@@ -1569,7 +1572,7 @@ class BookLibrary {
                 closeBook: async (book) => {
                     const res = resources.get(book.id);
                     resources.delete(book.id);
-                    if (res?.pdf) await res.pdf.destroy();
+                    if (res?.task) await res.task.destroy();
                     else res?.epub?.destroy?.();
                 },
                 onProgress: ({ done, total, found }) => {
@@ -1591,7 +1594,7 @@ class BookLibrary {
             }
         } finally {
             for (const [id, res] of resources) {
-                try { res.pdf ? await res.pdf.destroy() : res.epub?.destroy?.(); } catch {}
+                try { res.task ? await res.task.destroy() : res.epub?.destroy?.(); } catch {}
                 resources.delete(id);
             }
             this.#globalSearchAbort = null;

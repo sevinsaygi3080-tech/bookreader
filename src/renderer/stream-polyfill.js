@@ -1,4 +1,4 @@
-// ReadableStream async iterator polyfill (PDF.js v5.7.284 için).
+// ReadableStream async iterator polyfill (PDF.js v6.5.438 için).
 if (typeof ReadableStream !== 'undefined' && !ReadableStream.prototype[Symbol.asyncIterator]) {
     ReadableStream.prototype[Symbol.asyncIterator] = async function* () {
         const reader = this.getReader();

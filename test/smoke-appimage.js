@@ -3375,7 +3375,10 @@ async function waitForTarget() {
           const rec = await lib.getBookData(b.id);
           if (!rec?.data) continue;
           if (b.format === 'epub') {
-            const book = (window.ePub || ePub)(bytesOf(rec.data));
+            // epub.js 0.3: binary girdi açık encoding ister — çıplak çağrı book.ready'de
+            // asılı kalır (CDP bisect ile kanıtlandı: no-opts → HANG, binary-enc → READY;
+            // uygulamanın kendi akışı da library.js'te { encoding: 'binary' } kullanır).
+            const book = (window.ePub || ePub)(bytesOf(rec.data), { encoding: 'binary' });
             await book.ready;
             const item = book.spine?.spineItems?.[0];
             if (!item) { book.destroy?.(); continue; }
@@ -3391,7 +3394,8 @@ async function waitForTarget() {
             const tc = await page.getTextContent();
             const text = tc.items.map(i => i.str).join(' ');
             const m = text.match(/[a-zA-Z]{4,}/);
-            await pdf.destroy();
+            // pdf.js 6.x: PDFDocumentProxy.destroy kaldırıldı; loadingTask üzerinden temizlenir.
+            await task.destroy();
             if (m) { query = m[0]; break; }
           }
         } catch (e) { /* sonraki kitaba geç */ }

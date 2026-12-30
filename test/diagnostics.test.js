@@ -70,7 +70,7 @@ test('buildDiagnostics: tüm bölümler ve sınırlar doğru', () => {
     const logs = Array.from({ length: 300 }, (_, i) => ({ t: 't', level: 'error', text: `log ${i}` }));
     const report = D.buildDiagnostics({
         app: { version: '4.0.0', platform: 'linux', locale: 'tr-TR', userAgent: 'UA' },
-        libs: { pdfjs: '5.7.284', epubjs: '0.3' },
+        libs: { pdfjs: '6.5.438', epubjs: '0.3' },
         library: books,
         settings: { theme: 'dark' },
         currentBook: books[0],
@@ -78,7 +78,7 @@ test('buildDiagnostics: tüm bölümler ve sınırlar doğru', () => {
     });
     assert.ok(report.generatedAt);
     assert.strictEqual(report.app.version, '4.0.0');
-    assert.strictEqual(report.libs.pdfjs, '5.7.284');
+    assert.strictEqual(report.libs.pdfjs, '6.5.438');
     assert.strictEqual(report.library.total, 80);
     assert.strictEqual(report.library.reported, D.MAX_BOOKS, 'rapor kitap sınırı uygulamalı');
     assert.deepStrictEqual(report.library.formats, { pdf: 25, epub: 25 });

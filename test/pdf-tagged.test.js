@@ -101,7 +101,9 @@ test('fixture gerçekten etiketli PDF: MarkInfo, StructTreeRoot, BDC/EMC, geçer
 
 test('pdf.js etiketli fixture\'ı işaretli içerikle ayrıştırıyor', async () => {
     const pdfjs = await loadPdfjs();
-    const doc = await pdfjs.getDocument({ data: buildTaggedPdf().slice() }).promise;
+    // pdf.js 6.x: PDFDocumentProxy.destroy kaldırıldı; temizlik loadingTask üzerinden.
+    const task = pdfjs.getDocument({ data: buildTaggedPdf().slice() });
+    const doc = await task.promise;
     try {
         assert.strictEqual(doc.numPages, 1);
         const page = await doc.getPage(1);
@@ -113,13 +115,15 @@ test('pdf.js etiketli fixture\'ı işaretli içerikle ayrıştırıyor', async (
         const meta = await doc.getMetadata();
         assert.strictEqual(meta.info.Language, 'tr', 'dil etiketi okunmalı');
     } finally {
-        await doc.destroy();
+        await task.destroy();
     }
 });
 
 test('etiketli fixture TextLayer + uygulama CSS\'i ile seçilebilir metin üretiyor', async () => {
     const pdfjs = await loadPdfjs();
-    const doc = await pdfjs.getDocument({ data: buildTaggedPdf().slice() }).promise;
+    // pdf.js 6.x: PDFDocumentProxy.destroy kaldırıldı; temizlik loadingTask üzerinden.
+    const task = pdfjs.getDocument({ data: buildTaggedPdf().slice() });
+    const doc = await task.promise;
     let layer;
     try {
         const page = await doc.getPage(1);
@@ -136,7 +140,7 @@ test('etiketli fixture TextLayer + uygulama CSS\'i ile seçilebilir metin üreti
         const tl = new pdfjs.TextLayer({ textContentSource: tc, container: layer, viewport });
         await tl.render();
     } finally {
-        await doc.destroy();
+        await task.destroy();
     }
 
     // Doğrudan çocuk .markedContent olmalı (etiketli PDF belirtisi)

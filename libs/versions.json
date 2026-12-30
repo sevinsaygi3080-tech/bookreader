@@ -1,0 +1,42 @@
+{
+  "$comment": "Vendored kütüphanelerin makine-okunur sürüm envanteri. scripts/vendored-watch.js bunu okur; docs/LIBS_VERSIONS.md insan-okunur aynasıdır (tutarlılığı test/vendored-watch.test.js denetler). 'version' alanı OSV danışman sorgularında kullanılır.",
+  "libraries": [
+    {
+      "package": "pdfjs-dist",
+      "version": "6.5.438",
+      "label": "pdf.js",
+      "files": ["libs/pdf.mjs", "libs/pdf.worker.mjs"]
+    },
+    {
+      "package": "jszip",
+      "version": "3.10.2",
+      "label": "JSZip",
+      "files": ["libs/jszip.min.js"]
+    },
+    {
+      "package": "sanitize-html",
+      "version": "2.19.0",
+      "label": "sanitize-html",
+      "files": ["libs/sanitize-html.min.js"]
+    },
+    {
+      "package": "epubjs",
+      "version": "0.3.93",
+      "label": "epub.js",
+      "files": ["libs/epub.js"],
+      "note": "npm resmi dist/epub.js (0.3.93). Vendored paket pre-0.3.89 idi ve CVE-2021-33040 (GHSA-c6rp-xvqv-mwmf: iframe sandbox eksik → kötü niyetli EPUB ile XSS) taşıyordu; 2026-12-30'da resmi dist'e geçildi (sandbox attribute + ready→spine→renderTo akışı paketli uygulamada CDP ile doğrulandı). Uyum: JSZip external window.JSZip ile birebir."
+    },
+    {
+      "package": "tesseract.js",
+      "version": "5.1.1",
+      "label": "Tesseract.js",
+      "files": ["libs/ocr/tesseract.min.js"]
+    },
+    {
+      "package": "normalize.css",
+      "version": "8.0.0",
+      "label": "normalize.css",
+      "files": ["libs/normalize.min.css"]
+    }
+  ]
+}

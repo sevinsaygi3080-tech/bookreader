@@ -9,7 +9,7 @@ runs:
       shell: bash
       run: |
         test -f libs/pdf.worker.mjs
-        grep -q '5\.7\.284' libs/pdf.mjs
+        grep -q '6\.5\.438' libs/pdf.mjs
         test -f libs/ocr/lang/tur.traineddata.gz
         test -f libs/ocr/lang/eng.traineddata.gz
     - name: Varlık bütünlüğü (SHA-256)

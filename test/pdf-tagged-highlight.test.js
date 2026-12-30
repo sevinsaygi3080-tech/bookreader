@@ -144,7 +144,9 @@ async function boot() {
 
 // Etiketli fixture'ı gerçek pdf.js TextLayer ile uygulama belgesine render eder.
 async function renderTaggedLayer(win, pdfjs) {
-    const doc = await pdfjs.getDocument({ data: buildTaggedPdf().slice() }).promise;
+    // pdf.js 6.x: PDFDocumentProxy.destroy kaldırıldı; temizlik loadingTask üzerinden.
+    const task = pdfjs.getDocument({ data: buildTaggedPdf().slice() });
+    const doc = await task.promise;
     const page = await doc.getPage(1);
     const viewport = page.getViewport({ scale: 1 });
     const pageContainer = win.document.querySelector('.pdf-page-container[data-page="1"]');
@@ -154,7 +156,7 @@ async function renderTaggedLayer(win, pdfjs) {
     const textContent = await page.getTextContent({ includeMarkedContent: true });
     const textLayer = new pdfjs.TextLayer({ textContentSource: textContent, container: layer, viewport });
     await textLayer.render();
-    await doc.destroy();
+    await task.destroy();
     return layer;
 }
 

@@ -337,7 +337,9 @@ describe('gerçek OCR doğrulaması (real-ocr)', () => {
   test('gerçek PDF gerçekten taranmış: pdf.js metin katmanı yetersiz, OCR gerekir', { skip: !hasRealPdf }, async () => {
     const pdfjs = await loadPdfjs();
     const bytes = new Uint8Array(fs.readFileSync(realPdfPath));
-    const doc = await pdfjs.getDocument({ data: bytes }).promise;
+    // pdf.js 6.x: PDFDocumentProxy.destroy kaldırıldı; temizlik loadingTask üzerinden.
+    const task = pdfjs.getDocument({ data: bytes });
+    const doc = await task.promise;
     try {
       assert.ok(doc.numPages >= 1, 'sayfa yok');
       const page = await doc.getPage(1);
@@ -347,7 +349,7 @@ describe('gerçek OCR doğrulaması (real-ocr)', () => {
       assert.ok(ocr.needsOcr(tc.items), 'needsOcr yanlış: taranmış sayfa OCR gerektirmeli');
       console.log(`sayfa sayısı: ${doc.numPages}, textLayer item: ${tc.items.length} (OCR gerekli)`);
     } finally {
-      await doc.destroy();
+      await task.destroy();
     }
   });
 });
