@@ -217,6 +217,14 @@ gpg --import docs/bookreader-release.asc
 **Sınır**: bu adım yayını açar, **OTA'yı açmaz**. Uygulama içi güncelleme için ayrıca gerçek bir
 HTTPS feed adresi (`UPDATE_FEED_URL`, örn. GitHub Pages) gerekir — bkz. bölüm 4.
 
+**Attestation (tüm platformlar)**: release iş akışı, her platformun artefaktları için
+`actions/attest-build-provenance@v4` ile build provenance kaydı üretir (sertifika gerektirmez;
+depo PUBLIC olduğu için GitHub üzerinde ücretsiz). Linux'ta GPG imzalama adımından **sonra**
+çalışar (imzalı AppImage'in kimliği attestation'a girer). Kullanıcı doğrulaması:
+`gh attestation verify <dosya> --repo sevinsaygi3080-tech/bookreader` — bölüm USER_GUIDE'da
+("Yayın bütünlüğünü doğrulama"). İmzasız Windows/macOS paketleri için "bu depo + bu CI"
+güvence katmanıdır; kod imzalama (bölüm 2-3) yerini tutmaz.
+
 ## 5. Güvenlik notları
 
 - Sertifika ve parolaları depoya, issue'lara veya log'lara yazmayın.

@@ -307,6 +307,24 @@ Metinde bir kelimeye çift tıkladığınızda sözlük açıklaması küçük b
 **Sözlükte ara (TDK)** düğmesi kelimeyi uygulama içinde ayrı bir sözlük penceresinde açar
 (İngilizce arayüzde Wiktionary); harici tarayıcı kullanılmaz.
 
+## Yayın bütünlüğünü doğrulama
+
+Her yayın artefaktı GitHub Actions **build provenance attestation** ile kayıtlıdır:
+dosyanın bu deposunun CI'ından, hangi etiketten üretildiği kryptografik olarak
+kanıtlanabilir. Depo sayfasında **Actions → ilgili release koşusu → Attestations**
+bölümünden de izlenebilir.
+
+Doğrulamak için (GitHub CLI gerekir); indirdiğiniz dosyayla çalıştırın:
+
+```sh
+gh attestation verify ePubViewer-<sürüm>.AppImage --repo sevinsaygi3080-tech/bookreader
+```
+
+Windows (`ePubViewer-<sürüm>-setup.exe`) ve macOS (`*.dmg`) paketleri için de aynı
+komut geçerlidir. Linux AppImage ayrıca GPG ile imzalıdır (bkz. RELEASE.md);
+attestation katmanı, özellikle imzasız Windows/macOS paketlerinde "bu depo + bu CI"
+güvencesini sunar.
+
 ## SSS
 
 **Verilerim nerede?** Cihazınızda: `<userData>/user` ve IndexedDB. Bkz. [Gizlilik](../PRIVACY.md).

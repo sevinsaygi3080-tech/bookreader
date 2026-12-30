@@ -14,8 +14,11 @@ jobs:
   release:
     runs-on: ubuntu-latest
     # Release oluşturmak için contents:write şart (varsayılan GITHUB_TOKEN salt okunur).
+    # id-token + attestations: build provenance attestation'ı için (repo PUBLIC → ücretsiz).
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     env:
       APPIMAGE_EXTRACT_AND_RUN: '1'
     steps:
@@ -75,6 +78,20 @@ jobs:
           /tmp/appimagetool --sign --sign-key "$FPR" --runtime-file /tmp/runtime-x86_64 squashfs-root "$APP"
           rm -rf squashfs-root
           echo "AppImage imzalandı: $FPR"
+      # Build provenance: indirilen dosyanın bu repo'nun CI'ından geldiğini kryptografik
+      # kanıtlar (gh attestation verify — bkz. docs/USER_GUIDE.md "Yayın bütünlüğü").
+      # İmzasız Linux paketleri için imza eksikliğini kısmen telafi eder; imza yine de
+      # AppImage üzerinde GPG'dir (bkz. docs/adr/0001).
+      - name: Build provenance attestation (Linux artefaktları)
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist-release/*.AppImage
+            dist-release/*.deb
+            dist-release/*.rpm
+            dist-release/*.pacman
+            dist-release/*-linux.yml
+            dist-release/SHA512SUMS
       - name: Install xvfb
         run: |
           sudo apt-get update || true
@@ -170,6 +187,8 @@ jobs:
     needs: release
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -182,6 +201,12 @@ jobs:
         shell: bash
         run: |
           node test/make-update-feed.js dist/*.exe "$(node -p "require('./package.json').version")" dist --platform win --channel latest
+      - name: Build provenance attestation (Windows artefaktları)
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/*.exe
+            dist/latest.yml
       - name: Paketli uygulama dumanı (Windows)
         run: npm run desktop:smoke
         env:
@@ -204,6 +229,8 @@ jobs:
     needs: release
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -216,6 +243,12 @@ jobs:
         shell: bash
         run: |
           node test/make-update-feed.js dist/*.dmg "$(node -p "require('./package.json').version")" dist --platform mac --channel latest
+      - name: Build provenance attestation (macOS artefaktları)
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/*.dmg
+            dist/latest-mac.yml
       - name: Paketli uygulama dumanı (macOS)
         run: npm run desktop:smoke
         env:

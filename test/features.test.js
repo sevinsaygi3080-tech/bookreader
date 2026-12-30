@@ -1553,7 +1553,11 @@ test('CI publish girişimi kapalı ve macOS simgesi yeterli', () => {
     // yükseltmeleri (ör. checkout 5->7) CI'ı kırmadan geçebilsin; node20 tabanlı
     // v4'e gerileme yine yakalanır.
     const allWorkflows = [CI, nightlyYml, read('.github/workflows/release.yml')].join('\n');
-    assert.ok(!/@v4\b/.test(allWorkflows), 'Node 20 tabanlı @v4 action geri gelmiş');
+    // attest-build-provenance@v4 composite'tir (runtime major taşımaz; içindeki
+    // actions/attest v4.2.1 node24 doğrulandı — 2026-12-30). Node-20 yasağı Node
+    // runtime'lı action'lar için geçerlidir; bu action istisna, gerekçe burada.
+    const nodeRuntimeWorkflows = allWorkflows.replace(/attest-build-provenance@v\d+/g, '');
+    assert.ok(!/@v4\b/.test(nodeRuntimeWorkflows), 'Node 20 tabanlı @v4 action geri gelmiş');
     for (const [action, minMajor] of [
         ['actions/checkout', 5],
         ['actions/setup-node', 5],
