@@ -27,6 +27,13 @@ updates:
   # yapıyor; Dependabot sürüm PR'larını haftalık tek grupta toplar.
   - package-ecosystem: npm
     directory: /
+    ignore:
+      # jsdom 30+ → undici 8 → "node >=22.19.0" engines şartı; zstd kodu Node 20'de
+      # undefined olduğundan jsdom yüklenemiyor ve test suite kırılıyor (commit
+      # 57f1dd7 revert'i). 29.x minor/patch akmaya devam eder. Proje standardı
+      # Node >=22.19 olunca bu ignore kaldırılıp jsdom 31 yeniden merge edilebilir.
+      - dependency-name: "jsdom"
+        versions: [">=30.0.0"]
     schedule:
       interval: weekly
       day: monday
