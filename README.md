@@ -138,6 +138,7 @@ düğmesi etkinleşir ve `electron-updater` generic provider ile çalışır.
 - [Sürüm notları](CHANGELOG.md)
 - [Üçüncü taraf bildirimleri](NOTICE.md)
 - [Paketlenmiş kütüphaneler ve güncelleme](docs/LIBS_VERSIONS.md)
+- [Karar kayıtları (ADR)](docs/adr/README.md)
 
 ## Lisans
 
