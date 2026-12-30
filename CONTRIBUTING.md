@@ -48,7 +48,7 @@ doğrulayıp `dist/crash-recovery.json` yazar.
 npm run dist  # AppImage
 ```
 
-Node.js 22+ önerilir; CI Node 22 koşar. Yerel ortamı hizalayın: `nvm install && nvm use` (kök `.nvmrc` = 22); `package.json` `engines` alanı (>=22.19) uyumsuz sürümde uyarır. Node 20 gibi eski sürümlerde bazı bağımlılıklar test suite'ini kırabilir. En yeni bağımlılıkların alt sınırı Node 22.19'dur (örn. jsdom 31/undici 8 zstd desteği ister); jsdom bu nedenle Dependabot ignore ile 29'da tutulur ve 22.19+'a çıkıldığında ignore kaldırılıp yeniden merge edilir. Electron binary'si kurulmazsa `npm install electron@45.5.0`.
+Node.js 22.19+ gerekir; CI Node 22 koşar. Yerel ortamı hizalayın: `nvm install && nvm use` (kök `.nvmrc` = 22); `package.json` `engines` (>=22.19) uyumsuz sürümde uyarır. Node 20 gibi eski sürümler test suite'ini kırar — örn. jsdom 31/undici 8, zstd desteği nedeniyle Node 22.19+ zorunlu kılar. Electron binary'si kurulmazsa `npm install electron@45.5.0`.
 
 ## CircleCI test kapısı (ikincil)
 
