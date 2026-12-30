@@ -14,6 +14,7 @@ Amaç: gelecekteki bakımın "neden böyle?" sorusunu kod/commit dışında da y
 | [0004](0004-bagimlilik-override-stratejisi.md) | Bağımlılık override stratejisi ve audit tabanı | Kabul edildi | 2026-12-30 |
 | [0005](0005-ota-saglik-izlemi.md) | OTA sağlık izlemi | Kabul edildi | 2026-12-30 |
 | [0006](0006-appstream-metadata-reddi.md) | AppStream metadata | **Reddedildi** | 2026-12-30 |
+| [0007](0007-crok-raporlama-yerel-kayit.md) | Çökme raporlama: yerel kayıt, gönderim yok | Kabul edildi | 2026-12-30 |
 
 ## Durumlar
 

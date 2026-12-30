@@ -11,6 +11,7 @@ açılış sırasında üçüncü taraf bir sunucuya istek gönderilmez.
 | Meta veri ve son okuma konumu | `<userData>/user/library.toml` | Kitapları listelemek, kaldığın yerden devam etmek |
 | Arama sorgusu ve eşleşen metin parçaları | `<userData>/user/search/` | Arama geçmişi / tanılama |
 | Vurgular ve okuma ayarları | IndexedDB / `localStorage` | Kullanıcı tercihleri |
+| Main süreç çökme kaydı (zaman/tip/mesaj/kırpılmış stack) | `<userData>/user/main-errors.log` | Tanılama (son 50 kayıt) |
 
 Bütün bu veriler cihazınızdadır; uygulama bunları hiçbir yere göndermez.
 
@@ -49,6 +50,9 @@ gönderilmez. Dosya kaydedildikten sonra:
   siz göndermeden hiçbir veri çıkmaz. Bu değişken ayarlı değilse (varsayılan) hiçbir dış adres
   açılmaz ve rapor panoya kopyalanır.
 - Rapor içindeki mutlak dosya yolları yalnızca dosya adına indirilir.
+- Rapor, main süreç çökme kayıtlarını (`main-errors.log`, en son 50 kayıt) da içerir;
+  bunlar yalnızca zaman/tip/mesaj ve kırpılmış stack bilgisidir, kitap içeriği veya
+  arama metni içermez.
 
 ## Verilerin silinmesi
 
