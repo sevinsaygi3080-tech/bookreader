@@ -62,7 +62,7 @@ jobs:
       - name: Gerçek TTS davranışı
         run: npm run tts:check
       - name: Upload artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: AppImage
           path: |
@@ -103,7 +103,7 @@ jobs:
           found=$(compgen -G "dist/*.exe" || true)
           test -n "$found"
       - name: Upload artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: Windows NSIS
           path: |
