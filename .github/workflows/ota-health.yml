@@ -1,0 +1,33 @@
+name: OTA Health
+
+# Periyodik OTA sağlık izlemi: yayınlanan release'in feed/varlık tutarlılığını
+# hafif doğrular (Windows 404 sınıfı + boyut/sürüm kayması). Büyük artefakt
+# indirmez; yalnızca GitHub API + küçük feed dosyaları. Tam doğrulama (sha512 +
+# GPG imzası + runtime) release anında verify-release-artifacts.js --remote ile
+# yapılır; bu iş release SONRASI kaymaları kullanıcılardan önce yakalar.
+on:
+  schedule:
+    - cron: '0 */6 * * *'   # her 6 saatte
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ota-health
+  cancel-in-progress: true
+
+jobs:
+  health:
+    name: OTA feed/varlık sağlık kontrolü
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Betik yalnızca yerleşik modüller kullanır (path + global fetch); npm ci gerekmez.
+      - name: Sağlık kontrolü (en güncel release)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node test/ota-health-check.js --latest
