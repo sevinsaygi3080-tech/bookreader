@@ -231,3 +231,29 @@ güvence katmanıdır; kod imzalama (bölüm 2-3) yerini tutmaz.
 - İmzasız paketler yalnızca test içindir; kullanıcıya imzalı paket sunun.
 - OTA feed'i HTTPS üzerinden sunun; bu belgedeki yerel HTTP feed yalnızca test amaçlıdır.
 - macOS notarizasyonu ve Windows SmartScreen için imza zinciri doğrulaması yapın.
+
+### Advisory release'i/CI'ı bloke etti: yanıt akışı (runbook)
+
+Kanıt: 2026-12-31 js-yaml olayı — GHSA-2xrw-5p2q-h55j (yüksek, DoS) tag atıldıktan
+41 sn sonra release'i bloke etti; `audit-gate` tasarlandığı gibi yakaladı. Akış:
+
+1. **Kapıyı oku**: `BAĞIMLILIK GÜVENLİK KAPISI BAŞARISIZ: yüksek bulgu (kabul listesinde
+   yok): <pkg>` → lokalde `npm audit` çalıştır; paket + GHSA + ciddiyeti tespit et.
+2. **Transitive mi doğrudan mı?** `npm ls <pkg>`; transitive ise üst paketin semver
+   aralığına bak (düzeltme aralığın içinde mi?).
+3. **Düzeltme yolu** (tercih sırası):
+   a. Üst aralık düzeltmeye izin veriyorsa → `npm update <pkg>` (yalnız lock;
+      package.json değişmez — js-yaml 4.3.3 çözümünün birebir deseni).
+   b. Aralık engelliyorsa → hedefli override (ADR 0004 deseni) + `npm install`.
+      Kör `npm audit fix --force` YASAK (curated override'ları ve semver pin'lerini
+      bozabilir — ADR 0004 "Değerlendirilen alternatifler").
+   c. Dev-only ve düzeltilemiyorsa (ör. override lock'u `invalid` yapıyorsa) →
+      audit-gate.js ACCEPTED listesine not + ADR 0004'e tarihli kayıt.
+4. **Doğrula**: `npm audit` (bulgu düşmeli) + `node scripts/audit-gate.js` + tam kapılar
+   (test/lint/docs:check/verify:assets).
+5. **Yeniden tag** (release YAYINLANMADIYSA — taslak/kök): `git tag -d <tag>` +
+   `git push origin :refs/tags/<tag>` + düzeltme commit'i üzerine yeni tag + push.
+   Yayınlanmışsa tag silinmez; yeni patch release çıkarılır.
+6. **Bozuk Dependabot PR'ı**: açıklayıcı yorumla kapat (Dependabot transitive bump
+   üretemez — PR #8 kanıtı; bkz. ADR 0004 Dependabot duruşu).
+7. **Kayıt**: ADR 0004'e tarihli not; kullanıcıya dönükse CHANGELOG maddesi.

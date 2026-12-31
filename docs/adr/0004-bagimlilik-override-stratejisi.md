@@ -61,6 +61,16 @@ test-exclude/c8 `^15` beyanı veya glob 14.x backport'u. minimatch'in ikinci adv
 (GHSA-69rp, DFA cache) aynı kabul edilen zincirde (eslint 10.17 / config-array 0.23.7 —
 yukarıdaki 2026-12-30 hedefli-override notu).
 
+**Dependabot duruşu (2026-12-31, #7 takip işi):** Dependabot PR'ları bu repoda
+**elle incelenir**; otomatik birleştirme (auto-merge) benimsenmez — eski #7 adayı
+aşağıdaki kanıtla resmen rafa kalktı. Kanıt: (1) PR #8 (js-yaml 4.3.2→4.3.3):
+js-yaml transitive (electron-builder zinciri) — Dependabot sürüm bump'ı üretemedi
+(lock yalnız sürüm alanını tazeledi), PR'ın CI'ı aynı advisory ile düştü.
+(2) minimatch PR (#1840078343) da başarısız. Duruş: build-zinciri düzeltmeleri
+`npm update <pkg>` / hedefli override ile yapılır (bu ADR); Dependabot alert'leri
+bildirim kaynağıdır, PR'ları körü güvenle birleştirilmez. Yanıt akışı:
+docs/RELEASE.md §5 runbook ("Advisory release'i/CI'ı bloke etti").
+
 ## Değerlendirilen alternatifler
 
 - *`npm audit fix` (tüm bulgular):* curated override'ları ve semver pin'lerini bozabilir; elendi.
