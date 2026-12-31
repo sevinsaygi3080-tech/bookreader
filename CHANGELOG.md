@@ -7,6 +7,7 @@
 - **JSZip 3.10.2**: Paketteki 3.1.5 sürümünde GHSA-36fh-84j7-cv5h danışmanı vardı (loadAsync path traversal; 3.8.0'da düzeltilmiş). Yükseltildi; epub.js uyumluluğu book.ready koşuları ve duman testiyle kanıtlandı.
 - **sanitize-html 2.19.0**: EPUB açıklama sanitizasyon kütüphanesi güncel sürüme yükseltildi (esbuild tarayıcı kütüğü); enjeksiyon vaka çıktıları eski sürümle birebir aynı — davranış korundu.
 - **Build provenance attestation**: Üç platformun tüm release artefaktları GitHub Actions ile kayda geçiyor; indirilen dosyanın bu deponun CI'ından üretildiği kryptografik doğrulanabilir (`gh attestation verify <dosya> --repo sevinsaygi3080-tech/bookreader` — Kullanım kılavuzu → "Yayın bütünlüğünü doğrulama"). Linux AppImage GPG imzası sürüyor.
+- **js-yaml 4.3.3**: Release penceresi açılmadan hemen önce build araç zincirine (electron-builder; uygulamaya paketlenmez) yüksek advisory çıktı (GHSA-2xrw-5p2q-h55j, DoS). Audit-gate release'i bloke etti ve düzeltmeye zorladı: lock transitive aralık içinde 4.3.3'e güncellendi (package.json değişmedi).
 
 ### Diğer
 - **pdf.js 6.5.438**: PDF motoru güncel sürüme (legacy build) yükseltildi; 6.x kırılma değişiklikleri (`PDFDocumentProxy.destroy` → `loadingTask.destroy`, sınıf sırası) uygulama ve test koduna uygulandı. PDF render/arama/vurgu paketli duman testiyle doğrulandı.
