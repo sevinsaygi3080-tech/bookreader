@@ -41,6 +41,13 @@ audit-gate.js taban notuna kalıcı olarak işlendi.
 - Kalan 1 moderate bilinçli kabul (dev-only); kapıyı etkilemez.
 - prod bağımlılıklar runtime'da etkilenmediği için end-user güvenliği doğrudan ilgili değildir.
 
+**Feed sürüklenmesi (2026-12-31):** js-yaml 4.0.0–4.3.2 için çıkan YENİ yüksek advisory
+(GHSA-2xrw-5p2q-h55j, DoS) audit-gate'i 4.1.171 release'ini bloke etti — kapı tasarlandığı
+gibi çalıştı. Transitive `^4.1.0` aralığı 4.3.3'e izin verdiği için `npm update js-yaml`
+ile çözüldü (package.json değişmedi); Dependabot transitive bump üretemedi (PR #8 kapatıldı).
+glob (9.2.0–15.0.13, 3 advisory) ve minimatch 11.0.20'nin (eslint zinciri) ikinci advisory'si
+moderate düzeyinde kalır; kapı yalnızca yüksek/kritikte bloklar.
+
 ## Değerlendirilen alternatifler
 
 - *`npm audit fix` (tüm bulgular):* curated override'ları ve semver pin'lerini bozabilir; elendi.
