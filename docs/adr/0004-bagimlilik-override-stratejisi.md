@@ -48,6 +48,19 @@ ile çözüldü (package.json değişmedi); Dependabot transitive bump üretemed
 glob (9.2.0–15.0.13, 3 advisory) ve minimatch 11.0.20'nin (eslint zinciri) ikinci advisory'si
 moderate düzeyinde kalır; kapı yalnızca yüksek/kritikte bloklar.
 
+**glob triyajı (2026-12-31, #2 takip işi):** test-exclude/c8 zincirini etkileyen üç glob
+advisory'sinden GHSA-c2rc (backslash-ignore bypass) override 14.0.8 → **14.0.9** bump'i ile
+kapandı (patch; glob@14.0.9'un minimatch `^11.0.8` bağımlılığı güvenli 11.0.31'e doğal
+çözülüyor — ağaçta deduped; ölü `glob@14.0.8` anahtarı kaldırıldı). Kalan ikisi
+(GHSA-ph72 → düzeltme 15.0.5'te, GHSA-w4g8 → 15.0.14'te) glob ≥15.0.14 major bump'i
+istiyor: test-exclude@8.0.0 (EN GÜNCEL) glob `^13` beyan ediyor, c8@12.0.0 (en güncel)
+test-exclude `^8` — upstream'de glob-15 yolu YOK; zorlamak, beyan aralığa göre iki major
+sapma = coverage:check kapısı riski. Etki build-time yalnız (kapsam dosya filtreleme;
+runtime/paketleme sıfır) → **bilinçli kabul**. Yeniden değerlendirme tetikleyicisi:
+test-exclude/c8 `^15` beyanı veya glob 14.x backport'u. minimatch'in ikinci advisory'si
+(GHSA-69rp, DFA cache) aynı kabul edilen zincirde (eslint 10.17 / config-array 0.23.7 —
+yukarıdaki 2026-12-30 hedefli-override notu).
+
 ## Değerlendirilen alternatifler
 
 - *`npm audit fix` (tüm bulgular):* curated override'ları ve semver pin'lerini bozabilir; elendi.
