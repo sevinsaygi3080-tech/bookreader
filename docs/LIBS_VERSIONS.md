@@ -74,6 +74,16 @@ Sonra `security-helpers.js` option'larıyla eski/yeni çıktı karşılaştırma
 **Tesseract:** `TESS_SRC=/yol/node_modules npm run build:assets` (hash'ler
 `assets/build-assets.sh` kanıt zinciriyle sabitlenir; bkz. `test/security-wasm.test.js`).
 
+**Dil verisi kökeni (traineddata):** her iki dosya da repoya **2026-12-01**'de
+eklendi (commit `90ca9d7`). Kanonik yeniden üretim yolu `assets/build-assets.sh`:
+tur `@tesseract.js-data/tur/4.0.0_best_int`'ten; eng varsayılanı aynı paketin
+`eng/4.0.0_best_int` yoludur (betik yorumu tessdata_fast'tan alındığını anar;
+`ENG_TRAINEDDATA` geçersiz kılma yolu vardır). Hash'ler `integrity.sha256` ile
+sabitlenir — dosya değişirse verify:assets gate'i manifestin elle yenilenmesini
+zorunlu kılar. traineddata npm paketi olmadığı için `versions.json`/vendored-watch
+kapsamı dışındadır: upstream kayması otomatik uyarılmaz; tazeleme kararı elle
+verilir (`build:assets` yeniden koşumu + OCR duman doğrulaması).
+
 **Hepsi:** `NOTICE.md` ve bu dosyayı + `libs/versions.json`'ı güncelleyin; gerekirse
 lisans metinlerini `assets/fonts/licenses/` altına ekleyin.
 
