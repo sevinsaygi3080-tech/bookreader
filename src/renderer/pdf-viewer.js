@@ -545,25 +545,36 @@
 
         const div = document.createElement('div');
         div.className = 'annotationLayer';
+        // Katman boyutu pdf.js'in satır içi calc'i ile çözülür (setLayerDimensions:
+        // round(down, var(--total-scale-factor) * pageWidth px, var(--scale-round-*))).
+        // Bu değişkenler standart izleyicide ortak atadan miras alınır; uygulamanın
+        // textLayer'ı div başına alır (R5) — annotation katmanı da aynı şekilde
+        // almalı: var() tanımsızsa calc geçersiz → katman 0×0 → section'ların %
+        // boyutları ve anchor'lar 0 kalır → linkler tıklanamaz (smoke13/14 +
+        // diagnostik kanıtladı). scaleFactor hesabı #renderTextLayer ile aynı.
+        const annCanvas = container.querySelector('canvas');
+        const annDisplayedWidth = annCanvas ? (annCanvas.clientWidth || annCanvas.getBoundingClientRect().width) : viewport.width;
+        const annPageWidth = viewport.width / viewport.scale;
+        div.style.setProperty('--total-scale-factor', String(annDisplayedWidth / annPageWidth));
+        div.style.setProperty('--scale-round-x', '1px');
+        div.style.setProperty('--scale-round-y', '1px');
+        // Açık sayfa boyutu (textLayer ile aynı kalıp — R5): calc çözülmeden önceki
+        // taban boyut; pdf.js render sırasında calc ile ezer (tutarlılık için birlikte).
+        div.style.width = `${viewport.width}px`;
+        div.style.height = `${viewport.height}px`;
         container.appendChild(div);
 
-        // Basit linkService: PDF.js annotation katmanının beklediği arayüz
-        const linkService = {
-            goToDestination: (dest) => {
-                try {
-                    const ref = Array.isArray(dest) ? dest[0] : dest;
-                    this.#pdf.getPageIndex(ref).then(idx => this.goToPage(idx + 1)).catch(() => {});
-                } catch (e) {}
-            },
-            openExternal: (url) => {
-                try {
-                    const u = new URL(url, window.location.href);
-                    if (u.protocol === 'http:' || u.protocol === 'https:') {
-                        window.electronAPI?.openExternal?.(u.toString());
-                    }
-                } catch (e) {}
-            }
-        };
+        // LinkService sözleşmesi shared modülde (pdf-link-service.js): pdf.js
+        // AnnotationLayer'ın Çağırdığı TÜM metodlar sağlanır. Öncesinde eksik metodlar
+        // (getDestinationHash/addLinkAttributes/getAnchorUrl/executeNamedAction) yüzünden
+        // katman linkli PDF'lerde sessizce ölüyordu — bkz. shared modül başlığı.
+        const linkService = window.SharedPdfLinkService.createPdfLinkService({
+            pageIndex: (ref) => this.#pdf.getPageIndex(ref),
+            goToPage: (n) => this.goToPage(n),
+            getCurrentPage: () => this.#currentPage,
+            getTotalPages: () => this.#pdf?.numPages || 0,
+            openExternalUrl: (url) => window.electronAPI?.openExternal?.(url),
+        });
 
         const layer = new window.pdfjsLib.AnnotationLayer({
             div,

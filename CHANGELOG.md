@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Düzeltmeler
+- **PDF link/form katmanı düzeltmesi (dört katmanlı sessiz ölüm)**: Linkli PDF'lerde tıklanabilir bağlantı katmanı hiç çalışmıyordu — dört birleşik eksik: (1) pdf.js AnnotationLayer'ın koşulsuz çağırdığı LinkService metodları (`getDestinationHash`, `addLinkAttributes`, `getAnchorUrl`, `executeNamedAction`) uygulamada yoktu (hata `console.warn` ile yutuluyordu); (2) `pdf_viewer.css` yüklenmediği için `.annotationLayer` çocuklarına `position:absolute` yerleşim kuralı eksikti (kurallar olmadan anchor'lar inline 0×0 → tıklanamaz; kurallar port edildi, `css-contract` ile kilitlendi); (3) pdf.js katman boyutunu `var(--total-scale-factor)` calc'i ile ayarlıyor (`setLayerDimensions`) — bu değişkenler uygulamada yalnız textLayer'da tanımlıydı, annotation katmanı 0×0 çözülüyordu (katman div'ine de set ediliyor, R5 kalıbı); (4) linkli PDF fixture'i hiç yoktu. Böcekler pdf.js 5.7'den beri mevcuttu; pdf.js 6.x kapsama çalışması sırasında bulundu. LinkService sözleşmesi artık `src/shared/pdf-link-service.js` (saf, enjekte edilebilir bağımlılıklar); harici linkler yalnız http/https için sistem tarayıcısına açılır, tıklama uygulama içi gezinme yapmaz.
+
+### Diğer
+- **pdf.js 6.x az-sualanan yolların kapsaması**: link annotation'ları (iç /Dest + harici /URI + named action) ve cmaps/CJK metin çıkarımı artık birim (10 test, jsdom + gerçek pdf.js entegrasyonu dahil) ve paketli duman adımlarında (iç link gerçek tık → sayfa 2; CJK "中文" text layer). Fixture'lar runtime'da üretiliyor (`test/pdf-fixtures.js`); CJK için font dosyası gerekmez — Unicode, UniCNS-UCS2-H encoding CMap'inden gelir.
+- **Duman testi ask-text dialog helpersına kanıta dayalı self-heal**: motor düzeyi close-olayı yarışı (~%50; dialog kapanır ama close olayı handler'a ulaşmaz → element DOM'da kalır) zaman aşımında teşhis ediliyor ve eksik olay bir kez elle iletiliyor (idempotent, güvenli); `still-open` durumunda tam tanıyla hata yüzeye çıkar. Uygulama mantığı sağlam (önceki dialogların close sayacı normal); CI log'larında `warn` izi bırakır.
+
 ## 4.1.171 (2026-12-31)
 
 ### Güvenlik

@@ -69,3 +69,18 @@ test('!important envanteri büyümüyor (ratchet)', () => {
     const count = (CSS.match(/!important/g) || []).length;
     assert.ok(count <= MAX, `!important sayısı ${count} (max ${MAX})`);
 });
+
+test('PDF link katmanı yerleşim kuralları sabit (pdf_viewer.css portu)', () => {
+    // pdf.js AnnotationLayer konteynerlerine satır içi % boyut yazar; position
+    // tabanı + link anchor boyutlandırması UYGULAMA css'inden gelir (pdf_viewer.css
+    // yüklenmez). Kurallar düşerse link katmanı yeniden ölür (inline 0×0 anchor —
+    // smoke12'de kanıtlandı). Kilit: position:absolute + %100 anchor.
+    const section = ruleBody('.annotationLayer section');
+    assert.ok(section, '.annotationLayer section kuralı yok');
+    assert.match(section, /position:\s*absolute\s*;/);
+    const link = ruleBody('.annotationLayer :is(.linkAnnotation, .buttonWidgetAnnotation.pushButton) > a');
+    assert.ok(link, 'linkAnnotation > a kuralı yok');
+    assert.match(link, /position:\s*absolute\s*;/);
+    assert.match(link, /width:\s*100%\s*;/);
+    assert.match(link, /height:\s*100%\s*;/);
+});

@@ -37,6 +37,12 @@ doğrulandı (paketli uygulamada CDP ile): JSZip external `window.JSZip` ile bir
 kaynak tarafından referans alınmadığı için 2026-12-30'da ölü yük olarak
 kaldırıldı (script tag'i + dosya).
 
+**Scripted-EPUB davranışı değişmedi (swap güvenliği):** CSP `script-src` sıkıdır ve
+EPUB içeriği srcdoc iframe'lerde render edilir; iframe, parent'ın CSP'sini miras
+aldığından EPUB içerik scriptleri sandbox fix'inden (0.3.89) ÖNCE de bloktuydu.
+Yeni `iframe.sandbox="allow-same-origin"` savunma derinliğidir; kullanıcıya
+görünür davranış değişikliği yoktur (2026-12-31 doğrulandı).
+
 ## Güncelleme adımları
 
 **pdf.js** (legacy build — `AnnotationLayer`/`TextLayer` ana export'ta kalmalı):
