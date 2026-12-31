@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.1.172 (2026-12-31)
 
 ### Düzeltmeler
 - **PDF link/form katmanı düzeltmesi (dört katmanlı sessiz ölüm)**: Linkli PDF'lerde tıklanabilir bağlantı katmanı hiç çalışmıyordu — dört birleşik eksik: (1) pdf.js AnnotationLayer'ın koşulsuz çağırdığı LinkService metodları (`getDestinationHash`, `addLinkAttributes`, `getAnchorUrl`, `executeNamedAction`) uygulamada yoktu (hata `console.warn` ile yutuluyordu); (2) `pdf_viewer.css` yüklenmediği için `.annotationLayer` çocuklarına `position:absolute` yerleşim kuralı eksikti (kurallar olmadan anchor'lar inline 0×0 → tıklanamaz; kurallar port edildi, `css-contract` ile kilitlendi); (3) pdf.js katman boyutunu `var(--total-scale-factor)` calc'i ile ayarlıyor (`setLayerDimensions`) — bu değişkenler uygulamada yalnız textLayer'da tanımlıydı, annotation katmanı 0×0 çözülüyordu (katman div'ine de set ediliyor, R5 kalıbı); (4) linkli PDF fixture'i hiç yoktu. Böcekler pdf.js 5.7'den beri mevcuttu; pdf.js 6.x kapsama çalışması sırasında bulundu. LinkService sözleşmesi artık `src/shared/pdf-link-service.js` (saf, enjekte edilebilir bağımlılıklar); harici linkler yalnız http/https için sistem tarayıcısına açılır, tıklama uygulama içi gezinme yapmaz.
