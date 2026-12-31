@@ -1,5 +1,20 @@
 # Değişiklikler
 
+## 4.1.171 (2026-12-31)
+
+### Güvenlik
+- **epub.js 0.3.93 — CVE-2021-33040 düzeltmesi**: Paketteki epub.js, 0.3.89 düzeltmesi öncesi sürümdü ve kötü niyetli EPUB içeriğiyle XSS'e açıktı (iframe sandbox eksikliği; GHSA-c6rp-xvqv-mwmf). Fix içeren npm resmi dist ile değiştirildi; EPUB okuma akışı ve sandbox davranışı paketli uygulamada doğrulandı. Bu CVE'yı aylık danışman izlemi (`vendored-watch`) ilk koşusunda yakaladı.
+- **JSZip 3.10.2**: Paketteki 3.1.5 sürümünde GHSA-36fh-84j7-cv5h danışmanı vardı (loadAsync path traversal; 3.8.0'da düzeltilmiş). Yükseltildi; epub.js uyumluluğu book.ready koşuları ve duman testiyle kanıtlandı.
+- **sanitize-html 2.19.0**: EPUB açıklama sanitizasyon kütüphanesi güncel sürüme yükseltildi (esbuild tarayıcı kütüğü); enjeksiyon vaka çıktıları eski sürümle birebir aynı — davranış korundu.
+- **Build provenance attestation**: Üç platformun tüm release artefaktları GitHub Actions ile kayda geçiyor; indirilen dosyanın bu deponun CI'ından üretildiği kryptografik doğrulanabilir (`gh attestation verify <dosya> --repo sevinsaygi3080-tech/bookreader` — Kullanım kılavuzu → "Yayın bütünlüğünü doğrulama"). Linux AppImage GPG imzası sürüyor.
+
+### Diğer
+- **pdf.js 6.5.438**: PDF motoru güncel sürüme (legacy build) yükseltildi; 6.x kırılma değişiklikleri (`PDFDocumentProxy.destroy` → `loadingTask.destroy`, sınıf sırası) uygulama ve test koduna uygulandı. PDF render/arama/vurgu paketli duman testiyle doğrulandı.
+- **Main süreç çökme günlüğü**: Main süreç çökmeleri (uncaughtException/unhandledRejection) yerel kaydedilir (`main-errors.log`, son 50 kayıt; mesaj/stack kırpılmış — PII-dikkatli) ve "Tanılama Raporu" dışa aktarımına dahil edilir. Hiçbir yere gönderilmez — bkz. PRIVACY.md ve ADR 0007.
+- **Vendored kütüphaneler için aylık danışman izlemi** (`vendored-watch`): `libs/versions.json` envanterini npm latest + OSV danışmanlarıyla karşılaştırır; bilinen açıkta kırmızıya düşer. Bilinen sürüm gerilikleri (Tesseract.js major, normalize.css) `docs/LIBS_VERSIONS.md`'de gerekçeleriyle belgeledi.
+- **Dış PDF doğrulaması CI'da artık gerçekten koşuyor**: verify adımına pypdf + Ghostscript kuruluyor; önceki sürümlerde araç yokluğu koşullu skip'e düşürüyordu ("dış doğrulama kilitli" iddiası fiilen hayaldı).
+- **Test paketi 917 teste çıktı**: İki yüksek riskli IPC handler'a (`convert-docx-to-pdf`, `backup-auto-decrypt`) kapsama eklendi; ölü vendored yük `epub33-parser.js` kaldırıldı; release notları artık CHANGELOG'dan üretiliyor.
+
 ## 4.1.170 (2026-12-29)
 
 ### Düzeltmeler
