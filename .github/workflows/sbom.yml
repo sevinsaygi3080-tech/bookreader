@@ -1,0 +1,67 @@
+# SBOM üretimi (CycloneDX 1.5): npm üretim ağacı + vendored kütüphaneler +
+# Electron çalışma zamanı birleştirilir; yayınlanan release'e asset olarak
+# eklenir ve koşu artifact'i olarak indirilebilir durur.
+#
+# Tetikleyici DESKNİ: release/published — release.yml taslak açar, tüm
+# platformlar doğrulanınca verify-release YAYINLAR; SBOM ancak yayından
+# sonra eklenir. Tag anında eklenseydi draft sil-yeniden oluştur akışı
+# (release.yml) asset'i silerdi. workflow_dispatch: elle yeniden üretim
+# (artifact-only, release'e ekleme yok).
+name: SBOM
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write # gh release upload (yalnız release olayında kullanılır)
+
+jobs:
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: npm BOM (üretim ağacı, lock'tan)
+        # Sürüm PINLİ (ADR 0004 ruhu: araç zinciri de curated). --omit dev:
+        #asar'a gömülen üretim ağacı; build araçları değil, artefaktin içi.
+        run: >-
+          npx --yes @cyclonedx/cyclonedx-npm@7.0.1
+          --package-lock-only
+          --omit dev
+          --spec-version 1.5
+          --output-file /tmp/npm-bom.json
+
+      - name: Birleştir (vendored + Electron) ve doğrula
+        run: |
+          node scripts/sbom.js /tmp/npm-bom.json "bookreader-sbom-${GITHUB_REF_NAME}.json"
+          node -e "
+          const fs = require('fs');
+          const bom = JSON.parse(fs.readFileSync('bookreader-sbom-${GITHUB_REF_NAME}.json', 'utf8'));
+          if (bom.bomFormat !== 'CycloneDX') throw new Error('bomFormat CycloneDX değil');
+          const names = (bom.components || []).map(c => c.name);
+          for (const need of ['pdf.js', 'epub.js', 'electron']) {
+            if (!names.includes(need)) throw new Error('bileşen eksik: ' + need);
+          }
+          console.log('SBOM doğrulandı:', bom.components.length, 'bileşen');
+          "
+
+      - name: Artifact yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: bookreader-sbom
+          path: bookreader-sbom-*.json
+
+      - name: Release'e ekle (yalnız published olayında)
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release upload "${GITHUB_REF_NAME}"
+          "bookreader-sbom-${GITHUB_REF_NAME}.json"
+          --clobber

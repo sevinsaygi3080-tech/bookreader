@@ -227,6 +227,8 @@ güvence katmanıdır; kod imzalama (bölüm 2-3) yerini tutmaz.
 
 ## 5. Güvenlik notları
 
+- Her yayında CycloneDX SBOM asset'i üretilir (`bookreader-sbom-<tag>.json`);
+  üretim ve kapsam: `docs/SBOM.md`.
 - Sertifika ve parolaları depoya, issue'lara veya log'lara yazmayın.
 - İmzasız paketler yalnızca test içindir; kullanıcıya imzalı paket sunun.
 - OTA feed'i HTTPS üzerinden sunun; bu belgedeki yerel HTTP feed yalnızca test amaçlıdır.

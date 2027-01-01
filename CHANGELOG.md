@@ -5,6 +5,11 @@
 ### Özellikler
 - **Taranmış PDF kenar kırpma**: Araç çubuğundaki "Kenarları kırp" düğmesi örnek sayfalardan (5 sayfa, taraf başına medyan) kenar boşluklarını algılar ve yalnız içerik alanını gösterir. Muhafazakâr algılama: net beyaz/siyah arkaplan + kesintisiz kenar gerekir; belirsizlikte kırpma yapılmaz (içerik kaybı koruması — tarama gürültüsü/krem kağıt toleransı ile). Kitap bazında kayıtlı (pdf-zoom deseni; sayfa uzayında saklanır, kitap döndürüldüğünde kenarlar takip edilir); view-only: metin/link/OCR/vurgular tüm sayfa üzerinde çalışmaya devam eder. Saf mantık `src/shared/pdf-crop.js` + 17 birim test (algılama eşikleri, rotasyon eşlemesi gerçek pdf.js viewport math'ine karşı kanıtlı); paketli duman adımı (toggle → çerçeve < sayfa + kalıcılık).
 
+### Diğer
+- **SBOM (CycloneDX 1.5)**: Her yayında `bookreader-sbom-<tag>.json` asset'i — npm üretim ağacı + vendored kütüphaneler (versions.json) + Electron çalışma zamanı birleşimi (`scripts/sbom.js` + `.github/workflows/sbom.yml`, release publish sonrası eklenir; yerel yeniden üretim: `docs/SBOM.md`). Güven yığınını tamamlar: GPG + attestation + audit-gate + envanter.
+- **Smoke hit-test sertleştirme**: `real-input` başarısızlığında teşhis (pencere/dikdörtgen/kaydırma/hata afişi durumu) + sınırlı self-heal retry (5×200ms) — geçici yerleşim durumlarındaki yanlış kırmızılar azalır, kalıcı örtmeler teşhisli kalır.
+- **Test düzeltmesi**: reading-stats aylık toplam iddiası ay sınırına bağlandı (ayın 1'inde deterministik kırılıyordu).
+
 ## 4.1.172 (2026-12-31)
 
 ### Düzeltmeler
