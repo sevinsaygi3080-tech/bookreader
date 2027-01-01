@@ -104,6 +104,13 @@ test('stats: summarize tüm kitapları toplar', () => {
     const s = memStorage();
     const today = new Date();
     const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+    // Ay sınırı gerçekliği: ayın 1'inde "dün" farklı aydadır. monthSeconds
+    // takvim ayı (YYYY-MM prefix) toplar → dün aynı ayda değilse sayılmaz.
+    // weekSeconds kayan 7 gün olduğundan dünü HER ZAMAN kapsar (koşulsuz).
+    // (2027-01-01'de bu koşulsuz iddia testi kırmızıya düşürdü — tarih sınırı
+    // test hatası; implementasyon doğruyu yapmıştı.)
+    const sameMonth = yesterday.getFullYear() === today.getFullYear()
+        && yesterday.getMonth() === today.getMonth();
     S.addTime(s, 'a', 600, yesterday);
     S.beginSession(s, 'a', yesterday);
     S.addTime(s, 'b', 1200, today);
@@ -117,7 +124,8 @@ test('stats: summarize tüm kitapları toplar', () => {
     assert.strictEqual(sum.activeDays, 2);
     assert.strictEqual(sum.todaySeconds, 1200);
     assert.strictEqual(sum.weekSeconds, 1800, 'hafta bugünü ve dünü kapsar');
-    assert.strictEqual(sum.monthSeconds, 1800, 'ay bugünü ve dünü kapsar (aynı ay)');
+    assert.strictEqual(sum.monthSeconds, sameMonth ? 1800 : 1200,
+        sameMonth ? 'ay bugünü ve dünü kapsar (aynı ay)' : 'ay sınıri: dün farklı ayda, sayılmaz');
     // 7 günden eski kayıt haftaya girmez
     const s2 = memStorage();
     const oldDay = new Date(); oldDay.setDate(oldDay.getDate() - 8);
