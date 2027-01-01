@@ -93,6 +93,10 @@ usage snapshot'e bakılarak yapılır; ilk resmi değerlendirme tarihi **2027-01
   kaynak metinden metod çıkarmaz (`new Function` / `indexOf` tabanlı çıkarım kalmadı).
 - `test/test_library.js`: `fake-indexeddb` ile IndexedDB migration ve CRUD.
 - `test/test_highlights.js`: `jsdom` ile vurgu geri yükleme algoritması.
+- Smoke bekleme konvansiyonu: `evaluate` içinde assertion'ı koruyan bekleme
+  sınırlı yoklama döngüsüyle (`for` + `break`) yazılır; sabit `setTimeout`
+  yalnız senkron DOM güncellemelerinin ritmi için güvenlidir (2027-01 #3
+  denetimi: 129 sabit bekleme denetlendi, tek gerçek aday dönüştürüldü).
 - `test/test_main.js`: sahte Electron ile ana süreç IPC/TOML akışı.
 - **Gerçek OCR doğrulaması (#5)**: `npm run ocr:check-real` komutu, `test/fixtures/real-ocr/`
   altında gerçek taranmış bir PDF arar (örn. `taranmıs-ingilizce.pdf`, ~146 MB). Bu dosya çok

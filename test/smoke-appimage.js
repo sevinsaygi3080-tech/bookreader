@@ -1,5 +1,9 @@
 // Paketlenmiş AppImage'ı xvfb + CDP ile açıp gerçekten çalıştığını doğrular.
 // Kullanım: node test/smoke-appimage.js [AppImage yolu]
+// Bekleme konvansiyonu (#3 denetimi, 2027-01): evaluate içinde assertion'ı
+// koruyan bekleme = SINIRLI YOKLAMA (for + break); sabit sleep yalnız senkron
+// DOM güncellemelerinin ritmi için güvenlidir. Denetim: 129 sabit bekleme
+// denetlendi — çoğu zararsız; tek gerçek aday dönüştürüldü.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -3453,7 +3457,15 @@ async function waitForTarget() {
         expanded: toolsBtn?.getAttribute('aria-expanded'),
       };
       document.getElementById('library-clear-selection')?.click();
-      await new Promise(r => setTimeout(r, 500));
+      // wait-ify (2027-01 #3 denetimi): seçim temizleme asenkron yeniden
+      // çizimdir — sabit 500ms yerine sonuç koşuluna dek sınırlı bekleme
+      // (10 sn); referanslar güvenli (hidden aynı düğümler üzerinde toggle
+      // edilir, yeşil paket bunu kanıtladı). Zaman aşımında yine de okunur —
+      // assertion'ın kök neden sinyali bozulmaz.
+      for (let i = 0; i < 40; i++) {
+        if (primary?.hidden === false && context?.hidden === true) break;
+        await new Promise(r => setTimeout(r, 250));
+      }
       const cleared = { primaryHidden: primary?.hidden === true, contextHidden: context?.hidden === true };
       return JSON.stringify({ selected, cleared });
     })()`, true);
