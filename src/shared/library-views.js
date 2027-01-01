@@ -1,10 +1,10 @@
 // Kayıtlı kitaplık görünümleri: adlandırılmış (arama + biçim + sıralama) durumları.
 // Saf liste işlemleri + localStorage adaptörü (sidebar-state kalıbı).
 (function (root, factory) {
-    const api = factory();
+    const api = factory(root);
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) root.SharedLibraryViews = api;
-})(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
     'use strict';
 
     const KEY = 'library-views';
@@ -13,7 +13,7 @@
     const QUERY_MAX = 120;
     const FORMATS = ['all', 'pdf', 'epub'];
     const SORTS = ['added', 'recent', 'title'];
-    const RULES = ['unread', 'added-month'];
+    const RULES = ['unread', 'in-progress', 'added-month'];
 
     const sameName = (a, b) => String(a).toLocaleLowerCase('tr') === String(b).toLocaleLowerCase('tr');
 
@@ -75,12 +75,28 @@
     }
 
     // Akıllı liste kuralı: kitap kurala uyuyor mu? Tanınmayan kural filtrelemez
-    // (her kitap geçer), kitapsız girdi geçmez. 'unread': hiç okunmamış;
+    // (her kitap geçer), kitapsız girdi geçmez.
+    // 'unread': hiç okunmamış — seçenek karar alanına hiç girmedi.
+    // 'in-progress': başlanmış ama bitirilmemiş — "eldeki olanak" yüzeyi;
+    // ilerleme SharedReadingProgress.percentFromPosition ile karttaki çubukla
+    // AYNI kaynaktan (tutarlılık: kullanıcı gördüğü ilerleme ≠ kural girdisi).
+    // pct=0 (yeni açılmış) dahil; pct>=100 bitmiş sayılır.
     // 'added-month': now ile aynı yıl/ayda eklenmiş.
     function matchesRule(book, rule, now = Date.now()) {
         if (!book) return false;
         if (!RULES.includes(rule)) return true;
         if (rule === 'unread') return !book.lastReadAt;
+        if (rule === 'in-progress') {
+            if (!book.lastReadAt) return false;
+            const SP = root.SharedReadingProgress;
+            if (SP && typeof SP.percentFromPosition === 'function') {
+                return SP.percentFromPosition(book.lastPosition, book.totalPages) < 100;
+            }
+            // SP yoksa (modül sırası/test) yedek: sayfa tabanlı kaba hesap.
+            const page = Number(book.lastPosition?.page) || 0;
+            const total = Number(book.totalPages) || 0;
+            return !(total > 0 && page >= total);
+        }
         const added = new Date(book.addedAt || 0);
         const ref = new Date(now);
         return added.getFullYear() === ref.getFullYear() && added.getMonth() === ref.getMonth();

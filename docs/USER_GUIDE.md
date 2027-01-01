@@ -41,6 +41,18 @@ kitapların tamamına uygular; dolu alanlar ezilmez, kapak yalnızca eksikse ba�
 Son açılan ve henüz bitirilmemiş kitaplar kitaplık üstündeki şeritte ilerleme yüzdesiyle
 görünür; biten kitaplar şeritten düşer.
 
+## Akıllı listeler
+
+Kitaplık görünümünde okuma durumuna göre listeyi daraltan hazır filtreler vardır:
+
+- **Okunmadı:** hiç açılmamış kitaplar.
+- **Devam eden:** başlanmış ama bitirilmemiş kitaplar — kapaktaki ilerleme çubuğu
+  bu filtreyle aynı kaynaktan hesaplanır (gördüğünüz ilerleme = filtrenin girdisi).
+- **Bu ay eklenenler:** bu ay kütüphaneye eklenen kitaplar.
+
+Filtreler arama/biçim/sıralama ile birleşir; birleşim adlandırılmış görünüm olarak
+kaydedilebilir (en fazla 12 görünüm, aynı ad yeniden kaydedilir).
+
 ## Kısayollar
 
 ### Kitaplık

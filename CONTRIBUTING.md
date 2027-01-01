@@ -117,6 +117,29 @@ npm run bump -- x.y.z   # package.json + README/CONTRIBUTING AppImage adları + 
 Yardımcı (`scripts/bump-version.js`) önce tüm yeni içerikleri hesaplar; hata
 durumunda hiçbir dosyayı yazmaz. Ardından commit, `v<version>` etiketi ve push yapılır.
 
+## Kayıt ve bulgu disiplini
+
+Yöntem kaynağı: "Karar Alanının Dönüşümü" (V. Şahbaz, Ekim 2026) kayıt disiplini.
+Bu depodaki pratikle (ADR ekleri, smoke teşhis katmanı, dürüst "belirlenemiyor"
+hükümleri) zaten aynı yönde ilerleniyor; bölüm onları adlandırır ve kalıcı kılar.
+
+- **Davranıştan süreç çıkarılmaz.** Aynı belirti farklı mekanizmalardan çıkabilir;
+  mekanizma davranıştan değil kayıttan belirlenir. Kanıt: 2027-01'de EPUB→PDF
+  geçişindeki "hata afişi" aynı `DIV.error` belirtisinin ardında üç farklı kök
+  neden saklıyordu (destroy kuyruk mayını, dialog yarışı, ortam baskısı). Her arıza
+  mekanizmayı belirleyen bir kayıt bırakır — smoke teşhis katmanı (real-input:
+  pencere/dikdörtgen/kaydırma/afiş durumu) bunu zorunlu kılar.
+- **Bulgu beş bileşen taşır:** belirti → kayıt (kanıt) → mekanizma → üç değerli
+  hüküm (destekleniyor / desteklenmiyor / belirlenemiyor) → açık kalan soru.
+  Beşincisi boş bırakılamaz.
+- **"Belirlenemiyor" bir hükümdür, başarısızlık değil.** Olumsuza çevrilmez; hangi
+  hükmü düşürdüğü yazılır.
+- **Aynı haneye yazma yasağı.** "Yeniden koşum yeşildi" ≠ "düzeldi": mekanizması
+  kaydedilmemiş bir arıza kapalı sayılmaz; flake şüphesi teşhis kaydı ister.
+- **Erteleme sınanabilir olur:** her erteleme üç öğeyle kaydedilir (konu + koşul +
+  koşulun gerçekleşme biçimi) — `docs/ERTENLEME-KAYDI.md`. Üçüncü öğesiz erteleme
+  hakkında "geçici/kapatıcı" hüküm verilemez.
+
 ## PR kontrol listesi
 
 - [ ] `npm test` geçiyor

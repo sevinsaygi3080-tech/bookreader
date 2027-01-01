@@ -90,6 +90,31 @@ test('matchesRule: okunmadı + bu ay eklenenler kuralları', () => {
     assert.strictEqual(Views.matchesRule(null, 'unread', now), false);
 });
 
+test('matchesRule: in-progress — başlanmış ama bitirilmemiş ("eldeki olanak")', () => {
+    const now = new Date(2026, 11, 10).getTime();
+    // Yedek dal (SharedReadingProgress global'i yok — sayfa tabanlı kaba hesap):
+    assert.strictEqual(Views.matchesRule({ lastReadAt: now, lastPosition: { page: 2 }, totalPages: 5 }, 'in-progress', now), true, 'yarısı okunmuş');
+    assert.strictEqual(Views.matchesRule({ lastReadAt: now, lastPosition: { page: 5 }, totalPages: 5 }, 'in-progress', now), false, 'bitmiş');
+    assert.strictEqual(Views.matchesRule({ lastReadAt: now, lastPosition: { page: 6 }, totalPages: 5 }, 'in-progress', now), false, 'toplam aşıldıysa bitmiş');
+    assert.strictEqual(Views.matchesRule({ lastReadAt: now, lastPosition: { page: 1 }, totalPages: 0 }, 'in-progress', now), true, 'toplam bilinmiyorsa bitmiş sayılmaz');
+    assert.strictEqual(Views.matchesRule({ lastReadAt: now }, 'in-progress', now), true, 'konum yoksa başlanmış sayılır');
+    assert.strictEqual(Views.matchesRule({ lastReadAt: now, lastPosition: null, totalPages: 5 }, 'in-progress', now), true);
+    assert.strictEqual(Views.matchesRule({ lastReadAt: null, lastPosition: { page: 2 }, totalPages: 5 }, 'in-progress', now), false, 'hiç okunmamış unread alanına ait');
+
+    // SharedReadingProgress dalı: karttaki ilerleme çubuğuyla AYNI kaynak.
+    const SP = require('../src/shared/reading-progress.js');
+    globalThis.SharedReadingProgress = SP;
+    try {
+        assert.strictEqual(Views.matchesRule({ lastReadAt: now, lastPosition: { percentage: 50 }, totalPages: 5 }, 'in-progress', now), true, '%50 devam ediyor');
+        assert.strictEqual(Views.matchesRule({ lastReadAt: now, lastPosition: { percentage: 100 }, totalPages: 5 }, 'in-progress', now), false, '%100 bitmiş');
+        assert.strictEqual(Views.matchesRule({ lastReadAt: now, lastPosition: { page: 2 }, totalPages: 5 }, 'in-progress', now), true, 'sayfa dalı SP üzerinden (%40)');
+        assert.strictEqual(Views.matchesRule({ lastReadAt: now, lastPosition: { percentage: 0 }, totalPages: 5 }, 'in-progress', now), true, 'yeni açılmış (pct=0) dahil');
+    } finally {
+        delete globalThis.SharedReadingProgress;
+    }
+    assert.strictEqual(Views.RULES.includes('in-progress'), true, 'kural RULES kümesinde olmalı');
+});
+
 test('library.js görünüm çiplerini ve kayıt panelini bağlar', () => {
     assert.ok(LIBRARY.includes('SharedLibraryViews'), 'görünüm modülü kullanılmıyor');
     assert.ok(TEMPLATE.includes('id="library-views-chips"'), 'çip alanı yok');
@@ -100,4 +125,7 @@ test('library.js görünüm çiplerini ve kayıt panelini bağlar', () => {
     // Akıllı liste kuralı görünüm durumuna taşınır (yakala/uygula).
     assert.ok(LIBRARY.includes('rule: this.#smartList'));
     assert.ok(LIBRARY.includes('view.rule'));
+    // Kural doğrulaması tek kaynaktan (SharedLibraryViews.RULES) + in-progress çipi bağlı.
+    assert.ok(LIBRARY.includes('SharedLibraryViews?.RULES'), 'kural doğrulaması RULES kümesinden türetilmeli');
+    assert.ok(LIBRARY.includes('lib.smart.inProgress'), 'in-progress çip etiketi bağlı değil');
 });

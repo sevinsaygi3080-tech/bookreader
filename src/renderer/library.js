@@ -2091,9 +2091,16 @@ class BookLibrary {
         };
     }
 
+    // Akıllı liste kuralı doğrulaması: tek kaynak SharedLibraryViews.RULES
+    // (kural eklemek için iki dosyayı da elle güncellemek gerekmez).
+    #normalizeSmartRule(rule) {
+        const rules = window.SharedLibraryViews?.RULES || [];
+        return rules.includes(rule) ? rule : null;
+    }
+
     // Akıllı liste kuralını seçer ya da kapatır (kayıtlı görünüme dahil edilir).
     setSmartList(rule) {
-        this.#smartList = (rule === 'unread' || rule === 'added-month') ? rule : null;
+        this.#smartList = this.#normalizeSmartRule(rule);
         this.renderLibrary();
     }
 
@@ -2104,7 +2111,7 @@ class BookLibrary {
         if (format) format.value = view.format || 'all';
         const sort = this.#containerEl?.querySelector?.('#library-sort');
         if (sort) sort.value = view.sort || 'added';
-        this.#smartList = (view.rule === 'unread' || view.rule === 'added-month') ? view.rule : null;
+        this.#smartList = this.#normalizeSmartRule(view.rule);
         this.renderLibrary();
     }
 
@@ -2127,7 +2134,10 @@ class BookLibrary {
         if (!chips) return;
         const views = api.load(this.#libraryViewStorage());
         const current = this.#captureViewState();
-        const smartHtml = [['unread', 'lib.smart.unread'], ['added-month', 'lib.smart.addedMonth']]
+        // Sıra = karar akışı: hiç girilmemiş → yarım kalan → yeni eklenen.
+        const smartRules = [['unread', 'lib.smart.unread'], ['in-progress', 'lib.smart.inProgress'], ['added-month', 'lib.smart.addedMonth']]
+            .filter(([rule]) => (window.SharedLibraryViews?.RULES || []).includes(rule));
+        const smartHtml = smartRules
             .map(([rule, key]) => `<span class="view-chip${this.#smartList === rule ? ' active' : ''}"><button type="button" class="view-chip-apply" data-smart-rule="${rule}" aria-pressed="${this.#smartList === rule ? 'true' : 'false'}">${libEscapeHtml(this.#t(key))}</button></span>`).join('');
         chips.innerHTML = smartHtml + views.map((view) =>
             `<span class="view-chip${api.sameState(view, current) ? ' active' : ''}">` +

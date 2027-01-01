@@ -2,6 +2,12 @@
 
 ## Yayınlanmamış
 
+### Özellikler
+- **Akıllı liste: "Devam eden" kuralı**: Kitaplık görünümüne okuma durumu filtri eklendi — "Okunmadı" (hiç açılmamış) ve "Bu ay eklenenler"e katılan yeni "Devam eden" (başlanmış ama bitirilmemiş — "eldeki olanak" yüzeyi) kuralı. İlerleme, karttaki çubukla aynı kaynaktan (`SharedReadingProgress.percentFromPosition`) hesaplanır: kullanıcı gördüğü ilerleme ≠ filtrenin girdisi değil, aynısı. Kural doğrulaması tek kaynaktan (`SharedLibraryViews.RULES`) türetilir; kural eklemek için UI ile shared modül ayrı ayrı güncellenmez. Kaynak: "Karar Alanının Dönüşümü" karar alanı katmanları (seçenek karar alanına hiç girmedi / girdi ama tamamlanmadı ayrımı).
+
+### Diğer
+- **Yöntem: kayıt disiplini** ("Karar Alanının Dönüşümü" kaynaklı): ADR şablonuna üç değerli hüküm (elendi/ertelendi/belirlenemiyor) + koşullu yeniden değerlendirme bölümü; `docs/ERTENLEME-KAYDI.md` birleşik erteleme defteri (her erteleme üç öğeli: konu + koşul + gerçekleşme biçimi — sınanamayan erteleme kalmaz); CONTRIBUTING'e bulgu disiplini (beş bileşenli bulgu; "davranıştan süreç çıkarılmaz" — 2027-01 flake koşularının kanıtı); USER_GUIDE'a akıllı liste bölümü.
+
 ### Düzeltmeler
 - **EPUB→PDF geçişinde hata afişi (epub.js destroy kuyruk mayını)**: `Rendition.destroy()` (vendored epub.js 0.3.93) `book` referansını `undefined` yapar ama kuyruğu temizlemez (kaynakta `q.clear()` satırı yorum satırı). `book.opened`'ı bekleyen `start` görevi imha sonrası koşarsa `this.book.package` üzerinden yakalanmamış hata fırlıyor, ErrorBoundary afişi UI'yı örtüp tıklamaları kilitliyordu. Düzeltme: `doReset` kuyruğu önce resmi `Queue.clear()` API'siyle boşaltır — çökme ön koşulu yapısal olarak ortadan kalkar (timing'e değil). Kanıt: smoke'ta EPUB→PDF geçişi sonrası afiş yokluğu artık doğrudan denetleniyor; teşhis altyapısı (real-input) kök nedeni log'a taşıdı.
 
