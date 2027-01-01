@@ -261,6 +261,13 @@ async function waitForTarget() {
             // returnValue set) ama close olayı uygulama handler'ına ulaşmadı →
             // element DOM'da kaldı. Önceki dialogların closeCount'ı normal →
             // uygulama handler'ı sağlam; yarış çevresel (olay/task kuyruğu).
+            // İkinci varyant (2027-01-01, bulk-tag adımı): close fırtınasında
+            // (closeCount:5) bir SONRAKİ dialog "aniden gelip gitti" — açılış
+            // durumunun waitFor'ı (30 sn) zaman aşımına düşer; bu şifa (close
+            // olayı iletmek) kapsamaz çünkü dialog çoktan yok. Azaltım:
+            // yeniden koşum (yarış ~%50, koşum bazında değişken); tekrarlar
+            // adım-yeniden-tetikleme (idempotent düğme) gerektirir. Uygulama
+            // handler'ı her iki varyantta da sağlam (kaldırma handler'ın işi).
             // Şifa: eksik close olayını BİR KEZ elle ilet — handler sağlamlsa aynı
             // semantics ile tamamlar (remove+resolve); gerçek olay geç gelirse
             // çift çalışması zararsızdır (resolve/remove idempotent). still-open →
