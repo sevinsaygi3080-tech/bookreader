@@ -131,6 +131,20 @@ okuyucu açıksa kaldığınız kitap geri gelir. EPUB'da çentik
 konumları, konumlar (locations) hazırsa bölümün ilk konum yüzdesinden hesaplanır;
 hazır değilse spine sırasındaki yaklaşık konum kullanılır.
 
+## Özet ve soru-cevap (yerel)
+
+Okuma çubuğundaki **AI Özet** düğmesi yerel bir özet ve soru-cevap paneli açar —
+**ağ yok, API anahtarı yok**: her şey okuduğunuz sayfa/bölümün metni üzerinde çalışır.
+
+- **Özet**: Cümleler belgenin kendi istatistiklerinden kurulan bir grafikte
+  puanlanır (TextRank tarzı merkezilik + ilk cümle eğilimi); neredeyse aynı
+  cümleler elenir (MMR). Üç cümle seçilir, orijinal sırayla gösterilir; anahtar
+  sözcükler ve sıkıştırma oranı panelde görünür.
+- **Soru**: Sorunuz Türkçe hafif kök ayrıştırmasıyla cümlelerle eşleştirilir
+  ("kitapların" sorgusu "kitapta" cümlesini bulur); en ilgili cümleler listelenir.
+- Dürüst sınır: extractive — orijinal cümleler seçilir, yeniden ifade üretilmez;
+  özet referans/akademik metinde en başarılı sonuç verir.
+
 ## Kenar menüsü
 
 PDF ve EPUB için ortak düğme açar. **İçindekiler, Arama, Notlar, Bilgi, İstatistikler ve Ayarlar ayrı sekmelerdir** (İstatistikler'de açık kitabın ilerleme/süre özeti, genel özet ve toplam boyut + PDF/EPUB kırılımı + en büyük kitaplar Depolama bölümü gösterilir; Ayarlar'dan günlük okuma hedefi seçilirse günlük, haftalık ve aylık hedef ilerleme satırları da görünür, hedefler aşıldığında birer kez bildirim gösterilir);
