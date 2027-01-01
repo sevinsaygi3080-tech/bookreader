@@ -124,6 +124,10 @@ window.EpubViewer = class EpubViewer {
                     if (el.dataset.chips === 'theme') {
                         window.CoverThemeController?.onUserThemeChanged?.();
                     }
+                    // Sayfa düzeni (spread) chip'i rendition API'sine uygulanır
+                    if (el.dataset.chips === 'spread') {
+                        this.applySpread(cel.dataset.value);
+                    }
                 });
             });
         });
@@ -681,7 +685,7 @@ window.EpubViewer = class EpubViewer {
     }
     
     loadSettingsFromStorage() {
-        const chips = ["theme", "font", "font-size", "line-spacing", "margin", "progress", "reading-goal"];
+        const chips = ["theme", "font", "font-size", "line-spacing", "margin", "spread", "progress", "reading-goal"];
         chips.forEach(chip => {
             const saved = Storage.get(chip);
             if (saved) this.setChipActive(chip, saved);
@@ -708,6 +712,21 @@ window.EpubViewer = class EpubViewer {
         Storage.set(container, value);
         this.applyTheme();
         Logger.log(`Chip ${container} set to:`, value);
+    }
+
+    // EPUB sayfa düzeni (spread): epub.js rendition API — settings + layout +
+    // manager.updateLayout (mevcut görünüm yeniden dizilir). 'none' tek sayfa
+    // (varsayılan); 'auto' epub.js varsayılan minSpreadWidth=800px eşiğinin
+    // üzerinde yayılı mode geçer; 'always' her zaman iki sayfa. Sayfa-spread
+    // EPUB3 özellikleri (page-spread-left/right) epub.js içinde dikkate alınır.
+    applySpread(mode) {
+        const rendition = this.#state.rendition;
+        if (!rendition || typeof rendition.spread !== 'function') return;
+        try {
+            rendition.spread(mode || 'none');
+        } catch (err) {
+            Logger.warn('Spread uygulanamadı:', err);
+        }
     }
 
     // +/- ile yazı boyutunu bir adım büyüt/küçült (EPUB kısayolu; sınırlarda durur).
@@ -880,7 +899,12 @@ window.EpubViewer = class EpubViewer {
                 DOM.clear(bookEl);
                 Logger.log("Creating rendition...");
                 this.#state.rendition = this.#state.book.renderTo(bookEl, { width: "100%", height: "100%" });
-                
+
+                // Kayıtlı sayfa düzenini ilk görüntülemeden uygula (chip durumu
+                // constructor'daki loadSettingsFromStorage ile hazır; varsayılan
+                // 'none' — davranış değişmez).
+                this.applySpread(this.getChipActive("spread") || "none");
+
                 // Add error handler for display
                 this.#state.rendition.on("displayError", (err) => {
                     Logger.error("Rendition display error:", err);

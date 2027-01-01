@@ -298,6 +298,9 @@ tek tıkla geri yükleyebilirsiniz; çipteki × kaydı siler. Kayıtlı görün�
 
 Tema, yazı tipi (Lato, Arbutus Slab, sistem fontları), boyut ve satır aralığı ayarlanabilir.
 Seçim kitabın kendi CSS'ini de ezer; yani paragraf/span stilleri olan kitaplarda da uygulanır.
+**Sayfa Düzeni** (EPUB): Tek sayfa (varsayılan), Otomatik (yeterli genişlikte — 800px
+üzerinde — yayılı mode geçer) ve İki sayfa (her zaman yayılı) okuma modları seçilebilir;
+seçim diğer okuma ayarları gibi global saklanır.
 "Tüm Ayarları Sıfırla" yalnızca okuma ayarlarını siler; kitap konumları ve vurgular korunur.
 **Tam Ekran** pencereyi tam ekran yapar (`Ctrl/Cmd + H`), **Görünümü PDF olarak kaydet** ise
 o anki görünümü (PDF sayfası veya EPUB bölümü) PDF dosyasına kaydeder.

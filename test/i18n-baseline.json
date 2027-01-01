@@ -33,10 +33,11 @@
     "[Main] library.toml okunamadı, silme iptal edildi:"
   ],
   "src/renderer/epub-viewer.js": [
+    "Sonuç bulunamadı",
     "Bağlantıyı Kopyala",
     "EPUB vurgu kaydı hatası:",
     "EPUB vurgu uygulama hatası:",
-    "Sonuç bulunamadı"
+    "Spread uygulanamadı:"
   ],
   "src/renderer/pdf-viewer.js": [
     "<div class=\"pdf-loading\">PDF yükleniyor...</div>",

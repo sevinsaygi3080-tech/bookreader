@@ -1944,6 +1944,71 @@ async function waitForTarget() {
       `EPUB gömülü CSS / stil özniteliği uygulanmadı: ${a11yState}`);
     console.log('ok  EPUB erişilebilirliği: iframe ad/dil, odak ve ARIA');
 
+    // EPUB sayfa düzeni (spread, 2027-01-01): chip → rendition.spread API →
+    // CSS çok-kolon yerleşim. Gözlem: iframe içeriğinin column-width'ı spread
+    // modunda daralır (epub.js: columnWidth = width/divisor - gap). Üç kanıt:
+    // (1) chip tıklaması anında daraltır, (2) ayar kalıcıdır, (3) aynı kitap
+    // yeniden açılınca kayıtlı düzen chip'e dokunmadan UYGULANIR (açılış
+    // yolu). Sonu 'none' ile temizlenir (varsayılan davranışa dönülür).
+    const spreadState = await evaluate(`(async () => {
+      const colWidth = () => {
+        const iframe = document.querySelector('#epub-container iframe');
+        if (!iframe?.contentDocument) return 0;
+        const doc = iframe.contentDocument;
+        const cands = [doc.body, ...doc.querySelectorAll('div')];
+        let best = 0;
+        for (const el of cands) {
+          const w = parseFloat(iframe.contentWindow.getComputedStyle(el).columnWidth) || 0;
+          if (w > 0 && (!best || w < best)) best = w;
+        }
+        return best;
+      };
+      const waitFor = async (pred, ms) => {
+        for (let i = 0; i < ms / 250; i++) {
+          await new Promise(r => setTimeout(r, 250));
+          if (pred()) return true;
+        }
+        return false;
+      };
+      const narrowedAgainst = (base) => {
+        const a = colWidth();
+        return a > 0 && base > 0 && a < base * 0.75;
+      };
+      const before = colWidth();
+      // (1) chip → anında yerleşim değişimi
+      document.querySelector('.spread.chip[data-value="always"]')?.click();
+      const narrowed = await waitFor(() => narrowedAgainst(before), 10000);
+      const after = colWidth();
+      // (2) kalıcılık
+      const stored = localStorage.getItem('spread');
+      // (3) aynı kitap yeniden açılınca kayıtlı düzen chip'e dokunmadan uygulanır
+      const bin = atob('${epubBase64}');
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      try {
+        await window.bookReaderApp.loadBookFromBuffer(arr.buffer, 'a11y.epub', 'epub');
+      } catch (e) { /* reopen başarısızlığı reopening alanından bildirilir */ }
+      const iframeBack = !!(await window.__wf(() => {
+        const f = document.querySelector('#epub-container iframe');
+        return !!(f && f.contentDocument && f.contentDocument.querySelector('div, p'));
+      }, 30000));
+      const onOpen = iframeBack && await waitFor(() => narrowedAgainst(before), 10000)
+        ? colWidth() : 0;
+      // Temizlik: varsayılan tek sayfaya dön
+      document.querySelector('.spread.chip[data-value="none"]')?.click();
+      await new Promise(r => setTimeout(r, 300));
+      return JSON.stringify({ before, after, narrowed, stored, reopening: iframeBack, onOpen });
+    })()`, true);
+    const sp = JSON.parse(spreadState);
+    assert(sp.before > 0, `tek sayfa modunda column-width ölçülemedi: ${spreadState}`);
+    assert(sp.narrowed && sp.after > 0 && sp.after < sp.before * 0.75,
+      `spread=always column-width'ı daraltmadı (önce=${sp.before}, sonra=${sp.after}): ${spreadState}`);
+    assert(sp.stored === 'always', `spread ayarı kalıcı değil: ${spreadState}`);
+    assert(sp.reopening, `EPUB yeniden açılamadı: ${spreadState}`);
+    assert(sp.onOpen > 0 && sp.onOpen < sp.before * 0.75,
+      `açılışta kayıtlı spread uygulanmadı (onOpen=${sp.onOpen}, baseline=${sp.before}): ${spreadState}`);
+    console.log(`ok  EPUB sayfa düzeni: chip → ${Math.round(sp.before)}px → ${Math.round(sp.after)}px + kalıcı + açılışta uygulanır`);
+
     // İçindekiler filtresi: girilen metne uymayan girdiler gizlenmeli.
     const tocFilterState = await evaluate(`(async () => {
       const items = [...document.querySelectorAll('.toc-list .item')];

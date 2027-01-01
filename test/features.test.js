@@ -636,6 +636,19 @@ test('EPUB font ayarları kitap CSS’ini ezer', () => {
     assert.ok(EPUBVIEWER.includes('body, body * { line-height:'));
 });
 
+test('EPUB sayfa düzeni (spread) entegrasyonu: chip + i18n + yüklemesi', () => {
+    // Yapısal kablonun korunması. DAVRANIŞ kanıtı duman testindedir (2027-01-01
+    // spread adımı: chip → column-width daralması + kalıcılık + açılışta
+    // uygulama) — #8 ratchet kırılgan kaynak-metin iddiasına izin vermez.
+    assert.ok(HTML.includes('data-chips="spread"'), 'spread chip grubu yok');
+    assert.ok(HTML.includes('data-i18n="settings.spread"'), 'spread etiket i18n anahtarı yok');
+    const I18N = read('src/shared/i18n.js');
+    assert.ok(I18N.includes("'settings.spread'") && I18N.includes("'settings.spread.none'")
+        && I18N.includes("'settings.spread.auto'") && I18N.includes("'settings.spread.always'"),
+        'spread i18n anahtarları eksik');
+    assert.ok(EPUBVIEWER.includes('"spread"'), 'spread chip yüklemesi (loadSettingsFromStorage) yok');
+});
+
 test('EPUB ekran okuyucu erişilebilirliği', () => {
     assert.ok(HTML.includes('../shared/epub-a11y.js'));
     assert.ok(TOOLBAR.includes('id="skip-to-content"'));
