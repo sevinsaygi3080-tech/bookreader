@@ -4131,7 +4131,7 @@ async function waitForTarget() {
     // cmaps yolu CJK metnini text layer'a taşıyor (Unicode encoding CMap'ten;
     // font dosyası gerekmez — fixture test/pdf-fixtures.js).
     {
-        const { buildLinkPdf, buildCjkPdf } = require('./pdf-fixtures.js');
+        const { buildLinkPdf, buildCjkPdf, buildScannedPdf } = require('./pdf-fixtures.js');
         const dropPdf = async (name, bytes) => {
             const bin = bytes.toString('base64');
             await evaluate(`(async () => {
@@ -4199,6 +4199,43 @@ async function waitForTarget() {
         assert(String(cjkText).includes('中文'),
             `cmaps/CJK: text layer "中文" içermeli (geldi: "${String(cjkText).slice(0, 40)}")`);
         console.log('ok  cmaps/CJK: UniCNS-UCS2-H metni text layer\'da "中文" (cmaps yolu, font dosyasız)');
+
+        // Kenar kırpma (2027-01-01): taranmış benzeri fixture (iç blok, ~%12
+        // simetrik kenar) → toggle-crop → .pdf-crop-frame görünen pencere olarak
+        // belirir, tam sayfadan kısa olur ve kırpma kitap bazında kalıcıdır
+        // (pdf-zoom deseni). Birim kanıt: test/pdf-crop.test.js (algılama +
+        // rotasyon eşlemesi gerçek pdf.js viewport math'ine karşı).
+        await dropPdf('scancrop.pdf', await buildScannedPdf());
+        const cropState = await evaluate(`(async () => {
+            let full = 0;
+            for (let i = 0; i < 40; i++) {
+                await new Promise(r => setTimeout(r, 250));
+                full = parseFloat(document.querySelector('.pdf-page-container[data-page="1"]')?.style.height || '0');
+                if (full > 0) break;
+            }
+            const btn = document.querySelector('[data-action="toggle-crop"]');
+            if (!btn) return JSON.stringify({ error: 'toggle-crop düğmesi araç çubuğunda yok' });
+            btn.click();
+            let frameH = 0;
+            for (let i = 0; i < 80; i++) {
+                await new Promise(r => setTimeout(r, 250));
+                const f = document.querySelector('.pdf-crop-frame');
+                if (f) {
+                    frameH = parseFloat(f.style.height || '0');
+                    if (frameH > 0) break;
+                }
+            }
+            const persisted = Object.keys(localStorage)
+                .some(k => k.startsWith('pdf-crop-') && localStorage.getItem(k));
+            return JSON.stringify({ full, frameH, persisted });
+        })()`, true);
+        const cs = JSON.parse(cropState);
+        assert(!cs.error, cs.error);
+        assert(cs.full > 0, `sayfa kapsayıcı yüksekliği ölçülemedi: ${cropState}`);
+        assert(cs.frameH > 0, `kırpma çerçevesi belirmedi (algılama/buton): ${cropState}`);
+        assert(cs.frameH < cs.full, `kırpılı çerçeve tam sayfadan kısa olmalı: ${cropState}`);
+        assert(cs.persisted, `kırpma kitap bazında kaydedilmedi: ${cropState}`);
+        console.log(`ok  PDF kenar kırpma: toggle-crop → çerçeve ${Math.round(cs.frameH)}px < ${Math.round(cs.full)}px + kalıcı`);
     }
 
     console.log('\nAPPIMAGE DUMAN TESTİ GEÇTİ');

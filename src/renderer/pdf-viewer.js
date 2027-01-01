@@ -21,6 +21,8 @@
     #zoom = 1.0;
     #rotation = 0;
     #fitMode = null; // 'width' | 'page' | null: son kullanılan sığdırma kipi (döndürmede yeniden uygulanır)
+    #crop = null; // kenar kırpma (SAYFA uzayı oranları; rotasyonda #activeCrop() dönüştürür)
+    #cropDetecting = false; // kırpma taraması çift-tıklama koruması
     #nightMode = false;
     #bookId = null;
     #onPositionChange = null;
@@ -238,6 +240,7 @@
         // Y12: döndürme kitap bazında saklanır; yeni kitap 0° ile açılır (kayıt yoksa)
         this.#rotation = SharedPdfView.normalizeRotation(Number(Storage.get(`pdf-rotation-${bookId || ''}`, '0')));
         this.#fitMode = null; // sığdırma kipi oturumluk; yeni kitapta sıfırlanır
+        this.#crop = null; // kırpma yeni kitabın kayıtlı değerinden yüklenir
         this.#pagesRendered.clear();
         this.#textCache.clear();
         this.#ocrScannedPages.clear();
@@ -258,6 +261,9 @@
             if (Number.isFinite(savedZoom) && savedZoom > 0) {
                 this.#zoom = Math.max(0.5, Math.min(3.0, savedZoom));
             }
+            // Kitap bazlı kenar kırpma kalıcılığı (pdf-zoom deseni): sayfa uzayında
+            // saklanır; görüntü rotasyonuna göre #activeCrop() dönüştürür.
+            this.#crop = SharedPdfCrop.parseCrop(Storage.get(`pdf-crop-${bookId}`, ''));
             this.#updateZoomDisplay();
             this.#loadHighlights(); // kimlik atandıktan sonra yükle (K5)
             this.#currentPage = startPage;
@@ -325,14 +331,16 @@
         if (loadToken !== this.#loadToken) return;
 
         const pageContainers = [];
+        const openCrop = this.#activeCrop(); // kırpma açıkken kapsayıcı yüksekliği görünür pencerenin
         for (let i = 1; i <= this.#totalPages; i++) {
             const size = this.#pageSizes[i - 1] || { height: 842, width: 595 }; // A4 yer tutucu
+            const shownH = openCrop ? Math.round(size.height * (1 - openCrop.top - openCrop.bottom)) : size.height;
             const pageContainer = document.createElement('div');
             pageContainer.className = 'pdf-page-container';
             pageContainer.dataset.page = i;
             // safe center: sayfa kapsayıcıdan geniş olursa (örn. döndürülmüş sayfa) sola taşma
             // kırpılmaz, baştan hizalanır ve yatay kaydırma ile tümü erişilir olur.
-            pageContainer.style.cssText = `height: ${size.height}px; width: 100%; display: flex; justify-content: safe center; position: relative;`;
+            pageContainer.style.cssText = `height: ${shownH}px; width: 100%; display: flex; justify-content: safe center; position: relative;`;
             pagesWrapper.appendChild(pageContainer);
             pageContainers.push(pageContainer);
         }
@@ -495,11 +503,36 @@
             canvas.style.height = `${Math.floor(viewport.height)}px`;
 
             container.innerHTML = '';
-            container.style.cssText = `height: ${viewport.height}px; width: 100%; display: flex; justify-content: safe center; align-items: flex-start; position: relative; overflow: visible;`;
-            wrapper.style.margin = '0 auto';
-            container.dataset.baseHeight = viewport.height;
+            // Kenar kırpma VIEW-ONLY bir penceredir: tam sayfa render olduğu gibi
+            // kalır (text/annotation katmanları wrapper içinde hizalı → pdf.js
+            // geometrisine dokunulmaz); wrapper, overflow:hidden çerçeveye negatif
+            // ofsetle yerleşir ve görünen alan kırpılır. Gece modu invert'i de
+            // canvas'ı değiştirmez — kırpma render zincirini etkilemez.
+            const crop = this.#activeCrop();
+            let shownHeight = Math.floor(viewport.height);
+            if (crop) {
+                const dispW = Math.floor(viewport.width);
+                const offL = Math.round(dispW * crop.left);
+                const offR = Math.round(dispW * crop.right);
+                const offT = Math.round(shownHeight * crop.top);
+                const offB = Math.round(shownHeight * crop.bottom);
+                const frame = document.createElement('div');
+                frame.className = 'pdf-crop-frame';
+                frame.style.cssText = `position: relative; overflow: hidden; flex: none; margin: 0 auto; width: ${Math.max(1, dispW - offL - offR)}px; height: ${Math.max(1, shownHeight - offT - offB)}px;`;
+                wrapper.style.position = 'absolute';
+                wrapper.style.left = `${-offL}px`;
+                wrapper.style.top = `${-offT}px`;
+                wrapper.style.margin = '0';
+                frame.appendChild(wrapper);
+                shownHeight = Math.max(1, shownHeight - offT - offB);
+                container.appendChild(frame);
+            } else {
+                wrapper.style.margin = '0 auto';
+                container.appendChild(wrapper);
+            }
+            container.style.cssText = `height: ${shownHeight}px; width: 100%; display: flex; justify-content: safe center; align-items: flex-start; position: relative; overflow: visible;`;
+            container.dataset.baseHeight = shownHeight / this.#zoom;
             wrapper.appendChild(canvas);
-            container.appendChild(wrapper);
 
             // Render page at true zoom scale (sharp, no CSS transform)
             await page.render({
@@ -1053,7 +1086,11 @@
             // Döndürmede genişlik ile yükseklik yer değiştirir: viewport rotasyonsuz
             // alınırsa 90°/270°'de sayfa yanlış ölçeklenir.
             const viewport = page.getViewport({ scale: 1.0, rotation: this.#rotation });
-            this.#zoom = SharedPdfView.clampZoom((containerWidth / viewport.width) * 0.95);
+            // Kırpma açıkken esas GÖRÜNÜR pencere genişliğidir (zoom tam sayfa
+            // ölçeğinde kalır; kırpma view-onlydir — bkz. #renderPage).
+            const crop = this.#activeCrop();
+            const shownWidth = crop ? viewport.width * (1 - crop.left - crop.right) : viewport.width;
+            this.#zoom = SharedPdfView.clampZoom((containerWidth / shownWidth) * 0.95);
             this.#requestZoomRender();
             this.#updateZoomDisplay();
         });
@@ -1067,7 +1104,10 @@
         const containerHeight = this.#container.clientHeight - 40;
         this.#pdf.getPage(this.#currentPage || 1).then(page => {
             const viewport = page.getViewport({ scale: 1.0, rotation: this.#rotation });
-            const scale = Math.min(containerWidth / viewport.width, containerHeight / viewport.height) * 0.95;
+            const crop = this.#activeCrop();
+            const shownWidth = crop ? viewport.width * (1 - crop.left - crop.right) : viewport.width;
+            const shownHeight = crop ? viewport.height * (1 - crop.top - crop.bottom) : viewport.height;
+            const scale = Math.min(containerWidth / shownWidth, containerHeight / shownHeight) * 0.95;
             this.#zoom = SharedPdfView.clampZoom(scale);
             this.#requestZoomRender();
             this.#updateZoomDisplay();
@@ -1079,6 +1119,90 @@
         this.#zoom = 1.0;
         this.#requestZoomRender();
         this.#updateZoomDisplay();
+    }
+
+    // --- Taranmış PDF kenar kırpma ---
+    // Kitap başına tek kırpma (pdf-zoom kalıcılık deseni): SAYFA uzayında
+    // saklanır, rotasyona göre #activeCrop() dönüştürür. Algılama muhafazakârdır:
+    // belirsiz arkaplan/içerik korumalarında kırpma YAPILMAZ (yanlış kırpma =
+    // içerik kaybı). Ayrıntı + kanıt: shared/pdf-crop.js, test/pdf-crop.test.js.
+
+    // Aktif kırpmanın görüntü rotasyonuna dönüştürülmüş hâli (sayfa uzayı → ekran).
+    #activeCrop() {
+        if (!this.#crop) return null;
+        return SharedPdfCrop.rotateCrop(this.#crop, this.#rotation || 0);
+    }
+
+    async toggleCrop() {
+        if (!this.#pdf) return;
+        if (this.#crop) {
+            this.#crop = null;
+            if (this.#bookId) Storage.set(`pdf-crop-${this.#bookId}`, '');
+            this.#rerenderAfterCropChange();
+            window.showToast?.('success', 'Kenar kırpma kapatıldı.');
+            return;
+        }
+        if (this.#cropDetecting) return; // çift tıklamada yinelenen tarama
+        this.#cropDetecting = true;
+        try {
+            const crop = await this.#detectBookCrop();
+            if (!crop) {
+                window.showToast?.('warning', 'Kırpılabilir kenar bulunamadı — sayfa içerikle dolu veya arkaplan belirsiz olabilir.');
+                return;
+            }
+            this.#crop = crop;
+            if (this.#bookId) Storage.set(`pdf-crop-${this.#bookId}`, SharedPdfCrop.formatCrop(crop));
+            this.#rerenderAfterCropChange();
+            window.showToast?.('success', 'Kenarlar kırpıldı — ayar bu kitap için kaydedildi.');
+        } finally {
+            this.#cropDetecting = false;
+        }
+    }
+
+    // Kırpma değişimi: sığdırma kipi varsa yeni görünür boyuta yeniden sığdır,
+    // yoksa mevcut zoom ile yeniden çiz (döndürme deseniyle aynı: #rerenderAfterRotate).
+    #rerenderAfterCropChange() {
+        if (this.#fitMode === 'width') this.fitToWidth();
+        else if (this.#fitMode === 'page') this.fitToPage();
+        else this.#rerenderAllPages();
+    }
+
+    // Örnek sayfalardan kitap kırpması: 5 örnek (baş/çeyrek/yarı/çeyrek/son),
+    // taraf başına medyan. Render daima SAYFA uzayında (rotasyon 0) — kırpma
+    // sayfa uzayında saklandığı için kitap rotasyonundan bağımsız sonuç verir.
+    async #detectBookCrop() {
+        const total = this.#totalPages;
+        if (!total) return null;
+        const token = this.#loadToken;
+        const samples = [...new Set([1, Math.ceil(total * 0.25), Math.ceil(total * 0.5), Math.ceil(total * 0.75), total])]
+            .filter((n) => n >= 1 && n <= total)
+            .sort((a, b) => a - b);
+        const pageCrops = [];
+        for (const n of samples) {
+            if (token !== this.#loadToken) return null; // kitap değişti: iptal
+            try {
+                const page = await this.#pdf.getPage(n);
+                if (token !== this.#loadToken) { page.cleanup(); return null; }
+                const vp = page.getViewport({ scale: SharedPdfCrop.DETECT_SCALE, rotation: 0 });
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.floor(vp.width));
+                canvas.height = Math.max(1, Math.floor(vp.height));
+                const ctx = canvas.getContext('2d');
+                // Sayfa arkaplanı içerik akışında çizilmemiş olabilir (şeffaf) →
+                // beyaz kağıt varsayımıyla önyulama: şeffaf siyah, koyu zemin
+                // sanılıp yanlış algılanmasın.
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                if (token !== this.#loadToken) { page.cleanup(); return null; }
+                const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                pageCrops.push(SharedPdfCrop.computePageCrop(rgba, canvas.width, canvas.height));
+                page.cleanup();
+            } catch (err) {
+                pageCrops.push(null); // bozuk sayfa: medyan hesabına null olarak katılır
+            }
+        }
+        return SharedPdfCrop.computeBookCrop(pageCrops);
     }
 
     // Debounce zoom renders - only one render after user stops clicking
@@ -1114,13 +1238,15 @@
             const containers = Array.from(this.#container.querySelectorAll('.pdf-page-container'));
 
             // 1) Yeni zoom ölçeğinde sayfa boyutlarını hesapla (gerçek viewport)
+            const crop = this.#activeCrop();
             const baseDims = [];
             for (const container of containers) {
                 const pageNum = parseInt(container.dataset.page);
                 const page = await this.#pdf.getPage(pageNum);
                 const vp = page.getViewport({ scale: this.#zoom, rotation: this.#rotation });
-                container.style.height = `${vp.height}px`;
-                container.dataset.baseHeight = vp.height / this.#zoom;
+                const shownH = crop ? vp.height * (1 - crop.top - crop.bottom) : vp.height;
+                container.style.height = `${shownH}px`;
+                container.dataset.baseHeight = shownH / this.#zoom;
                 baseDims.push({ container, pageNum });
                 page.cleanup();
             }

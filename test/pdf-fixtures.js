@@ -6,9 +6,13 @@
 // - buildLinkPdf: 2 sayfa; 1. sayfada 3 link annotation'ı:
 //   iç /Dest (→ sayfa 2 /Fit), harici /URI ve named action (/S /Named /N
 //   /GoToNextPage — worker serileştirme şekli: action ad dizesi döner).
+// - buildScannedPdf: taranmış sayfa benzeri — beyaz kağıt üzerinde ortada koyu
+//   içerik bloğu, ~%12 simetrik kenar boşluğu. Kenar kırpma algılamasının
+//   duman kanıtı (aralıklı metin yerine sürekli blok: anti-aliasing gürültüsü
+//   yok, oranlar deterministik).
 'use strict';
 const {
-    PDFDocument, PDFName, PDFRawStream, PDFNumber, PDFString,
+    PDFDocument, PDFName, PDFRawStream, PDFNumber, PDFString, rgb,
 } = require('pdf-lib');
 
 function rectOf(doc, x, y, w, h) {
@@ -93,4 +97,18 @@ async function buildLinkPdf() {
     return Buffer.from(await doc.save());
 }
 
-module.exports = { buildCjkPdf, buildLinkPdf };
+async function buildScannedPdf() {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([595, 842]); // A4
+    // Taranmış sayfa benzeri: beyaz kağıt + ortada koyu içerik bloğu.
+    // Kenar boşlukları ~%12 simetrik (sol/sağ 71pt, üst/alt 101pt) — algılama
+    // eşiklerinin (MARGIN_RATIO 0.97, MAKS_KIRPMA 0.45, MIN_ICERIK 0.25) hepsini
+    // rahat geçsin; oranlar deterministik (sürekli dolgu, gürültü yok).
+    page.drawRectangle({
+        x: 71, y: 101, width: 453, height: 640,
+        color: rgb(0.15, 0.15, 0.15),
+    });
+    return Buffer.from(await doc.save());
+}
+
+module.exports = { buildCjkPdf, buildLinkPdf, buildScannedPdf };

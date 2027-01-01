@@ -240,6 +240,27 @@ Kendi terimlerinizi eklemek için Konsol'dan `ePubViewer.addOcrWords(['Kûfe', '
 
 **Not:** Düşük çözünürlük, eğiklik ve iki sütunlu düzen tanıma doğruluğunu düşürür.
 
+## Taranmış PDF'lerde kenar kırpma
+
+Taranmış kitaplarda tarayıcı sık sık sayfa çevresinde geniş, düzensiz kenar
+boşlukları bırakır. Araç çubuğundaki **"Kenarları kırp"** düğmesi (kırpma işareti
+simgesi) örnek sayfalardaki kenar boşluklarını algılar ve yalnız içerik alanını
+gösterir:
+
+- Algılama muhafazakârdır: sayfa arkaplanı net beyaz veya siyah ve kenarlar
+  kesintisizse kırpılır. Arkaplan belirsizse (fotoğraf, karışık renkler) veya
+  sayfa büyük ölçüde içerikle doluysa kırpma YAPILMAZ — yanlış kırpma (içerik
+  kaybı) yanlış kırpamamaktan kötüdür.
+- Kırpma kitap bazında kaydedilir (zoom ayarı gibi) ve kitap yeniden açılınca
+  otomatik uygulanır. Kitap döndürüldüğünde ayar korunur: kenarlar sayfa
+  koordinat sisteminde takip edilir.
+- Kırpma yalnız gösterimdir: metin seçimi, linkler, OCR ve vurgular tüm sayfa
+  üzerinde eskisi gibi çalışır; yalnız görünen alan daralır.
+- Aynı düğmeye yeniden basmak kırpma ayarını kaldırır.
+
+Algılama beş örnek sayfada (baş, çeyrek, orta, üç çeyrek, son) yerel olarak
+yapılır; ağ erişimi gerekmez.
+
 ## Vurgular
 
 Bir metin parçasını seçip vurgulayabilirsiniz. Vurgu birden fazla satıra yayılabilir;

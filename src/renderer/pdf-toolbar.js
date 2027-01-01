@@ -125,6 +125,9 @@ class PDFToolbar {
         <button class="pdf-toolbar__btn" data-action="reset-zoom" title="Sıfırla (0)">
           <span class="material-icons-outlined">refresh</span>
         </button>
+        <button class="pdf-toolbar__btn" data-action="toggle-crop" title="Kenarları kırp (taranmış PDF)" aria-label="Kenarları kırp">
+          <span class="material-icons-outlined">crop</span>
+        </button>
         <button class="pdf-toolbar__btn" data-action="toggle-thumbs" title="Sayfa minyatürleri" aria-label="Sayfa minyatürleri">
           <span class="material-icons-outlined">view_sidebar</span>
         </button>
@@ -327,6 +330,7 @@ class PDFToolbar {
         this.#pdfViewer.resetZoom();
         this.#updateZoomDisplay();
       },
+      'toggle-crop': () => this.#pdfViewer.toggleCrop?.(),
       'toggle-thumbs': () => this.#pdfViewer.toggleThumbs?.(),
       'highlight': () => this.#pdfViewer.highlightSelection?.(),
       'delete-highlights': () => this.#pdfViewer.deleteHighlights?.(),

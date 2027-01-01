@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Özellikler
+- **Taranmış PDF kenar kırpma**: Araç çubuğundaki "Kenarları kırp" düğmesi örnek sayfalardan (5 sayfa, taraf başına medyan) kenar boşluklarını algılar ve yalnız içerik alanını gösterir. Muhafazakâr algılama: net beyaz/siyah arkaplan + kesintisiz kenar gerekir; belirsizlikte kırpma yapılmaz (içerik kaybı koruması — tarama gürültüsü/krem kağıt toleransı ile). Kitap bazında kayıtlı (pdf-zoom deseni; sayfa uzayında saklanır, kitap döndürüldüğünde kenarlar takip edilir); view-only: metin/link/OCR/vurgular tüm sayfa üzerinde çalışmaya devam eder. Saf mantık `src/shared/pdf-crop.js` + 17 birim test (algılama eşikleri, rotasyon eşlemesi gerçek pdf.js viewport math'ine karşı kanıtlı); paketli duman adımı (toggle → çerçeve < sayfa + kalıcılık).
+
 ## 4.1.172 (2026-12-31)
 
 ### Düzeltmeler
