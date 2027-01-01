@@ -1114,6 +1114,16 @@ window.EpubViewer = class EpubViewer {
         // Cleanup EPUB - destroy() handles all event cleanup
         if (this.#state.rendition) {
             try {
+                // epub.js mayın kaldırma (vendored 0.3.93 kaynak kanıtı):
+                // Rendition.destroy() book=undefined YAPAR ama kuyruğu TEMİZLEMEZ
+                // (q.clear() satırı kaynakta yorum satırı). book.opened'ı bekleyen
+                // start görevi destroy'tan sonra koşarsa → this.book.package
+                // → yakalanmamış hata + ErrorBoundary afişi UI'yı örtüyor (smoke
+                // 2027-01-01 teşhis kanıtı: "reading 'package'"). Kuyruk önce
+                // boşaltılır: çökme ön koşulu yapısal olarak yok olur (timing'e
+                // değil). q/clear resmi Queue API'si; zincir savunmacı (epub.js
+                // sürüm kaymasında temizlik yine koşar).
+                this.#state.rendition.q?.clear?.();
                 this.#state.rendition.destroy();
             } catch (e) {
                 // Ignore cleanup errors

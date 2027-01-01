@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Düzeltmeler
+- **EPUB→PDF geçişinde hata afişi (epub.js destroy kuyruk mayını)**: `Rendition.destroy()` (vendored epub.js 0.3.93) `book` referansını `undefined` yapar ama kuyruğu temizlemez (kaynakta `q.clear()` satırı yorum satırı). `book.opened`'ı bekleyen `start` görevi imha sonrası koşarsa `this.book.package` üzerinden yakalanmamış hata fırlıyor, ErrorBoundary afişi UI'yı örtüp tıklamaları kilitliyordu. Düzeltme: `doReset` kuyruğu önce resmi `Queue.clear()` API'siyle boşaltır — çökme ön koşulu yapısal olarak ortadan kalkar (timing'e değil). Kanıt: smoke'ta EPUB→PDF geçişi sonrası afiş yokluğu artık doğrudan denetleniyor; teşhis altyapısı (real-input) kök nedeni log'a taşıdı.
+
 ## 4.1.173 (2027-01-01)
 
 ### Özellikler

@@ -4216,6 +4216,13 @@ async function waitForTarget() {
             })()`, true);
         };
         await dropPdf('linktest.pdf', await buildLinkPdf());
+        // EPUB→PDF geçişi hata afişi doğurmamalı: epub.js destroy kuyruk mayını
+        // (2027-01-01) bu geçişte tetiklenebiliyordu — afiş görünürse hook testi
+        // "DIV.error örtmesi" olarak kırılıyordu; burada kök neden netleşir.
+        const bannerAfterSwitch = await evaluate(
+            `!!document.querySelector('.app .error:not(.hidden)')`, true);
+        assert(!bannerAfterSwitch,
+            'EPUB→PDF geçişi hata afişi doğurdu (epub.js destroy kuyruk mayını geri dönmüş olabilir)');
         const linkState = await evaluate(`(async () => {
             let count = 0;
             for (let i = 0; i < 40; i++) {
