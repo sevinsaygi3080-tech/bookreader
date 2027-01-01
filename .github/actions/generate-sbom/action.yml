@@ -1,0 +1,47 @@
+name: Generate SBOM
+description: >
+  CycloneDX 1.5 SBOM üretimi (tek uygulama; release.yml otomatik yol +
+  sbom.yml manual yol bunu kullanır): npm üretim ağacı + vendored
+  kütüphaneler + Electron çalışma zamanı birleşimi + yapı/envanter
+  doğrulaması. Koşum öncesi checkout + setup-node (Node 22) gerekir.
+inputs:
+  output-path:
+    description: Çıktı SBOM dosya yolu
+    required: true
+    default: bookreader-sbom.json
+runs:
+  using: composite
+  steps:
+    - name: npm BOM (üretim ağacı, lock'tan)
+      shell: bash
+      # Sürüm PINLİ (ADR 0004 curated araç zinciri ruhu). --omit dev: asar'a
+      # gömülen üretim ağacı — build araçları artefakta değil.
+      run: >-
+        npx --yes @cyclonedx/cyclonedx-npm@7.0.1
+        --package-lock-only
+        --omit dev
+        --spec-version 1.5
+        --output-file /tmp/npm-bom-sbom.json
+    - name: Birleştir (vendored + Electron)
+      shell: bash
+      run: node scripts/sbom.js /tmp/npm-bom-sbom.json "${{ inputs.output-path }}"
+    - name: Yapı + envanter tutarlılığı doğrula
+      shell: bash
+      # SBOM envanterden SAPAMAZ: vendored sürümler versions.json ile birebir,
+      # çekirdek bileşenler (pdf.js/epub.js/electron) mevcut olmalı.
+      run: |
+        node -e "
+        const fs = require('fs');
+        const bom = JSON.parse(fs.readFileSync('${{ inputs.output-path }}', 'utf8'));
+        if (bom.bomFormat !== 'CycloneDX') throw new Error('bomFormat CycloneDX değil');
+        const names = (bom.components || []).map(c => c.name);
+        for (const need of ['pdf.js', 'epub.js', 'electron']) {
+          if (!names.includes(need)) throw new Error('bileşen eksik: ' + need);
+        }
+        const versions = JSON.parse(fs.readFileSync('libs/versions.json', 'utf8'));
+        for (const lib of versions.libraries) {
+          const c = (bom.components || []).find(x => x['bom-ref'] === 'vendored-' + lib.package);
+          if (!c || c.version !== lib.version) throw new Error('vendored envanter sapması: ' + lib.package);
+        }
+        console.log('SBOM doğrulandı:', bom.components.length, 'bileşen (vendored sürümler versions.json ile tutarlı)');
+        "

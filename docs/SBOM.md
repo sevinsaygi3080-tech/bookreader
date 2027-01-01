@@ -26,11 +26,19 @@ kütüphanesi değil varlıktır; lisans/köken konumları
 
 ## Nereden alınır
 
-Yayınlanan her release'te `bookreader-sbom-<tag>.json` asset'i bulunur. SBOM
-workflow'u (`.github/workflows/sbom.yml`) `release: published` tetikleyicisiyle
-çalışır — release.yml taslak açar, verify-release yayınlar; SBOM ancak yayından
-SONRA eklenir (tag anında eklenseydi taslak sil-yeniden oluştur akışı asset'i
-silerdi). `workflow_dispatch` elle yeniden üretim sağlar (yalnız artifact).
+Yayınlanan her release'te `bookreader-sbom-<tag>.json` asset'i bulunur.
+Üretim, release.yml build işinde ortak
+`.github/actions/generate-sbom` action'ıyla yapılır ve asset, taslak
+oluşturulurken release'in parçası olarak eklenir; verify-release yayından
+önce sbom.yml'e ayrı tetikleyici gerekmez.
+
+**Neden ayrı `release: published` tetikleyicisi yok:** release'i verify-release
+işi GITHUB_TOKEN ile yayınlar; GITHUB_TOKEN'ın ürettiği olaylar başka
+workflow'ları tetiklemez (GitHub'ın sonsuz döngü koruması). v4.1.173'te
+tetikleyici tanımlıydı, sıfır koşu üretildi; SBOM publish sonrası elle
+eklendi. Bu ders kalıcı: otomatik yol release.yml içindedir.
+`.github/workflows/sbom.yml` yalnız `workflow_dispatch` (elle yeniden
+üretim, artifact-only) sağlar — aynı action'ı kullanır.
 
 ## Yerel yeniden üretim
 
@@ -41,8 +49,8 @@ npx --yes @cyclonedx/cyclonedx-npm@7.0.1 \
 node scripts/sbom.js /tmp/npm-bom.json bookreader-sbom.json
 ```
 
-`@cyclonedx/cyclonedx-npm` sürümü workflow'da pinlidir (ADR 0004 curated
-araç zinciri ruhu); yerel koşumda da aynı sürümü kullanın.
+`@cyclonedx/cyclonedx-npm` sürümü üretim action'ında pinlidir (ADR 0004
+curated araç zinciri ruhu); yerel koşumda da aynı sürümü kullanın.
 
 ## Doğrulama ve tarama
 

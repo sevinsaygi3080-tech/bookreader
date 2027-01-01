@@ -96,13 +96,26 @@ test('vendoredComponents: versions.json boşsa güvenli', () => {
     assert.deepStrictEqual(vendoredComponents({ libraries: [] }), []);
 });
 
-test('sbom.yml drift koruması: pin + tetikleyici + birleştirme betiği', () => {
+test('SBOM otomasyon deseni: ortak action + release.yml entegrasyonu + pin', () => {
+    // Tek uygulama: .github/actions/generate-sbom (release.yml otomatik yol +
+    // sbom.yml manual yolu bunu kullanır). Pin action'da yaşar.
+    const action = fs.readFileSync(path.join(ROOT, '.github', 'actions', 'generate-sbom', 'action.yml'), 'utf8');
+    assert.ok(action.includes('@cyclonedx/cyclonedx-npm@7.0.1'), 'cyclonedx-npm sürümü pinlenmeli (ADR 0004 ruhu)');
+    assert.ok(action.includes('--package-lock-only') && action.includes('--omit dev'), 'üretim ağacı üretilmeli');
+    assert.ok(action.includes('scripts/sbom.js'), 'birleştirme betiği çağrılmalı');
+    assert.ok(action.includes('versions.json'), 'envanter tutarlılığı doğrulanmalı (SBOM envanterden sapamaz)');
+
+    // Otomatik yol: release.yml action'ı kullanır + SBOM asset listesindedir.
+    // Neden ayrı release/published tetikleyicisi DEĞİL: release GITHUB_TOKEN
+    // ile yayınlanır; token'ın ürettiği olaylar başka workflow'ları tetiklemez
+    // (v4.1.173 kanıtı: tetikleyici tanımlıydı, sıfır koşu; asset elle eklendi).
+    const rel = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+    assert.ok(rel.includes('.github/actions/generate-sbom'), 'release.yml SBOM action\'ını kullanmalı');
+    assert.ok(rel.includes('bookreader-sbom-*.json'), 'SBOM release asset listesine eklenmeli');
+
+    // Manual yol: sbom.yml dispatch-only + aynı action + release tetikleyicisi YOK.
     const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'sbom.yml'), 'utf8');
-    assert.ok(wf.includes('@cyclonedx/cyclonedx-npm@7.0.1'), 'cyclonedx-npm sürümü pinlenmeli (ADR 0004 ruhu)');
-    assert.ok(wf.includes('--package-lock-only') && wf.includes('--omit dev'), 'üretim ağacı üretilmeli');
-    assert.ok(wf.includes('scripts/sbom.js'), 'birleştirme betiği çağrılmalı');
-    // Yarış koruması: release publish EDİLDİKTEN sonra ekle (draft sil-yeniden
-    // oluştur akışı asset'i silebilir — bkz. release.yml verify-release).
-    assert.ok(/release:[\s\S]*published/.test(wf), 'release/published tetikleyicisi');
     assert.ok(wf.includes('workflow_dispatch'), 'elle yeniden üretim yolu');
+    assert.ok(!/^\s*release:/m.test(wf), 'release tetikleyicisi geri gelmemeli (GITHUB_TOKEN kuralı — ölü konfigürasyon)');
+    assert.ok(wf.includes('.github/actions/generate-sbom'), 'sbom.yml ortak action\'ı kullanmalı');
 });

@@ -127,6 +127,13 @@ jobs:
         uses: ./.github/actions/retry-command
         with:
           command: node test/crash-kill-appimage.js "dist-release/ePubViewer-${APP_VERSION}.AppImage"
+      # SBOM release asset'i olarak BURADA üretilir (ayrı workflow'nun release/
+      # published tetikleyicisi GITHUB_TOKEN kuralı gereği ASLA ateşlenmez —
+      # bkz. .github/workflows/sbom.yml başlık notu; v4.1.173 kanıtı).
+      - name: SBOM üret (release asset)
+        uses: ./.github/actions/generate-sbom
+        with:
+          output-path: dist-release/bookreader-sbom-${{ github.ref_name }}.json
       - name: GitHub Release oluştur (imzasızsa taslak)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -159,10 +166,10 @@ jobs:
           gh release delete "$TAG" --yes >/dev/null 2>&1 || true
           for attempt in 1 2 3; do
             if gh release view "$TAG" >/dev/null 2>&1; then
-              if gh release upload "$TAG" dist-release/*.AppImage dist-release/*.deb dist-release/*.rpm dist-release/*.pacman dist-release/*-linux.yml dist-release/SHA512SUMS --clobber; then
+              if gh release upload "$TAG" dist-release/*.AppImage dist-release/*.deb dist-release/*.rpm dist-release/*.pacman dist-release/*-linux.yml dist-release/SHA512SUMS dist-release/bookreader-sbom-*.json --clobber; then
                 exit 0
               fi
-            elif gh release create "$TAG" dist-release/*.AppImage dist-release/*.deb dist-release/*.rpm dist-release/*.pacman dist-release/*-linux.yml dist-release/SHA512SUMS "${ARGS[@]}"; then
+            elif gh release create "$TAG" dist-release/*.AppImage dist-release/*.deb dist-release/*.rpm dist-release/*.pacman dist-release/*-linux.yml dist-release/SHA512SUMS dist-release/bookreader-sbom-*.json "${ARGS[@]}"; then
               exit 0
             fi
             echo "::warning::gh release $attempt. denemede başarısız; 15 sn sonra tekrar deneniyor"

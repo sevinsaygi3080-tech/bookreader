@@ -1565,7 +1565,7 @@ test('CI publish girişimi kapalı ve macOS simgesi yeterli', () => {
     // Exact-match yerine minimum-major denetimi: Dependabot'un ileri major
     // yükseltmeleri (ör. checkout 5->7) CI'ı kırmadan geçebilsin; node20 tabanlı
     // v4'e gerileme yine yakalanır.
-    const allWorkflows = [CI, nightlyYml, read('.github/workflows/release.yml')].join('\n');
+    const allWorkflows = [CI, nightlyYml, read('.github/workflows/release.yml'), read('.github/workflows/sbom.yml')].join('\n');
     // attest-build-provenance@v4 composite'tir (runtime major taşımaz; içindeki
     // actions/attest v4.2.1 node24 doğrulandı — 2026-12-30). Node-20 yasağı Node
     // runtime'lı action'lar için geçerlidir; bu action istisna, gerekçe burada.
