@@ -33,7 +33,51 @@ function createRealInput({ send, evaluate, sleep }) {
         if (info.display === 'none' || info.visibility === 'hidden' || info.width <= 0 || info.height <= 0) {
             throw new Error(`öğe görünmez: ${selector} (${JSON.stringify(info)})`);
         }
-        if (!info.hit) throw new Error(`öğenin üstü kapalı: ${selector} (${info.top || 'bilinmeyen'})`);
+        if (!info.hit) {
+            // Self-heal: geçici yerleşim durumları (panel oturma, devam eden
+            // kaydırma, ErrorBoundary afişinin sönümü) tek hit-test'i ıskalayabilir.
+            // Küçük bütçeyle (5×200ms) yenile; hâlâ isabet yoksa teşhisli fırlat.
+            // Kanıt (2027-01-01): crop build 3 koşu FARKLI adımlarda iki farklı
+            // örtme/pencere-dışı moduyla kırmızı, 4. koşu yeşil (124 adım) —
+            // geçici durum; diyalog ask-text flake precedent'iyle aynı desen.
+            for (let attempt = 0; attempt < 5 && !info.hit; attempt++) {
+                await wait(200);
+                const retryRaw = await evaluate(`(() => {
+                    const el = document.querySelector(${JSON.stringify(selector)});
+                    if (!el) return null;
+                    const r = el.getBoundingClientRect();
+                    const cx = r.left + r.width / 2;
+                    const cy = r.top + r.height / 2;
+                    const top = document.elementFromPoint(cx, cy);
+                    return JSON.stringify({ x: Math.round(cx), y: Math.round(cy), hit: !!top && (top === el || el.contains(top)) });
+                })()`);
+                const ri = retryRaw ? JSON.parse(retryRaw) : null;
+                if (ri) { info.x = ri.x; info.y = ri.y; info.hit = ri.hit; }
+            }
+        }
+        if (!info.hit) {
+            // Teşhis: örtme/nokta-dışı başarısızlığın kök nedenini kaydet.
+            // (2027-01-01 duman koşulları iki farklı kök neden gösterdi ama hata
+            // ikisini de yutuyordu: ErrorBoundary afişi (.app .error) linki örttü;
+            // başka koşuda elementFromPoint null döndü — öğe pencere dışında.)
+            const diag = await evaluate(`(() => {
+                const el = document.querySelector(${JSON.stringify(selector)});
+                const r = el ? el.getBoundingClientRect() : null;
+                const banner = document.querySelector('.app .error');
+                const bannerVisible = !!(banner && !banner.classList.contains('hidden'));
+                const bannerText = bannerVisible
+                    ? (banner.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 200)
+                    : '';
+                return JSON.stringify({
+                    win: [window.innerWidth, window.innerHeight],
+                    rect: r ? [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] : null,
+                    scroll: [window.scrollX, window.scrollY],
+                    docSize: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
+                    bannerVisible, bannerText,
+                });
+            })()`);
+            throw new Error(`öğenin üstü kapalı: ${selector} (${info.top || 'bilinmeyen'}; teşhis: ${diag})`);
+        }
         return info;
     }
 
