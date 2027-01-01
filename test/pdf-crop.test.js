@@ -58,7 +58,7 @@ test('computePageCrop: siyah zemin + açık blok (ters kontrast) → aynı oranl
 
 test('computePageCrop: krem kağıt + tolere edilen gürültü → kırpma yine bulunur', () => {
     // Tarama gürültüsü simülasyonu: kenarlarda %5 yoğunlukta, kağıt renginden
-    // TOLERANCE içinde ama KATı eşikten (LIGHT_MIN) uzak lekeler. Katı eşik
+    // TOLERANCE içinde ama KATI eşikten (LIGHT_MIN) uzak lekeler. Katı eşik
     // bunları "içerik" sanıp satırı eşiğin altına düşürürdü; tolerans kurtarır.
     const paper = [235, 230, 215];
     const speck = [190, 188, 175]; // kağıttan fark: 45/42/40 ≤ TOLERANCE(48); hepsi < LIGHT_MIN(200)
@@ -123,7 +123,7 @@ test('computePageCrop: MARGIN_RATIO eşiği — metin satırı glifleri kenar sa
     const crop = computePageCrop(rgba, W, H);
     assert.ok(crop, 'kırpma bulunmalı');
     assert.ok(crop.top <= 10 / H + 1e-9, `metin bandı kırpılamaz: top=${crop.top}`);
-    assert.ok(MARGIN_RATIO > 0.9, 'eşiş gevşetilmemeli (test bu sabite bağlı)');
+    assert.ok(MARGIN_RATIO > 0.9, 'eşik gevşetilmemeli (test bu sabite bağlı)');
 });
 
 // ---------- Kitap seviyesi ----------

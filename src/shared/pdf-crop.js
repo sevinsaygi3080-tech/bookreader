@@ -35,7 +35,8 @@
     const LIGHT_MIN = 200;    // ortalama kanal >= bu değer → açık (beyaz) kağıt
     const DARK_MAX = 60;      // ortalama kanal <= bu değer → koyu (siyah) zemin
     const CORNER = 10;        // köşe örneklemesi kenar uzunluğu (px)
-    const CORNER_RATIO = 0.8; // ortalama renk güvenilirliği: köşe örneklemi baskınlık eşiği
+    const SPREAD_GATE = 64;   // köşe renk dağılımı tavanı: bu kadar geniş dağılım =
+                              // fotoğrafik karışım → arkaplan sınıflanması güvenilmez
     const TOLERANCE = 48;     // arkaplan sayılma toleransı (kağıt renginden kanal farkı)
     const MARGIN_RATIO = 0.97; // satır/sütun "kenar" sayılma arkaplan oranı
     const MAKS_KIRPMA = 0.45;  // taraf başına azami kırpma oranı
@@ -50,9 +51,8 @@
         return null;
     }
 
-    // Dört köşeden ortalama renk + güvenilirlik: köşe örneklemi tek tona
-    // yakınsa (standart sapma düşükse) sınıflama güvenilir; fotoğrafik
-    // karışımda null → kırpma yok.
+    // Dört köşeden ortalama renk + güvenilirlik: köşe renk dağılımı darse
+    // (SPREAD_GATE) sınıflama güvenilir; fotoğrafik karışımda null → kırpma yok.
     function detectBackground(rgba, width, height) {
         const c = Math.min(CORNER, Math.floor(Math.min(width, height) / 4));
         if (c < 2) return null;
@@ -78,11 +78,10 @@
         }
         if (!total) return null;
         // Köşe dağılımı genişse (fotoğraf/karışık kenar) sınıflama güvenilmez.
-        if ((maxR - minR) > 64 || (maxG - minG) > 64 || (maxB - minB) > 64) return null;
+        if ((maxR - minR) > SPREAD_GATE || (maxG - minG) > SPREAD_GATE || (maxB - minB) > SPREAD_GATE) return null;
         const mr = Math.round(rs / total); const mg = Math.round(gs / total); const mb = Math.round(bs / total);
-        const cls = classifyMean(mr, mg, mb);
-        if (!cls) return null;
-        return { r: mr, g: mg, b: mb, light: cls === 'light' };
+        if (!classifyMean(mr, mg, mb)) return null;
+        return { r: mr, g: mg, b: mb };
     }
 
     // Tek sayfa: piksel verisinden kırpma oranları {top,right,bottom,left} (0-1)
@@ -195,9 +194,11 @@
         return { top: parts[0] / 100, right: parts[1] / 100, bottom: parts[2] / 100, left: parts[3] / 100 };
     }
 
+    // Dış yüzey en küçük: fonksiyonlar + test/viewer'ın kullandığı üç sabit.
+    // LIGHT_MIN/DARK_MAX/MAKS_KIRPMA/MIN_ICERIK/MAKS_YUZDE iç sabitlerdir
+    // (hiçbir tüketici içe aktarmıyor — yüzey küçüklüğü = bakım küçüklüğü).
     return {
         computePageCrop, computeBookCrop, rotateCrop, formatCrop, parseCrop,
-        LIGHT_MIN, DARK_MAX, TOLERANCE, MARGIN_RATIO, MAKS_KIRPMA, MIN_ICERIK,
-        MAKS_YUZDE, DETECT_SCALE,
+        TOLERANCE, MARGIN_RATIO, DETECT_SCALE,
     };
 });
