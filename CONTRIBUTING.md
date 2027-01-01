@@ -102,7 +102,7 @@ usage snapshot'e bakılarak yapılır; ilk resmi değerlendirme tarihi **2027-01
   pdf.js ile PDF'in gerçekten taranmış olduğunu (metin katmanı yetersiz) doğrular.
 - **Büyük PDF performans ölçümü (#11)**: `npm run perf:large-pdf` komutu aynı fixture ile
   AppImage'de açılış/ilk render/sayfa atlama sürelerini ve JS heap belleğini ölçer, sonucu
-  `dist/perf-large-pdf.json`'a yazar (AppImage yolu `APPIMAGE` ortam değişkeniyle değişir, varsayılan `dist/ePubViewer-4.1.172.AppImage`). Fixture yoksa zarifçe atlanır (exit 0).
+  `dist/perf-large-pdf.json`'a yazar (AppImage yolu `APPIMAGE` ortam değişkeniyle değişir, varsayılan `dist/ePubViewer-4.1.173.AppImage`). Fixture yoksa zarifçe atlanır (exit 0).
 
 Yeni bir hata düzeltmesi için en az bir test ekleyin. `npm test` geçmeden PR açmayın.
 
