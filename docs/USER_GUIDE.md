@@ -10,6 +10,11 @@
 
 İkinci örnek açılışta dosya mevcut pencerede açılır (tek örnek kilidi).
 
+**Sabit yerleşimli EPUB'lar** (çocuk kitabı, sanat kitabı, EPUB biçiminde çizgi
+romanlar): `rendition:layout: pre-paginated` kitaplar desteklenir — her sayfa
+olduğu gibi görünüme sığdırılır (yeniden akış yoktur); sayfalar arası gezinme
+eskisi gibi çalışır.
+
 Kitap kartının sol üst köşesindeki **onay kutusu** ile birden fazla kitabı seçip üst bardaki
 **Seçilenleri Sil** düğmesiyle toplu silebilirsiniz (onay ister). Tek karttaki çöp düğmesi
 yalnızca o kitabı siler. Silme, kitabı **çöp kutusuna taşır**: dosya, OCR metni ve vurgular

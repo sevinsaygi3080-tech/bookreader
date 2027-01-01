@@ -36,8 +36,11 @@ tek yerde, sınanabilir koşullarla toplar.
   varsayılamaz; ya kullanıcı kaydıdır ya sahip kararı.
 - **Nasıl karar verilir:** Issue/discussion kaydının sayısı ya da sahibinin bu dosyaya
   tarihli kararı; ikisinden biri varsa mod planlanır (ayrı proje, yüksek efor).
-- **Not:** Sabit yerleşimli EPUB desteği doğrulanırsa (bkz. CHANGELOG) CBZ'nin aciliyeti
-  düşer — aynı kitle standart formattadır.
+- **Not (2027-01-01 güncelleme):** Sabit yerleşimli EPUB desteği DOĞRULANDI (duman kanıtı:
+  sayfa + görsel render + gezinme, 126 adım) — CBZ'nin aciliyeti düştü: aynı kitle standart
+  formattan açılıyor. CBZ yalnızca sabit yerleşimli EPUB'un yetersiz kaldığı için gündeme
+  gelir (ör. panel düzeyinde vurgu/etkileşim gereken içerik). Karar değişmedi: ERTELENDİ
+  (koşul = talep sinyali/sahip kararı).
 
 ### 3. Tesseract 7.0.0 yükseltmesi — ERTELENDİ (güvenlik sürücüsü yok)
 - **Konu:** Vendored Tesseract.js 5.1.1 → 7.x.

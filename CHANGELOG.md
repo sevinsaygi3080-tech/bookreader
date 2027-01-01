@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Diğer
+- **Sabit yerleşimli (pre-paginated) EPUB desteği doğrulandı**: epub.js 0.3.93'ün olgun pre-paginated yolu (contents.fit ile görünüme sığdırma; spread/divisor mantığı kaynakta mevcut) paketli uygulamada duman kanıtıyla doğrulandı: sayfa + görsel render, sayfalar arası gezinme, hata afişi yok (126 adım). Çocuk kitabı/sanat kitabı/EPUB çizgi roman niche'i standart formattan açılıyor — CBZ moduna aciliyet düştü (docs/ERTENLEME-KAYDI.md CBZ notu güncellendi). Uygulama kodu değişmedi (yetenek vendored kütüphanede zaten vardı; doğrulanmamıştı). Fixture: makeFixedEpub (rendition:layout/viewport + sabit 800x600 sayfa + assets/icon.png görseli). Dürüst yüzey: sabit sayfalarda seçim/vurgu/arama/özet ve spread etkileşimi doğrulanmadı.
+- **Smoke ortam hijyeni**: başlangıçta yalnızca 2 saatten eski `appimage_extracted_*` artık temizlenir (tmpfs sızıntısı koruması — 10 artık = 3.2GB → "uygulama açılmadı" yanlışı; 2027-01-01 kanıtı). Başka hiçbir şeye dokunmaz (best-effort, koşuyu durdurmaz).
+
 ## 4.1.174 (2027-01-01)
 
 ### Özellikler

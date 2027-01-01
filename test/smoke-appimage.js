@@ -12,6 +12,24 @@ const PKG_VERSION = require('../package.json').version;
 const APP = path.resolve(process.argv[2] || `dist/ePubViewer-${PKG_VERSION}.AppImage`);
 const PORT = 9300 + Math.floor(Math.random() * 400);
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'bookreader-smoke-'));
+
+// Ortam hijyeni (2027-01): APPIMAGE_EXTRACT_AND_RUN her koşuda ~320MB'yi
+// /tmp/appimage_extracted_* altına çıkarır; çöken/öldürülen koşular bu
+// dizinleri SIZDIRIR ve tmpfs dolar (2027-01-01'de 10 artık = 3.2GB →
+// "uygulama açılmadı" yanlış hatası). Başlangıçta YALNIZCA bu desene uyan
+// ve 2 saatten eski dizinleri sil (aktif koşunun dizini gençtir; başka
+// hiçbir şeye dokunulmaz — kullanıcı dosyaları karışmaz).
+try {
+  for (const name of fs.readdirSync(os.tmpdir())) {
+    if (!/^appimage_extracted_[0-9a-f]+$/.test(name)) continue;
+    const full = path.join(os.tmpdir(), name);
+    try {
+      const ageMs = Date.now() - fs.statSync(full).mtimeMs;
+      if (ageMs > 2 * 60 * 60 * 1000) fs.rmSync(full, { recursive: true, force: true });
+    } catch (_) { /* tekil artık silinemese koşu bozulmaz */ }
+  }
+} catch (_) { /* hijyen best-effort: koşuyu asla durdurmaz */ }
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function assert(cond, message) {
@@ -151,6 +169,57 @@ function makeSearchEpub() {
   return fs.readFileSync(out).toString('base64');
 }
 
+// Sabit yerleşimli (pre-paginated) EPUB fixture'ı — 2027-01: epub.js'in
+// pre-paginated yolu (contents.fit ile görünüme sığdırma) duman kanıtı.
+// OPF'de rendition:layout=pre-paginated + rendition:viewport; sayfalar
+// sabit 800x600 px + görsel (assets/icon.png kopyası) + ayırt edici etiket
+// metni (gezinme kanıtı). nav, page1 ile aynı belge (makeEpub deseni).
+function makeFixedEpub() {
+  const dir = path.join(HOME, 'epub-fixed-src');
+  fs.mkdirSync(path.join(dir, 'META-INF'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'OEBPS'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'mimetype'), 'application/epub+zip');
+  fs.writeFileSync(path.join(dir, 'META-INF/container.xml'),
+    '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+    + '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>'
+    + '</rootfiles></container>');
+  fs.writeFileSync(path.join(dir, 'OEBPS/content.opf'),
+    '<?xml version="1.0" encoding="UTF-8"?>'
+    + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">'
+    + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
+    + '<dc:identifier id="bookid">urn:uuid:fixed-layout-smoke</dc:identifier>'
+    + '<dc:title>Sabit Yerlesim Testi</dc:title><dc:language>tr-TR</dc:language>'
+    + '<meta property="rendition:layout">pre-paginated</meta>'
+    + '<meta property="rendition:viewport">width=800,height=600</meta>'
+    + '</metadata><manifest>'
+    + '<item id="p1" href="page1.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
+    + '<item id="p2" href="page2.xhtml" media-type="application/xhtml+xml"/>'
+    + '<item id="art" href="page-art.png" media-type="image/png"/>'
+    + '</manifest><spine><itemref idref="p1"/><itemref idref="p2"/></spine></package>');
+  const page = (title, label) =>
+    '<?xml version="1.0" encoding="utf-8"?>'
+    + '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="tr"><head><title>' + title + '</title>'
+    + '<style>body { margin: 0; width: 800px; height: 600px; overflow: hidden; }'
+    + '.page { position: absolute; top: 0; left: 0; width: 800px; height: 600px; }'
+    + 'img { width: 800px; height: 500px; display: block; }'
+    + '.label { position: absolute; top: 520px; left: 40px; font-size: 48px; font-family: sans-serif; }'
+    + '</style></head>'
+    + '<body><div class="page">'
+    + '<img src="page-art.png" alt="' + title + ' sayfa gorseli">'
+    + '<div class="label">' + label + '</div>'
+    + (title === 'Sayfa Bir'
+      ? '<nav epub:type="toc"><ol><li><a href="page1.xhtml">Sayfa Bir</a></li><li><a href="page2.xhtml">Sayfa Iki</a></li></ol></nav>'
+      : '')
+    + '</div></body></html>';
+  fs.writeFileSync(path.join(dir, 'OEBPS/page1.xhtml'), page('Sayfa Bir', 'SAYFA BIR'));
+  fs.writeFileSync(path.join(dir, 'OEBPS/page2.xhtml'), page('Sayfa Iki', 'SAYFA IKI'));
+  fs.copyFileSync(path.join(__dirname, '..', 'assets', 'icon.png'), path.join(dir, 'OEBPS', 'page-art.png'));
+  const out = path.join(HOME, 'fixed.epub');
+  execFileSync('zip', ['-q', '-X', '-0', out, 'mimetype'], { cwd: dir });
+  execFileSync('zip', ['-q', '-X', '-r', out, 'META-INF', 'OEBPS'], { cwd: dir });
+  return fs.readFileSync(out).toString('base64');
+}
+
 async function waitForTarget() {
   for (let i = 0; i < 120; i++) {
     try {
@@ -173,6 +242,7 @@ async function waitForTarget() {
   const mixedPdfBase64 = await makeMixedPdf();
   const epubBase64 = makeEpub();
   const searchEpubBase64 = makeSearchEpub();
+  const fixedEpubBase64 = makeFixedEpub();
   const outlinedPdfBase64 = makeOutlinedPdfBase64();
   // ELECTRON_RUN_AS_NODE miras alınırsa Electron, Node gibi koşar ve CDP hiç açılmaz.
   const childEnv = { ...process.env, HOME, XDG_CONFIG_HOME: path.join(HOME, '.config') };
@@ -2015,6 +2085,75 @@ async function waitForTarget() {
     assert(sp.onOpen > 0 && sp.onOpen < sp.before * 0.75,
       `açılışta kayıtlı spread uygulanmadı (onOpen=${sp.onOpen}, baseline=${sp.before}): ${spreadState}`);
     console.log(`ok  EPUB sayfa düzeni: chip → ${Math.round(sp.before)}px → ${Math.round(sp.after)}px + kalıcı + açılışta uygulanır`);
+
+    // Sabit yerleşimli (pre-paginated) EPUB — 2027-01: epub.js'in olgun
+    // pre-paginated yolu (contents.fit ile görünüme sığdırma; spread/divisor
+    // mantığı kaynakta mevcut) DUMAN KANITI: sayfa render olur, görsel yüklenir,
+    // gezinme sayfalar arası taşınır, hata afişi doğmaz. Çocuk kitabı/sanat
+    // kitabı/EPUB çizgi roman niche'inin kapısı — CBZ moduna gerek kalmadan
+    // (bkz. docs/ERTENLEME-KAYDI.md CBZ koşulu notu). Adım sonrası sonraki
+    // adımların durumu için a11y EPUB'ı geri açılır.
+    {
+      const opened = await evaluate(`(async () => {
+        try {
+          const bin = atob('${fixedEpubBase64}');
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          await window.bookReaderApp.loadBookFromBuffer(arr.buffer, 'fixed.epub', 'epub');
+          return 'ok';
+        } catch (e) { return 'hata: ' + (e && (e.stack || e.message)); }
+      })()`, true);
+      assert(opened === 'ok', `Sabit yerleşimli EPUB açılamadı: ${opened}`);
+      const iframeReady = !!(await evaluate(
+        `(async () => !!(await window.__wf(() => !!document.querySelector("#epub-container iframe"), 60000)))()`, true));
+      assert(iframeReady, 'Sabit yerleşimli EPUB iframe oluşturmadı');
+      const fixedState = await evaluate(`(async () => {
+        let iframe = null;
+        let text = '';
+        for (let i = 0; i < 40; i++) {
+          iframe = document.querySelector('#epub-container iframe');
+          text = iframe?.contentDocument?.body?.textContent || '';
+          if (text.includes('SAYFA BIR')) break;
+          await new Promise(r => setTimeout(r, 250));
+        }
+        const doc = iframe?.contentDocument;
+        const img = doc?.querySelector('img');
+        return JSON.stringify({
+          text: text.includes('SAYFA BIR'),
+          img: !!img,
+          imgComplete: img ? img.complete && img.naturalWidth > 0 : false,
+        });
+      })()`, true);
+      const fx = JSON.parse(fixedState);
+      assert(fx.text, 'Sabit sayfa metni (SAYFA BIR) render olmadı');
+      assert(fx.img && fx.imgComplete, `Sabit sayfa görseli render olmadı: ${fixedState}`);
+      // Gezinme: next → ikinci sayfa (pre-paginated: her bölüm tek sayfa).
+      await real.click('#reader-next');
+      const navState = await evaluate(`(async () => {
+        for (let i = 0; i < 40; i++) {
+          await new Promise(r => setTimeout(r, 250));
+          const txt = document.querySelector('#epub-container iframe')?.contentDocument?.body?.textContent || '';
+          if (txt.includes('SAYFA IKI')) return 'iki';
+        }
+        return 'yok';
+      })()`, true);
+      assert(navState === 'iki', `Sabit yerleşimde gezinme çalışmadı: ${navState}`);
+      const banner = await evaluate(`!!document.querySelector('.app .error:not(.hidden)')`, true);
+      assert(!banner, 'Sabit yerleşimli EPUB hata afişi doğurdu');
+      console.log('ok  Sabit yerleşimli EPUB: sayfa + görsel render, gezinme, afişsiz');
+      // Durum geri yükleme: sonraki adımlar a11y EPUB'ını bekler.
+      await evaluate(`(async () => {
+        const bin = atob('${epubBase64}');
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        await window.bookReaderApp.loadBookFromBuffer(arr.buffer, 'a11y.epub', 'epub');
+        return 'ok';
+      })()`, true);
+      await evaluate(`(async () => !!(await window.__wf(() => {
+        const items = document.querySelectorAll('.toc-list .item');
+        return items.length >= 2;
+      }, 30000)))()`, true);
+    }
 
     // İçindekiler filtresi: girilen metne uymayan girdiler gizlenmeli.
     const tocFilterState = await evaluate(`(async () => {
