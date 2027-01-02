@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Özellikler
+- **Hızlı kitap geçişi paletinde (Ctrl/Cmd+K) fuzzy eşleşme**: 4.1.179'daki "subsequence/fuzzy eşleşme ileride" notunun gerçekleşmesi — alt-dize araması puanlı eşleşmeyle değiştirildi: prefix (1000) > alt-dize (600−konum) > subsequence (100), başlık yazardan ağır basılır, eşleşmeler puana göre sıralanır (en iyi üstte). Parçalı sorgu da çalışır ("md" → "Moby Dick"); komut paleti geleneği (VS Code tarzı). 2 yeni birim test (subsequence + sıralama); mevcut 7 aynen geçer. Smoke davranışı değişmedi (filtreleme aynı kalıp).
+
 ## 4.1.179 (2027-01-02)
 
 ### Özellikler

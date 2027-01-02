@@ -1,21 +1,37 @@
-// Hızlı kitap geçişi paleti (Ctrl+K / Cmd+K): kitaplıkta alt-dize araması +
-// Enter ile aç. Klavye-odaklı akış (kısayol paneli F1 ile aynı ruh) — grid'i
-// taramaya gerek yok, klavyeden anında aç. Diyalog ask-text/shortcuts kalıbıyla
-// (<dialog> + stopPropagation + showModal); kitaplar getLibrary().getAllBooks(),
-// açma bookReaderApp.openBookById(id) (tek çağrı, temiz entegrasyon).
-// Kapsam v1: yalnız kitaplar (eylem kayıt defteri yok — basitlik + tamamlanabilirlik).
+// Hızlı kitap geçişi paleti (Ctrl+K / Cmd+K): kitaplıkta puanlı fuzzy arama
+// (prefix > alt-dize > subsequence) + Enter ile aç. Klavye-odaklı akış (kısayol
+// paneli F1 ile aynı ruh) — grid'i taramaya gerek yok, klavyeden anında aç.
+// Diyalog ask-text/shortcuts kalıbıyla (<dialog> + stopPropagation + showModal);
+// kitaplar getLibrary().getAllBooks(), açma bookReaderApp.openBookById(id) (tek
+// çağrı, temiz entegrasyon). Eşleşmeler puana göre sıralanır (en iyi eşleşme üstte).
+// Kapsam: yalnız kitaplar (eylem kayıt defteri yok — basitlik + tamamlanabilirlik).
 window.BookSwitcher = (function () {
     'use strict';
 
     let isOpen = false;
 
-    // Case-insensitive alt-dize eşleşmesi (başlık + yazar). v1: öngörülebilir,
-    // test edilebilir; subsequence/fuzzy ileride eklenebilir.
-    function matches(book, q) {
-        if (!q) return true;
-        const needle = q.toLowerCase();
-        return String(book.title || '').toLowerCase().includes(needle)
-            || String(book.author || '').toLowerCase().includes(needle);
+    // Puanlı eşleşme (komut paleti geleneği): prefix > alt-dize > alt-dizi
+    // (subsequence). case-insensitive; 0 = eşleşmez. Başlık yazardan ağır
+    // basılır; en iyi eşleşme üstte (puana göre sırala).
+    //   prefix (1000) > substring (600-konum) > subsequence (100) > yok (0).
+    function scoreMatch(query, text) {
+        const t = String(text || '').toLowerCase();
+        if (!query) return 1;
+        const idx = t.indexOf(query);
+        if (idx === 0) return 1000;
+        if (idx > 0) return 600 - idx;
+        let ti = 0;
+        for (let i = 0; i < query.length; i++) {
+            const f = t.indexOf(query[i], ti);
+            if (f === -1) return 0;
+            ti = f + 1;
+        }
+        return 100;
+    }
+
+    function bookScore(book, q) {
+        if (!q) return 1;
+        return Math.max(scoreMatch(q, book.title), scoreMatch(q, book.author) * 0.9);
     }
 
     function show() {
@@ -56,8 +72,12 @@ window.BookSwitcher = (function () {
         let filtered = [];
 
         function render() {
-            const q = input.value.trim();
-            filtered = books.filter((b) => matches(b, q));
+            const q = input.value.trim().toLowerCase();
+            filtered = books
+                .map((b) => ({ b, score: bookScore(b, q) }))
+                .filter((x) => x.score > 0)
+                .sort((x, y) => y.score - x.score)
+                .map((x) => x.b);
             if (selected >= filtered.length) selected = 0;
             list.textContent = '';
             if (!filtered.length) {

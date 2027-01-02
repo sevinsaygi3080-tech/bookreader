@@ -69,6 +69,33 @@ test('girdi filtresi listeyi daraltır (başlık + yazar, case-insensitive)', as
     assert.ok(items[0].textContent.includes('Sherlock'));
 });
 
+test('subsequence eşleşmesi: parçalı sorgu da bulur (md → Moby Dick)', async () => {
+    const w = env([
+        { id: 1, title: 'Moby Dick', author: 'Melville' },
+        { id: 2, title: 'Anna Karenina', author: 'Tolstoy' },
+    ]);
+    pressCtrlK(w);
+    await flush();
+    type(w, 'md'); // "moby dick": m…d subsequence (alt-dize değil)
+    const items = w.document.querySelectorAll('.book-switcher-item');
+    assert.equal(items.length, 1, 'yalnız Moby Dick eşleşmeli');
+    assert.ok(items[0].textContent.includes('Moby Dick'));
+});
+
+test('sıralama: prefix/alt-dize eşleşmesi subsequence\'in üstünde', async () => {
+    const w = env([
+        { id: 1, title: 'X Mob Y', author: '' }, // "moby" yalnız subsequence
+        { id: 2, title: 'Moby', author: '' },      // "moby" prefix (1000)
+    ]);
+    pressCtrlK(w);
+    await flush();
+    type(w, 'moby');
+    const items = w.document.querySelectorAll('.book-switcher-item');
+    assert.equal(items.length, 2, 'iki eşleşme');
+    assert.ok(items[0].textContent.includes('Moby'), 'prefix (Moby) üstte');
+    assert.ok(items[1].textContent.includes('X Mob Y'), 'subsequence (X Mob Y) altta');
+});
+
 test('ok tuşlarıyla gezinme + Enter seçileni açar (openBookById) + paleti kapatır', async () => {
     const w = env([
         { id: 1, title: 'A', author: '' },
