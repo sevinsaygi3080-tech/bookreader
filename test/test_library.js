@@ -769,7 +769,30 @@ function rawStores() {
     await lib.restoreBookMeta({ id: 'needs-1', title: 'Eksik', author: 'Y', format: 'pdf', fileHash: hA, addedAt: 6000 });
     const needs = await lib.findBookByFileHash(hA);
     assert.ok(needs && (needs.id === dupId || needs.id === 'needs-1' || needs.id === 0), 'needsFile kaydı hash ile aranabilir olmalı');
-    console.log('ok  dosya özeti + yinelenen tespit + attachBookFile hash doldurma');
+
+    // needsFile ONARIM kilidi (veri kurtarma yolu): yedek geri yükleme dosyasız meta
+    // bırakır (needsFile: true); aynı dosyayı yeniden içe aktarmak kitabı diriltmeli —
+    // attachBookFile + needsFile temizliği + { duplicate: true, repaired: true }.
+    // Bu yol daha önce test edilmemişti (backup-import.test.js yalnız restore akışını
+    // mock'lar; buradaki kilit gerçek BookLibrary + fake-indexeddb üzerinden çalışır).
+    const repairBuf = pdfBytes('Onarim').buffer;
+    const hR = await ctx.BookLibrary.computeFileHash(repairBuf);
+    assert.notStrictEqual(hR, hA, 'onarım testi benzersiz özet kullanmalı');
+    const restoredMeta = await lib.restoreBookMeta({ id: 'repair-1', title: 'Onarım Testi', author: 'Y', format: 'pdf', fileHash: hR, addedAt: 6001 });
+    assert.strictEqual(restoredMeta.needsFile, true, 'test önkoşulu: dosyasız meta needsFile olmalı');
+    const repairResult = await lib.importBookFromBuffer(repairBuf.slice(0), 'onarim.pdf');
+    assert.strictEqual(repairResult.duplicate, true, 'aynı özet yinelenen sayılmalı');
+    assert.strictEqual(repairResult.repaired, true, 'needsFile kayıt yeniden içe aktarımda onarılmalı');
+    assert.strictEqual(repairResult.id, 'repair-1', 'yeniden içe aktarma yeni kitap değil mevcut kaydı onarmalı');
+    const healed = await lib.getBook('repair-1');
+    assert.ok(healed, 'onarım sonrası kitap alınabilmeli');
+    assert.strictEqual(healed.data.byteLength, repairBuf.byteLength, 'dosya verisi geri yazılmalı');
+    assert.ok(!healed.needsFile, 'needsFile bayrağı temizlenmiş olmalı');
+    // İkinci içe aktarma (kitap artık sağlıklı): yinelenen ama onarım DEĞİL.
+    const again = await lib.importBookFromBuffer(repairBuf.slice(0), 'onarim.pdf');
+    assert.strictEqual(again.duplicate, true);
+    assert.strictEqual(again.repaired, false, 'sağlıklı kitap yineleneni onarım işaretlenmemeli');
+    console.log('ok  dosya özeti + yinelenen tespit + attachBookFile hash doldurma + needsFile onarımı');
   }
 
   // 25) backfillFileHashes: eski hash'siz kayıt doldurulur, çakışma/veri silinmez
