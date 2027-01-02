@@ -3067,3 +3067,31 @@ body.drop-active::after {
 .ask-text input { display: block; width: 100%; box-sizing: border-box; margin: 10px 0 16px; padding: 8px; }
 .ask-text-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .ask-text-actions button { padding: 6px 14px; }
+
+/* Kısayol yardım paneli (F1) — ask-text ile aynı diyalog deseni; uzun liste
+   için kaydırılabilir. Tuş sütunu evrensel semboller (monospace), açıklamalar i18n. */
+.shortcuts-help {
+    width: min(560px, 92vw);
+    max-height: 82vh;
+    overflow-y: auto;
+    padding: 20px 22px;
+    border: 1px solid var(--color-accent, #1565c0);
+    border-radius: 8px;
+    background: var(--color-bg, #ffffff);
+    color: var(--color-fg, #000000);
+}
+.shortcuts-help::backdrop { background: rgba(0, 0, 0, 0.4); }
+.shortcuts-help h2 { margin: 0 0 12px; font-size: 17px; }
+.shortcuts-help h3 { margin: 14px 0 6px; font-size: 13px; opacity: .75; text-transform: uppercase; letter-spacing: .04em; }
+.shortcuts-list { display: flex; flex-direction: column; gap: 4px; }
+.shortcuts-row { display: flex; align-items: baseline; gap: 12px; padding: 3px 0; }
+.shortcuts-keys {
+    flex: 0 0 150px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-accent, #1565c0);
+}
+.shortcuts-desc { flex: 1; font-size: 13px; }
+.shortcuts-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.shortcuts-close { padding: 6px 16px; }

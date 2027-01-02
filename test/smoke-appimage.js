@@ -1215,6 +1215,39 @@ async function waitForTarget() {
     assert(lex.jsonLibrary && lex.jsonCount >= 1, `JSON kitaplık yükü eksik: ${libHlExportState}`);
     console.log('ok  kitaplık vurguları MD/CSV/JSON olarak dışa aktarılıyor');
 
+    // Kısayol yardım paneli (F1): gerçek document keydown olayıyla açılır,
+    // USER_GUIDE Kısayollar içeriğini yansıtan grup+satır yapısı render edilir,
+    // kapatma düğmesi diyaloğu DOM'dan kaldırır. (Sentetik olay yeterli: F1
+    // hit-test gerektirmeyen global bir bağ; gerçek girdi hattı başka adımda.)
+    const shortcutsState = await evaluate(`(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F1', bubbles: true }));
+      const dialog = document.querySelector('.shortcuts-help');
+      if (!dialog) return JSON.stringify({ ok: false, reason: 'dialog-yok' });
+      const groups = dialog.querySelectorAll('h3').length;
+      const rows = dialog.querySelectorAll('.shortcuts-row').length;
+      const title = dialog.querySelector('h2')?.textContent || '';
+      dialog.querySelector('.shortcuts-close')?.click();
+      // Native <dialog> close eventi asenkrondur (kuyruğa alınır); remove() bu
+      // event'te olduğundan DOM'dan kaldırılmayı kısa beklemeyle doğrula.
+      // (jsdom polyfill'i close'u senkron fırlatır — birim testte; native'de değil.)
+      await new Promise((resolve) => {
+        const t0 = Date.now();
+        const check = () => {
+          if (!document.querySelector('.shortcuts-help') || Date.now() - t0 > 2000) resolve();
+          else setTimeout(check, 20);
+        };
+        check();
+      });
+      return JSON.stringify({ ok: true, groups, rows, title, closedAfter: !document.querySelector('.shortcuts-help') });
+    })()`, true);
+    const kbdHelp = JSON.parse(shortcutsState);
+    assert(kbdHelp.ok, `F1 kısayol paneli açılmadı: ${shortcutsState}`);
+    assert(kbdHelp.groups === 2, `grup başlığı 2 olmalı: ${shortcutsState}`);
+    assert(kbdHelp.rows === 20, `kısayol satırı 20 olmalı: ${shortcutsState}`);
+    assert(kbdHelp.title.length > 0, `başlık boş: ${shortcutsState}`);
+    assert(kbdHelp.closedAfter, 'kapat düğmesi diyaloğu kaldırmadı');
+    console.log('ok  kısayol yardım paneli: F1 açar, 2 grup + 20 satır, kapatır');
+
     // Zoom sonrası sayfa yeniden çizilir, kullanıcı vurguları korunur ve zoom kitap bazında saklanır.
     const zoomState = await evaluate(`(async () => {
       const viewer = window.bookReaderApp.getPdfViewer();

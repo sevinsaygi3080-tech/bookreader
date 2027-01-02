@@ -67,6 +67,9 @@ kaydedilebilir (en fazla 12 görünüm, aynı ad yeniden kaydedilir).
 
 ## Kısayollar
 
+Uygulama içinde **F1** her bağlamın kısayollarını gösteren yardım panelini açar
+(aşağıdaki tabloların uygulama içi karşılığı; `Esc` veya **Kapat** ile kapanır).
+
 ### Kitaplık
 
 | Tuş | İşlev |
