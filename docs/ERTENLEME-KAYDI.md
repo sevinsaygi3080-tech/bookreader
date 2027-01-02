@@ -58,11 +58,23 @@ tek yerde, sınanabilir koşullarla toplar.
   denetimi; ölçütler CONTRIBUTING.md "CircleCI test kapısı" bölümünde. Hatırlatıcı
   otomasyonla kurulu (2027-01-31'de ateşlenir).
 
-### 5. OTA win/mac provası — PLANLI
+### 5. OTA win/mac provası — KAPATILDI (ulaşılabilir kapsam mevcut; tam provası ertelendi)
 - **Konu:** electron-updater akışının win/mac'te uçtan uca provası.
-- **Koşul:** Sonraki yayın turu (planlı; ad hoc değil).
-- **Nasıl karar verilir:** CI üzerinde tamamlanan update-channel provası (win/mac);
-  provanın tarihi bu dosyaya + release notuna yazılır.
+- **Kapanış bulgusu (2027-01-02):** win/mac OTA'nın ulaşılabilir kapsamı **zaten mevcut**:
+  feed tutarlılığı (`ota-health-check.js`: `latest.yml`/`latest-mac.yml` — 404/size/
+  version; gerçek bir Windows 404 olayından sonra yazıldı), tam güncelleme akışı
+  provası (`ota-live-rehearsal.js` — Linux/AppImage: keşif→indirme→sha512→
+  quitAndInstall→yeniden açılış→veri kalıcılığı), channel sözleşmesi
+  (`update-channel-appimage.js`).
+- **Kalan boşluk:** win/mac install/restart provası (NSIS kurulum + .app değişimi +
+  Gatekeeper, headless CI). Maddenin "PLANLI" bırakılma nedeni bu: headless win/mac
+  kurucu/yeniden-başlatma orkestrasyonu kırılgan + yerelden doğrulanamaz (CI-bağımlı,
+  çok turlu). Ulaşılabilir alt küme (yalnız *tespit*) düşük marjinal değerli (feed +
+  electron-updater zaten doğrulanmış).
+- **Karar / tetikleyici:** ulaşılabilir kapsam yapılmış sayılır; tam win/mac install/
+  restart provası **olay-güdümlü** ertelenir (ad hoc CI bahri yerine). Tetikleyici:
+  win/mac'te bildirilen gerçek bir OTA güncelleme hatası — o hata gerçekleşmeden
+  provaya dönülmez.
 
 ### 6. glob ≥15 advisory / normalize.css — KABUL EDİLDİ (gerekçeli)
 - **Konu:** Dev-only glob advisory'leri + normalize.css 8.0.1 atlama.
