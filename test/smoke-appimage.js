@@ -310,6 +310,10 @@ async function waitForTarget() {
     const real = createRealInput({ send, evaluate, sleep });
     // askText penceresini gerçek fare tıklamasıyla yanıtlar (value null: İptal).
     const answerDialog = async (value) => {
+        // closeCount per-çağrı: global __askCloseCount oturum boyunca
+        // birikiyordu — dump'taki "closeCount:5" fırtına sanılmıştı (2027-01-01
+        // yanlış teşhis); sayaç bu koşudaki diyalog döngüsünü sayar.
+        await evaluate(`window.__askCloseCount = 0`);
         await real.waitFor(`() => !!document.querySelector('dialog.ask-text[open]')`, { label: 'metin penceresi' });
         // Sıradaki pencere hemen açılabilir: yalnız yanıtlanan pencerenin kapanışını bekle.
         // İşaretleme + değer ataması TEK atomik adımda (adım-arası yarış: dialog
@@ -335,13 +339,18 @@ async function waitForTarget() {
             // returnValue set) ama close olayı uygulama handler'ına ulaşmadı →
             // element DOM'da kaldı. Önceki dialogların closeCount'ı normal →
             // uygulama handler'ı sağlam; yarış çevresel (olay/task kuyruğu).
-            // İkinci varyant (2027-01-01, bulk-tag adımı): close fırtınasında
-            // (closeCount:5) bir SONRAKİ dialog "aniden gelip gitti" — açılış
-            // durumunun waitFor'ı (30 sn) zaman aşımına düşer; bu şifa (close
-            // olayı iletmek) kapsamaz çünkü dialog çoktan yok. Azaltım:
-            // yeniden koşum (yarış ~%50, koşum bazında değişken); tekrarlar
-            // adım-yeniden-tetikleme (idempotent düğme) gerektirir. Uygulama
-            // handler'ı her iki varyantta da sağlam (kaldırma handler'ın işi).
+            // İkinci varyant (2027-01-01, bulk-tag adımı): bir SONRAKİ dialog
+            // hiç açılmadı — açılış waitFor'ı (30 sn) zaman aşımına düştü.
+            // TEŞHİS DÜZELTMESİ (2027-01-02): "close fırtınası" yorumu yanlıştı
+            // (closeCount oturum boyunca birikiyordu; per-çağrı sıfırlama
+            // eklendi). Kod incelemesinin birinci adayı: askText yeniden-giriş
+            // korumasının SESSİZ İPTALİ (if (open) return null — close olayı
+            // task olarak gecikince ikinci çağrı pencere açmadan null döner,
+            // çağıran "kullanıcı iptal etti" sanır). Düzeltme uygulandı:
+            // çağrılar kuyruğa alınır (ask-text.js) + yaşam döngüsü diagAction
+            // kaydına bağlandı (faz: open/queued/closed — içerik yok). Tekrar
+            // koşumda kaydın seri'si mekanizmayı davranış varsayımıyla değil
+            // kayıtla belirler ("Karar Alanının Dönüşümü" disiplini).
             // Şifa: eksik close olayını BİR KEZ elle ilet — handler sağlamlsa aynı
             // semantics ile tamamlar (remove+resolve); gerçek olay geç gelirse
             // çift çalışması zararsızdır (resolve/remove idempotent). still-open →

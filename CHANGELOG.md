@@ -2,6 +2,9 @@
 
 ## Yayınlanmamış
 
+### Düzeltmeler
+- **askText sessiz iptali — eşzamanlı çağrılar artık kuyruğa alınır**: Yeniden-giriş koruması (`if (open) return null`), close olayı task olarak geciktiğinde ikinci çağrıyı pencere açmadan null döndürüyordu — çağıran (bulk-untag akışı) bunu "kullanıcı iptal etti" sanıp işlemi atlıyordu (smoke kanıtı 2027-01-01: ikinci pencere hiç açılmadı; önceki "close fırtınası" teşhisi yanlıştı — closeCount oturum boyunca birikiyordu, artık per-çağrı sıfırlanır). Düzeltme: çağrılar kuyruğa alınır, pencereler sırayla açılır — iç zamanlama asla kullanıcı iptali olarak yüzeye çıkmaz; gerçek iptal (Escape/İptal) hâlâ null döner. Yaşam döngüsü diagAction kaydına bağlandı (faz: open/queued/closed — içerik yok, gizlilik): bir dahaki flake'te zaman damgalı seri mekanizmayı davranış varsayımıyla değil kayıtla belirler. Testler: sözleşme değişimi (anında null → kuyruk) + iki yeni zincir testi (3/3).
+
 ### Diğer
 - **Sabit yerleşimli (pre-paginated) EPUB desteği doğrulandı**: epub.js 0.3.93'ün olgun pre-paginated yolu (contents.fit ile görünüme sığdırma; spread/divisor mantığı kaynakta mevcut) paketli uygulamada duman kanıtıyla doğrulandı: sayfa + görsel render, sayfalar arası gezinme, hata afişi yok (126 adım). Çocuk kitabı/sanat kitabı/EPUB çizgi roman niche'i standart formattan açılıyor — CBZ moduna aciliyet düştü (docs/ERTENLEME-KAYDI.md CBZ notu güncellendi). Uygulama kodu değişmedi (yetenek vendored kütüphanede zaten vardı; doğrulanmamıştı). Fixture: makeFixedEpub (rendition:layout/viewport + sabit 800x600 sayfa + assets/icon.png görseli). Dürüst yüzey: sabit sayfalarda seçim/vurgu/arama/özet ve spread etkileşimi doğrulanmadı.
 - **Smoke ortam hijyeni**: başlangıçta yalnızca 2 saatten eski `appimage_extracted_*` artık temizlenir (tmpfs sızıntısı koruması — 10 artık = 3.2GB → "uygulama açılmadı" yanlışı; 2027-01-01 kanıtı). Başka hiçbir şeye dokunmaz (best-effort, koşuyu durdurmaz).
