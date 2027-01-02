@@ -4439,11 +4439,15 @@ async function waitForTarget() {
             `cmaps/CJK: text layer "中文" içermeli (geldi: "${String(cjkText).slice(0, 40)}")`);
         console.log('ok  cmaps/CJK: UniCNS-UCS2-H metni text layer\'da "中文" (cmaps yolu, font dosyasız)');
 
-        // Kenar kırpma (2027-01-01): taranmış benzeri fixture (iç blok, ~%12
-        // simetrik kenar) → toggle-crop → .pdf-crop-frame görünen pencere olarak
-        // belirir, tam sayfadan kısa olur ve kırpma kitap bazında kalıcıdır
-        // (pdf-zoom deseni). Birim kanıt: test/pdf-crop.test.js (algılama +
-        // rotasyon eşlemesi gerçek pdf.js viewport math'ine karşı).
+        // Kenar kırpma (2027-01-01): taranmış benzeri fixture (iç blok,
+        // ASİMETRİK kenarlar — rotasyon eşlemesi gözlenebilir olsun diye;
+        // bkz. pdf-fixtures.js) → toggle-crop → .pdf-crop-frame görünen pencere
+        // olarak belirir, tam sayfadan kısa olur ve kırpma kitap bazında
+        // kalıcıdır (pdf-zoom deseni). Ardından ROTASYON entegrasyonu: 90°
+        // döndürmede wrapper ofseti rotateCrop eşlemesine tam oturmalı (sol
+        // ofset = sayfa uzayındaki alt kenar) ve geri dönüş çevrilebilir.
+        // Birim kanıt: test/pdf-crop.test.js (algılama + rotasyon eşlemesi
+        // gerçek pdf.js viewport math'ine karşı).
         await dropPdf('scancrop.pdf', await buildScannedPdf());
         const cropState = await evaluate(`(async () => {
             let full = 0;
@@ -4475,6 +4479,74 @@ async function waitForTarget() {
         assert(cs.frameH < cs.full, `kırpılı çerçeve tam sayfadan kısa olmalı: ${cropState}`);
         assert(cs.persisted, `kırpma kitap bazında kaydedilmedi: ${cropState}`);
         console.log(`ok  PDF kenar kırpma: toggle-crop → çerçeve ${Math.round(cs.frameH)}px < ${Math.round(cs.full)}px + kalıcı`);
+
+        // Kırpma + rotasyon entegrasyonu (2027-01 #2): kırpma SAYFA uzayında
+        // saklanır; döndürmede rotateCrop görüntüye eşler. Keskin assertion:
+        // wrapper ofseti (offL) beklenen eşleşmeye tam oturmalı — döndürülmemiş:
+        // -round(canvasW * L); 90° sonra: -round(canvasW' * B) (görüntüdeki
+        // sol kenar = sayfa uzayındaki ALT kenar). Yanlış eşleme (döndürme
+        // uygulamaz) -round(canvasW' * L) verirdi — fixture'ın asimetrik
+        // kenarları farkı ~20px+ yapar, tolerans (±1) karşılaştıramaz.
+        const rotationState = await evaluate(`(async () => {
+            const read = () => {
+                const frame = document.querySelector('.pdf-crop-frame');
+                if (!frame) return null;
+                const wrapper = frame.querySelector('div');
+                const canvas = wrapper && wrapper.querySelector('canvas');
+                if (!wrapper || !canvas) return null;
+                return {
+                    left: parseFloat(wrapper.style.left || '0'),
+                    canvasW: parseFloat(canvas.style.width || '0'),
+                    frameW: parseFloat(frame.style.width || '0'),
+                    frameH: parseFloat(frame.style.height || '0'),
+                };
+            };
+            const cropKey = Object.keys(localStorage)
+                .find((k) => k.startsWith('pdf-crop-') && localStorage.getItem(k));
+            if (!cropKey) return JSON.stringify({ error: 'pdf-crop anahtarı yok' });
+            const parts = localStorage.getItem(cropKey).split(',').map(Number);
+            if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
+                return JSON.stringify({ error: 'crop biçimi: ' + localStorage.getItem(cropKey) });
+            }
+            const L = parts[3] / 100; // sayfa uzayı: sol
+            const B = parts[2] / 100; // sayfa uzayı: alt
+            const expectL = (w, frac) => -Math.round(w * frac);
+            // Döndürülmemiş render'ı bekle (çerçeve + canvas hazır).
+            let before = null;
+            for (let i = 0; i < 40; i++) {
+                before = read();
+                if (before && before.canvasW > 0) break;
+                await new Promise(r => setTimeout(r, 250));
+            }
+            if (!before) return JSON.stringify({ error: 'çerçeve yok (döndürülmemiş)' });
+            const unrotOk = Math.abs(before.left - expectL(before.canvasW, L)) <= 1;
+            // 90° sağa döndür: canvas genişliği sayfa yüksekliğine döner.
+            document.querySelector('[data-action="rotate-right"]')?.click();
+            let after = null;
+            for (let i = 0; i < 80; i++) {
+                await new Promise(r => setTimeout(r, 250));
+                after = read();
+                if (after && after.canvasW > before.canvasW + 100) break;
+            }
+            if (!after) return JSON.stringify({ error: 'döndürme sonrası çerçeve yok', before });
+            const rotOk = Math.abs(after.left - expectL(after.canvasW, B)) <= 1;
+            // Geri döndür: orijinal geometriye dön (eşleme çevrilebilir olmalı).
+            document.querySelector('[data-action="rotate-left"]')?.click();
+            let back = null;
+            for (let i = 0; i < 80; i++) {
+                await new Promise(r => setTimeout(r, 250));
+                back = read();
+                if (back && Math.abs(back.canvasW - before.canvasW) < 2) break;
+            }
+            const backOk = !!back && Math.abs(back.left - expectL(back.canvasW, L)) <= 1;
+            return JSON.stringify({ stored: localStorage.getItem(cropKey), before, after, back, unrotOk, rotOk, backOk });
+        })()`, true);
+        const rs = JSON.parse(rotationState);
+        assert(!rs.error, `kırpma+rotasyon: ${rotationState}`);
+        assert(rs.unrotOk, `döndürülmemiş ofset eşleşmedi (beklenen -round(canvasW*L), gelen ${rs.before.left}): ${rotationState}`);
+        assert(rs.rotOk, `90° rotasyon eşlemesi yanlış (beklenen -round(canvasW*B), gelen ${rs.after.left}) — rotateCrop viewer'da uygulanmıyor olabilir: ${rotationState}`);
+        assert(rs.backOk, `geri dönüş orijinal geometriye dönmedi: ${rotationState}`);
+        console.log(`ok  PDF kırpma + rotasyon: ofset eşlemesi doğru (L=${rs.stored} → 90°'de B kökenli), geri dönüş çevrilebilir`);
     }
 
     console.log('\nAPPIMAGE DUMAN TESTİ GEÇTİ');
