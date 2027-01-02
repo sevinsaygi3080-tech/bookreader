@@ -1625,6 +1625,12 @@
 
 /* .app button sıfırlaması (padding:0 / line-height:1) bu sınıftan daha özgül olduğu için
    burada .app önekiyle eşleşiyoruz; aksi halde metin çerçeveye yapışıyordu. */
+/* Kitaplık vurgu dışa aktarma: ana düğme (Markdown) + biçim grubu (CSV/JSON) —
+   notlar panelindeki dışa aktarma grubu deseniyle aynı. */
+.lib-export-row { display: flex; gap: 8px; align-items: center; }
+.lib-export-row .library-add-btn { flex: 1; }
+.lib-export-formats { display: flex; gap: 8px; flex-shrink: 0; padding-right: 4px; }
+
 .app .library-add-btn {
     display: flex;
     align-items: center;

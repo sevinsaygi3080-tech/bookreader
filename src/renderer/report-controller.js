@@ -15,7 +15,12 @@ class ReportController {
 
     bindButtons() {
         document.getElementById('btn-export-diagnostics')?.addEventListener('click', () => this.exportDiagnostics());
-        document.getElementById('library-export-highlights-btn')?.addEventListener('click', () => this.#exportLibraryHighlightsFlow());
+        document.getElementById('library-export-highlights-btn')?.addEventListener('click', () => this.#exportLibraryHighlightsFlow('md'));
+        // Kitaplık dışa aktarma biçim grubu (CSV/JSON): notlar panelindeki
+        // MD/CSV/JSON grubunun aynası — ana düğme Markdown, bunlar diğer biçimler.
+        document.querySelectorAll('[data-library-highlight-export]').forEach((btn) => {
+            btn.addEventListener('click', () => this.#exportLibraryHighlightsFlow(btn.dataset.libraryHighlightExport));
+        });
     }
 
     // Tanılama raporu nesnesini kurar: sürümler, kitaplık özeti, ayarlar, log halkası.
@@ -118,11 +123,14 @@ class ReportController {
         return SharedHighlightExport.renderLibrary(format, { books: collected });
     }
 
-    async #exportLibraryHighlightsFlow() {
+    async #exportLibraryHighlightsFlow(format = 'md') {
         const status = document.getElementById('backup-status');
         const setStatus = (text) => { if (status) status.textContent = text; };
         try {
-            const content = await this.exportLibraryHighlights('md');
+            // Biçim beyaz listesi: dosya adı uzantısı ve içerik aynı biçimden üretilir
+            // (renderLibrary de bilinmeyeni reddeder; burada ad tutarlılığı için normalize).
+            const fmt = ['md', 'csv', 'json'].includes(String(format).toLowerCase()) ? String(format).toLowerCase() : 'md';
+            const content = await this.exportLibraryHighlights(fmt);
             if (!content) {
                 setStatus('Dışa aktarılacak vurgu yok');
                 window.showToast?.('warning', 'Dışa aktarılacak vurgu yok');
@@ -132,7 +140,7 @@ class ReportController {
                 setStatus('Dışa aktarma kullanılamıyor');
                 return;
             }
-            const defaultName = `vurgular-kitaplik-${new Date().toISOString().slice(0, 10)}.md`;
+            const defaultName = `vurgular-kitaplik-${new Date().toISOString().slice(0, 10)}.${fmt}`;
             const result = await window.electronAPI.exportHighlightsFile(content, defaultName);
             if (result?.canceled) setStatus('İptal edildi');
             else if (result?.success) {

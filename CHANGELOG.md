@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Özellikler
+- **Kitaplık vurgu dışa aktarma: MD/CSV/JSON** (birleşik vurgu dışa aktarma): "Vurguları Dışa Aktar" ana düğmesi Markdown'da kalır; yanındaki yeni biçim grubu (CSV/JSON) tüm kitapların vurgularını diğer biçimlerde kaydeder. Veri katmanı zaten çok biçimliydi (`SharedHighlightExport.renderLibrary` + birim testli) — boşluk yalnız akıştı (format `md` sabitlenmişti). Kitap başlı başına dışa aktarmadaki (notlar paneli) MD/CSV/JSON deseniyle tutarlı; dosya adı uzantısı biçimle üretilir.
+
 ## 4.1.177 (2027-01-02)
 
 ### Özellikler

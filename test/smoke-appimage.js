@@ -1188,6 +1188,33 @@ async function waitForTarget() {
     assert(exp.jsonCount >= 1, `JSON dışa aktarma hatalı: ${exportState}`);
     console.log('ok  vurgular MD/CSV/JSON olarak dışa aktarılıyor');
 
+    // Kitaplık geneli vurgu dışa aktarma: MD/CSV/JSON format boru hattı
+    // (saf içerik yolu — ReportController.exportLibraryHighlights; kaydetme
+    // diyaloğu #exportLibraryHighlightsFlow'da, burada tetiklenmez). Vurgular
+    // yukarıdaki kitap-bazlı adımda oluştuğu için kitaplık yükü dolu olmalı.
+    const libHlExportState = await evaluate(`(async () => {
+      const rc = window.ReportController;
+      if (!rc?.exportLibraryHighlights) return JSON.stringify({ ok: false, reason: 'controller-yok' });
+      const md = await rc.exportLibraryHighlights('md');
+      const csv = await rc.exportLibraryHighlights('csv');
+      const json = await rc.exportLibraryHighlights('json');
+      let jsonObj = null;
+      try { jsonObj = JSON.parse(json); } catch (_) { jsonObj = null; }
+      return JSON.stringify({
+        ok: !!md && !!csv && !!jsonObj,
+        mdTitle: String(md || '').split('\\n')[0] || '',
+        csvHeader: String(csv || '').split('\\n')[0] || '',
+        jsonLibrary: jsonObj?.library === true,
+        jsonCount: jsonObj?.count ?? -1,
+      });
+    })()`, true);
+    const lex = JSON.parse(libHlExportState);
+    assert(lex.ok, `kitaplık vurgu dışa aktarma üretmedi: ${libHlExportState}`);
+    assert(lex.mdTitle.startsWith('# Vurgular'), `MD kitaplık başlığı yanlış: ${libHlExportState}`);
+    assert(lex.csvHeader.includes('"kitap"') && lex.csvHeader.includes('"not"'), `CSV kitaplık başlığı yanlış: ${lex.csvHeader}`);
+    assert(lex.jsonLibrary && lex.jsonCount >= 1, `JSON kitaplık yükü eksik: ${libHlExportState}`);
+    console.log('ok  kitaplık vurguları MD/CSV/JSON olarak dışa aktarılıyor');
+
     // Zoom sonrası sayfa yeniden çizilir, kullanıcı vurguları korunur ve zoom kitap bazında saklanır.
     const zoomState = await evaluate(`(async () => {
       const viewer = window.bookReaderApp.getPdfViewer();

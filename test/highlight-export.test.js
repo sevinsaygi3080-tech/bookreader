@@ -219,3 +219,18 @@ test('kimliksiz dosya: aynı dosya iki kez aynı kimlikleri üretir; yeni not at
     }));
     assert.notStrictEqual(moved[0].groupId, first[0].groupId);
 });
+
+test('kitaplık vurgu dışa aktarma kablolaması: biçim düğmeleri + akış formatı', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const root = path.join(__dirname, '..');
+    const template = fs.readFileSync(path.join(root, 'src/renderer/library-template.js'), 'utf8');
+    assert.ok(template.includes('data-library-highlight-export="csv"'), 'kitaplık CSV biçim düğmesi yok');
+    assert.ok(template.includes('data-library-highlight-export="json"'), 'kitaplık JSON biçim düğmesi yok');
+    assert.ok(template.includes('lib.exportHighlights.formatGroup'), 'biçim grubu aria etiketi yok');
+    const controller = fs.readFileSync(path.join(root, 'src/renderer/report-controller.js'), 'utf8');
+    assert.ok(controller.includes('data-library-highlight-export'), 'controller biçim düğmelerini bağlamıyor');
+    assert.ok(controller.includes('#exportLibraryHighlightsFlow(format'), 'akış format parametresi almıyor');
+    assert.ok(controller.includes('exportLibraryHighlights(fmt)'), 'akış biçimi içeriğe iletmiyor');
+    assert.ok(controller.includes('.${fmt}'), 'dosya adı uzantısı biçimden üretilmiyor');
+});

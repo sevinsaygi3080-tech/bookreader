@@ -37,7 +37,9 @@ kitaplıktaki **her kitabın içeriğinde** metin arar: sonuçlar kitap adı, bi
 olarak listelenir; bir sonuca tıklamak o kitabı ilgili yerde açar. Uzun kitaplıklarda ilerleme
 gösterilir, **İptal** düğmesi aramayı durdurur; taranmış sayfalarda OCR metni de aranır.
 Sonuçlar panelden **MD/CSV** olarak dışa aktarılabilir; başlıktaki **Vurguları Dışa Aktar**
-ise tüm kitaplardaki vurguları tek Markdown dosyasında toplar. İki arama birbirinin
+ise tüm kitaplardaki vurguları tek dosyada toplar (ana düğme Markdown; düğmenin yanındaki
+**CSV** / **JSON** biçim grubu aynı içeriği diğer biçimlerde kaydeder — notlar panelindeki
+kitap bazlı MD/CSV/JSON düğmelerinin kitaplık karşılığı). İki arama birbirinin
 yerine geçmez: üstteki **Kitap ara** başlık/yazara göre anında filtrelerken alttaki
 **Tüm kitaplarda ara** içeriklerde arar; kitap aramasında **Enter** aynı sorguyu
 içerik aramasına taşır. Okuyucuda üst bardaki odak düğmesi (veya **F** tuşu) kenar

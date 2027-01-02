@@ -61,7 +61,13 @@
                                 <div class="tools-group">
                                     <div class="tools-group-title" data-i18n="lib.tools.metadata">Üstveri ve dışa aktarma</div>
                                     <button class="library-add-btn" id="library-enrich-batch-btn" data-i18n="lib.enrichBatch.button" data-i18n-title="lib.enrichBatch.title" title="ISBN veya DOI kayıtlı kitaplardaki eksik bilgileri toplu tamamla">Eksik Üstverileri Tamamla (ISBN/DOI)</button>
-                                    <button class="library-add-btn" id="library-export-highlights-btn" data-i18n="lib.exportLibraryHighlights" data-i18n-title="lib.exportLibraryHighlights.title" title="Tüm kitaplardaki vurguları dışa aktar">Vurguları Dışa Aktar</button>
+                                    <div class="lib-export-row">
+                                        <button class="library-add-btn" id="library-export-highlights-btn" data-i18n="lib.exportLibraryHighlights" data-i18n-title="lib.exportLibraryHighlights.title" title="Tüm kitaplardaki vurguları Markdown olarak dışa aktar">Vurguları Dışa Aktar</button>
+                                        <span class="lib-export-formats" role="group" aria-label="Dışa aktarma biçimi" data-i18n-aria="lib.exportHighlights.formatGroup">
+                                            <button type="button" class="link-button" data-library-highlight-export="csv" title="Vurguları CSV dosyası olarak kaydet" data-i18n-title="notes.exportCsv.title">CSV</button>
+                                            <button type="button" class="link-button" data-library-highlight-export="json" title="Vurguları JSON dosyası olarak kaydet" data-i18n-title="notes.exportJson.title">JSON</button>
+                                        </span>
+                                    </div>
                                     <button class="library-add-btn" id="btn-export-diagnostics" title="Hata bildirimine eklemek için log + sürüm + kitaplık özeti JSON" data-i18n="lib.diagnostics" data-i18n-title="lib.diagnostics.title">Tanılama Raporu</button>
                                     <button class="library-add-btn" id="library-health-btn" data-i18n="lib.health.button" data-i18n-title="lib.health.title" title="Eksik dosya, özet ve yinelenen kayıtları denetle">Kitaplık Denetimi</button>
                                 </div>
