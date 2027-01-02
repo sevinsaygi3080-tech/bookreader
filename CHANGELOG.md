@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.1.176 (2027-01-02)
 
 ### Özellikler
 - **Okuma geçmişi ısı haritası (görsel)**: İstatistikler sekmesindeki "X/30 gün" özet satırı gerçek bir ısı haritasıyla değiştirildi — son 13 haftanın okuma süreleri hafta×gün grid'i olarak render edilir (hücre gölgesi = günlük süre, Az→Çok lejantı, hücre ipuçlarında tarih+süre, aktif gün/toplam süre özet satırı). Saf mantık `SharedReadingStats.heatmapGrid` (Pazartesi-başlangıçlı grid, future işaretli) + `heatLevel` (sabit kovalar 0-4) — birim testli. Veri `mergedDaysAll`'dan (tüm kitapların gün→saniye haritası); accent-tabanlı CSS tema/night-mode ile uyumlu. Not: veri katmanı (`heatMapData`) zaten vardı ama UI yalnız aktif gün sayıyordu — görselleştirme boşluğuydu. Smoke: 13×7 grid + lejant + özet + hücre ipuçları.
