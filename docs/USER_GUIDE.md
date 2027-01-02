@@ -10,6 +10,11 @@
 
 İkinci örnek açılışta dosya mevcut pencerede açılır (tek örnek kilidi).
 
+**Yinelenen kitaplar**: aynı içerikli dosya ikinci kez eklenmeye çalışıldığında
+yinelenen oluşturulmaz — kitaplıkta zaten var bildirimi gösterilir. Tespit
+içerik özetine (SHA-256) dayalıdır; dosya adı veya yolu farklı olsa da aynı
+içerik yakalanır.
+
 **Sabit yerleşimli EPUB'lar** (çocuk kitabı, sanat kitabı, EPUB biçiminde çizgi
 romanlar): `rendition:layout: pre-paginated` kitaplar desteklenir — her sayfa
 olduğu gibi görünüme sığdırılır (yeniden akış yoktur); sayfalar arası gezinme
