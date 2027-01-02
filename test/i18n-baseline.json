@@ -148,7 +148,6 @@
     "Otomatik şifreleme için parola girin",
     " (parolayla korumalı)",
     "Otomatik yedek alındı",
-    "Yerel otomatik yedek şifreli; bulut otomatik yedeği atlandı (şifreli bulut yedeği ayrı adım).",
     "Bulut otomatik yedeği alındı",
     "Bulut otomatik yedeği alınamadı",
     "Kitaplık verisi okunamadı: ${meta?.error || 'bilinmeyen hata'}",
@@ -172,7 +171,9 @@
     "Geri yükleme başarısız: ${result.error}",
     " (önceki durum kısmen geri alındı: ${result.rollbackErrors.join(', ')})",
     " — önceki durum geri yüklendi",
-    "Yedek okunamadı: ${err?.message || err}"
+    "Yedek okunamadı: ${err?.message || err}",
+    "Otomatik şifreleme kasası kullanılamıyor; bulut otomatik yedeği atlandı (düz metin yüklenmez).",
+    "Bulut otomatik yedeği alındı (parolayla şifreli)"
   ],
   "src/renderer/search-preferences-controller.js": [
     "Arama günlükleri silinsin mi?"

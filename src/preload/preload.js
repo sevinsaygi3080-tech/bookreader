@@ -100,6 +100,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     backupAutoEncryptionGet: () => ipcRenderer.invoke('backup-auto-encryption-get'),
     backupAutoEncryptionSet: (enabled, password) => ipcRenderer.invoke('backup-auto-encryption-set', { enabled, password }),
     backupAutoDecrypt: (content) => ipcRenderer.invoke('backup-auto-decrypt', { content }),
+    backupAutoEncrypt: (content) => ipcRenderer.invoke('backup-auto-encrypt', content),
     backupOpen: () => ipcRenderer.invoke('backup-open'),
     exportSearchResults: (content, defaultName) => ipcRenderer.invoke('export-search-results', { content, defaultName }),
     exportHighlightsFile: (content, defaultName) => ipcRenderer.invoke('export-highlights', { content, defaultName }),

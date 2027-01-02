@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Özellikler
+- **Şifreli bulut otomatik yedeği** (#6 follow-up): otomatik-şifre (parola kasası) açıkken otomatik WebDAV yedeği artık atlanmıyor — yük main sürecinde kasa parolasıyla PBKDF2+AES-GCM ile şifrelenip (`backup-auto-encrypt` IPC; parola renderer'a geçmez, düz metin cihazdan çıkmaz) buluta zarf olarak yükleniyor; mevcut restore akışı (parola istemi/kasa decrypt) ile geri yükleniyor. Kasa kullanılamıyorsa (ör. OS keyring yok) akış tamamen atlanır — düz metne düşürme yok. `autoBackupPlan` saf kapısı genişletildi (şifre modu; cadence her modda yönetilir); smoke vault-farkındalıklı: IPC zarf kanıtı + geçersiz yük reddi + akış davranışı + kasa yokken zarf üretmeme.
+
 ## 4.1.176 (2027-01-02)
 
 ### Özellikler

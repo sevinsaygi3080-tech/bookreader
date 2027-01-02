@@ -166,15 +166,18 @@ class BackupController {
         }
     }
 
-    // Açılışta otomatik WebDAV yedeği (2027-01 #6): yerel otomatik yedekle aynı
-    // haftalık ritim (SharedBackup.isAutoBackupDue), KENDİ son-iyi damgasıyla
-    // (webdav-auto-backup-last — paylaşılan damga bu akışı atlar, bağımsız ritim).
-    // Sessiz arka plan görevi: toast YOK; durum satırı (#sync-status) + diagAction
-    // (çevrimdışı öncelikli uygulamada bulut hatası normaldir; okuma akışını
-    // böler). Gizlilik kapısı: otomatik-şifre AÇIKKEN düz metin yüklenmez
-    // (SharedWebdavSync.autoBackupPlan — parola main kasasında, renderer'da değil).
+    // Açılışta otomatik WebDAV yedeği (2027-01 #6 + şifreli bulut follow-up):
+    // yerel otomatik yedekle aynı haftalık ritim (SharedBackup.isAutoBackupDue),
+    // KENDİ son-iyi damgasıyla (webdav-auto-backup-last — paylaşılan damga bu
+    // akışı atlar, bağımsız ritim). Sessiz arka plan görevi: toast YOK; durum
+    // satırı (#sync-status) + diagAction (çevrimdışı öncelikli uygulamada bulut
+    // hatası normaldir; okuma akışını böler). Gizlilik ilkesi: otomatik-şifre
+    // AÇIKKEN düz metin yüklenmez — kasa kullanılabilirse yük main kasasında
+    // şifrelenir (backup-auto-encrypt IPC; parola renderer'a geçmez), kasa
+    // kullanılamıyorsa akış atlanır (SharedWebdavSync.autoBackupPlan).
     // Kapsam: metadata yedeği (kitap dosyaları yok — yerel otomatik yedekle aynı;
-    // kurtarma = yedek içe aktar + dosyaları yeniden ekle, needsFile onarımı).
+    // kurtarma = yedek içe aktar + dosyaları yeniden ekle, needsFile onarımı;
+    // şifreli zarf mevcut restore akışında parola istemiyle açılır).
     async maybeAutoWebdavBackup() {
         try {
             const Sync = window.SharedWebdavSync;
@@ -183,29 +186,48 @@ class BackupController {
             const url = (Storage.get('webdavUrl', '') || '').trim();
             const backupUrl = Sync.backupUrlFor(url);
             let autoEncOn = false;
+            let encAvailable = false;
             try {
                 const enc = await window.electronAPI.backupAutoEncryptionGet?.();
                 autoEncOn = !!enc?.enabled;
+                encAvailable = !!enc?.encryptionAvailable;
             } catch (_) { autoEncOn = false; }
             const storedLast = Number(Storage.get('webdav-auto-backup-last', '')) || 0;
             const due = typeof SharedBackup?.isAutoBackupDue === 'function'
                 ? SharedBackup.isAutoBackupDue(storedLast) : false;
-            const plan = Sync.autoBackupPlan({ enabled, hasUrl: !!backupUrl, autoEncryptionOn: autoEncOn, due });
+            const plan = Sync.autoBackupPlan({
+                enabled, hasUrl: !!backupUrl,
+                autoEncryptionOn: autoEncOn, encryptionAvailable: encAvailable, due,
+            });
             if (!plan.upload) {
-                if (plan.reason === 'auto-encryption-on') {
+                if (plan.reason === 'auto-encryption-unavailable') {
                     const status = document.getElementById('sync-status');
                     if (status) status.textContent = toastText('settings.sync.webdav.autoSkippedEncrypted', null,
-                        'Yerel otomatik yedek şifreli; bulut otomatik yedeği atlandı (şifreli bulut yedeği ayrı adım).');
+                        'Otomatik şifreleme kasası kullanılamıyor; bulut otomatik yedeği atlandı (düz metin yüklenmez).');
                     diagAction('webdav-auto-backup-skipped', { reason: plan.reason });
                 }
                 return false;
             }
-            const payload = await this.buildBackupPayload({ encrypt: false });
+            let payload = await this.buildBackupPayload({ encrypt: false });
             if (typeof payload !== 'string' || !payload) return false;
+            // Şifreli mod: düz yük main'e gider, kasa parolasıyla şifrelenip
+            // zarf döner — düz metin cihazdan çıkmaz, parola renderer'a geçmez.
+            if (plan.encrypted) {
+                const enc = await window.electronAPI.backupAutoEncrypt?.(payload);
+                if (!enc?.success || typeof enc.content !== 'string' || !enc.content) {
+                    this.#webdavAutoFail(enc?.error || 'encryption failed');
+                    return false;
+                }
+                payload = enc.content;
+            }
             const cfg = {
                 url: backupUrl,
                 username: Storage.get('webdavUser', '') || '',
                 password: Storage.get('webdavPass', '') || '',
+                // Manuel akışla aynı tavan (SharedBackup WEBDAV_BACKUP_MAX_BYTES):
+                // main varsayılanı 5 MB — şifreli zarfın base64 fazlalığı büyük
+                // metadata yedeklerini sessizce reddedebilir.
+                maxBytes: SharedBackup?.WEBDAV_BACKUP_MAX_BYTES,
             };
             // Yazma yarışı koruması: manuel akışla aynı desen — önce GET (etag),
             // sonra koşullu PUT. 404 ilk yükleme; başka hata = sessiz başarısızlık.
@@ -220,10 +242,12 @@ class BackupController {
             const res = await window.electronAPI.webdavSync({ method: 'PUT', ...cfg, body: payload, ifMatch: etag });
             if (!res?.success) { this.#webdavAutoFail(res?.error); return false; }
             Storage.set('webdav-auto-backup-last', String(Date.now()));
-            diagAction('webdav-auto-backup', { bytes: payload.length });
+            diagAction('webdav-auto-backup', { bytes: payload.length, encrypted: !!plan.encrypted });
             const status = document.getElementById('sync-status');
-            if (status) status.textContent = toastText('settings.sync.webdav.autoUploaded',
-                { date: new Date().toLocaleString() }, 'Bulut otomatik yedeği alındı');
+            const when = { date: new Date().toLocaleString() };
+            if (status) status.textContent = plan.encrypted
+                ? toastText('settings.sync.webdav.autoUploadedEncrypted', when, 'Bulut otomatik yedeği alındı (parolayla şifreli)')
+                : toastText('settings.sync.webdav.autoUploaded', when, 'Bulut otomatik yedeği alındı');
             return true;
         } catch (err) {
             this.#webdavAutoFail(err?.message || err);

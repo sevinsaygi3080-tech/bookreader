@@ -1507,6 +1507,23 @@ ipcMain.handle('backup-auto-save', async (event, { content, name } = {}) => {
 });
 
 // Saklı otomatik parola ile şifreli zarfı açar (yalnız otomatik yedekten geri yüklemede yedek yol).
+// Şifreli bulut otomatik yedeği (2027-01 #6 follow-up): renderer düz yükü
+// gönderir; main kasa parolasıyla şifreleyip zarfı döndürür — parola main'den
+// çıkmaz (backup-auto-save ile aynı ilke). Geçersiz içerik şifrelenmeden önce
+// doğrulanır (şifreli ama bozuk yedek üretilmesin).
+ipcMain.handle('backup-auto-encrypt', async (event, content) => {
+    try {
+        const password = await readAutoBackupPassword();
+        if (!password) throw new Error('Auto-backup password is not available');
+        const plain = JSON.parse(String(content || ''));
+        SharedBackupAuto.prepareImport(plain);
+        const envelope = await BackupCrypto.encryptObject(plain, password, nodeCrypto.webcrypto?.subtle);
+        return { success: true, content: JSON.stringify(envelope, null, 2) };
+    } catch (error) {
+        return { success: false, error: error?.message || String(error) };
+    }
+});
+
 ipcMain.handle('backup-auto-decrypt', async (event, { content } = {}) => {
     try {
         const parsed = JSON.parse(String(content || ''));

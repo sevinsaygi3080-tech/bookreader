@@ -17,6 +17,10 @@
     const VERSION = 1;
     // base64 JSON tam yedeklerin bellek kullanımını sınırlamak için üst sınır.
     const MAX_FULL_BACKUP_BYTES = 100 * 1024 * 1024;
+    // WebDAV aktarım üst sınırı (manuel + otomatik bulut yedeği aynı kaynaktan;
+    // main webdavSync maxBytes isteri bu değere kadar kabul eder, kendi sınırını
+    // yine de uygular). Şifreli zarf base64 fazlalığı (~%33) dahil bu tavana kadardır.
+    const WEBDAV_BACKUP_MAX_BYTES = 64 * 1024 * 1024;
 
     function validateBackupSize(totalBytes) {
         const size = Number(totalBytes) || 0;
@@ -220,5 +224,5 @@
         return [...all].reverse().filter((entry) => remove.has(entry.name)).map((entry) => entry.name);
     }
 
-    return { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, AUTO_BACKUP_PREFIX, AUTO_BACKUP_INTERVAL_MS, AUTO_BACKUP_KEEP, AUTO_BACKUP_MAX_TOTAL_BYTES, autoBackupName, isAutoBackupDue, planAutoBackupPrune, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, toTomlBook, prepareImport, expectedFileHash };
+    return { FORMAT, VERSION, MAX_FULL_BACKUP_BYTES, WEBDAV_BACKUP_MAX_BYTES, AUTO_BACKUP_PREFIX, AUTO_BACKUP_INTERVAL_MS, AUTO_BACKUP_KEEP, AUTO_BACKUP_MAX_TOTAL_BYTES, autoBackupName, isAutoBackupDue, planAutoBackupPrune, validateBackupSize, createBackup, assembleExport, normalizeBackup, toLibraryMeta, toTomlBook, prepareImport, expectedFileHash };
 });

@@ -88,7 +88,7 @@ test('webdav: main süreç IPC ve preload köprüsü bağlı, renderer CSP gevş
     assert.ok(appJs.includes('importBackupFile'), 'app.js yedek indirmede importBackupFile kullanmıyor');
 });
 
-test('autoBackupPlan: kapı kararları (saf) — anahtar → URL → şifre → cadence', () => {
+test('autoBackupPlan: kapı kararları (saf) — anahtar → URL → şifre modu → cadence', () => {
     // Sıra önemlidir: kullanıcı anahtarı kapısı en önce (feature off = sessiz).
     assert.deepStrictEqual(
         Dav.autoBackupPlan({ enabled: false, hasUrl: true, autoEncryptionOn: false, due: true }),
@@ -96,17 +96,30 @@ test('autoBackupPlan: kapı kararları (saf) — anahtar → URL → şifre → 
     assert.deepStrictEqual(
         Dav.autoBackupPlan({ enabled: true, hasUrl: false, autoEncryptionOn: false, due: true }),
         { upload: false, reason: 'no-url' });
-    // Gizlilik kapısı: otomatik-şifre AÇIKKEN düz metin yüklenmez —
-    // parola main kasasında (renderer'da değil), şifreli bulut yedeği ayrı adım.
+    // Gizlilik ilkesi: otomatik-şifre AÇIKKEN düz metin ASLA yüklenmez —
+    // kasa kullanılamıyorsa akış tamamen atlanır (düz metne düşürme yok).
     assert.deepStrictEqual(
-        Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: true, due: true }),
-        { upload: false, reason: 'auto-encryption-on' });
+        Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: true, encryptionAvailable: false, due: true }),
+        { upload: false, reason: 'auto-encryption-unavailable' });
+    // Kasa unavailable kapısı cadence'ten önce raporlanır (eski sıra korunur).
+    assert.deepStrictEqual(
+        Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: true, encryptionAvailable: false, due: false }),
+        { upload: false, reason: 'auto-encryption-unavailable' });
+    // Cadence her yükleme modunu yönetir (şifreli mod da atlanmaz/sıçramaz).
     assert.deepStrictEqual(
         Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: false, due: false }),
         { upload: false, reason: 'not-due' });
     assert.deepStrictEqual(
+        Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: true, due: false }),
+        { upload: false, reason: 'not-due' }, 'cadence şifreli modu da yönetmeli');
+    // Otomatik-şifre AÇIK + kasa kullanılabilir → ŞİFRELİ yükleme
+    // (main kasası şifreler; parola renderer'a geçmez).
+    assert.deepStrictEqual(
+        Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: true, due: true }),
+        { upload: true, reason: 'encrypted', encrypted: true });
+    assert.deepStrictEqual(
         Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: false, due: true }),
-        { upload: true, reason: 'ok' });
+        { upload: true, reason: 'ok', encrypted: false });
 });
 
 test('otomatik WebDAV yedeği kablolaması: checkbox + açılış çağrısı + metod', () => {
@@ -118,4 +131,19 @@ test('otomatik WebDAV yedeği kablolaması: checkbox + açılış çağrısı + 
     const controller = fs.readFileSync(path.join(ROOT, 'src/renderer/backup-controller.js'), 'utf8');
     assert.ok(controller.includes('maybeAutoWebdavBackup'), 'BackupController metodu yok');
     assert.ok(controller.includes('webdav-auto-backup-last'), 'bağımsız cadence damgası yok');
+    // Şifreli bulut yedeği kablolaması: controller main IPC'sini çağırır,
+    // main handler'ı kasadan şifreler, preload köprüsü exposed.
+    assert.ok(controller.includes('backupAutoEncrypt'), 'controller şifreleme IPC çağrısı yapmıyor');
+    assert.ok(controller.includes('autoUploadedEncrypted'), 'şifreli yükleme durum metni yok');
+    // Aktarım tavanyası tek kaynak: manuel + otomatik akış aynı SharedBackup
+    // sabitini kullanır (main varsayılanı 5 MB — zarf fazlalığıyla yetmez).
+    assert.ok(controller.includes('WEBDAV_BACKUP_MAX_BYTES'), 'otomatik akış maxBytes taşımıyor');
+    const appJsSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/app.js'), 'utf8');
+    assert.ok(appJsSrc.includes('WEBDAV_BACKUP_MAX_BYTES'), 'manuel akış maxBytes kaynağını kullanmıyor');
+    assert.strictEqual(require('../src/shared/backup.js').WEBDAV_BACKUP_MAX_BYTES, 64 * 1024 * 1024,
+        'SharedBackup WEBDAV_BACKUP_MAX_BYTES sabiti eksik/yanlış');
+    const mainJs = fs.readFileSync(path.join(ROOT, 'src/main/main.js'), 'utf8');
+    assert.ok(mainJs.includes("'backup-auto-encrypt'"), 'main backup-auto-encrypt handler yok');
+    const preload = fs.readFileSync(path.join(ROOT, 'src/preload/preload.js'), 'utf8');
+    assert.ok(preload.includes('backupAutoEncrypt'), 'preload backupAutoEncrypt köprüsü yok');
 });

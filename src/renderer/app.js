@@ -885,7 +885,7 @@ window.BookReaderApp = class BookReaderApp {
         // Yedek (vurgu/not/yerimi/çizim/istatistik): aynı sunucu, komşu dosya.
         // Yükleme koşulludur (GET ETag + If-Match); indirme mevcut geri yükleme
         // yolunu kullanır (şifreli zarf + onay + birleştirme orada uygulanır).
-        const BACKUP_MAX_BYTES = 64 * 1024 * 1024;
+        const BACKUP_MAX_BYTES = window.SharedBackup?.WEBDAV_BACKUP_MAX_BYTES || (64 * 1024 * 1024);
         const davBackupUpload = document.getElementById('webdav-backup-upload');
         const davBackupDownload = document.getElementById('webdav-backup-download');
         davBackupUpload?.addEventListener('click', async () => {

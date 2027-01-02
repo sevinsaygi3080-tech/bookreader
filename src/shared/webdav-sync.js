@@ -49,17 +49,19 @@
     }
 
     // Otomatik WebDAV yedeği kararı (SAF — birim testli): kullanıcı anahtarı +
-    // geçerli yedek URL'si + otomatik-şifre kapısı + cadence (isAutoBackupDue
+    // geçerli yedek URL'si + otomatik-şifre modu + cadence (isAutoBackupDue
     // dışarıdan hesaplanır; own-last damgası — paylaşılan damga atlamaya yol
-    // açardı). Gizlilik kapısı: otomatik-şifre parolası renderer'da DEĞİL (main
-    // kasasında) → otomatik-şifre AÇIKKEN buluta düz metin YÜKLENMEZ; şifreli
-    // bulut yedeği main-kasası erişimi gerektirir (ayrı adım adayı).
-    function autoBackupPlan({ enabled, hasUrl, autoEncryptionOn, due }) {
+    // açardı). Gizlilik ilkesi: otomatik-şifre AÇIKKEN düz metin ASLA yüklenmez
+    // — kasa kullanılabilirse yük main kasasında şifrelenir (backup-auto-encrypt
+    // IPC; parola renderer'a geçmez), kasa kullanılamıyorsa akış tamamen atlanır
+    // (düz metne düşürme YOK). Cadence her yükleme modunu yönetir.
+    function autoBackupPlan({ enabled, hasUrl, autoEncryptionOn, encryptionAvailable = true, due }) {
         if (!enabled) return { upload: false, reason: 'disabled' };
         if (!hasUrl) return { upload: false, reason: 'no-url' };
-        if (autoEncryptionOn) return { upload: false, reason: 'auto-encryption-on' };
+        if (autoEncryptionOn && !encryptionAvailable) return { upload: false, reason: 'auto-encryption-unavailable' };
         if (!due) return { upload: false, reason: 'not-due' };
-        return { upload: true, reason: 'ok' };
+        if (autoEncryptionOn) return { upload: true, reason: 'encrypted', encrypted: true };
+        return { upload: true, reason: 'ok', encrypted: false };
     }
 
     return { MAX_POSITIONS_BYTES, validateWebdavUrl, backupUrlFor, autoBackupPlan };

@@ -371,10 +371,12 @@ dosyaları hariç) aynı klasöre `bookreader-backup.json` olarak yükler. Sessi
 plan görevidir: sonuç durum satırında ve tanılama raporunda görünür, okuma akışı
 toast'le kesilmez (çevrimdışıysanız ya da sunucuya ulaşamıyorsanız başarısızlık
 normaldir — uygulama çevrimdışı önceliklidir). İki kapı: anahtar kapalıyken hiç
-çalışmaz; **otomatik yedek şifresi (parola kasası) açıksa atlanır** — şifreli
-tercihi olan kullanıcıya düz metin yüklenmez (şifreli bulut yedeği ayrı bir adım
-gerektirir). Kurtarma: **Buluttan yedeği indir** + dosyası eksik kitapları yeniden
-ekleyin (eksik dosya onarımı otomatik bağlanır).
+çalışmaz; **otomatik yedek şifresi (parola kasası) açıksa yükleme şifreli yapılır**
+— yedek, ana süreçte kasa parolasıyla şifrelenir (düz metin cihazdan çıkmaz, parola
+arayüze geçmez), aynı parola ile geri yüklenir; işletim sistemi kasası
+kullanılamıyorsa akış tamamen atlanır (düz metin yüklenmez). Kurtarma: **Buluttan
+yedeği indir** + dosyası eksik kitapları yeniden ekleyin (eksik dosya onarımı
+otomatik bağlanır).
 
 **Kapak üretimi:** Kapağı olmayan kitapların kartında başlık ve yazarından renkli bir
 kapak otomatik gösterilir. Kalıcı olmasını isterseniz Ayarlar'daki **Kapaksız kitaplara
