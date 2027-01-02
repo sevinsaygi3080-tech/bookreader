@@ -129,7 +129,8 @@ class ReportController {
         try {
             // Biçim beyaz listesi: dosya adı uzantısı ve içerik aynı biçimden üretilir
             // (renderLibrary de bilinmeyeni reddeder; burada ad tutarlılığı için normalize).
-            const fmt = ['md', 'csv', 'json'].includes(String(format).toLowerCase()) ? String(format).toLowerCase() : 'md';
+            const norm = String(format).toLowerCase();
+            const fmt = ['md', 'csv', 'json'].includes(norm) ? norm : 'md';
             const content = await this.exportLibraryHighlights(fmt);
             if (!content) {
                 setStatus('Dışa aktarılacak vurgu yok');

@@ -1,6 +1,6 @@
 // Kısayol yardım paneli (F1): USER_GUIDE "Kısayollar" bölümünü yansıtan gruplu
 // liste. Diyalog ask-text kalıbıyla (<dialog> + stopPropagation + showModal);
-// içerik i18n anahtarlarından (tr/en). Tuş sütonu evrensel semboller/anahtar
+// içerik i18n anahtarlarından (tr/en). Tuş sütunu evrensel semboller/anahtar
 // adlarıdır (←, Enter, Esc, Space…) — i18n gerektirmez; açıklamalar çevrilir.
 // Kapsam: tüm gruplar tek listede (bağlama duyarlı filtre yok — basitlik).
 window.ShortcutsHelp = (function () {
