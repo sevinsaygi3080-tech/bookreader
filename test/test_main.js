@@ -560,6 +560,37 @@ const call = (channel, ...args) => handlers.get(channel)({}, ...args);
     assert.strictEqual(JSON.parse(fs.readFileSync(encryptedDiskPath, 'utf8')).format, 'bookreader-backup');
     console.log('ok  otomatik yedek: safeStorage parolası, gerçek şifreleme, decrypt sağlık ve bozuk/yanlış parola reddi');
 
+    // 7e3b) Şifreli BULUT yedeği IPC'si (backup-auto-encrypt, 4.1.177): kasa
+    // parolasıyla zarf üretir (içerik düz metin kalmaz), zarf geri çözülebilir
+    // (bulut yedeği restore edilebilir), geçersiz şema reddedilir ve kasa
+    // kapalıyken zarf ÜRETİLMEZ (parolasız düz metne düşme yok). Headless
+    // smoke'ta kasa olmadığından bu mutlu yol koşmaz (yalnız 'kasa yok' yolu);
+    // burada sahte safeStorage ile uçtan uca kanıtlanır.
+    await call('backup-auto-encryption-set', { enabled: true, password: autoPassword });
+    const cloudSource = JSON.stringify({
+        format: 'bookreader-backup', version: 1, exportedAt: '2026-12-15T08:00:00.000Z',
+        books: [{ id: 'cloud-secret', title: 'Gizli Kitap' }],
+    });
+    const cloudEnc = await call('backup-auto-encrypt', cloudSource);
+    assert.strictEqual(cloudEnc.success, true, JSON.stringify(cloudEnc));
+    const cloudEnvelope = JSON.parse(cloudEnc.content);
+    assert.strictEqual(cloudEnvelope.format, 'bookreader-backup-encrypted', 'bulut yükü şifreli zarf biçiminde değil');
+    assert.ok(!cloudEnc.content.includes('Gizli Kitap') && !cloudEnc.content.includes('cloud-secret'),
+        'şifreli bulut yükünde kitap içeriği düz metin kaldı');
+    // Zarf geri çözülebilir olmalı (bulut yedeği restore edilebilir).
+    const cloudDec = await call('backup-auto-decrypt', { content: cloudEnc.content });
+    assert.strictEqual(cloudDec.success, true, `bulut zarfı çözülemedi: ${JSON.stringify(cloudDec)}`);
+    assert.strictEqual(JSON.parse(cloudDec.content).books?.[0]?.title, 'Gizli Kitap', 'çözülen içerik orijinalle eşleşmedi');
+    // Geçersiz şema reddedilmeli — şifreli ama bozuk yedek üretilmesin.
+    const cloudInvalid = await call('backup-auto-encrypt', '{"notavalidbackup":true}');
+    assert.strictEqual(cloudInvalid.success, false, 'geçersiz yük şifrelenip sağlam görünmemeli');
+    // Kasa kapalıyken zarf ÜRETİLMEZ (güvenlik: parolasız düz metne düşme yok).
+    await call('backup-auto-encryption-set', { enabled: false });
+    const cloudNoVault = await call('backup-auto-encrypt', cloudSource);
+    assert.strictEqual(cloudNoVault.success, false, 'kasa kapalıyken bulut şifreleme zarf üretmemeli');
+    assert.ok(!cloudNoVault.content, 'kasa kapalıyken içerik dönmüş olmamalı');
+    console.log('ok  şifreli bulut yedeği IPC: kasa parolasıyla zarf + decrypt round-trip, geçersiz ret, kasasız üretim yok');
+
     // 7e4) Toplam boyut kotası: sayı sınırının yanında bayt kotası en eskiden budar;
     // tek başına kotayı aşan yeni yük yazılmaz ve önceki sağlam yedek korunur.
     {
