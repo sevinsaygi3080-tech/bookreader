@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.1.178 (2027-01-02)
 
 ### Özellikler
 - **Kısayol yardım paneli (F1)**: uygulama içinde F1, USER_GUIDE "Kısayollar" bölümünü yansıtan gruplu kısayol listesini modal diyalogda açar (Kitaplık + PDF okuyucu, 20 satır; tuş sütunu evrensel semboller, açıklamalar tr/en i18n). Ask-text diyalog kalıbıyla (`<dialog>` + stopPropagation + showModal); Ctrl/Alt/Meta+F1 çakışmaz, kapatma diyaloğu DOM'dan kaldırır. In-app kısayol keşfi için tek giriş noktası (bağlama duyarlı filtre yok — basitlik). Birim (jsdom: açılış/içerik/i18n/kapat/guard'lar) + smoke (F1 → 2 grup + 20 satır → kapatır).
