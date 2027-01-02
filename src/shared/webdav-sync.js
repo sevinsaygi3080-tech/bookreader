@@ -48,5 +48,19 @@
         return parsed.href;
     }
 
-    return { MAX_POSITIONS_BYTES, validateWebdavUrl, backupUrlFor };
+    // Otomatik WebDAV yedeği kararı (SAF — birim testli): kullanıcı anahtarı +
+    // geçerli yedek URL'si + otomatik-şifre kapısı + cadence (isAutoBackupDue
+    // dışarıdan hesaplanır; own-last damgası — paylaşılan damga atlamaya yol
+    // açardı). Gizlilik kapısı: otomatik-şifre parolası renderer'da DEĞİL (main
+    // kasasında) → otomatik-şifre AÇIKKEN buluta düz metin YÜKLENMEZ; şifreli
+    // bulut yedeği main-kasası erişimi gerektirir (ayrı adım adayı).
+    function autoBackupPlan({ enabled, hasUrl, autoEncryptionOn, due }) {
+        if (!enabled) return { upload: false, reason: 'disabled' };
+        if (!hasUrl) return { upload: false, reason: 'no-url' };
+        if (autoEncryptionOn) return { upload: false, reason: 'auto-encryption-on' };
+        if (!due) return { upload: false, reason: 'not-due' };
+        return { upload: true, reason: 'ok' };
+    }
+
+    return { MAX_POSITIONS_BYTES, validateWebdavUrl, backupUrlFor, autoBackupPlan };
 });

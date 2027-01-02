@@ -87,3 +87,35 @@ test('webdav: main süreç IPC ve preload köprüsü bağlı, renderer CSP gevş
     assert.ok(appJs.includes('buildBackupPayload'), 'app.js yedek yüklemede buildBackupPayload kullanmıyor');
     assert.ok(appJs.includes('importBackupFile'), 'app.js yedek indirmede importBackupFile kullanmıyor');
 });
+
+test('autoBackupPlan: kapı kararları (saf) — anahtar → URL → şifre → cadence', () => {
+    // Sıra önemlidir: kullanıcı anahtarı kapısı en önce (feature off = sessiz).
+    assert.deepStrictEqual(
+        Dav.autoBackupPlan({ enabled: false, hasUrl: true, autoEncryptionOn: false, due: true }),
+        { upload: false, reason: 'disabled' });
+    assert.deepStrictEqual(
+        Dav.autoBackupPlan({ enabled: true, hasUrl: false, autoEncryptionOn: false, due: true }),
+        { upload: false, reason: 'no-url' });
+    // Gizlilik kapısı: otomatik-şifre AÇIKKEN düz metin yüklenmez —
+    // parola main kasasında (renderer'da değil), şifreli bulut yedeği ayrı adım.
+    assert.deepStrictEqual(
+        Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: true, due: true }),
+        { upload: false, reason: 'auto-encryption-on' });
+    assert.deepStrictEqual(
+        Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: false, due: false }),
+        { upload: false, reason: 'not-due' });
+    assert.deepStrictEqual(
+        Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: false, due: true }),
+        { upload: true, reason: 'ok' });
+});
+
+test('otomatik WebDAV yedeği kablolaması: checkbox + açılış çağrısı + metod', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
+    assert.ok(html.includes('id="webdav-auto-backup"'), 'otomatik yedek checkbox yok');
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/renderer/app.js'), 'utf8');
+    assert.ok(appJs.includes('maybeAutoWebdavBackup'), 'app.js açılışta otomatik WebDAV çağrısını yapmıyor');
+    assert.ok(appJs.includes('webdavAutoBackup'), 'app.js anahtarı Storage bağlamıyor');
+    const controller = fs.readFileSync(path.join(ROOT, 'src/renderer/backup-controller.js'), 'utf8');
+    assert.ok(controller.includes('maybeAutoWebdavBackup'), 'BackupController metodu yok');
+    assert.ok(controller.includes('webdav-auto-backup-last'), 'bağımsız cadence damgası yok');
+});

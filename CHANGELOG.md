@@ -2,6 +2,9 @@
 
 ## Yayınlanmamış
 
+### Özellikler
+- **Otomatik WebDAV yedeği**: Ayarlar → WebDAV'a "Yedeklemeleri otomatik olarak buluta yükle" anahtarı — açılışta haftalık ritimle (yerel otomatik yedek cadence'i; bağımsız son-iyi damgası `webdav-auto-backup-last`) metadata yedeği (vurgu/not/yer imi/çizim/istatistik; kitap dosyaları hariç — yerel otomatik yedekle aynı kapsam) aynı klasöre `bookreader-backup.json` olarak yüklenir. Sessiz arka plan görevi: toast YOK; durum satırı + diagAction (çevrimdışı öncelikli akışta bulut hatası normaldir). **Gizlilik kapısı**: otomatik-şifre (parola kasası) açıkken düz metin yüklenmez — atlanır + durum bildirimi (parola renderer'da değil main kasasında; şifreli bulut yedeği ayrı adım adayı). Saf kapı kararı `SharedWebdavSync.autoBackupPlan` (birim testli: anahtar → URL → şifre → cadence sırası) + smoke kapı testi (şifre kapısı atlıyor + sunucusuz koşum zarif başarısız). Manuel WebDAV yedek akışıyla aynı desen: `backupUrlFor` türetmesi + `buildBackupPayload` + ETag'li koşullu PUT.
+
 ### Düzeltmeler
 - **Sabit yerleşimli EPUB vurgu yeniden gösterimi**: pre-paginated EPUB'larda epub.js CFI gidiş-dönüşü asimetrik — iç içe yapıda (`cfiFromRange` üretimi ile `findNode` tüketimi anlaşamıyor; smoke teşhisi: "No startContainer found" + `range` null) vurgular kaydediliyor (CFI + metin) ama yeniden gösterilemiyordu. Düzeltme: **metin-tabanlı yedek** (`SharedEpubTextLocate.locateTextNode`) — CFI BİRİNCİL kalır (reflowable + kesin), yedek yalnız CFI çözümsüzken koşar; idempotent (mevcut vurgu içi metin atlanır). İzolasyon kanıtı: düz yapı çalışır, iç içe `.page` sarmalayıcı kırar — gerçek çocuk kitabı sayfaları iç içe yapı kullanır (tam sayfa görsel + konumlanmış metin katmanları), bu yüzden yedek nişin gerçek yapısını da kapsar. Testler: 5 birim (jsdom) + derin doğrulama smoke adımı.
 

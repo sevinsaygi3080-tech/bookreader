@@ -166,6 +166,80 @@ class BackupController {
         }
     }
 
+    // Açılışta otomatik WebDAV yedeği (2027-01 #6): yerel otomatik yedekle aynı
+    // haftalık ritim (SharedBackup.isAutoBackupDue), KENDİ son-iyi damgasıyla
+    // (webdav-auto-backup-last — paylaşılan damga bu akışı atlar, bağımsız ritim).
+    // Sessiz arka plan görevi: toast YOK; durum satırı (#sync-status) + diagAction
+    // (çevrimdışı öncelikli uygulamada bulut hatası normaldir; okuma akışını
+    // böler). Gizlilik kapısı: otomatik-şifre AÇIKKEN düz metin yüklenmez
+    // (SharedWebdavSync.autoBackupPlan — parola main kasasında, renderer'da değil).
+    // Kapsam: metadata yedeği (kitap dosyaları yok — yerel otomatik yedekle aynı;
+    // kurtarma = yedek içe aktar + dosyaları yeniden ekle, needsFile onarımı).
+    async maybeAutoWebdavBackup() {
+        try {
+            const Sync = window.SharedWebdavSync;
+            if (!Sync?.autoBackupPlan || !window.electronAPI?.webdavSync) return false;
+            const enabled = Storage.get('webdavAutoBackup', '') === '1';
+            const url = (Storage.get('webdavUrl', '') || '').trim();
+            const backupUrl = Sync.backupUrlFor(url);
+            let autoEncOn = false;
+            try {
+                const enc = await window.electronAPI.backupAutoEncryptionGet?.();
+                autoEncOn = !!enc?.enabled;
+            } catch (_) { autoEncOn = false; }
+            const storedLast = Number(Storage.get('webdav-auto-backup-last', '')) || 0;
+            const due = typeof SharedBackup?.isAutoBackupDue === 'function'
+                ? SharedBackup.isAutoBackupDue(storedLast) : false;
+            const plan = Sync.autoBackupPlan({ enabled, hasUrl: !!backupUrl, autoEncryptionOn: autoEncOn, due });
+            if (!plan.upload) {
+                if (plan.reason === 'auto-encryption-on') {
+                    const status = document.getElementById('sync-status');
+                    if (status) status.textContent = toastText('settings.sync.webdav.autoSkippedEncrypted', null,
+                        'Yerel otomatik yedek şifreli; bulut otomatik yedeği atlandı (şifreli bulut yedeği ayrı adım).');
+                    diagAction('webdav-auto-backup-skipped', { reason: plan.reason });
+                }
+                return false;
+            }
+            const payload = await this.buildBackupPayload({ encrypt: false });
+            if (typeof payload !== 'string' || !payload) return false;
+            const cfg = {
+                url: backupUrl,
+                username: Storage.get('webdavUser', '') || '',
+                password: Storage.get('webdavPass', '') || '',
+            };
+            // Yazma yarışı koruması: manuel akışla aynı desen — önce GET (etag),
+            // sonra koşullu PUT. 404 ilk yükleme; başka hata = sessiz başarısızlık.
+            const existing = await window.electronAPI.webdavSync({ method: 'GET', ...cfg });
+            let etag = null;
+            if (existing?.success) {
+                etag = existing.etag || null;
+            } else if (existing?.status !== 404) {
+                this.#webdavAutoFail(existing?.error);
+                return false;
+            }
+            const res = await window.electronAPI.webdavSync({ method: 'PUT', ...cfg, body: payload, ifMatch: etag });
+            if (!res?.success) { this.#webdavAutoFail(res?.error); return false; }
+            Storage.set('webdav-auto-backup-last', String(Date.now()));
+            diagAction('webdav-auto-backup', { bytes: payload.length });
+            const status = document.getElementById('sync-status');
+            if (status) status.textContent = toastText('settings.sync.webdav.autoUploaded',
+                { date: new Date().toLocaleString() }, 'Bulut otomatik yedeği alındı');
+            return true;
+        } catch (err) {
+            this.#webdavAutoFail(err?.message || err);
+            return false;
+        }
+    }
+
+    // Sessiz başarısızlık: durum satırı + diag (toast YOK — arka plan görevi).
+    #webdavAutoFail(error) {
+        const msg = String(error || 'bilinmeyen hata');
+        diagAction('webdav-auto-backup-error', { error: msg });
+        const status = document.getElementById('sync-status');
+        if (status) status.textContent = toastText('settings.sync.webdav.autoFailed', { error: msg },
+            'Bulut otomatik yedeği alınamadı');
+    }
+
     // Yedek kaynağı: TOML metaverisi + ham toplama (dosya/ WebDAV aynı yolu kullanır)
     async #loadBackupSource() {
         const meta = await window.electronAPI?.loadAllBookMetadata?.();

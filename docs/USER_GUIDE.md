@@ -357,6 +357,18 @@ aynı klasöre `bookreader-backup.json` olarak vurgu/not/yerimi/çizim/istatisti
 yedeği gönderir (kütüphanedeki yedek parolası işaretliyse şifreli); **Buluttan yedeği
 indir** bu yedeği mevcut geri yükleme onayıyla uygular.
 
+**Otomatik bulut yedeği:** Ayarlar → WebDAV bölümündeki **Yedeklemeleri otomatik
+olarak buluta yükle** anahtarı, açılışta haftalık ritimle (yerel otomatik yedekle
+aynı cadence) metadata yedeğini (vurgu/not/yer imi/çizim/istatistik — kitap
+dosyaları hariç) aynı klasöre `bookreader-backup.json` olarak yükler. Sessiz arka
+plan görevidir: sonuç durum satırında ve tanılama raporunda görünür, okuma akışı
+toast'le kesilmez (çevrimdışıysanız ya da sunucuya ulaşamıyorsanız başarısızlık
+normaldir — uygulama çevrimdışı önceliklidir). İki kapı: anahtar kapalıyken hiç
+çalışmaz; **otomatik yedek şifresi (parola kasası) açıksa atlanır** — şifreli
+tercihi olan kullanıcıya düz metin yüklenmez (şifreli bulut yedeği ayrı bir adım
+gerektirir). Kurtarma: **Buluttan yedeği indir** + dosyası eksik kitapları yeniden
+ekleyin (eksik dosya onarımı otomatik bağlanır).
+
 **Kapak üretimi:** Kapağı olmayan kitapların kartında başlık ve yazarından renkli bir
 kapak otomatik gösterilir. Kalıcı olmasını isterseniz Ayarlar'daki **Kapaksız kitaplara
 kapak üret** düğmesi bu kapakları kitap kaydına yazar.

@@ -1957,6 +1957,68 @@ async function waitForTarget() {
     const encrypted = JSON.parse(encryptedState);
     assert(encrypted.restored, `şifreli yedek açılamadı: ${encryptedState}`);
     console.log('ok  şifreli yedek: parola ile açılıp geri yüklendi');
+
+    // Otomatik WebDAV yedeği KAPILARI (2027-01 #6): sunucusuz koşum —
+    // (a) otomatik-şifre AÇIKKEN atlanır (gizlilik kapısı: düz metin yüklenmez,
+    //     parola main kasasında — renderer şifreli bulut yükü üretemez),
+    // (b) şifre kapalı + sahte URL → zarif başarısızlık (toast YOK; durum satırı
+    //     + diag — çevrimdışı öncelikli akışta bulut hatası normaldir).
+    // Gerçek PUT akışı sunucu gerektirir (manuel akışla aynı desen); kapı
+    // kararları birim testte (webdav-sync.test.js autoBackupPlan) kanıtlı.
+    const webdavAutoState = await evaluate(`(async () => {
+        const out = {};
+        const prev = {
+            url: localStorage.getItem('webdavUrl'),
+            user: localStorage.getItem('webdavUser'),
+            pass: localStorage.getItem('webdavPass'),
+            auto: localStorage.getItem('webdavAutoBackup'),
+            last: localStorage.getItem('webdav-auto-backup-last'),
+        };
+        const status = document.getElementById('sync-status');
+        try {
+            // (a) şifre kapısı: otomatik-şifre açık → atlanmalı (ağ/payload YOK).
+            // OS kasası headless ortamda kullanılamıyor olabilir (safeStorage
+            // libsecret/keyring ister) — kullanılamıyorsa alt test atlanır ve
+            // işaretlenir (kapı birim testte zaten kanıtlı: autoBackupPlan).
+            let encAvailable = false;
+            try { encAvailable = !!(await window.electronAPI.backupAutoEncryptionGet?.())?.encryptionAvailable; } catch (_) { encAvailable = false; }
+            if (encAvailable) {
+                await window.electronAPI.backupAutoEncryptionSet(true, 'webdav-test-parola');
+                localStorage.setItem('webdavAutoBackup', '1');
+                localStorage.setItem('webdavUrl', 'https://127.0.0.1:9/positions.json');
+                localStorage.removeItem('webdav-auto-backup-last');
+                if (status) status.textContent = '';
+                const r1 = await window.BackupController?.maybeAutoWebdavBackup?.();
+                out.encryptedSkip = { returnedFalse: r1 === false, statusHit: (status?.textContent || '').includes('atlandı') };
+            } else {
+                out.encryptedSkip = { skipped: true };
+            }
+            // (b) şifre kapalı + sahte URL → payload kurulur, GET çöker, zarif döner.
+            await window.electronAPI.backupAutoEncryptionSet(false).catch(() => {});
+            localStorage.setItem('webdavAutoBackup', '1');
+            localStorage.setItem('webdavUrl', 'https://127.0.0.1:9/positions.json');
+            localStorage.removeItem('webdav-auto-backup-last');
+            if (status) status.textContent = '';
+            const r2 = await window.BackupController?.maybeAutoWebdavBackup?.();
+            out.gracefulFail = { returnedFalse: r2 === false, statusHit: (status?.textContent || '').includes('alınamadı') };
+        } finally {
+            await window.electronAPI.backupAutoEncryptionSet(false).catch(() => {});
+            for (const [key, val] of Object.entries({ webdavUrl: prev.url, webdavUser: prev.user, webdavPass: prev.pass, webdavAutoBackup: prev.auto, 'webdav-auto-backup-last': prev.last })) {
+                if (val === null || val === undefined) localStorage.removeItem(key);
+                else localStorage.setItem(key, val);
+            }
+        }
+        return JSON.stringify(out);
+    })()`, true);
+    const was = JSON.parse(webdavAutoState);
+    assert(was.encryptedSkip.skipped || (was.encryptedSkip.returnedFalse && was.encryptedSkip.statusHit),
+        `otomatik-şifre kapısı çalışmadı (atlanmalı + durum satırı): ${webdavAutoState}`);
+    assert(was.gracefulFail.returnedFalse && was.gracefulFail.statusHit,
+        `sunucusuz koşum zarif başarısız olmalı (durum satırı, toast değil): ${webdavAutoState}`);
+    console.log(was.encryptedSkip.skipped
+        ? 'ok  Otomatik WebDAV yedeği: sunucusuz koşum zarif başarısız (şifre kasası headless ortamda yok — kapı birim testte)'
+        : 'ok  Otomatik WebDAV yedeği: şifre kapısı atlıyor + sunucusuz koşum zarif başarısız');
+
     const epubOpened = await evaluate(`(async () => {
       try {
         const bin = atob('${epubBase64}');

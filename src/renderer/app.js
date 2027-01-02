@@ -209,6 +209,10 @@ window.BookReaderApp = class BookReaderApp {
         this.#bindCrashRecovery();
         // Açılışta otomatik yedek: doğrulanmış yedek yok/eskiyse arka planda; hata uyarıyla bildirilir.
         window.BackupController?.maybeAutoBackup?.().catch(() => {});
+        // Otomatik WebDAV yedeği (2027-01 #6): aynı açılışta, kendi kapılarıyla
+        // (kullanıcı anahtarı + URL + otomatik-şifre kapısı + haftalık cadence);
+        // sessiz arka plan görevi (toast yok — çevrimdışı öncelikli akış).
+        window.BackupController?.maybeAutoWebdavBackup?.().catch(() => {});
 
         // Son oturum: okuyucu açık kaldıysa sekmeleri geri yükle ve aktif kitabı aç.
         try {
@@ -939,6 +943,20 @@ window.BookReaderApp = class BookReaderApp {
                 statusEl.textContent = davT('settings.sync.webdav.error', 'WebDAV error');
             }
         });
+
+        // Otomatik WebDAV yedek anahtarı (2027-01 #6): Storage kalıcı; açılışta
+        // BackupController.maybeAutoWebdavBackup kapılarıyla değerlendirir
+        // (kullanıcı anahtarı + URL + şifre kapısı + haftalık cadence).
+        const davAutoBox = document.getElementById('webdav-auto-backup');
+        if (davAutoBox) {
+            davAutoBox.checked = Storage.get('webdavAutoBackup', '') === '1';
+            davAutoBox.addEventListener('change', () => {
+                Storage.set('webdavAutoBackup', davAutoBox.checked ? '1' : '');
+                statusEl.textContent = davAutoBox.checked
+                    ? davT('settings.sync.webdav.autoBackupOn', 'Cloud auto-backup on')
+                    : davT('settings.sync.webdav.autoBackupOff', 'Cloud auto-backup off');
+            });
+        }
     }
 
     #bindCoverThemeButtons() {
