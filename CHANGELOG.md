@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.1.175 (2027-01-02)
 
 ### Düzeltmeler
 - **askText sessiz iptali — eşzamanlı çağrılar artık kuyruğa alınır**: Yeniden-giriş koruması (`if (open) return null`), close olayı task olarak geciktiğinde ikinci çağrıyı pencere açmadan null döndürüyordu — çağıran (bulk-untag akışı) bunu "kullanıcı iptal etti" sanıp işlemi atlıyordu (smoke kanıtı 2027-01-01: ikinci pencere hiç açılmadı; önceki "close fırtınası" teşhisi yanlıştı — closeCount oturum boyunca birikiyordu, artık per-çağrı sıfırlanır). Düzeltme: çağrılar kuyruğa alınır, pencereler sırayla açılır — iç zamanlama asla kullanıcı iptali olarak yüzeye çıkmaz; gerçek iptal (Escape/İptal) hâlâ null döner. Yaşam döngüsü diagAction kaydına bağlandı (faz: open/queued/closed — içerik yok, gizlilik): bir dahaki flake'te zaman damgalı seri mekanizmayı davranış varsayımıyla değil kayıtla belirler. Testler: sözleşme değişimi (anında null → kuyruk) + iki yeni zincir testi (3/3).
