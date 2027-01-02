@@ -891,6 +891,25 @@ async function waitForTarget() {
     assert(storageStats.sized >= 1 && /^\d+(?:[.,]\d+)?\s*(?:B|KB|MB|GB)$/.test(storageStats.sizeText), `depolama toplamı hesaplanmadı: ${storageStatsState}`);
     console.log(`ok  İstatistikler depolama bölümü (toplam ${storageStats.sizeText})`);
 
+    // Okuma geçmişi ısı haritası (2027-01 #7): GÖRSEL grid render oluyor mu —
+    // 13 hafta × 7 gün = 91 hücre (gelecek hücreler dahil), 5 kademeli lejant,
+    // özet satırı. Veri olmasa da grid çizilir (boş hücreler) — kablolama kanıtı.
+    const heatmapState = await evaluate(`(() => {
+        const list = document.querySelector('.sidebar .stats-list');
+        const cells = list ? list.querySelectorAll('.stat-heatmap-cell:not(.legend)') : [];
+        const cols = list ? list.querySelectorAll('.stat-heatmap-col') : [];
+        const legend = list ? list.querySelectorAll('.stat-heatmap-legend .stat-heatmap-cell') : [];
+        const summary = list?.querySelector('.stat-heatmap-summary')?.textContent || '';
+        const titled = list ? [...list.querySelectorAll('.stat-heatmap-cell:not(.future):not(.legend)')].filter(c => c.title).length : 0;
+        return JSON.stringify({ cells: cells.length, cols: cols.length, legend: legend.length, summary, titled });
+    })()`, true);
+    const hm = JSON.parse(heatmapState);
+    assert(hm.cols === 13 && hm.cells === 91, `ısı haritası grid boyutu yanlış (13×7=91 olmalı): ${heatmapState}`);
+    assert(hm.legend === 5, `lejant 5 kademe olmalı: ${heatmapState}`);
+    assert(/aktif gün/.test(hm.summary), `özet satırı eksik: ${heatmapState}`);
+    assert(hm.titled > 0, `gelecek olmayan hücrelerde tarih/süre ipucu olmalı: ${heatmapState}`);
+    console.log('ok  Okuma geçmişi ısı haritası: 13×7 grid + lejant + özet + hücre ipuçları');
+
     const searchState = await evaluate(`(async () => {
       const box = document.querySelector('.sidebar .search-box');
       if (!box) return 'search box yok';

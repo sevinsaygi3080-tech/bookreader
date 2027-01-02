@@ -141,6 +141,13 @@ okuyucu açıksa kaldığınız kitap geri gelir. EPUB'da çentik
 konumları, konumlar (locations) hazırsa bölümün ilk konum yüzdesinden hesaplanır;
 hazır değilse spine sırasındaki yaklaşık konum kullanılır.
 
+**Okuma geçmişi ısı haritası:** **İstatistikler** sekmesi son 13 haftanın okuma
+sürelerini görsel bir ısı haritasıyla gösterir (hafta × gün grid'i): hücre
+gölgesi o günkü okuma süresini belirtir (Az → Çok lejantı), hücre üzerine gelmek
+tarihi ve süreyi gösterir. Veri tüm kitapların istatistiklerinden yerel olarak
+toplanır (ağ kullanılmaz); haritanın üstünde aktif gün sayısı ve toplam süre
+özet satırı bulunur.
+
 ## Özet ve soru-cevap (yerel)
 
 Okuma çubuğundaki **AI Özet** düğmesi yerel bir özet ve soru-cevap paneli açar —

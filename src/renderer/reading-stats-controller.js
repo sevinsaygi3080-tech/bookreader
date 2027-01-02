@@ -247,10 +247,52 @@
                 const dowLabel = lang === 'en' ? dowNamesEn[peakDow] : dowNames[peakDow];
                 frag.appendChild(row(t('stats.weeklyDistribution'), peakDow >= 0 ? dowLabel : '—'));
 
-                // Isı haritası özet (son 30 gün)
-                const heatMap = window.SharedReadingStats.heatMapData(mergedDaysAll, 30);
-                const activeHeatDays = Object.values(heatMap).filter(v => v > 0).length;
-                frag.appendChild(row(t('stats.heatMap'), `${activeHeatDays} / 30 gün`));
+                // Okuma geçmişi ısı haritası (GÖRSEL grid — son 13 hafta).
+                // Veri: mergedDaysAll (tüm kitapların gün→saniye haritası).
+                // Saf ızgara + kademeler: SharedReadingStats.heatmapGrid/heatLevel
+                // (birim testli). Accent tabanlı CSS tema/night-mode ile uyumlu.
+                const HEATMAP_WEEKS = 13;
+                const heatGrid = window.SharedReadingStats?.heatmapGrid
+                    ? SharedReadingStats.heatmapGrid(mergedDaysAll, HEATMAP_WEEKS) : null;
+                if (heatGrid) {
+                    frag.appendChild(section(t('stats.heatmapTitle')));
+                    const heatSummary = document.createElement('div');
+                    heatSummary.className = 'stat-heatmap-summary';
+                    heatSummary.textContent = t('stats.heatmapSummary',
+                        { weeks: HEATMAP_WEEKS, active: heatGrid.activeDays, total: fmtDur(heatGrid.totalSeconds) });
+                    frag.appendChild(heatSummary);
+                    const gridEl = document.createElement('div');
+                    gridEl.className = 'stat-heatmap';
+                    gridEl.setAttribute('role', 'img');
+                    gridEl.setAttribute('aria-label', t('stats.heatmapAria',
+                        { active: heatGrid.activeDays, total: fmtDur(heatGrid.totalSeconds) }));
+                    for (const week of heatGrid.weeks) {
+                        const col = document.createElement('div');
+                        col.className = 'stat-heatmap-col';
+                        for (const cell of week) {
+                            const c = document.createElement('div');
+                            c.className = 'stat-heatmap-cell' + (cell.future ? ' future' : ' l' + cell.level);
+                            if (!cell.future) {
+                                const dt = new Date(cell.dayKey + 'T00:00:00');
+                                c.title = `${dt.toLocaleDateString(lang === 'en' ? 'en-GB' : 'tr-TR')} — ${fmtDur(cell.seconds)}`;
+                            }
+                            col.appendChild(c);
+                        }
+                        gridEl.appendChild(col);
+                    }
+                    frag.appendChild(gridEl);
+                    // Lejant: Az [0-4 kademeler] Çok
+                    const legend = document.createElement('div');
+                    legend.className = 'stat-heatmap-legend';
+                    legend.appendChild(document.createTextNode(t('stats.heatmapLess')));
+                    for (let lv = 0; lv <= 4; lv++) {
+                        const lc = document.createElement('span');
+                        lc.className = 'stat-heatmap-cell l' + lv + ' legend';
+                        legend.appendChild(lc);
+                    }
+                    legend.appendChild(document.createTextNode(t('stats.heatmapMore')));
+                    frag.appendChild(legend);
+                }
 
                 // CSV dışa aktar
                 const csvBtn = document.createElement('button');

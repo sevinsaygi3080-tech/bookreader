@@ -304,13 +304,59 @@ test('stats: exportCSV CSV biçiminde döner', () => {
 
 test("stats: kablo — yeni analitik i18n anahtarları iki dilde", () => {
     for (const key of ['stats.analytics', 'stats.readingSpeed', 'stats.wordsPerMinute',
-        'stats.pagesPerHour', 'stats.estimatedCompletion', 'stats.exportCSV']) {
+        'stats.pagesPerHour', 'stats.estimatedCompletion', 'stats.exportCSV',
+        'stats.heatmapTitle', 'stats.heatmapSummary', 'stats.heatmapAria',
+        'stats.heatmapLess', 'stats.heatmapMore']) {
         const n = I18N.split(`'${key}'`).length - 1;
         assert.ok(n >= 2, `i18n anahtarı her iki dilde olmalı: ${key}`);
     }
     assert.ok(STATSC.includes('computeReadingSpeed'), 'okuma hızı çağrısı yok');
     assert.ok(STATSC.includes('estimateCompletion'), 'tahmini bitiş çağrısı yok');
     assert.ok(STATSC.includes('weeklyDistribution'), 'haftalık dağılım çağrısı yok');
-    assert.ok(STATSC.includes('heatMapData'), 'ısı haritası çağrısı yok');
+    // Isı haritası artık GÖRSEL grid: heatmapGrid (heatMapData veri katmanı
+    // public API olarak kaldı; controller görsel ızgarayı heatmapGrid kurar).
+    assert.ok(STATSC.includes('heatmapGrid'), 'ısı haritası çağrısı yok');
     assert.ok(STATSC.includes('exportCSV'), 'CSV dışa aktarma yok');
+});
+
+test('stats: heatLevel sabit kovalar (0-4)', () => {
+    assert.strictEqual(S.heatLevel(0), 0);
+    assert.strictEqual(S.heatLevel(-5), 0, 'negatif → boş');
+    assert.strictEqual(S.heatLevel(null), 0, 'null → boş');
+    assert.strictEqual(S.heatLevel(899), 1, '<15 dk');
+    assert.strictEqual(S.heatLevel(900), 2, '15-30 dk');
+    assert.strictEqual(S.heatLevel(1799), 2);
+    assert.strictEqual(S.heatLevel(1800), 3, '30-60 dk');
+    assert.strictEqual(S.heatLevel(3599), 3);
+    assert.strictEqual(S.heatLevel(3600), 4, '60+ dk');
+});
+
+test('stats: heatmapGrid — Pazartesi-başlangıçlı grid, future + özet', () => {
+    const today = new Date(2027, 0, 13); // Çarşamba
+    const y = new Date(today); y.setDate(today.getDate() - 1);
+    const days = {};
+    days[S.dayKey(today)] = 1200;
+    days[S.dayKey(y)] = 600;
+    const g = S.heatmapGrid(days, 13, today);
+    assert.strictEqual(g.weeks.length, 13);
+    assert.strictEqual(g.weeks[0].length, 7);
+    assert.strictEqual(g.activeDays, 2);
+    assert.strictEqual(g.totalSeconds, 1800);
+    assert.strictEqual(g.maxSeconds, 1200);
+    // Son sütun bugünüşhaftayı içerir: bugün future DEĞİL, yarın future.
+    const lastCol = g.weeks[12];
+    const todayCell = lastCol.find((c) => c.dayKey === S.dayKey(today));
+    assert.ok(todayCell && !todayCell.future, 'bugün future olamaz');
+    assert.strictEqual(todayCell.level, 2, '1200s = 20 dk → kademe 2');
+    const tomorrow = new Date(2027, 0, 14);
+    const futureCell = lastCol.find((c) => c.dayKey === S.dayKey(tomorrow));
+    assert.ok(futureCell && futureCell.future, 'bugünden sonrası future');
+    // Pazartesi-başlangıç: ilk hücre Pazartesi (getDay()===1).
+    const startDow = new Date(g.weeks[0][0].dayKey + 'T00:00:00').getDay();
+    assert.strictEqual(startDow, 1, 'grid Pazartesi başlar');
+    // Boş gün: level 0, seconds 0.
+    const emptyCell = g.weeks[0][3]; // Perşembe (12 hafta önce) — verisiz
+    assert.strictEqual(emptyCell.level, 0);
+    assert.strictEqual(emptyCell.seconds, 0);
+    assert.strictEqual(emptyCell.future, false);
 });

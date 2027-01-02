@@ -563,6 +563,26 @@
     opacity: .6;
 }
 
+/* Okuma geçmişi ısı haritası (görsel grid — stats panel). Accent tabanlı
+   ölçek tema/night-mode ile uyumlu; kademeler heatLevel (0-4). Hücreler
+   Pazartesi-başlangıçlı hafta×gün grid'i; son sütun bugünüşhaftayı içerir. */
+.stat-heatmap-summary { font-size: 12px; opacity: .75; margin: 2px 0 6px; }
+.stat-heatmap { display: flex; gap: 3px; margin: 4px 0; }
+.stat-heatmap-col { display: flex; flex-direction: column; gap: 3px; }
+.stat-heatmap-cell {
+    width: 13px;
+    height: 13px;
+    border-radius: 2px;
+    background: rgba(127, 127, 127, .14);
+}
+.stat-heatmap-cell.future { opacity: .22; }
+.stat-heatmap-cell.l1 { background: color-mix(in srgb, var(--color-accent, #1565c0) 32%, transparent); }
+.stat-heatmap-cell.l2 { background: color-mix(in srgb, var(--color-accent, #1565c0) 54%, transparent); }
+.stat-heatmap-cell.l3 { background: color-mix(in srgb, var(--color-accent, #1565c0) 76%, transparent); }
+.stat-heatmap-cell.l4 { background: var(--color-accent, #1565c0); }
+.stat-heatmap-legend { display: flex; align-items: center; gap: 3px; font-size: 11px; opacity: .7; margin-top: 5px; }
+.stat-heatmap-cell.legend { width: 10px; height: 10px; }
+
 /* TTS senkron vurgusu (EPUB iframe içine de enjekte edilen stil aynı sınıfı kullanır) */
 .tts-sync-highlight {
     background: rgba(59, 130, 246, .38);

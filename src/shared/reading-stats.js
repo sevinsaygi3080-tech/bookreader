@@ -330,6 +330,53 @@
         return out;
     }
 
+    // Isı haritası yoğunluk kademesi (SAF): saniye → 0-4. Sabit kovalar
+    // (öngörülebilir + test edilebilir; bağıl ölçek sürpriz üretir):
+    // 0 = boş, 1 = <15 dk, 2 = 15-30 dk, 3 = 30-60 dk, 4 = 60+ dk.
+    function heatLevel(seconds) {
+        const s = Number(seconds) || 0;
+        if (s <= 0) return 0;
+        if (s < 900) return 1;
+        if (s < 1800) return 2;
+        if (s < 3600) return 3;
+        return 4;
+    }
+
+    // Isı haritası ızgarası (SAF): gün→saniye haritasından Pazartesi-başlangıçlı
+    // hafta×gün grid'i kurar. Son sütun bugünüşhaftayı içerir (bugünden sonrası
+    // future işaretli — render soluk gösterir). ISO gün anahtarları sözlük
+    // sırasında karşılaştırılabilir (future = k > todayKey).
+    // Dönüş: { weeks: [[{dayKey, seconds, level, future}×7]×N], activeDays,
+    // totalSeconds, maxSeconds }.
+    function heatmapGrid(days, weeks = 13, today = new Date()) {
+        const dowMon = (today.getDay() + 6) % 7; // Pazartesi=0, Pazar=6
+        const mondayThis = new Date(today); mondayThis.setDate(today.getDate() - dowMon);
+        const start = new Date(mondayThis); start.setDate(mondayThis.getDate() - (weeks - 1) * 7);
+        const todayKey = dayKey(today);
+        const grid = [];
+        let activeDays = 0;
+        let totalSeconds = 0;
+        let maxSeconds = 0;
+        for (let w = 0; w < weeks; w++) {
+            const week = [];
+            for (let r = 0; r < 7; r++) {
+                const d = new Date(start); d.setDate(start.getDate() + w * 7 + r);
+                const k = dayKey(d);
+                const seconds = Number(days?.[k]) || 0;
+                const future = k > todayKey;
+                const level = heatLevel(seconds);
+                week.push({ dayKey: k, seconds, level, future });
+                if (!future && seconds > 0) {
+                    activeDays++;
+                    totalSeconds += seconds;
+                    if (seconds > maxSeconds) maxSeconds = seconds;
+                }
+            }
+            grid.push(week);
+        }
+        return { weeks: grid, activeDays, totalSeconds, maxSeconds };
+    }
+
     // CSV dışa aktarma: tüm kitap istatistikleri.
     function exportCSV(allStats, booksById) {
         const lines = [
@@ -355,6 +402,6 @@
         streakDays, summarize, formatDuration, goalProgress,
         exportAll, importAll,
         computeReadingSpeed, estimateCompletion,
-        weeklyDistribution, heatMapData, exportCSV,
+        weeklyDistribution, heatMapData, heatLevel, heatmapGrid, exportCSV,
     };
 });
