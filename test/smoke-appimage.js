@@ -1241,12 +1241,14 @@ async function waitForTarget() {
       const title = dialog.querySelector('h2')?.textContent || '';
       dialog.querySelector('.shortcuts-close')?.click();
       // Native <dialog> close eventi asenkrondur (kuyruğa alınır); remove() bu
-      // event'te olduğundan DOM'dan kaldırılmayı kısa beklemeyle doğrula.
+      // event'te olduğundan DOM'dan kaldırılması beklenir. Cömert üst sınır (8 sn)
+      // yük altında close-event gecikmesine tolerans verir — yapı+smoke zincir
+      // koşularında 2 sn'de flakeledi (smoke-yalnız koşuda geçti).
       // (jsdom polyfill'i close'u senkron fırlatır — birim testte; native'de değil.)
       await new Promise((resolve) => {
         const t0 = Date.now();
         const check = () => {
-          if (!document.querySelector('.shortcuts-help') || Date.now() - t0 > 2000) resolve();
+          if (!document.querySelector('.shortcuts-help') || Date.now() - t0 > 8000) resolve();
           else setTimeout(check, 20);
         };
         check();
@@ -1286,10 +1288,12 @@ async function waitForTarget() {
       const emptyShown = !!dialog.querySelector('.book-switcher-empty');
       const filteredCount = dialog.querySelectorAll('.book-switcher-item').length;
       dialog.close();
+      // DOM'dan kaldırılma beklenir (native close eventi asenkron); cömert üst
+      // sınır (8 sn) yük altında close-event gecikmesine tolerans verir.
       await new Promise((resolve) => {
         const t0 = Date.now();
         const check = () => {
-          if (!document.querySelector('.book-switcher') || Date.now() - t0 > 2000) resolve();
+          if (!document.querySelector('.book-switcher') || Date.now() - t0 > 8000) resolve();
           else setTimeout(check, 20);
         };
         check();
