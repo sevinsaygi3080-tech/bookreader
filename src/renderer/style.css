@@ -3095,3 +3095,36 @@ body.drop-active::after {
 .shortcuts-desc { flex: 1; font-size: 13px; }
 .shortcuts-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
 .shortcuts-close { padding: 6px 16px; }
+
+/* Hızlı kitap geçişi paleti (Ctrl/Cmd+K) — komut paleti geleneği: üstten açılır,
+   alt-dize filtreli liste, ok tuşlarıyla gezinme, Enter açar. <dialog> + backdrop;
+   başlık ekran-okuyucu için görsel gizli (aria-labelledby). */
+.book-switcher {
+    width: min(560px, 92vw);
+    margin: 12vh auto;
+    padding: 14px;
+    border: 1px solid var(--color-accent, #1565c0);
+    border-radius: 10px;
+    background: var(--color-bg, #ffffff);
+    color: var(--color-fg, #000000);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, .28);
+}
+.book-switcher::backdrop { background: rgba(0, 0, 0, .4); }
+.book-switcher-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.book-switcher-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 11px;
+    font-size: 15px;
+    border: 1px solid var(--color-border, #ddd);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+}
+.book-switcher-list { max-height: 46vh; overflow-y: auto; margin-top: 8px; }
+.book-switcher-item { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+.book-switcher-item.selected { background: var(--color-hover, rgba(127, 127, 127, .16)); }
+.book-switcher-item-title { flex: 1; font-size: 14px; }
+.book-switcher-item-author { font-size: 12px; opacity: .7; }
+.book-switcher-empty { padding: 12px 10px; font-size: 13px; opacity: .6; }
+.book-switcher-hint { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--color-border, #ddd); font-size: 11px; opacity: .65; }

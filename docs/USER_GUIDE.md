@@ -77,6 +77,7 @@ Uygulama içinde **F1** her bağlamın kısayollarını gösteren yardım paneli
 | `←`, `→`, `↑`, `↓` | Kartlar arasında gezin (odak halkası görünür) |
 | `Home` / `End` | İlk / son kart |
 | `Enter`, `Boşluk` | Odaktaki kitabı aç |
+| `Ctrl/Cmd + K` | Hızlı kitap geçişi paleti: başlık/yazara göre ara, `Enter` ile aç |
 
 Kitaplık ızgarasında `Tab` odak noktasına (son gezilen karta) girer.
 

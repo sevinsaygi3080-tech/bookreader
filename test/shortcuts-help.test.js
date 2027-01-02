@@ -23,14 +23,14 @@ function pressF1(window, opts = {}) {
     window.document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'F1', bubbles: true, ...opts }));
 }
 
-test('F1 paneli açar: iki grup başlığı + 20 satır (3 kitaplık + 17 okuyucu)', () => {
+test('F1 paneli açar: iki grup başlığı + 21 satır (4 kitaplık + 17 okuyucu)', () => {
     const w = env();
     assert.equal(w.document.querySelector('.shortcuts-help'), null, 'başlangıçta diyalog yok');
     pressF1(w);
     const dialog = w.document.querySelector('.shortcuts-help');
     assert.ok(dialog, 'F1 diyalog açmalı');
     assert.equal(dialog.querySelectorAll('h3').length, 2, 'iki grup başlığı (Kitaplık + PDF okuyucu)');
-    assert.equal(dialog.querySelectorAll('.shortcuts-row').length, 20, '20 kısayol satırı');
+    assert.equal(dialog.querySelectorAll('.shortcuts-row').length, 21, '21 kısayol satırı');
     // Her satırda tuş + açıklama var.
     const first = dialog.querySelector('.shortcuts-row');
     assert.ok(first.querySelector('.shortcuts-keys').textContent.length > 0, 'tuş sütanı dolu');

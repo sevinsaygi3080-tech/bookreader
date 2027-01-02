@@ -14,6 +14,7 @@ window.ShortcutsHelp = (function () {
                 { keys: '← → ↑ ↓', descKey: 'shortcuts.library.nav' },
                 { keys: 'Home / End', descKey: 'shortcuts.library.homeEnd' },
                 { keys: 'Enter / Space', descKey: 'shortcuts.library.open' },
+                { keys: 'Ctrl/Cmd + K', descKey: 'shortcuts.library.switcher' },
             ],
         },
         {

@@ -1256,10 +1256,52 @@ async function waitForTarget() {
     const kbdHelp = JSON.parse(shortcutsState);
     assert(kbdHelp.ok, `F1 kısayol paneli açılmadı: ${shortcutsState}`);
     assert(kbdHelp.groups === 2, `grup başlığı 2 olmalı: ${shortcutsState}`);
-    assert(kbdHelp.rows === 20, `kısayol satırı 20 olmalı: ${shortcutsState}`);
+    assert(kbdHelp.rows === 21, `kısayol satırı 21 olmalı: ${shortcutsState}`);
     assert(kbdHelp.title.length > 0, `başlık boş: ${shortcutsState}`);
     assert(kbdHelp.closedAfter, 'kapat düğmesi diyaloğu kaldırmadı');
-    console.log('ok  kısayol yardım paneli: F1 açar, 2 grup + 20 satır, kapatır');
+    console.log('ok  kısayol yardım paneli: F1 açar, 2 grup + 21 satır, kapatır');
+
+    // Hızlı kitap geçişi paleti (Ctrl+K): açılır, kitaplık kitaplarını listeler,
+    // girdi filtresi daraltır, eşleşmeyen sorguda boş durumu gösterir, kapatma
+    // DOM'dan kaldırır. Sentetik keydown yeterli (global bağ, hit-test gerekmez);
+    // kitaplar async yüklenir + native close eventi asenkron → polling bekleme.
+    const switcherState = await evaluate(`(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+      // Diyalog + async kitap yüklemesi (öğe veya boş durumu) beklenir, en çok 10 sn.
+      await new Promise((resolve) => {
+        const t0 = Date.now();
+        const check = () => {
+          if (document.querySelector('.book-switcher-item') || document.querySelector('.book-switcher-empty') || Date.now() - t0 > 10000) resolve();
+          else setTimeout(check, 20);
+        };
+        check();
+      });
+      const dialog = document.querySelector('.book-switcher');
+      if (!dialog) return JSON.stringify({ ok: false, reason: 'palet-acilmadi' });
+      const allItems = dialog.querySelectorAll('.book-switcher-item').length;
+      const input = dialog.querySelector('.book-switcher-input');
+      input.value = 'zzzz-never-matches-xyz';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 60));
+      const emptyShown = !!dialog.querySelector('.book-switcher-empty');
+      const filteredCount = dialog.querySelectorAll('.book-switcher-item').length;
+      dialog.close();
+      await new Promise((resolve) => {
+        const t0 = Date.now();
+        const check = () => {
+          if (!document.querySelector('.book-switcher') || Date.now() - t0 > 2000) resolve();
+          else setTimeout(check, 20);
+        };
+        check();
+      });
+      return JSON.stringify({ ok: true, allItems, emptyShown, filteredCount, closed: !document.querySelector('.book-switcher') });
+    })()`, true);
+    const switcher = JSON.parse(switcherState);
+    assert(switcher.ok, `Ctrl+K paleti açılmadı: ${switcherState}`);
+    assert(switcher.allItems >= 1, `palet kitapları listelemeli (kitaplık dolu): ${switcherState}`);
+    assert(switcher.emptyShown && switcher.filteredCount === 0, `filtre/boş durumu çalışmadı: ${switcherState}`);
+    assert(switcher.closed, 'kapatma paleti DOM\'dan kaldırmadı');
+    console.log('ok  hızlı kitap geçişi paleti: Ctrl+K açar, kitapları listeler, filtreler, kapatır');
 
     // Zoom sonrası sayfa yeniden çizilir, kullanıcı vurguları korunur ve zoom kitap bazında saklanır.
     const zoomState = await evaluate(`(async () => {
