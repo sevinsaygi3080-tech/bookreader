@@ -1,6 +1,6 @@
 # Değişiklikler
 
-## Yayınlanmamış
+## 4.1.179 (2027-01-02)
 
 ### Özellikler
 - **Hızlı kitap geçişi paleti (Ctrl/Cmd+K)**: kitaplıkta başlık/yazara göre alt-dize araması, `Enter` ile aç, ok tuşlarıyla gezinme, `Esc` ile kapat. Klavye-odaklı akış (F1 kısayol paneliyle aynı ruh) — grid'i taramaya gerek yok. `<dialog>` + stopPropagation + showModal (ask-text/shortcuts kalıbı); kitaplar `getLibrary().getAllBooks()`, açma `bookReaderApp.openBookById(id)` (tek çağrı, temiz entegrasyon). Ctrl+Shift/Alt+K tetiklemez; düz "k" açmaz. Kapsam v1: yalnız kitaplar (eylem kayıt defteri yok — basitlik + tamamlanabilirlik; subsequence/fuzzy eşleşme ileride). F1 kısayol paneline + USER_GUIDE'a Ctrl/Cmd+K satırı eklendi (panel 20→21 satır). Birim (jsdom: açılış+silinmiş filtresi/filtre/gezinme+açma/boş durum/kapat/guard'lar/kablo) + smoke (Ctrl+K → listeler → filtreler → boş durum → kapatır).
