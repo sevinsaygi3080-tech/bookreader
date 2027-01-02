@@ -54,6 +54,18 @@ async function makePdf(pageCount = 1) {
   return Buffer.from(bytes).toString('base64');
 }
 
+// Form PDF: pdf-lib AcroForm metin alanı — form doldurma davranışsal doğrulaması
+// (pdf.js AnnotationLayer renderForms:true alanı interaktif input/textarea çizer).
+async function makeFormPdf() {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 300]);
+  const form = doc.getForm();
+  const field = form.createTextField('smokeForm');
+  field.addToPage(page, { x: 40, y: 220, width: 200, height: 28 });
+  const bytes = await doc.save();
+  return Buffer.from(bytes).toString('base64');
+}
+
 // Karma boyutlu PDF: dikey (600x800) + yatay (1000x500) + dikey sayfalar.
 async function makeMixedPdf() {
   const doc = await PDFDocument.create();
@@ -249,6 +261,7 @@ async function waitForTarget() {
   const pdfFourPagesBase64 = await makePdf(4);
   const pdfFivePagesBase64 = await makePdf(5);
   const mixedPdfBase64 = await makeMixedPdf();
+  const formPdfBase64 = await makeFormPdf();
   const epubBase64 = makeEpub();
   const searchEpubBase64 = makeSearchEpub();
   const fixedEpubBase64 = makeFixedEpub();
@@ -4831,6 +4844,30 @@ async function waitForTarget() {
         assert(rs.backOk, `geri dönüş orijinal geometriye dönmedi: ${rotationState}`);
         console.log(`ok  PDF kırpma + rotasyon: ofset eşlemesi doğru (L=${rs.stored} → 90°'de B kökenli), geri dönüş çevrilebilir`);
     }
+
+    // PDF form doldurma davranışsal doğrulaması: pdf.js AnnotationLayer
+    // (renderForms:true) AcroForm metin alanını interaktif input/textarea olarak
+    // çizer. pdf-lib ile üretilen form PDF'i açılır, alan render edilir — özelliğin
+    // çekirdeği uçtan uca kanıtlanır (kablo features.test.js'te; oturumlar-arası
+    // değer kalıcılığı kapsam dışı — ayrı adım adayı).
+    const pdfFormState = await evaluate(`(async () => {
+      const bin = atob('${formPdfBase64}');
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const viewer = window.bookReaderApp.getPdfViewer();
+      await viewer.loadBook(arr.buffer, 'smoke-form', 1);
+      await window.__wf(() => !!document.querySelector('.annotationLayer input, .annotationLayer textarea, .annotationLayer select'), 30000);
+      const field = document.querySelector('.annotationLayer input, .annotationLayer textarea, .annotationLayer select');
+      return JSON.stringify({
+        hasLayer: !!document.querySelector('.annotationLayer'),
+        hasField: !!field,
+        tag: field ? field.tagName.toLowerCase() : '',
+      });
+    })()`, true);
+    const pdfForm = JSON.parse(pdfFormState);
+    assert(pdfForm.hasLayer, `form PDF: annotation katmanı kurulmadı: ${pdfFormState}`);
+    assert(pdfForm.hasField, `form alanı interaktif öğe olarak render edilmedi (renderForms): ${pdfFormState}`);
+    console.log(`ok  PDF form doldurma: metin alanı <${pdfForm.tag}> olarak render edildi (renderForms + annotationStorage)`);
 
     console.log('\nAPPIMAGE DUMAN TESTİ GEÇTİ');
     ws.close();

@@ -309,6 +309,12 @@ gösterir:
 Algılama beş örnek sayfada (baş, çeyrek, orta, üç çeyrek, son) yerel olarak
 yapılır; ağ erişimi gerekmez.
 
+## PDF form doldurma
+
+Form alanları (AcroForm — metin alanı vb.) içeren PDF'lerde alanlar okuyucu içinde
+doldurulabilir biçimde çizilir. Girilen değerler kitap açıkken korunur; kitap
+kapatıldıktan veya uygulamadan çıkıldıktan sonra kaydedilmez.
+
 ## Vurgular
 
 Bir metin parçasını seçip vurgulayabilirsiniz. Vurgu birden fazla satıra yayılabilir;
