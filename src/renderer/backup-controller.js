@@ -202,7 +202,7 @@ class BackupController {
             if (!plan.upload) {
                 if (plan.reason === 'auto-encryption-unavailable') {
                     const status = document.getElementById('sync-status');
-                    if (status) status.textContent = toastText('settings.sync.webdav.autoSkippedEncrypted', null,
+                    if (status) status.textContent = toastText('settings.sync.webdav.autoSkippedVaultUnavailable', null,
                         'Otomatik şifreleme kasası kullanılamıyor; bulut otomatik yedeği atlandı (düz metin yüklenmez).');
                     diagAction('webdav-auto-backup-skipped', { reason: plan.reason });
                 }

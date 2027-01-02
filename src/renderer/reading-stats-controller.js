@@ -221,12 +221,7 @@
                 const booksById = {};
                 for (const b of allBooks) booksById[b.id] = b;
 
-                // Günlük süre verilerini birleştir
-                const mergedDays = {};
-                for (const [id, s] of Object.entries(sum)) {
-                    // sum is already merged from summarize, but we need per-book days for heat map
-                }
-                // Tüm kitaplardan günlük verileri topla
+                // Tüm kitaplardan günlük verileri topla (ısı haritası + haftalık dağılım)
                 const ids = allBooks.map(b => b.id).filter(Boolean);
                 const allStatMap = window.SharedReadingStats.loadAll(Storage, ids);
                 const mergedDaysAll = {};

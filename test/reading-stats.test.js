@@ -268,21 +268,6 @@ test('stats: weeklyDistribution', () => {
     assert.deepStrictEqual(S.weeklyDistribution({}), new Array(7).fill(0));
 });
 
-test('stats: heatMapData son N gün', () => {
-    const today = new Date();
-    const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
-    const days = {};
-    days[S.dayKey(today)] = 600;
-    days[S.dayKey(yesterday)] = 300;
-    const hm = S.heatMapData(days, 5);
-    assert.ok(Object.keys(hm).length <= 5);
-    assert.strictEqual(hm[S.dayKey(today)], 600);
-    assert.strictEqual(hm[S.dayKey(yesterday)], 300);
-    // Tarih dışındaki günler 0 olmalı
-    const d3 = new Date(today); d3.setDate(d3.getDate() - 3);
-    assert.strictEqual(hm[S.dayKey(d3)], 0);
-});
-
 test('stats: exportCSV CSV biçiminde döner', () => {
     const allStats = {
         'b1': { totalSeconds: 3600, sessions: 2, lastReadAt: '2026-06-10T10:00:00Z', days: { '2026-06-10': 3600 } },
@@ -313,8 +298,8 @@ test("stats: kablo — yeni analitik i18n anahtarları iki dilde", () => {
     assert.ok(STATSC.includes('computeReadingSpeed'), 'okuma hızı çağrısı yok');
     assert.ok(STATSC.includes('estimateCompletion'), 'tahmini bitiş çağrısı yok');
     assert.ok(STATSC.includes('weeklyDistribution'), 'haftalık dağılım çağrısı yok');
-    // Isı haritası artık GÖRSEL grid: heatmapGrid (heatMapData veri katmanı
-    // public API olarak kaldı; controller görsel ızgarayı heatmapGrid kurar).
+    // Isı haritası GÖRSEL grid: controller ızgarayı heatmapGrid kurar
+    // (tek türetme yolu; eski heatMapData toplaması kaldırıldı).
     assert.ok(STATSC.includes('heatmapGrid'), 'ısı haritası çağrısı yok');
     assert.ok(STATSC.includes('exportCSV'), 'CSV dışa aktarma yok');
 });
@@ -342,7 +327,6 @@ test('stats: heatmapGrid — Pazartesi-başlangıçlı grid, future + özet', ()
     assert.strictEqual(g.weeks[0].length, 7);
     assert.strictEqual(g.activeDays, 2);
     assert.strictEqual(g.totalSeconds, 1800);
-    assert.strictEqual(g.maxSeconds, 1200);
     // Son sütun bugünüşhaftayı içerir: bugün future DEĞİL, yarın future.
     const lastCol = g.weeks[12];
     const todayCell = lastCol.find((c) => c.dayKey === S.dayKey(today));

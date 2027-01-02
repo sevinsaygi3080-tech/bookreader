@@ -316,20 +316,6 @@
         return out.map(v => Math.round(v));
     }
 
-    // Isı haritası verisi: son N gün için { date: seconds }.
-    function heatMapData(days, daysBack = 365) {
-        if (!days || typeof days !== 'object') return {};
-        const today = new Date();
-        const out = {};
-        for (let i = 0; i < daysBack; i++) {
-            const d = new Date(today);
-            d.setDate(today.getDate() - i);
-            const k = dayKey(d);
-            out[k] = Number(days[k]) || 0;
-        }
-        return out;
-    }
-
     // Isı haritası yoğunluk kademesi (SAF): saniye → 0-4. Sabit kovalar
     // (öngörülebilir + test edilebilir; bağıl ölçek sürpriz üretir):
     // 0 = boş, 1 = <15 dk, 2 = 15-30 dk, 3 = 30-60 dk, 4 = 60+ dk.
@@ -347,7 +333,7 @@
     // future işaretli — render soluk gösterir). ISO gün anahtarları sözlük
     // sırasında karşılaştırılabilir (future = k > todayKey).
     // Dönüş: { weeks: [[{dayKey, seconds, level, future}×7]×N], activeDays,
-    // totalSeconds, maxSeconds }.
+    // totalSeconds }.
     function heatmapGrid(days, weeks = 13, today = new Date()) {
         const dowMon = (today.getDay() + 6) % 7; // Pazartesi=0, Pazar=6
         const mondayThis = new Date(today); mondayThis.setDate(today.getDate() - dowMon);
@@ -356,7 +342,6 @@
         const grid = [];
         let activeDays = 0;
         let totalSeconds = 0;
-        let maxSeconds = 0;
         for (let w = 0; w < weeks; w++) {
             const week = [];
             for (let r = 0; r < 7; r++) {
@@ -369,12 +354,11 @@
                 if (!future && seconds > 0) {
                     activeDays++;
                     totalSeconds += seconds;
-                    if (seconds > maxSeconds) maxSeconds = seconds;
                 }
             }
             grid.push(week);
         }
-        return { weeks: grid, activeDays, totalSeconds, maxSeconds };
+        return { weeks: grid, activeDays, totalSeconds };
     }
 
     // CSV dışa aktarma: tüm kitap istatistikleri.
@@ -402,6 +386,6 @@
         streakDays, summarize, formatDuration, goalProgress,
         exportAll, importAll,
         computeReadingSpeed, estimateCompletion,
-        weeklyDistribution, heatMapData, heatLevel, heatmapGrid, exportCSV,
+        weeklyDistribution, heatLevel, heatmapGrid, exportCSV,
     };
 });

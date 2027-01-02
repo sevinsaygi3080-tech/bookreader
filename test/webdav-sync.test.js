@@ -113,13 +113,14 @@ test('autoBackupPlan: kapı kararları (saf) — anahtar → URL → şifre modu
         Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: true, due: false }),
         { upload: false, reason: 'not-due' }, 'cadence şifreli modu da yönetmeli');
     // Otomatik-şifre AÇIK + kasa kullanılabilir → ŞİFRELİ yükleme
-    // (main kasası şifreler; parola renderer'a geçmez).
+    // (main kasası şifreler; parola renderer'a geçmez). Yükleme kararı
+    // davranış bayrağı taşır (encrypted); reason yalnız atlamalarda doludur.
     assert.deepStrictEqual(
         Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: true, due: true }),
-        { upload: true, reason: 'encrypted', encrypted: true });
+        { upload: true, encrypted: true });
     assert.deepStrictEqual(
         Dav.autoBackupPlan({ enabled: true, hasUrl: true, autoEncryptionOn: false, due: true }),
-        { upload: true, reason: 'ok', encrypted: false });
+        { upload: true, encrypted: false });
 });
 
 test('otomatik WebDAV yedeği kablolaması: checkbox + açılış çağrısı + metod', () => {

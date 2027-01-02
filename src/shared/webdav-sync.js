@@ -55,13 +55,14 @@
     // — kasa kullanılabilirse yük main kasasında şifrelenir (backup-auto-encrypt
     // IPC; parola renderer'a geçmez), kasa kullanılamıyorsa akış tamamen atlanır
     // (düz metne düşürme YOK). Cadence her yükleme modunu yönetir.
+    // Dönüş: atlamada { upload: false, reason } (reason yalnız tanı/durum için);
+    // yüklemeyde { upload: true, encrypted } — mod davranış bayrağı taşıyıcıdır.
     function autoBackupPlan({ enabled, hasUrl, autoEncryptionOn, encryptionAvailable = true, due }) {
         if (!enabled) return { upload: false, reason: 'disabled' };
         if (!hasUrl) return { upload: false, reason: 'no-url' };
         if (autoEncryptionOn && !encryptionAvailable) return { upload: false, reason: 'auto-encryption-unavailable' };
         if (!due) return { upload: false, reason: 'not-due' };
-        if (autoEncryptionOn) return { upload: true, reason: 'encrypted', encrypted: true };
-        return { upload: true, reason: 'ok', encrypted: false };
+        return { upload: true, encrypted: !!autoEncryptionOn };
     }
 
     return { MAX_POSITIONS_BYTES, validateWebdavUrl, backupUrlFor, autoBackupPlan };
