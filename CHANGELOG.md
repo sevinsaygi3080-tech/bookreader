@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## Yayınlanmamış
+
+### Düzeltmeler
+- **Sabit yerleşimli EPUB vurgu yeniden gösterimi**: pre-paginated EPUB'larda epub.js CFI gidiş-dönüşü asimetrik — iç içe yapıda (`cfiFromRange` üretimi ile `findNode` tüketimi anlaşamıyor; smoke teşhisi: "No startContainer found" + `range` null) vurgular kaydediliyor (CFI + metin) ama yeniden gösterilemiyordu. Düzeltme: **metin-tabanlı yedek** (`SharedEpubTextLocate.locateTextNode`) — CFI BİRİNCİL kalır (reflowable + kesin), yedek yalnız CFI çözümsüzken koşar; idempotent (mevcut vurgu içi metin atlanır). İzolasyon kanıtı: düz yapı çalışır, iç içe `.page` sarmalayıcı kırar — gerçek çocuk kitabı sayfaları iç içe yapı kullanır (tam sayfa görsel + konumlanmış metin katmanları), bu yüzden yedek nişin gerçek yapısını da kapsar. Testler: 5 birim (jsdom) + derin doğrulama smoke adımı.
+
+### Diğer
+- **Sabit yerleşimli EPUB derin doğrulama smoke adımı (#4)**: seçim → vurgu (CFI kaydı) → CFI ile yeniden gösterim + spread etkileşimi (çökmesiz + içerik kalıcı) + AI özet sabit sayfada. İzolasyon koşusu CFI asimetrisinin tetikleyicisini kayda geçirdi (iç içe sarmalayıcı). AI panel kapatma adımında transform animasyonu yarışına dair not: close programmatikleştirildi (düğmenin gerçek tık yolu mevcut AI adımında ayrı testli).
+
 ## 4.1.175 (2027-01-02)
 
 ### Düzeltmeler

@@ -215,6 +215,11 @@ function makeFixedEpub() {
       ? '<nav epub:type="toc"><ol><li><a href="page1.xhtml">Sayfa Bir</a></li><li><a href="page2.xhtml">Sayfa Iki</a></li></ol></nav>'
       : '')
     + '</div></body></html>';
+  // İki sayfa da karma yapı (görsel + .page sarmalayıcı) — gerçek çocuk
+  // kitabı sayfası. NOT (2027-01 #4 izolasyonu): iç içe .page sarmalayıcı,
+  // epub.js CFI gidiş-dönüş asimetrisinin tetikleyicisiydi (düz yapı çalışır,
+  // karma yapı kırar) — vurgu yeniden gösterimi artık metin-yedeği ile her
+  // iki yapıda da çalışır (SharedEpubTextLocate).
   fs.writeFileSync(path.join(dir, 'OEBPS/page1.xhtml'), page('Sayfa Bir', 'SAYFA BIR'));
   fs.writeFileSync(path.join(dir, 'OEBPS/page2.xhtml'), page('Sayfa Iki', 'SAYFA IKI'));
   fs.copyFileSync(path.join(__dirname, '..', 'assets', 'icon.png'), path.join(dir, 'OEBPS', 'page-art.png'));
@@ -2154,6 +2159,112 @@ async function waitForTarget() {
       const banner = await evaluate(`!!document.querySelector('.app .error:not(.hidden)')`, true);
       assert(!banner, 'Sabit yerleşimli EPUB hata afişi doğurdu');
       console.log('ok  Sabit yerleşimli EPUB: sayfa + görsel render, gezinme, afişsiz');
+
+      // Sabit yerleşim DERİN doğrulama (2027-01 #4): nişin çekirdek
+      // render+gezinme kanıtı vardı; şimdi tam yüzey: seçim→vurgu (CFI kaydı),
+      // CFI ile yeniden gösterim, spread etkileşimi (çökme yok + içerik kalır).
+      // AI özet ayrı blokta (gerçek tıklama kalıbı).
+      const deepState = await evaluate(`(async () => {
+          const out = {};
+          const rendition = typeof EpubViewer !== 'undefined' ? EpubViewer.instance?.getRendition?.() : null;
+          const contents = rendition?.getContents?.()[0];
+          const doc = contents?.document;
+          if (!doc) return JSON.stringify({ error: 'iframe yok' });
+          // (1) Seçim sabit sayfada çalışır + vurgu CFI olarak kaydedilir.
+          const el = [...doc.querySelectorAll('div, p, h1, span')]
+              .find(n => (n.textContent || '').trim().startsWith('SAYFA'));
+          if (!el) return JSON.stringify({ error: 'etiket metni yok' });
+          const range = doc.createRange();
+          range.selectNodeContents(el);
+          const sel = doc.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          doc.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+          await new Promise(r => setTimeout(r, 600));
+          const wanted = (el.textContent || '').trim();
+          const keys = Object.keys(localStorage).filter(k => k.startsWith('epub-highlights-'));
+          const key = keys.find(k => {
+              try { return JSON.parse(localStorage.getItem(k) || '[]').some(h => (h.text || '').includes(wanted)); }
+              catch (e) { return false; }
+          });
+          out.highlightKey = !!key;
+          // (2) CFI ile yeniden gösterim: vurgu DOM'da görünür.
+          let marked = -1;
+          const cfi = key ? (JSON.parse(localStorage.getItem(key) || '[]')[0]?.cfi || '') : '';
+          if (cfi) {
+              await rendition.display(cfi);
+              await new Promise(r => setTimeout(r, 900));
+              const doc2 = rendition?.getContents?.()[0]?.document;
+              marked = doc2 ? doc2.querySelectorAll('span.user-highlight').length : -1;
+          }
+          out.marked = marked;
+          // Teşhis (2027-01 #4): marked=0 kök nedenini kayıtlarla ayır —
+          // (a) display(cfi) doğru sayfaya gitti mi (başlık + etiket metni),
+          // (b) range(savedCfi) çözümleniyor mu, (c) taze cfiFromRange ile
+          //     savedCfi aynı mı (CFI kararlılığı), (d) konum indeksi.
+          try {
+              const doc2 = rendition?.getContents?.()[0]?.document;
+              const contents2 = rendition?.getContents?.()[0];
+              const labelText = [...(doc2?.querySelectorAll('div, p, h1, span') || [])]
+                  .map(n => (n.textContent || '').trim()).find(t => t.startsWith('SAYFA')) || '';
+              let rangeResolves = 'no-contents';
+              try {
+                  const r = contents2?.range?.(cfi);
+                  rangeResolves = r ? 'ok' : 'null';
+              } catch (e) { rangeResolves = 'err:' + (e && e.message); }
+              let roundTrip = 'no-contents';
+              try {
+                  const el2 = [...(doc2?.querySelectorAll('div, p, h1, span') || [])]
+                      .find(n => (n.textContent || '').trim().startsWith('SAYFA'));
+                  if (el2) {
+                      const r2 = doc2.createRange();
+                      r2.selectNodeContents(el2);
+                      const c2 = contents2?.cfiFromRange?.(r2);
+                      roundTrip = String(c2) === String(cfi) ? 'same' : 'diff:' + String(c2 || 'null').slice(0, 70);
+                  } else roundTrip = 'no-label';
+              } catch (e) { roundTrip = 'err:' + (e && e.message); }
+              out.diag = {
+                  cfi: String(cfi).slice(0, 90),
+                  currentTitle: doc2?.title || '',
+                  labelText,
+                  rangeResolves,
+                  roundTrip,
+                  locIndex: (() => { try { return String(rendition?.location?.start?.index ?? '?'); } catch (e) { return 'err'; } })(),
+              };
+          } catch (e) { out.diag = { err: String(e && e.message) }; }
+          // (3) Spread + sabit yerleşim: çökme yok + sayfa metni kalır.
+          document.querySelector('.spread.chip[data-value="always"]')?.click();
+          await new Promise(r => setTimeout(r, 1200));
+          const bannerSpread = !!document.querySelector('.app .error:not(.hidden)');
+          const doc3 = rendition?.getContents?.()[0]?.document;
+          const textAfterSpread = (doc3?.body?.textContent || '').includes('SAYFA');
+          document.querySelector('.spread.chip[data-value="none"]')?.click();
+          await new Promise(r => setTimeout(r, 800));
+          out.spread = { bannerSpread, textAfterSpread };
+          return JSON.stringify(out);
+      })()`, true);
+      const ds = JSON.parse(deepState);
+      assert(!ds.error, `sabit yerleşim derin: ${deepState}`);
+      assert(ds.highlightKey, `sabit sayfada vurgu CFI olarak kaydedilmedi: ${deepState}`);
+      assert(ds.marked >= 1, `CFI yeniden gösteriminde vurgu DOM'da yok: ${deepState}`);
+      assert(!ds.spread.bannerSpread, `spread + sabit yerleşim hata afişi doğurdu: ${deepState}`);
+      assert(ds.spread.textAfterSpread, `spread sonrası sayfa metni kayboldu: ${deepState}`);
+
+      // (4) AI özet sabit sayfada: gerçek tıklama + otomatik özetleme (openPanel).
+      await real.click('#btn-ai-summary');
+      await real.waitFor(`() => (document.querySelector('#ai-summary-result')?.textContent || '').length > 0`, { label: 'sabit yerleşim özet' });
+      const fixedSummary = await evaluate(`document.querySelector('#ai-summary-result').textContent`);
+      assert(fixedSummary !== 'İçerik bulunamadı' && fixedSummary.includes('SAYFA'),
+          `sabit sayfada özet üretilemedi: ${fixedSummary}`);
+      // Kapatma programmatik (2027-01 #4): panel transform animasyonu (0.2s)
+      // sürerken gerçek tık hit-test'i pencere-dışı butona takılıyordu
+      // (teşhis: close x=1531, pencere 1200 — hidden pozisyonu translateX(100%)).
+      // Amaç durum temizliği; close düğmesinin gerçek tık yolu mevcut AI
+      // adımında (PDF) ayrı test ediliyor.
+      await evaluate(`(() => { window.AISummaryController?.close?.(); })()`);
+      await sleep(300);
+      console.log('ok  Sabit yerleşim derin: seçim→vurgu (CFI)→yeniden gösterim + spread çökmesiz + AI özet');
+
       // Durum geri yükleme: sonraki adımlar a11y EPUB'ını bekler.
       await evaluate(`(async () => {
         const bin = atob('${epubBase64}');

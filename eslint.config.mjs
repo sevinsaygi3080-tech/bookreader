@@ -26,6 +26,7 @@ const browserGlobals = {
     SharedHighlightColors: 'readonly',
     SharedHighlightRestore: 'readonly',
     SharedHighlightStore: 'readonly',
+    SharedEpubTextLocate: 'readonly',
     SharedBookInfo: 'readonly',
     SharedEpubA11y: 'readonly',
     SharedEpubHighlights: 'readonly',

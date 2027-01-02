@@ -419,6 +419,24 @@ window.EpubViewer = class EpubViewer {
                 for (const h of list) {
                     let range = null;
                     try { range = contents.range ? contents.range(h.cfi) : null; } catch (e) { range = null; }
+                    if (!range) {
+                        // Yedek (2027-01 #4 derin doğrulama): CFI çözümlenemedi —
+                        // sabit yerleşimli (pre-paginated) EPUB'larda epub.js CFI
+                        // gidiş-dönüş asimetrisi kanıtlı (cfiFromRange üretimi ile
+                        // findNode tüketimi iç içe yapıda anlaşamıyor; teşhis:
+                        // "No startContainer found" + range null). Metin-tabanlı
+                        // bulma: kayıtlı metin güvenilir çapa. CFI BİRİNCİL kalır
+                        // (reflowable + kesin); yedek yalnız CFI başarısızken koşar.
+                        // İdempotent: mevcut vurgu içi metin atlanır (locateTextNode).
+                        const loc = window.SharedEpubTextLocate?.locateTextNode?.(doc, h.text, window.NodeFilter);
+                        if (loc) {
+                            try {
+                                range = doc.createRange();
+                                range.setStart(loc.node, loc.start);
+                                range.setEnd(loc.node, loc.end);
+                            } catch (e) { range = null; }
+                        }
+                    }
                     if (!range) continue;
                     if (doc.querySelector(`span.user-highlight[data-cfi="${h.cfi}"]`)) continue;
                     try {
