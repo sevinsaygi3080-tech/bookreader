@@ -79,10 +79,21 @@ usage snapshot'e bakılarak yapılır; ilk resmi değerlendirme tarihi **2027-01
 - Private alanlar için `#` kullanın (`#state`, `#init`, `#renderPdfOutline`).
 - Kullanıcı metnini asla doğrudan `innerHTML`'e vermeyin; `textContent`,
   `libEscapeHtml` veya `sanitizeEpubHtml` kullanın.
-- Türkçe duyarlı küçük harf için `trLower()` kullanın.
+- Türkçe duyarlı küçük harf için `trLower()` kullanın (ayrıntı: denetim notu aşağıda).
 - Yeni yorumlara iç iş kimlikleri (`K1`, `Y14`, ...) yazmayın; bunlar commit mesajında yer alsın.
 - Konsol çıktısı yerine `Logger` kullanın; üretimde log seviyesi kapatılabilir olmalı.
 - Yeni IPC kanalı ekliyorsanız `preload.js` allow-list'ini ve `ARCHITECTURE.md` tablosunu güncelleyin.
+
+**Türkçe yerel denetim notu (2027-01):** Yüzey denetlendi — **kusur bulunmadı**; bu
+not kilittir, yapılacaklar listesi değil. Konvansiyonlar: içerik eşleştirme (arama
+sorgusu + sayfa metni + doğrulama) = `SharedText.trLower` ('İ'→'i', 'I'→'ı' özel
+işlemi; regresyon kilidi: `features.test.js`); kitaplık başlık/yazar araması =
+`libNormalizeText` (tr-duyarlı + diyakritik katlama — aksan-duyarsız arama bilinçli
+özellik); tarih/saat = daima `tr-TR`; kullanıcı-metni sıralaması = `localeCompare(x,
+'tr')`. Ham `toLowerCase()`/`toUpperCase()` YALNIZCA ASCII bağlamlarda güvenlidir
+(tuş kısayolları, dosya uzantıları, MIME, URL'ler, biçim etiketleri) — kullanıcı
+Türkçe metninde eşleştirme için kullanılmaz. Yeni bir eşleştirme/sıralama noktası
+eklerken bu listeye bakın; denetimi yenilemek yerine bu kaydı doğrulayın.
 
 ## Test
 
